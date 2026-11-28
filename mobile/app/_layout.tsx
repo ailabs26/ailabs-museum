@@ -44,6 +44,10 @@ export default function RootLayout() {
                   options={{ headerShown: true, title: 'Chi tiết hiện vật' }}
                 />
                 <Stack.Screen
+                  name="report/[exhibitId]"
+                  options={{ headerShown: true, title: 'Báo cáo nội dung' }}
+                />
+                <Stack.Screen
                   name="spike-3d"
                   options={{ headerShown: true, title: 'Spike 3D (MOB-E6-01)' }}
                 />

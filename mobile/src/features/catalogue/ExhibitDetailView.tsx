@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { ScrollView, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -16,11 +17,13 @@ export function ExhibitDetailView({
   loading,
   errorMessage,
   onRetry,
+  onReport,
 }: {
   exhibit: PublicRoomExhibitPayload | undefined;
   loading: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
+  onReport?: () => void;
 }) {
   const theme = useTheme();
 
@@ -71,6 +74,15 @@ export function ExhibitDetailView({
             {exhibit.transcript}
           </AppText>
         </View>
+      ) : null}
+
+      {onReport ? (
+        <Button
+          label="Báo cáo nội dung sai"
+          variant="ghost"
+          onPress={onReport}
+          style={{ marginTop: theme.spacing.sm }}
+        />
       ) : null}
     </ScrollView>
   );

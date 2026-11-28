@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/layout/Screen';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
@@ -13,6 +13,7 @@ import {
  */
 export default function ExhibitDetailScreen() {
   const { slug, exhibitId } = useLocalSearchParams<{ slug: string; exhibitId: string }>();
+  const router = useRouter();
   const { query, exhibit } = useExhibit(slug, exhibitId);
 
   const loading = query.data === undefined && query.isFetching;
@@ -32,6 +33,11 @@ export default function ExhibitDetailScreen() {
         loading={loading}
         errorMessage={errorMessage}
         onRetry={() => void query.refetch()}
+        onReport={
+          exhibit
+            ? () => router.push({ pathname: '/report/[exhibitId]', params: { exhibitId } })
+            : undefined
+        }
       />
     </Screen>
   );
