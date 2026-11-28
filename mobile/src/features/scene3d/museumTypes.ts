@@ -57,6 +57,22 @@ export interface MuseumDisplay {
   isOutsideRoom?: boolean;
 }
 
+/** Ảnh 2D công khai của hiện vật (MOB-E5-01/E5-03) — URL tuyệt đối + alt text song ngữ. */
+export interface PublicExhibitImage {
+  id: string;
+  url: string;
+  mimeType: string;
+  altText?: Partial<Record<'vi' | 'en', string | null>>;
+  localizedAltText?: string | null;
+}
+
+/** Một track audio guide theo ngôn ngữ (MOB-E5-02): audio + phụ đề + transcript. */
+export interface PublicExhibitAudioTrack {
+  audio: { url: string; mimeType: string };
+  subtitle: { url: string; mimeType: string } | null;
+  transcript: string | null;
+}
+
 export interface PublicRoomExhibitPayload {
   id: string;
   revisionId?: string;
@@ -64,6 +80,12 @@ export interface PublicRoomExhibitPayload {
   displayOrder: number;
   name: string;
   description: string;
+  /** Lời thuyết minh dạng text theo ngôn ngữ hiển thị (MOB-E5-01). */
+  transcript?: string | null;
+  /** Ảnh 2D của hiện vật, `null`/vắng khi chưa gắn ảnh (MOB-E5-01). */
+  image?: PublicExhibitImage | null;
+  /** Audio guide theo ngôn ngữ (MOB-E5-02); `null` khi không có audio. */
+  audio?: { vi: PublicExhibitAudioTrack | null; en: PublicExhibitAudioTrack | null } | null;
   positionX?: number;
   positionY?: number;
   positionZ?: number;

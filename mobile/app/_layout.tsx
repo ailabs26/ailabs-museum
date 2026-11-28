@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppErrorFallback } from '@/components/feedback/AppErrorFallback';
 import { OfflineAware } from '@/components/feedback/OfflineBanner';
+import { ToastProvider } from '@/components/feedback/ToastProvider';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { initSentry } from '@/core/observability/sentry';
 import { useStartupTiming } from '@/core/observability/startup-timing';
@@ -29,10 +30,23 @@ export default function RootLayout() {
         <AuthProvider>
           <ThemeProvider>
             <StatusBar style="light" />
-            <OfflineAware>
+            <ToastProvider>
+              <OfflineAware>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="room/[slug]" options={{ headerShown: true, title: 'Phòng' }} />
+                <Stack.Screen
+                  name="catalogue/[slug]"
+                  options={{ headerShown: true, title: 'Danh sách hiện vật' }}
+                />
+                <Stack.Screen
+                  name="exhibit/[exhibitId]"
+                  options={{ headerShown: true, title: 'Chi tiết hiện vật' }}
+                />
+                <Stack.Screen
+                  name="report/[exhibitId]"
+                  options={{ headerShown: true, title: 'Báo cáo nội dung' }}
+                />
                 <Stack.Screen
                   name="spike-3d"
                   options={{ headerShown: true, title: 'Spike 3D (MOB-E6-01)' }}
@@ -51,7 +65,8 @@ export default function RootLayout() {
                 />
                 <Stack.Screen name="+not-found" />
               </Stack>
-            </OfflineAware>
+              </OfflineAware>
+            </ToastProvider>
           </ThemeProvider>
         </AuthProvider>
       </QueryProvider>
