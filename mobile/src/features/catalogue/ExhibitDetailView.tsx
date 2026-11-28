@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/theme/ThemeProvider';
+import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { resolveAltText } from './exhibit-detail';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
@@ -66,6 +67,8 @@ export function ExhibitDetailView({
       ) : null}
 
       {exhibit.description ? <AppText variant="body">{exhibit.description}</AppText> : null}
+
+      {exhibit.audio ? <AudioGuidePlayer audio={exhibit.audio} /> : null}
 
       {exhibit.transcript ? (
         <View style={{ gap: theme.spacing.xs }}>
