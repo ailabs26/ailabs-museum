@@ -36,6 +36,14 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="room/[slug]" options={{ headerShown: true, title: 'Phòng' }} />
                 <Stack.Screen
+                  name="catalogue/[slug]"
+                  options={{ headerShown: true, title: 'Danh sách hiện vật' }}
+                />
+                <Stack.Screen
+                  name="exhibit/[exhibitId]"
+                  options={{ headerShown: true, title: 'Chi tiết hiện vật' }}
+                />
+                <Stack.Screen
                   name="spike-3d"
                   options={{ headerShown: true, title: 'Spike 3D (MOB-E6-01)' }}
                 />

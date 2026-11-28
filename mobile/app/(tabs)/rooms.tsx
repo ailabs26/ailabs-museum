@@ -62,6 +62,13 @@ export default function RoomsScreen() {
                 >
                   {room.name}
                 </Link>
+                <Link
+                  href={{ pathname: '/catalogue/[slug]', params: { slug: room.slug } }}
+                  accessibilityRole="link"
+                  style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}
+                >
+                  Xem danh sách hiện vật
+                </Link>
                 <OfflineRoomButton slug={room.slug} name={room.name} />
               </View>
             ))
