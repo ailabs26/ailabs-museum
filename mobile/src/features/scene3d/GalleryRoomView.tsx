@@ -9,12 +9,14 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
 import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D, MuseumRoomShell3D } from './GalleryRoomComponents';
+import { HotspotStoryPanel } from './HotspotStoryPanel';
 import { resolveGalleryLayout } from './gallerySlots';
 import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
@@ -138,11 +140,11 @@ export function GalleryRoomView({
     () => displays.find((item) => item.id === selectedId) ?? null,
     [displays, selectedId],
   );
-  const activeHotspotSelection =
-    hotspotSelection?.roomId === roomId &&
-    resolveHotspotStory(hotspotSelection, selectedDisplay ?? undefined)
-      ? hotspotSelection
+  const story =
+    hotspotSelection?.roomId === roomId
+      ? resolveHotspotStory(hotspotSelection, selectedDisplay ?? undefined)
       : null;
+  const activeHotspotSelection = story ? hotspotSelection : null;
 
   useEffect(() => {
     if (hotspotSelection && !activeHotspotSelection) {
@@ -178,9 +180,12 @@ export function GalleryRoomView({
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId) => {
     const display = displays.find((item) => item.id === exhibitId);
     if (!roomId || !display) return;
+    if (activeHotspotSelection?.exhibitId === exhibitId && story?.hotspot.id === hotspotId) return;
     const selection = { roomId, exhibitId, hotspotId, issuedAt: Date.now() };
     if (resolveHotspotStory(selection, display)) commitSelection(display, selection);
   };
+
+  const handleCloseStory = () => setHotspotSelection(null);
 
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
@@ -193,6 +198,35 @@ export function GalleryRoomView({
     layout.mode === 'slotted'
       ? `Bố cục chuẩn 5 bục (${displays.length}/5 hiện vật)`
       : `Bố cục tự do (${displays.length} hiện vật · ${layout.reason})`;
+
+  const exhibitActions = selectedDisplay && (onOpenAr || viewMode === '3d') ? (
+    <>
+      {onOpenAr ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Xem ${selectedDisplay.title} trong AR`}
+          onPress={() => onOpenAr(selectedDisplay)}
+          style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+        >
+          <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
+            Xem AR
+          </Text>
+        </Pressable>
+      ) : null}
+      {viewMode === '3d' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
+          onPress={() => setFocusRequest({ exhibit: selectedDisplay, displays, issuedAt: Date.now() })}
+          style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+        >
+          <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
+            Đến gần
+          </Text>
+        </Pressable>
+      ) : null}
+    </>
+  ) : null;
 
   return (
     <View style={styles.root}>
@@ -259,7 +293,10 @@ export function GalleryRoomView({
       </View>
 
       {viewMode === '3d' ? (
-        <View style={[styles.viewport, { borderRadius: theme.radius.lg }]} testID="gallery-3d-viewport">
+        <View
+          style={[styles.viewport, story && styles.viewportWithStory, { borderRadius: theme.radius.lg }]}
+          testID="gallery-3d-viewport"
+        >
           <Scene3DErrorBoundary onFallback2D={() => setViewMode('2d')}>
             <Canvas
               pointerEvents="none"
@@ -375,7 +412,17 @@ export function GalleryRoomView({
         </ScrollView>
       )}
 
-      {selectedDisplay ? (
+      {selectedDisplay && story ? (
+        <HotspotStoryPanel
+          key={selectedDisplay.id}
+          story={story}
+          exhibitTitle={selectedDisplay.title}
+          onSelect={(hotspotId) => handleSelectHotspot(selectedDisplay.id, hotspotId)}
+          onClose={handleCloseStory}
+        >
+          {exhibitActions && <Stack direction="row" gap="xs" wrap>{exhibitActions}</Stack>}
+        </HotspotStoryPanel>
+      ) : selectedDisplay ? (
         <View
           testID="gallery-selected-card"
           style={[
@@ -399,45 +446,7 @@ export function GalleryRoomView({
             >
               Đang chọn: {selectedDisplay.title}
             </Text>
-            {onOpenAr ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Xem ${selectedDisplay.title} trong AR`}
-                onPress={() => onOpenAr(selectedDisplay)}
-                style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
-              >
-                <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-                  Xem AR
-                </Text>
-              </Pressable>
-            ) : null}
-            {viewMode === '3d' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
-                onPress={() =>
-                  setFocusRequest({
-                    exhibit: selectedDisplay,
-                    displays,
-                    issuedAt: Date.now(),
-                  })
-                }
-                style={[
-                  styles.focusBtn,
-                  { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: theme.colors.primaryText,
-                    fontSize: theme.fontSize.xs,
-                    fontWeight: '600',
-                  }}
-                >
-                  Đến gần
-                </Text>
-              </Pressable>
-            ) : null}
+            {exhibitActions}
           </View>
           <Text
             numberOfLines={2}
@@ -482,6 +491,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#14181D',
   },
+  viewportWithStory: { minHeight: 0 },
   listScroll: { flex: 1 },
   listContent: { gap: 10, paddingBottom: 12 },
   listItem: { gap: 6 },
