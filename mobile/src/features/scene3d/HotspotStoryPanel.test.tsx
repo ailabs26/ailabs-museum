@@ -1,7 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { HotspotStoryPanel } from './HotspotStoryPanel';
 import type { MuseumHotspotData } from './museumTypes';
+
+jest.mock('react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo', () => ({
+  __esModule: true,
+  default: {
+    announceForAccessibility: jest.fn(),
+    announceForAccessibilityWithOptions: jest.fn(),
+  },
+}));
 
 const exhibitTitle = 'Trống đồng';
 const longBody = `Đường khắc trên đồng.\n\n${'Họa tiết hình chim. '.repeat(100)}`;
@@ -26,6 +35,11 @@ function panel(index: number, hotspots = points, onSelect = jest.fn(), onClose =
 
 const previous = () => screen.getByRole('button', { name: 'Điểm trước' });
 const next = () => screen.getByRole('button', { name: 'Điểm tiếp theo' });
+
+afterEach(() => {
+  jest.clearAllMocks();
+  jest.restoreAllMocks();
+});
 
 it('renders the exhibit, headings, accessible progress and the complete multiline body', () => {
   render(panel(0));
@@ -59,10 +73,10 @@ it('selects the neighboring IDs in resolved order and remains controlled', () =>
 });
 
 it.each([
-  [0, points, '1/3', true, false],
-  [2, points, '3/3', false, true],
-  [0, points.slice(0, 1), '1/1', true, true],
-] as const)('enforces boundaries at index %i with progress %s', (index, hotspots, progress, prevDisabled, nextDisabled) => {
+  [0, '1/3', points, true, false],
+  [2, '3/3', points, false, true],
+  [0, '1/1', points.slice(0, 1), true, true],
+] as const)('enforces boundaries at index %i with progress %s', (index, progress, hotspots, prevDisabled, nextDisabled) => {
   const onSelect = jest.fn();
   render(panel(index, hotspots, onSelect));
   expect(screen.getByText(`${progress} điểm khám phá`)).toBeOnTheScreen();
@@ -78,4 +92,48 @@ it('dispatches close exactly once through the exhibit information button', () =>
   render(panel(0, points, jest.fn(), onClose));
   fireEvent.press(screen.getByRole('button', { name: 'Thông tin hiện vật' }));
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('updates one Android polite live region on layout and navigation without a JS announcement', () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  const announceWithOptions = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  const view = render(panel(0));
+
+  const progress = screen.getByLabelText('1 trên 3 điểm khám phá');
+  expect(progress.props.accessibilityLiveRegion).toBe('polite');
+  fireEvent(progress, 'layout');
+  expect(screen.getByLabelText('1 trên 3 điểm khám phá. Vành ngoài')).toBeOnTheScreen();
+
+  view.rerender(panel(1));
+  const nextProgress = screen.getByLabelText('2 trên 3 điểm khám phá. Thân trống');
+  expect(nextProgress.props.accessibilityLiveRegion).toBe('polite');
+  view.rerender(panel(1, points.map((point) => ({ ...point, body: 'Cập nhật mô tả.' }))));
+  expect(screen.getByLabelText('2 trên 3 điểm khám phá. Thân trống')).toBe(nextProgress);
+  expect(announce).not.toHaveBeenCalled();
+  expect(announceWithOptions).not.toHaveBeenCalled();
+});
+
+it('queues iOS announcements for changed progress and labels and skips unrelated updates', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  const queued = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  const view = render(panel(0));
+  expect(screen.getByLabelText('1 trên 3 điểm khám phá').props.accessibilityLiveRegion).toBeUndefined();
+  fireEvent.press(previous());
+  view.rerender(panel(0, points.map((point) => ({ ...point, body: 'Cập nhật mô tả.' }))));
+  expect(queued.mock.calls).toEqual([['1 trên 3 điểm khám phá. Vành ngoài', { queue: true }]]);
+
+  view.rerender(panel(1));
+  const renamed = points.map((point) => ({ ...point, label: `${point.label} mới` }));
+  view.rerender(panel(1, renamed));
+  view.rerender(panel(0, renamed));
+  view.unmount();
+  expect(queued.mock.calls).toEqual([
+    ['1 trên 3 điểm khám phá. Vành ngoài', { queue: true }],
+    ['2 trên 3 điểm khám phá. Thân trống', { queue: true }],
+    ['2 trên 3 điểm khám phá. Thân trống mới', { queue: true }],
+    ['1 trên 3 điểm khám phá. Vành ngoài mới', { queue: true }],
+  ]);
+  expect(announce).not.toHaveBeenCalled();
 });
