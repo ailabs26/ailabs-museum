@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | E7-01 | Tọa độ authored/fallback, resolver qua refetch và ID không hợp lệ | Baseline và suites `hotspotStory`, `artifactHotspots` |
 | Panel | Tiêu đề, tên hiện vật, nhãn dự phòng, body rỗng/whitespace, xuống dòng và nội dung dài | RNTL với component thật và theme |
-| Điều hướng và tiến độ | Điểm đầu/giữa/cuối, điểm duy nhất, đúng thứ tự authored, nút disabled không dispatch, không wrap | RNTL theo role/state; integration với `mapRoomDisplays` |
-| Android và iOS | Thông báo mở/đổi điểm và thay đổi tiến độ/label; không lặp khi body, model hoặc theme đổi; heading, nút, disabled | RNTL kiểm tra live region và iOS API; nghe thử riêng TalkBack và VoiceOver khi khả dụng |
+| Điều hướng và tiến độ | Điểm đầu/giữa/cuối, điểm duy nhất, đúng thứ tự authored, nút disabled không dispatch, không wrap | RNTL theo role/state và integration với `mapRoomDisplays` |
+| Android và iOS | Thông báo mở/đổi điểm và thay đổi tiến độ/label, bỏ qua rerender body/model/theme, heading, nút, disabled | RNTL kiểm tra live region và iOS API. Nghe thử riêng TalkBack và VoiceOver khi khả dụng. |
 | Gallery | Tap marker qua HUD/raycast, prev/next, highlight, 2D, cùng ID ở hiện vật khác, default marker, đóng giữ hiện vật và AR | Gallery integration với mapper và raycast thực |
 | Vòng đời | Đổi room, refetch sửa nội dung/thứ tự/số lượng, xóa hotspot/exhibit, 3D↔2D, rời màn hình | Gallery integration với component thật |
 | Model/camera | Loading → ready/error; model và viewport giữ vòng đời khi duyệt story; drag, pinch, joystick, reset, alpha mask | Gallery integration, suites picking/HUD/camera/AR, Android fixture |
