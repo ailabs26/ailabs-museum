@@ -67,6 +67,7 @@ interface ActiveFocusTransition {
       yawDelta: number;
       pitchDelta: number;
       nextWaypoint: number;
+      canReframeReducedFocus: boolean;
     };
   elapsed: number;
   durationSec: number;
@@ -100,6 +101,7 @@ export function TouchCameraController({
   const lastHandledExhibitRef = useRef<number>(-1);
   const currentHotspotRef = useRef<HotspotStorySelection | null>(null);
   const settledHotspotsRef = useRef(new WeakSet<HotspotStorySelection>());
+  const reducedFocusRef = useRef<{ selection: HotspotStorySelection; aspect: number } | null>(null);
   const hotspotRequest = focusRequest && 'kind' in focusRequest ? focusRequest : null;
   const hotspot = hotspotRequest?.selection ?? null;
   const hotspotGeometry = hotspotRequest?.geometry;
@@ -134,6 +136,7 @@ export function TouchCameraController({
 
   const cancelFocus = useCallback(() => {
     input.manualInputVersion += 1;
+    reducedFocusRef.current = null;
     const selection = currentHotspotRef.current;
     if (selection) settledHotspotsRef.current.add(selection);
     clearTransition();
@@ -234,15 +237,21 @@ export function TouchCameraController({
     transitionRef.current = null;
   }, []);
 
-  // Layout and model changes can replan an in-flight request, while settled selections never replay.
+  // Native layout can deliver the story panel's aspect after the first reduced-motion frame.
+  // Recheck that attempt once. Normal completion and manual cancellation stay settled.
   useLayoutEffect(() => {
+    if (!reducedMotion) reducedFocusRef.current = null;
     const previous = currentHotspotRef.current;
     if (previous && previous !== hotspot) {
+      reducedFocusRef.current = null;
       settledHotspotsRef.current.add(previous);
       if (transitionRef.current?.orientation.kind === 'hotspot') clearTransition();
     }
     currentHotspotRef.current = hotspot;
-    if (!hotspot || settledHotspotsRef.current.has(hotspot)) return;
+    const reducedFocus = reducedFocusRef.current;
+    const reframe = reducedFocus?.selection === hotspot && aspect > 0 && reducedFocus.aspect !== aspect;
+    if (!hotspot || (settledHotspotsRef.current.has(hotspot) && !reframe)) return;
+    if (reframe) reducedFocusRef.current = null;
 
     clearTransition();
     if (
@@ -265,6 +274,7 @@ export function TouchCameraController({
     );
     if (!view || !route) {
       settledHotspotsRef.current.add(hotspot);
+      if (reducedMotion && !reframe) reducedFocusRef.current = { selection: hotspot, aspect };
       return;
     }
 
@@ -289,11 +299,12 @@ export function TouchCameraController({
         yawDelta: Math.atan2(Math.sin(turn), Math.cos(turn)),
         pitchDelta: Math.atan2(dy, horizontal) - pitch,
         nextWaypoint: 1,
+        canReframeReducedFocus: !reframe,
       },
       elapsed: 0,
       durationSec: focusDuration(route),
     };
-  }, [aspect, camera, clearTransition, colliders, hotspot, hotspotGeometry, input, manualInputVersion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, clearTransition, colliders, hotspot, hotspotGeometry, input, manualInputVersion, reducedMotion, runtime, syncLookFromCamera]);
 
   // Lập lộ trình không va chạm khi người dùng chọn "Đến gần hiện vật".
   useLayoutEffect(() => {
@@ -381,7 +392,12 @@ export function TouchCameraController({
 
       if (finished) {
         const selection = currentHotspotRef.current;
-        if (orientation.kind === 'hotspot' && selection) settledHotspotsRef.current.add(selection);
+        if (orientation.kind === 'hotspot' && selection) {
+          settledHotspotsRef.current.add(selection);
+          if (reducedMotion && orientation.canReframeReducedFocus) {
+            reducedFocusRef.current = { selection, aspect };
+          }
+        }
         clearTransition();
       }
       return;

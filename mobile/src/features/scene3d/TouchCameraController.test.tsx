@@ -292,6 +292,51 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
     expectFocusedOn(frontGeometry);
   });
 
+  it('corrects the initial reduced-motion snap once when the story viewport arrives a frame later', () => {
+    const focus = request('front', frontGeometry);
+    const { update } = mount(focus, { reducedMotion: true });
+    advanceFrames(1);
+    const portrait = mockCamera.position.clone();
+
+    mockSize = { width: 720, height: 480 };
+    update(focus);
+    advanceFrames(1);
+    expectFocusedOn(frontGeometry);
+    const reframed = mockCamera.position.clone();
+    expect(reframed.distanceTo(portrait)).toBeGreaterThan(0.2);
+
+    mockSize = { width: 420, height: 830 };
+    update(focus);
+    advanceFrames(1);
+    expect(mockCamera.position.equals(reframed)).toBe(true);
+  });
+
+  it('keeps manual control if the viewport changes after a reduced-motion snap', () => {
+    const focus = request('front', frontGeometry);
+    const { input, update } = mount(focus, { reducedMotion: true });
+    advanceFrames(1);
+    input.wake();
+    const manual = mockCamera.position.clone();
+
+    mockSize = { width: 720, height: 480 };
+    update(focus);
+    advanceFrames(1);
+    expect(mockCamera.position.equals(manual)).toBe(true);
+  });
+
+  it('rechecks a reduced-motion view that could not fit before the viewport resized', () => {
+    mockSize = { width: 60, height: 900 };
+    const focus = request('front', frontGeometry);
+    const { update } = mount(focus, { reducedMotion: true });
+    advanceFrames(1);
+    expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);
+
+    mockSize = { width: 720, height: 480 };
+    update(focus);
+    advanceFrames(1);
+    expectFocusedOn(frontGeometry);
+  });
+
   it('completes in-flight focus despite rerenders with the same request identity and geometry', () => {
     const focus = request();
     const { update } = mount(focus);
