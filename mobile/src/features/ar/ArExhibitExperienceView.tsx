@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { ModelNormalization } from '@/features/scene3d/glbValidation';
+import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import {
   ArArtifactPlacementView,
   type ArArtifactPlacementViewProps,
@@ -38,6 +39,15 @@ export function ArExhibitExperienceView({
   useEffect(() => {
     dispatchStory({ type: 'RECONCILE', hotspots });
   }, [hotspots]);
+
+  // Rung nhẹ mỗi khi người dùng chuyển sang một hotspot mới (MOB-E7-05). Đóng/bỏ chọn thì không rung.
+  const selectionFeedback = useSelectionFeedback();
+  const previousSelectedId = useRef(storyState.selectedId);
+  useEffect(() => {
+    const changed = storyState.selectedId !== previousSelectedId.current;
+    previousSelectedId.current = storyState.selectedId;
+    if (changed && storyState.selectedId) selectionFeedback();
+  }, [storyState.selectedId, selectionFeedback]);
 
   return (
     <ArArtifactPlacementView
