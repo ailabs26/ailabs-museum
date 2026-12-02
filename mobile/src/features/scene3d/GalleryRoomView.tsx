@@ -14,6 +14,7 @@ import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
+import { saveArReturnState } from '@/features/ar/arReturnState';
 import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
 import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
@@ -58,6 +59,9 @@ export interface GalleryRoomViewProps {
   managerOptions?: RoomModelManagerOptions;
   /** Cho phép mở thẳng danh sách 2D (accessibility fallback). */
   initialMode?: '3d' | '2d';
+  /** Khôi phục hiện vật & hotspot đang chọn khi quay lại từ AR hoặc deep link (MOB-E9-04). */
+  initialExhibitId?: string;
+  initialHotspotId?: string;
   /** A native route may blur while this gallery and its Canvas stay mounted. */
   sceneActive?: boolean;
   onSelectExhibit?: (exhibit: MuseumDisplay) => void;
@@ -134,6 +138,8 @@ function GalleryRoomContent({
   displays,
   managerOptions,
   initialMode = '3d',
+  initialExhibitId,
+  initialHotspotId,
   sceneActive = true,
   onSelectExhibit,
   onHotspotSelected,
@@ -146,8 +152,23 @@ function GalleryRoomContent({
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(displays[0]?.id ?? null);
-  const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    initialExhibitId && displays.some((item) => item.id === initialExhibitId)
+      ? initialExhibitId
+      : (displays[0]?.id ?? null),
+  );
+  const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(() => {
+    if (!roomId || !initialExhibitId || !initialHotspotId) return null;
+    const display = displays.find((item) => item.id === initialExhibitId);
+    if (!display) return null;
+    const candidate: HotspotStorySelection = {
+      roomId,
+      exhibitId: initialExhibitId,
+      hotspotId: initialHotspotId,
+      issuedAt: 0,
+    };
+    return resolveHotspotStory(candidate, display) ? candidate : null;
+  });
   const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
   const modelContext = useMemo<GalleryModelContext>(
     () => ({ roomId, displays, managerOptions, maxConcurrent }),
@@ -383,7 +404,17 @@ function GalleryRoomContent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Xem ${selectedDisplay.title} trong AR`}
-          onPress={() => onOpenAr(selectedDisplay)}
+          onPress={() => {
+            if (roomSlug) {
+              saveArReturnState({
+                roomSlug,
+                exhibitId: selectedDisplay.id,
+                hotspotId: activeHotspotSelection?.hotspotId,
+                viewMode,
+              });
+            }
+            onOpenAr(selectedDisplay);
+          }}
           style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>

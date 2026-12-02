@@ -1061,4 +1061,38 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       consoleError.mockRestore();
     }
   });
+
+  it('khôi phục đúng hiện vật và hotspot story khi quay lại từ AR (MOB-E9-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const { clearArReturnState, peekArReturnState } = require('@/features/ar/arReturnState');
+    clearArReturnState();
+    const onOpenAr = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng AR"
+          displays={mapped}
+          initialExhibitId="bronze"
+          initialHotspotId="edge"
+          onOpenAr={onOpenAr}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    fireEvent.press(screen.getByRole('button', { name: 'Xem bronze trong AR' }));
+
+    expect(onOpenAr).toHaveBeenCalledWith(mapped[0]);
+    expect(peekArReturnState()).toEqual({
+      roomSlug: 'rotunda',
+      exhibitId: 'bronze',
+      hotspotId: 'edge',
+      viewMode: '3d',
+    });
+    clearArReturnState();
+  });
 });
