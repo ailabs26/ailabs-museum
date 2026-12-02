@@ -1,5 +1,8 @@
+import { getExhibitView, type ModelFocusBounds, type MuseumCameraView } from './museumCamera';
 import {
   findNavigationPath,
+  findSafeNavigationPoint,
+  getGalleryColliders,
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
 } from './museumCollision';
@@ -8,7 +11,9 @@ import {
   type NavigationCollider,
   type NavigationRoom,
   type NavigationVector,
+  type Vec3Tuple,
 } from './museumNavigation';
+import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 
 /**
  * Đường bay camera của guided tour — port từ `front-end/src/helpers/guidedCameraPath.ts`
@@ -44,6 +49,115 @@ const mix = (a: NavigationVector, b: NavigationVector, t: number): NavigationVec
   y: a.y + (b.y - a.y) * t,
 });
 const last = <T>(values: readonly T[]): T => values[values.length - 1]!;
+const span = (a: Vec3Tuple, b: Vec3Tuple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/**
+ * Điểm đứng ngắm hiện vật (hoặc một hotspot cụ thể) không bị bục khác che và không xuyên vật cản.
+ * Dùng bounds thật để khung hình; trả `null` nếu đích nằm ngoài phòng hoặc bị chắn hoàn toàn.
+ */
+export function getGuidedView(
+  display: MuseumDisplay,
+  displays: readonly MuseumDisplay[],
+  bounds?: ModelFocusBounds,
+  aspect = 1.7,
+  fov = 60,
+  hotspotTarget?: Vec3Tuple,
+): MuseumCameraView | null {
+  if (
+    !display.position.every(Number.isFinite) ||
+    !Number.isFinite(aspect) ||
+    aspect <= 0 ||
+    (bounds &&
+      (!bounds.center.every(Number.isFinite) ||
+        !Number.isFinite(bounds.radius) ||
+        bounds.radius <= 0))
+  ) {
+    return null;
+  }
+  const view = getExhibitView(display, bounds, aspect, fov);
+  if (!view) return null;
+  const center: Vec3Tuple = bounds?.center ?? [
+    display.position[0],
+    view.target[1],
+    display.position[2],
+  ];
+  const target = hotspotTarget ?? center;
+  if (
+    hotspotTarget &&
+    (!target.every(Number.isFinite) || target[1] < 0.2 || target[1] > MUSEUM_ROOM_SIZE.height - 0.2)
+  ) {
+    return null;
+  }
+  const halfFov = Math.min(
+    (fov * Math.PI) / 360,
+    Math.atan(Math.tan((fov * Math.PI) / 360) * aspect),
+  );
+  const boundRadius = bounds?.radius ?? (display.shape === 'torus' ? 1.15 : 0.85);
+  const minimumDistance = (boundRadius * 1.15) / Math.sin(halfFov);
+  const dx = target[0] - center[0];
+  const dz = target[2] - center[2];
+  const side = Math.hypot(dx, dz);
+  const preferred: Vec3Tuple =
+    side > 0.08
+      ? [
+          target[0] + (dx / side) * minimumDistance,
+          view.position[1],
+          target[2] + (dz / side) * minimumDistance,
+        ]
+      : view.position;
+  // Bục trống cũng che tầm nhìn/chắn chỗ đứng; chỉ bỏ vật cản của chính hiện vật đang ngắm.
+  const colliders = getGalleryColliders(displays);
+  const otherColliders = getGalleryColliders(displays, display.id);
+  if (
+    hotspotTarget &&
+    !isNavigationPositionSafe(target[0], target[2], MUSEUM_ROOM_SIZE, otherColliders)
+  ) {
+    return null;
+  }
+  const safe = (position: Vec3Tuple) =>
+    position.every(Number.isFinite) &&
+    position[1] >= NAVIGATION.wallMargin &&
+    position[1] <= MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin &&
+    span(position, center) >= minimumDistance - 1e-6 &&
+    (!hotspotTarget ||
+      (span(position, target) >= Math.max(0.65, minimumDistance - boundRadius) &&
+        (side <= 0.08 ||
+          ((position[0] - target[0]) * dx + (position[2] - target[2]) * dz) / side > 0.1))) &&
+    isNavigationPositionSafe(position[0], position[2], MUSEUM_ROOM_SIZE, colliders) &&
+    isNavigationSegmentSafe(
+      { x: position[0], y: position[2] },
+      { x: target[0], y: target[2] },
+      MUSEUM_ROOM_SIZE,
+      otherColliders,
+    );
+  if (safe(preferred)) return { target, position: preferred };
+  const candidates: Vec3Tuple[] = [];
+  const nearest = findSafeNavigationPoint(
+    { x: preferred[0], y: preferred[2] },
+    MUSEUM_ROOM_SIZE,
+    colliders,
+  );
+  if (nearest) candidates.push([nearest.x, view.position[1], nearest.y]);
+  const radius = Math.max(
+    minimumDistance,
+    Math.hypot(preferred[0] - target[0], preferred[2] - target[2]),
+  );
+  for (let ring = 0; ring < 4; ring++) {
+    for (let i = 0; i < 48; i++) {
+      const angle = (i * Math.PI) / 24;
+      const r = radius + ring * 0.4;
+      candidates.push([
+        target[0] + Math.sin(angle) * r,
+        Math.max(0.45, Math.min(4.55, view.position[1])),
+        target[2] + Math.cos(angle) * r,
+      ]);
+    }
+  }
+  const position = candidates
+    .filter(safe)
+    .sort((a, b) => span(a, preferred) - span(b, preferred))[0];
+  return position ? { target, position } : null;
+}
 
 /** Bo góc có giới hạn; giữ góc gốc khi mọi đường cong đều bị vật cản chắn. */
 export function roundGuidedPathCorners(
@@ -108,7 +222,7 @@ export function buildGuidedPath(
     ? expanded
     : colliders;
   const pruned = [route[0]!];
-  for (let i = 0; i < route.length - 1; ) {
+  for (let i = 0; i < route.length - 1;) {
     let next = route.length - 1;
     while (next > i + 1 && !isNavigationSegmentSafe(route[i]!, route[next]!, room, routingBoxes)) {
       next--;
@@ -158,13 +272,17 @@ export function buildGuidedPath(
   for (let i = 1; i < points.length; i++) {
     speeds[i] = Math.min(
       speeds[i]!,
-      Math.sqrt(speeds[i - 1]! ** 2 + 2 * tangentialAcceleration * (distances[i]! - distances[i - 1]!)),
+      Math.sqrt(
+        speeds[i - 1]! ** 2 + 2 * tangentialAcceleration * (distances[i]! - distances[i - 1]!),
+      ),
     );
   }
   for (let i = points.length - 2; i >= 0; i--) {
     speeds[i] = Math.min(
       speeds[i]!,
-      Math.sqrt(speeds[i + 1]! ** 2 + 2 * tangentialAcceleration * (distances[i + 1]! - distances[i]!)),
+      Math.sqrt(
+        speeds[i + 1]! ** 2 + 2 * tangentialAcceleration * (distances[i + 1]! - distances[i]!),
+      ),
     );
   }
   const times = [0];
@@ -204,7 +322,8 @@ export function sampleGuidedPath(path: GuidedPath, elapsed: number): GuidedPathS
   const t = Math.max(0, elapsed);
   const i = upperIndex(path.times, t);
   const dt = t - path.times[i - 1]!;
-  const acceleration = (path.speeds[i]! - path.speeds[i - 1]!) / (path.times[i]! - path.times[i - 1]!);
+  const acceleration =
+    (path.speeds[i]! - path.speeds[i - 1]!) / (path.times[i]! - path.times[i - 1]!);
   const d = path.distances[i - 1]! + path.speeds[i - 1]! * dt + 0.5 * acceleration * dt * dt;
   return { ...sampleGuidedDistance(path, d), distance: d };
 }

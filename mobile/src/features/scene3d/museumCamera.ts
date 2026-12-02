@@ -63,7 +63,11 @@ export function getExhibitView(
     ) as Vec3Tuple;
     return {
       target,
-      position: [clamp(position[0], -6.59, 6.59), clamp(position[1], 0.41, 4.59), clamp(position[2], -7.59, 7.59)],
+      position: [
+        clamp(position[0], -6.59, 6.59),
+        clamp(position[1], 0.41, 4.59),
+        clamp(position[2], -7.59, 7.59),
+      ],
     };
   }
   const [x, y, z] = display.position;

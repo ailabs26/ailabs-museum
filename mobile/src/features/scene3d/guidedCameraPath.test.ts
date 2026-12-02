@@ -2,6 +2,7 @@ import {
   advanceGuidedTime,
   buildGuidedPath,
   getGuidedDuration,
+  getGuidedView,
   GUIDED_MOTION,
   roundGuidedPathCorners,
   sampleGuidedPath,
@@ -9,11 +10,12 @@ import {
 } from './guidedCameraPath';
 import {
   findNavigationPath,
+  getDisplayColliders,
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
 } from './museumCollision';
-import type { NavigationCollider } from './museumNavigation';
-import { MUSEUM_ROOM_SIZE as room } from './museumTypes';
+import type { NavigationCollider, Vec3Tuple } from './museumNavigation';
+import { MUSEUM_ROOM_SIZE as room, type MuseumDisplay } from './museumTypes';
 
 const obstacle = { minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5 };
 
@@ -24,11 +26,13 @@ function assertSafe(path: GuidedPath, colliders: NavigationCollider[]) {
   const violations: string[] = [];
   for (let i = 0; i < path.points.length; i++) {
     const point = path.points[i]!;
-    if (!Number.isFinite(point.x + point.y + path.distances[i]! + path.times[i]!)) violations.push(`nan@${i}`);
+    if (!Number.isFinite(point.x + point.y + path.distances[i]! + path.times[i]!))
+      violations.push(`nan@${i}`);
     if (!isNavigationPositionSafe(point.x, point.y, room, colliders)) violations.push(`point@${i}`);
     if (path.speeds[i]! > GUIDED_MOTION.speed) violations.push(`speed@${i}`);
     if (!i) continue;
-    if (!isNavigationSegmentSafe(path.points[i - 1]!, point, room, colliders)) violations.push(`segment@${i}`);
+    if (!isNavigationSegmentSafe(path.points[i - 1]!, point, room, colliders))
+      violations.push(`segment@${i}`);
     if (path.distances[i]! <= path.distances[i - 1]!) violations.push(`distance@${i}`);
     if (path.times[i]! <= path.times[i - 1]!) violations.push(`time@${i}`);
     const acceleration =
@@ -64,9 +68,7 @@ describe('guided collision-safe arc-length motion', () => {
     const headings = new Set(
       path.points
         .slice(1)
-        .map((p, i) =>
-          Math.atan2(p.y - path.points[i]!.y, p.x - path.points[i]!.x).toFixed(2),
-        ),
+        .map((p, i) => Math.atan2(p.y - path.points[i]!.y, p.x - path.points[i]!.x).toFixed(2)),
     );
     expect(headings.size).toBeGreaterThan(8);
     expect(path.length).toBeGreaterThan(8);
@@ -106,7 +108,9 @@ describe('guided collision-safe arc-length motion', () => {
         { minX: -1, maxX: 1, minZ: -8, maxZ: 8 },
       ]),
     ).toBeNull();
-    expect(findNavigationPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [obstacle])!.length).toBeGreaterThan(2);
+    expect(
+      findNavigationPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [obstacle])!.length,
+    ).toBeGreaterThan(2);
   });
 
   it('is time-based at 30/60/120 FPS, freezes on pause and caps background deltas', () => {
@@ -141,9 +145,68 @@ describe('guided collision-safe arc-length motion', () => {
       const p = elapsed / duration;
       const sample = sampleGuidedPath(path, path.duration * p);
       const current = [sample.x, 2 * p * p * (3 - 2 * p), sample.y];
-      maxSpeed = Math.max(maxSpeed, Math.hypot(...current.map((value, i) => value - previous[i]!)) / dt);
+      maxSpeed = Math.max(
+        maxSpeed,
+        Math.hypot(...current.map((value, i) => value - previous[i]!)) / dt,
+      );
       previous = current;
     }
     expect(maxSpeed).toBeLessThanOrEqual(GUIDED_MOTION.speed + 1e-6);
+  });
+});
+
+describe('guided exhibit framing', () => {
+  const display: MuseumDisplay = {
+    id: 'one',
+    title: 'One',
+    description: '',
+    position: [0, 0, 0],
+    shape: 'sphere',
+    color: '#fff',
+  };
+
+  it('frames an authored hotspot from its visible side and keeps camera travel outside the exhibit', () => {
+    const target: Vec3Tuple = [0, 1.8, -0.6];
+    const view = getGuidedView(display, [display], undefined, 1.7, 60, target)!;
+    expect(view.target).toEqual(target);
+    expect(view.position[2]).toBeLessThan(target[2]);
+    const colliders = getDisplayColliders([display]);
+    const path = buildGuidedPath(
+      { x: 0, y: 5 },
+      { x: view.position[0], y: view.position[2] },
+      room,
+      colliders,
+    );
+    expect(path).not.toBeNull();
+    expect(
+      path!.points.every(
+        (point, i, points) => !i || isNavigationSegmentSafe(points[i - 1]!, point, room, colliders),
+      ),
+    ).toBe(true);
+    expect(getGuidedView(display, [display], undefined, 1.7, 60, [9, 1, 0])).toBeNull();
+    expect(getGuidedView(display, [display], undefined, 1.7, 60, [0, Infinity, 0])).toBeNull();
+  });
+
+  it('uses normalized bounds and finds an unobstructed alternative when blocked', () => {
+    const bounds = { center: [0, 2, 0] as Vec3Tuple, radius: 1.2 };
+    const view = getGuidedView(display, [display], bounds, 0.5, 82)!;
+    expect(view).not.toBeNull();
+    expect(Math.hypot(...view.position.map((v, i) => v - bounds.center[i]!))).toBeGreaterThan(3);
+    expect(view.target).toEqual(bounds.center);
+    const blocked: MuseumDisplay = {
+      ...display,
+      id: 'two',
+      position: view.position.map((v, i) => (i === 1 ? 0 : v)) as Vec3Tuple,
+    };
+    const alternative = getGuidedView(display, [display, blocked], bounds, 0.5, 82)!;
+    expect(alternative).not.toBeNull();
+    expect(alternative.position).not.toEqual(view.position);
+  });
+
+  it('rejects out-of-room and nonfinite geometry', () => {
+    expect(getGuidedView({ ...display, isOutsideRoom: true }, [display])).toBeNull();
+    expect(getGuidedView({ ...display, position: [NaN, 0, 0] }, [])).toBeNull();
+    expect(getGuidedView(display, [display], { center: [0, 2, 0], radius: Infinity })).toBeNull();
+    expect(getGuidedView(display, [display], undefined, 0)).toBeNull();
   });
 });
