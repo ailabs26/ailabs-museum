@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { ExhibitDetailView } from './ExhibitDetailView';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
@@ -20,7 +20,12 @@ const baseExhibit: PublicRoomExhibitPayload = {
   placeholderShape: 'box',
   placeholderColor: '#8b7355',
   transcript: 'Lời thuyết minh chi tiết.',
-  image: { id: 'img1', url: 'https://cdn/x.jpg', mimeType: 'image/jpeg', altText: { vi: 'Ảnh trống đồng' } },
+  image: {
+    id: 'img1',
+    url: 'https://cdn/x.jpg',
+    mimeType: 'image/jpeg',
+    altText: { vi: 'Ảnh trống đồng' },
+  },
 };
 
 describe('ExhibitDetailView', () => {
@@ -30,6 +35,17 @@ describe('ExhibitDetailView', () => {
     expect(screen.getByText('Hiện vật tiêu biểu.')).toBeOnTheScreen();
     expect(screen.getByText('Lời thuyết minh chi tiết.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Ảnh trống đồng')).toBeOnTheScreen();
+  });
+
+  it('chạm ảnh mở trình xem phóng to kèm alt text và đóng lại được', async () => {
+    render(wrap(<ExhibitDetailView exhibit={baseExhibit} loading={false} />));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+    fireEvent.press(screen.getByRole('imagebutton', { name: 'Ảnh trống đồng' }));
+    await act(async () => {});
+    expect(screen.getByTestId('image-viewer')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Ảnh: Ảnh trống đồng')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Đóng ảnh phóng to' }));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
   });
 
   it('dùng tên hiện vật làm alt khi ảnh thiếu alt text', () => {
@@ -46,7 +62,14 @@ describe('ExhibitDetailView', () => {
   it('hiện lỗi kèm nút thử lại', () => {
     const onRetry = jest.fn();
     render(
-      wrap(<ExhibitDetailView exhibit={undefined} loading={false} errorMessage="Mất mạng" onRetry={onRetry} />),
+      wrap(
+        <ExhibitDetailView
+          exhibit={undefined}
+          loading={false}
+          errorMessage="Mất mạng"
+          onRetry={onRetry}
+        />,
+      ),
     );
     expect(screen.getByText('Mất mạng')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeOnTheScreen();

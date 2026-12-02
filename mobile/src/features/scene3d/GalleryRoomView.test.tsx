@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo, AppState } from 'react-native';
 import {
   BoxGeometry,
@@ -38,7 +39,9 @@ jest.mock('@react-three/fiber/native', () => {
   return {
     Canvas: ({ children }: { children: React.ReactNode }) =>
       React.createElement(View, { testID: 'mock-gallery-canvas' }, children),
-    useFrame: (callback: FrameCallback) => { mockCameraFrame = callback; },
+    useFrame: (callback: FrameCallback) => {
+      mockCameraFrame = callback;
+    },
     useThree: () => ({
       camera: mockCamera,
       scene: mockScene,
@@ -224,11 +227,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     const onSelect = jest.fn();
     render(
       <ThemeProvider>
-        <GalleryRoomView
-          roomName="Phòng Đông Sơn"
-          displays={displays}
-          onSelectExhibit={onSelect}
-        />
+        <GalleryRoomView roomName="Phòng Đông Sơn" displays={displays} onSelectExhibit={onSelect} />
       </ThemeProvider>,
     );
     await act(async () => {});
@@ -302,6 +301,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
   });
 
   it('chọn đúng marker qua mapper, raycast và cùng handler 2D, không nhân đôi analytics', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
     const onSelectExhibit = jest.fn();
     const onHotspotSelected = jest.fn();
     const onOpenAr = jest.fn();
@@ -337,7 +337,10 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(resolveHotspotStory(firstSelection, mapped[0])).toMatchObject({
       hotspot: { label: 'Hoa văn' },
     });
-    expect(hotspotFocusRequest()).toMatchObject({ selection: firstSelection, geometry: 'unavailable' });
+    expect(hotspotFocusRequest()).toMatchObject({
+      selection: firstSelection,
+      geometry: 'unavailable',
+    });
     tapMarker('bronze', 'edge');
     expect(
       markerInstances()
@@ -362,6 +365,8 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
     expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+    // Rung nhẹ đúng một lần cho mỗi lần chọn hotspot, không rung khi chỉ chọn hiện vật (MOB-E7-05).
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
     expect(onSelectExhibit.mock.calls.map(([item]) => item.id)).toEqual([
       'bronze',
       'bronze',
@@ -408,19 +413,27 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
     const canvas = screen.getByTestId('mock-gallery-canvas');
     const renderedModel = canvas.findByType('primitive').props.object;
-    const activeMarkerIds = () => markerInstances().filter((marker) => marker.props.active)
-      .map((marker) => marker.props.hotspot.id);
+    const activeMarkerIds = () =>
+      markerInstances()
+        .filter((marker) => marker.props.active)
+        .map((marker) => marker.props.hotspot.id);
 
     jest.spyOn(Date, 'now').mockReturnValue(42);
     tapMarker('bronze', 'shared');
     const firstRequest = hotspotFocusRequest();
-    expect(firstRequest).toMatchObject({ selection: { hotspotId: 'shared' }, geometry: { target: expect.any(Array) } });
+    expect(firstRequest).toMatchObject({
+      selection: { hotspotId: 'shared' },
+      geometry: { target: expect.any(Array) },
+    });
     expect(activeMarkerIds()).toEqual(['shared']);
     fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
     const nextRequest = hotspotFocusRequest();
     expect(nextRequest?.selection.issuedAt).toBe(firstRequest?.selection.issuedAt);
     expect(nextRequest?.selection).not.toBe(firstRequest?.selection);
-    expect(nextRequest).toMatchObject({ selection: { hotspotId: 'edge' }, geometry: { target: expect.any(Array) } });
+    expect(nextRequest).toMatchObject({
+      selection: { hotspotId: 'edge' },
+      geometry: { target: expect.any(Array) },
+    });
     expect(nextRequest?.geometry).not.toEqual(firstRequest?.geometry);
     expect(activeMarkerIds()).toEqual(['edge']);
     expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
@@ -444,8 +457,13 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Di chuyển camera tới gần bronze' }));
     expect(cameraFocusRequest()).toMatchObject({ exhibit: { id: 'bronze' } });
     expect(hotspotFocusRequest()).toBeNull();
-    expect(onHotspotSelected.mock.calls.map(([selection]) => [selection.exhibitId, selection.hotspotId]))
-      .toEqual([['bronze', 'shared'], ['bronze', 'edge'], ['bronze', 'shared']]);
+    expect(
+      onHotspotSelected.mock.calls.map(([selection]) => [selection.exhibitId, selection.hotspotId]),
+    ).toEqual([
+      ['bronze', 'shared'],
+      ['bronze', 'edge'],
+      ['bronze', 'shared'],
+    ]);
     expect(onSelectExhibit).toHaveBeenCalledTimes(3);
     expect(onOpenAr).not.toHaveBeenCalled();
     expect(loaderImpl).toHaveBeenCalledTimes(1);
@@ -485,9 +503,11 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
           ? {
               ...exhibit,
               hotspots: [
-                ...exhibit.hotspots!.map((point) => point.id === 'edge'
-                  ? { ...point, label: 'Viền mới', body: 'Cập nhật', displayOrder: -1 }
-                  : point),
+                ...exhibit.hotspots!.map((point) =>
+                  point.id === 'edge'
+                    ? { ...point, label: 'Viền mới', body: 'Cập nhật', displayOrder: -1 }
+                    : point,
+                ),
                 annotation('last', 'Kỹ thuật'),
               ],
             }
@@ -495,8 +515,9 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       ),
     };
     view.rerender(viewRoom(updatedRoom));
-    expect(screen.getByRole('button', { name: 'Điểm tương tác bronze, Viền mới', selected: true }))
-      .toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Điểm tương tác bronze, Viền mới', selected: true }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Viền mới' })).toBeOnTheScreen();
     expect(screen.getByText('Cập nhật')).toBeOnTheScreen();
     expect(screen.getByText('1/3 điểm khám phá')).toBeOnTheScreen();
@@ -506,7 +527,9 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onHotspotSelected).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
     expect(screen.getByText('2/3 điểm khám phá')).toBeOnTheScreen();
-    expect(onHotspotSelected).toHaveBeenLastCalledWith(expect.objectContaining({ hotspotId: 'shared' }));
+    expect(onHotspotSelected).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hotspotId: 'shared' }),
+    );
     fireEvent.press(within(screen.getByTestId('gallery-2d-list')).getByText('bronze'));
     expect(panel()).toBeNull();
 
@@ -544,143 +567,165 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
   });
 
-  it.each(['ready', 'error'] as const)('giữ story khi GLB `loading` chuyển sang `%s`', async (outcome) => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear();
-    const onHotspotSelected = jest.fn();
-    const asset = readyAsset();
-    let reportProgress: LoadGlbOptions['onProgress'];
-    let finishLoad: () => void;
-    const loaderImpl = jest.fn(({ onProgress }: LoadGlbOptions) => {
-      reportProgress = onProgress;
-      return new Promise<LoadedGlbAsset>((resolve, reject) => {
-        finishLoad = () => {
-          if (outcome === 'ready') resolve(asset);
-          else reject(new Error('GLB unavailable'));
-        };
+  it.each(['ready', 'error'] as const)(
+    'giữ story khi GLB `loading` chuyển sang `%s`',
+    async (outcome) => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear();
+      const onHotspotSelected = jest.fn();
+      const asset = readyAsset();
+      let reportProgress: LoadGlbOptions['onProgress'];
+      let finishLoad: () => void;
+      const loaderImpl = jest.fn(({ onProgress }: LoadGlbOptions) => {
+        reportProgress = onProgress;
+        return new Promise<LoadedGlbAsset>((resolve, reject) => {
+          finishLoad = () => {
+            if (outcome === 'ready') resolve(asset);
+            else reject(new Error('GLB unavailable'));
+          };
+        });
       });
-    });
-    const rawSlotPosition: MuseumDisplay['position'] = [0.02, 0.01, -1.98];
-    const mapped = mapRoomDisplays(room).map((display) => display.id === 'bronze'
-      ? { ...display, position: rawSlotPosition }
-      : display);
-    const view = render(
-      <ThemeProvider>
-        <GalleryRoomView
-          roomId={room.id}
-          roomName="Phòng thử"
-          displays={mapped}
-          managerOptions={{ loaderImpl }}
-          onHotspotSelected={onHotspotSelected}
-        />
-      </ThemeProvider>,
-    );
-    await act(async () => {});
-    const modelState = () => screen.UNSAFE_getByType(GalleryRoomDisplays3D).props.modelStates.get('bronze');
-    expect(modelState()).toMatchObject({ status: 'loading' });
-    tapMarker('bronze', 'edge');
-    const pending = hotspotFocusRequest();
-    expect(pending).toMatchObject({
-      selection: { roomId, exhibitId: 'bronze', hotspotId: 'edge' },
-      geometry: null,
-    });
-    const panel = screen.getByTestId('hotspot-story-panel');
-    expect(announce).toHaveBeenCalledWith('2 trên 2 điểm khám phá. Viền');
-
-    act(() => reportProgress?.(0.6));
-    expect(modelState()).toMatchObject({ status: 'loading', progress: 0.6 });
-    expect(hotspotFocusRequest()).toBe(pending);
-    await act(async () => finishLoad());
-    expect(modelState()).toMatchObject({ status: outcome });
-    const request = hotspotFocusRequest();
-    expect(request?.selection).toBe(pending?.selection);
-    if (outcome === 'ready') {
-      const marker = markerInstances().find((instance) => instance.props.hotspot.id === 'edge');
-      const [x, y, z] = marker?.props.hotspot.position as MuseumDisplay['position'];
-      expect(request?.geometry).toMatchObject({
-        exhibit: { position: [0, 0, -2] },
-        target: [x, y, z - 2],
-        bounds: { radius: asset.normalization.radius },
+      const rawSlotPosition: MuseumDisplay['position'] = [0.02, 0.01, -1.98];
+      const mapped = mapRoomDisplays(room).map((display) =>
+        display.id === 'bronze' ? { ...display, position: rawSlotPosition } : display,
+      );
+      const view = render(
+        <ThemeProvider>
+          <GalleryRoomView
+            roomId={room.id}
+            roomName="Phòng thử"
+            displays={mapped}
+            managerOptions={{ loaderImpl }}
+            onHotspotSelected={onHotspotSelected}
+          />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      const modelState = () =>
+        screen.UNSAFE_getByType(GalleryRoomDisplays3D).props.modelStates.get('bronze');
+      expect(modelState()).toMatchObject({ status: 'loading' });
+      tapMarker('bronze', 'edge');
+      const pending = hotspotFocusRequest();
+      expect(pending).toMatchObject({
+        selection: { roomId, exhibitId: 'bronze', hotspotId: 'edge' },
+        geometry: null,
       });
-    } else {
-      expect(request?.geometry).toBe('unavailable');
-    }
-    expect(screen.getByTestId('hotspot-story-panel')).toBe(panel);
-    expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
-    expect(markerInstances().find((marker) => marker.props.hotspot.id === 'edge')?.props.active).toBe(true);
-    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
-    expect(loaderImpl).toHaveBeenCalledTimes(1);
+      const panel = screen.getByTestId('hotspot-story-panel');
+      expect(announce).toHaveBeenCalledWith('2 trên 2 điểm khám phá. Viền');
 
-    view.unmount();
-    act(() => reportProgress?.(1));
-    expect(announce).toHaveBeenCalledTimes(1);
-  });
+      act(() => reportProgress?.(0.6));
+      expect(modelState()).toMatchObject({ status: 'loading', progress: 0.6 });
+      expect(hotspotFocusRequest()).toBe(pending);
+      await act(async () => finishLoad());
+      expect(modelState()).toMatchObject({ status: outcome });
+      const request = hotspotFocusRequest();
+      expect(request?.selection).toBe(pending?.selection);
+      if (outcome === 'ready') {
+        const marker = markerInstances().find((instance) => instance.props.hotspot.id === 'edge');
+        const [x, y, z] = marker?.props.hotspot.position as MuseumDisplay['position'];
+        expect(request?.geometry).toMatchObject({
+          exhibit: { position: [0, 0, -2] },
+          target: [x, y, z - 2],
+          bounds: { radius: asset.normalization.radius },
+        });
+      } else {
+        expect(request?.geometry).toBe('unavailable');
+      }
+      expect(screen.getByTestId('hotspot-story-panel')).toBe(panel);
+      expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
+      expect(
+        markerInstances().find((marker) => marker.props.hotspot.id === 'edge')?.props.active,
+      ).toBe(true);
+      expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+      expect(loaderImpl).toHaveBeenCalledTimes(1);
 
-  it.each(['reset', 'background'] as const)('hủy focus chờ GLB khi %s, cho phép chọn lại', async (interruption) => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const listeners = jest.spyOn(AppState, 'addEventListener');
-    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
-    const onHotspotSelected = jest.fn();
-    let resolveAsset!: (asset: LoadedGlbAsset) => void;
-    const loaderImpl = jest.fn(() => new Promise<LoadedGlbAsset>((resolve) => { resolveAsset = resolve; }));
-    const mapped = mapRoomDisplays(room);
-    render(
-      <ThemeProvider>
-        <GalleryRoomView
-          roomId={roomId}
-          roomName="Phòng thử"
-          displays={mapped}
-          managerOptions={{ loaderImpl }}
-          onHotspotSelected={onHotspotSelected}
-        />
-      </ThemeProvider>,
-    );
-    await act(async () => {});
-    tapMarker('bronze', 'edge');
-    const pending = hotspotFocusRequest();
-    expect(pending?.geometry).toBeNull();
+      view.unmount();
+      act(() => reportProgress?.(1));
+      expect(announce).toHaveBeenCalledTimes(1);
+    },
+  );
 
-    if (interruption === 'reset') {
-      fireEvent.press(screen.getByRole('button', { name: 'Đặt lại góc nhìn ban đầu' }));
-    } else {
-      act(() => {
-        for (const [event, listener] of listeners.mock.calls) {
-          if (event === 'change') listener('background');
-        }
-      });
-    }
-    const interruptedPosition = mockCamera.position.clone();
-    const interruptedOrientation = mockCamera.quaternion.clone();
-    await act(async () => resolveAsset(readyAsset()));
-    advanceCameraFrame();
-    expect(hotspotFocusRequest()?.selection).toBe(pending?.selection);
-    expect(mockCamera.position).toEqual(interruptedPosition);
-    expect(mockCamera.quaternion.equals(interruptedOrientation)).toBe(true);
-    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+  it.each(['reset', 'background'] as const)(
+    'hủy focus chờ GLB khi %s, cho phép chọn lại',
+    async (interruption) => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      const listeners = jest.spyOn(AppState, 'addEventListener');
+      mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+      const onHotspotSelected = jest.fn();
+      let resolveAsset!: (asset: LoadedGlbAsset) => void;
+      const loaderImpl = jest.fn(
+        () =>
+          new Promise<LoadedGlbAsset>((resolve) => {
+            resolveAsset = resolve;
+          }),
+      );
+      const mapped = mapRoomDisplays(room);
+      render(
+        <ThemeProvider>
+          <GalleryRoomView
+            roomId={roomId}
+            roomName="Phòng thử"
+            displays={mapped}
+            managerOptions={{ loaderImpl }}
+            onHotspotSelected={onHotspotSelected}
+          />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      tapMarker('bronze', 'edge');
+      const pending = hotspotFocusRequest();
+      expect(pending?.geometry).toBeNull();
 
-    tapMarker('bronze', 'edge');
-    expect(hotspotFocusRequest()?.selection).not.toBe(pending?.selection);
-    advanceCameraFrame();
-    expect(mockCamera.position).not.toEqual(interruptedPosition);
-    const geometry = hotspotFocusRequest()?.geometry;
-    if (!geometry || geometry === 'unavailable') throw new Error('Missing authored focus geometry');
-    const look = new Vector3(...geometry.target).sub(mockCamera.position).normalize();
-    expect(mockCamera.getWorldDirection(new Vector3()).dot(look)).toBeCloseTo(1, 6);
-    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
-    expect(loaderImpl).toHaveBeenCalledTimes(1);
-  });
+      if (interruption === 'reset') {
+        fireEvent.press(screen.getByRole('button', { name: 'Đặt lại góc nhìn ban đầu' }));
+      } else {
+        act(() => {
+          for (const [event, listener] of listeners.mock.calls) {
+            if (event === 'change') listener('background');
+          }
+        });
+      }
+      const interruptedPosition = mockCamera.position.clone();
+      const interruptedOrientation = mockCamera.quaternion.clone();
+      await act(async () => resolveAsset(readyAsset()));
+      advanceCameraFrame();
+      expect(hotspotFocusRequest()?.selection).toBe(pending?.selection);
+      expect(mockCamera.position).toEqual(interruptedPosition);
+      expect(mockCamera.quaternion.equals(interruptedOrientation)).toBe(true);
+      expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+
+      tapMarker('bronze', 'edge');
+      expect(hotspotFocusRequest()?.selection).not.toBe(pending?.selection);
+      advanceCameraFrame();
+      expect(mockCamera.position).not.toEqual(interruptedPosition);
+      const geometry = hotspotFocusRequest()?.geometry;
+      if (!geometry || geometry === 'unavailable')
+        throw new Error('Missing authored focus geometry');
+      const look = new Vector3(...geometry.target).sub(mockCamera.position).normalize();
+      expect(mockCamera.getWorldDirection(new Vector3()).dot(look)).toBeCloseTo(1, 6);
+      expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+      expect(loaderImpl).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('không tự focus lại sau refetch hoặc đổi phiên bản GLB trong khi chờ', async () => {
     const onHotspotSelected = jest.fn();
     const loaders = new Map<string, (asset: LoadedGlbAsset) => void>();
     const managerOptions = {
-      loaderImpl: jest.fn(({ model }: LoadGlbOptions) => new Promise<LoadedGlbAsset>(
-        (resolve) => { loaders.set(model.checksumSha256, resolve); },
-      )),
+      loaderImpl: jest.fn(
+        ({ model }: LoadGlbOptions) =>
+          new Promise<LoadedGlbAsset>((resolve) => {
+            loaders.set(model.checksumSha256, resolve);
+          }),
+      ),
     };
     const mapped = mapRoomDisplays(room);
     const tree = (displays: MuseumDisplay[]) => (
       <ThemeProvider>
-        <GalleryRoomView roomId={roomId} roomName="Phòng thử" {...{ displays, managerOptions, onHotspotSelected }} />
+        <GalleryRoomView
+          roomId={roomId}
+          roomName="Phòng thử"
+          {...{ displays, managerOptions, onHotspotSelected }}
+        />
       </ThemeProvider>
     );
     const view = render(tree(mapped));
@@ -689,9 +734,11 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(hotspotFocusRequest()?.geometry).toBeNull();
 
     const checksumSha256 = 'b'.repeat(64);
-    const revised = mapped.map((display) => display.id === 'bronze'
-      ? { ...display, revisionId: 'new-revision', model: { ...model, checksumSha256 } }
-      : display);
+    const revised = mapped.map((display) =>
+      display.id === 'bronze'
+        ? { ...display, revisionId: 'new-revision', model: { ...model, checksumSha256 } }
+        : display,
+    );
     view.rerender(tree(revised));
     expect(cameraFocusRequest()).toBeNull();
     const revisedAsset = { ...readyAsset(), checksumSha256 };
@@ -718,11 +765,20 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       const mapped = mapRoomDisplays(room);
       let resolveAsset!: (asset: LoadedGlbAsset) => void;
       const managerOptions = {
-        loaderImpl: jest.fn(() => new Promise<LoadedGlbAsset>((resolve) => { resolveAsset = resolve; })),
+        loaderImpl: jest.fn(
+          () =>
+            new Promise<LoadedGlbAsset>((resolve) => {
+              resolveAsset = resolve;
+            }),
+        ),
       };
       const tree = (sceneActive = true, id = roomId, displays = mapped) => (
         <ThemeProvider>
-          <GalleryRoomView roomId={id} roomName="Phòng thử" {...{ displays, managerOptions, sceneActive }} />
+          <GalleryRoomView
+            roomId={id}
+            roomName="Phòng thử"
+            {...{ displays, managerOptions, sceneActive }}
+          />
         </ThemeProvider>
       );
       const view = render(tree());
@@ -772,10 +828,14 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     const position: MuseumDisplay['position'] = [2, 0, 1.5];
     render(
       <ThemeProvider>
-        <GalleryRoomView roomId={roomId} roomName="Phòng thử" displays={[
-          { ...pottery!, position },
-          { ...wood!, position },
-        ]} />
+        <GalleryRoomView
+          roomId={roomId}
+          roomName="Phòng thử"
+          displays={[
+            { ...pottery!, position },
+            { ...wood!, position },
+          ]}
+        />
       </ThemeProvider>,
     );
     await act(async () => {});
@@ -794,10 +854,12 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
   ])('mở story từ marker dự phòng khi tọa độ $label', async ({ position }) => {
     const mapped = mapRoomDisplays(room);
     const pottery = mapped.find((display) => display.id === 'pottery')!;
-    const displays = [{
-      ...pottery,
-      hotspots: pottery.hotspots?.map((hotspot) => ({ ...hotspot, position })),
-    }];
+    const displays = [
+      {
+        ...pottery,
+        hotspots: pottery.hotspots?.map((hotspot) => ({ ...hotspot, position })),
+      },
+    ];
     render(
       <ThemeProvider>
         <GalleryRoomView roomId={roomId} roomName="Phòng thử" displays={displays} />
@@ -913,6 +975,8 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onHotspotSelected).toHaveBeenCalledWith(
       expect.objectContaining({ exhibitId: 'pottery', hotspotId: 'shared' }),
     );
-    expect(hotspotFocusRequest()?.geometry).toMatchObject({ target: [2, expect.closeTo(2.3), 1.5] });
+    expect(hotspotFocusRequest()?.geometry).toMatchObject({
+      target: [2, expect.closeTo(2.3), 1.5],
+    });
   });
 });

@@ -12,6 +12,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
 import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
 import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { configureExpoGlContext } from './glbLoader';
@@ -126,6 +127,7 @@ export function GalleryRoomView({
 }: GalleryRoomViewProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
+  const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [selectedId, setSelectedId] = useState<string | null>(displays[0]?.id ?? null);
@@ -250,7 +252,10 @@ export function GalleryRoomView({
     setSelectedId(display.id);
     setHotspotSelection(hotspot);
     onSelectExhibit?.(display);
-    if (hotspot) onHotspotSelected?.(hotspot);
+    if (hotspot) {
+      selectionFeedback();
+      onHotspotSelected?.(hotspot);
+    }
   };
 
   const handleSelectById = (exhibitId: string) => {

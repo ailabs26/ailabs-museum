@@ -2,6 +2,10 @@ import { isDisplayOutsideRoom } from './gallerySlots';
 import type { Vec3Tuple } from './museumNavigation';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 
+/**
+ * Khung ngắm camera cho hiện vật — port từ `front-end/src/helpers/museumCamera.ts`.
+ * Dùng chung cho camera focus hotspot (MOB-E7-04) và guided tour (MOB-E8-01).
+ */
 export interface MuseumCameraView {
   target: Vec3Tuple;
   position: Vec3Tuple;
@@ -14,7 +18,8 @@ export interface ModelFocusBounds {
 
 export const CAMERA_ORBIT_MARGIN = 0.41;
 const WALL_FOCUS_MARGIN = 0.4;
-const CAMERA_MIN_POLAR = 1.25;
+export const CAMERA_MIN_POLAR = 1.25;
+export const CAMERA_MAX_POLAR = 1.55;
 
 /** Khoảng cách để bao hình lọt vào cả chiều dọc lẫn chiều ngang của viewport. */
 export function getCameraFramingDistance(radius: number, aspect: number, fov: number): number {
@@ -23,7 +28,8 @@ export function getCameraFramingDistance(radius: number, aspect: number, fov: nu
   return (radius * 1.15) / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov));
 }
 
-function getOrbitLimit(target: Vec3Tuple): number {
+/** Bán kính quỹ đạo lớn nhất để camera xoay trọn vòng mà không chạm tường/trần. */
+export function getOrbitLimit(target: Vec3Tuple): number {
   return Math.min(
     6,
     MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN - Math.abs(target[0]),
@@ -35,9 +41,9 @@ function getOrbitLimit(target: Vec3Tuple): number {
 /** Điểm nhìn mặc định theo hình học web, trước các kiểm tra va chạm và tầm nhìn. */
 export function getExhibitView(
   display: MuseumDisplay,
-  bounds: ModelFocusBounds | undefined,
-  aspect: number,
-  fov: number,
+  bounds?: ModelFocusBounds,
+  aspect = 1.7,
+  fov = 60,
 ): MuseumCameraView | null {
   if (
     !display.position.every(Number.isFinite) ||
