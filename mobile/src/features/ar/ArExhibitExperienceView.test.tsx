@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { Pressable, View } from 'react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import type { MuseumDisplay } from '@/features/scene3d/museumTypes';
@@ -110,6 +111,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     expect(screen.getByTestId('ar-hotspot-marker-hs-birds')).toBeOnTheScreen();
     expect(screen.getByTestId('ar-hotspot-marker-hs-handles')).toBeOnTheScreen();
 
+    jest.mocked(Haptics.selectionAsync).mockClear();
     // Chạm trực tiếp vào điểm 3D "Mặt trời 14 cánh" trong không gian AR.
     fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
     expect(screen.getByTestId('ar-hotspot-story-card')).toBeOnTheScreen();
@@ -139,5 +141,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     // Đóng thẻ thuyết minh.
     fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh hotspot' }));
     expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
+    // Chạm marker, Tiếp, chip → 3 lần rung; đóng thẻ không rung (MOB-E7-05).
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
   });
 });
