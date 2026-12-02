@@ -1,0 +1,111 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render } from '@testing-library/react-native';
+import { I18nProvider } from '@/core/i18n/I18nProvider';
+import { ThemeProvider } from '@/theme/ThemeProvider';
+import { GuidedTourBar, type GuidedTourController } from './GuidedTourBar';
+
+function makeController(overrides: Partial<GuidedTourController> = {}): GuidedTourController {
+  return {
+    ready: true,
+    canStart: true,
+    phase: 'idle',
+    start: jest.fn(),
+    pause: jest.fn(),
+    tour: {
+      status: 'idle',
+      steps: [],
+      currentStep: null,
+      currentIndex: -1,
+      total: 0,
+      progress: 0,
+      canNext: false,
+      canPrevious: false,
+      start: jest.fn(),
+      pause: jest.fn(),
+      resume: jest.fn(),
+      next: jest.fn(),
+      previous: jest.fn(),
+      exit: jest.fn(),
+      goTo: jest.fn(),
+      reconcileRoom: jest.fn(),
+      invalidateRoom: jest.fn(),
+      startDwell: jest.fn(),
+      pauseDwell: jest.fn(),
+    },
+    ...overrides,
+  };
+}
+
+function renderWithProviders(ui: React.ReactElement, locale: 'vi' | 'en' = 'vi') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <I18nProvider initialLocale={locale}>
+        <ThemeProvider>{ui}</ThemeProvider>
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('GuidedTourBar', () => {
+  it('disables start when not ready or room is empty and shows empty message', () => {
+    const { getByRole, getByText } = renderWithProviders(
+      <GuidedTourBar controller={makeController({ ready: true, canStart: false })} />,
+    );
+
+    const startButton = getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' });
+    expect(startButton.props.accessibilityState.disabled).toBe(true);
+    expect(getByText('Phòng chưa có hiện vật để tham quan.')).toBeTruthy();
+  });
+
+  it('renders active controls with polite live status and fires handlers', () => {
+    const controller = makeController({
+      phase: 'viewing',
+      tour: {
+        ...makeController().tour,
+        status: 'running',
+        currentIndex: 1,
+        total: 3,
+        canNext: true,
+        canPrevious: true,
+      },
+    });
+
+    const { getByRole, getByText } = renderWithProviders(<GuidedTourBar controller={controller} />);
+
+    const status = getByText('2/3 hiện vật · Đang xem');
+    expect(status.props.accessibilityLiveRegion).toBe('polite');
+
+    fireEvent.press(getByRole('button', { name: 'Hiện vật trước' }));
+    fireEvent.press(getByRole('button', { name: 'Tạm dừng' }));
+    fireEvent.press(getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    fireEvent.press(getByRole('button', { name: 'Thoát hướng dẫn' }));
+
+    expect(controller.tour.previous).toHaveBeenCalledTimes(1);
+    expect(controller.pause).toHaveBeenCalledTimes(1);
+    expect(controller.tour.next).toHaveBeenCalledTimes(1);
+    expect(controller.tour.exit).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches labels to English when locale is en', () => {
+    const controller = makeController({
+      phase: 'paused',
+      tour: {
+        ...makeController().tour,
+        status: 'paused',
+        currentIndex: 0,
+        total: 2,
+        canNext: true,
+        canPrevious: false,
+      },
+    });
+
+    const { getByRole, getByText } = renderWithProviders(<GuidedTourBar controller={controller} />, 'en');
+
+    expect(getByText('1/2 exhibits · Paused')).toBeTruthy();
+    expect(getByRole('button', { name: 'Previous exhibit' }).props.accessibilityState.disabled).toBe(true);
+    expect(getByRole('button', { name: 'Resume' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Next exhibit' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Exit guided tour' })).toBeTruthy();
+  });
+});
