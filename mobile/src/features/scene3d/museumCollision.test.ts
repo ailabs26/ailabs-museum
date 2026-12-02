@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { GALLERY_SLOTS } from './gallerySlots';
+import { getGuidedView, type MuseumCameraView } from './guidedCameraView';
 import {
   findNavigationPath,
   findSafeNavigationPoint,
@@ -10,9 +11,16 @@ import {
   isNavigationSegmentSafe,
   moveWithCollisions,
   planExhibitFocusRoute,
+  planHotspotFocusRoute,
   sampleFocusRoute,
+  type PlannedFocusRoute,
 } from './museumCollision';
-import { INITIAL_CAMERA_POSITION, NAVIGATION } from './museumNavigation';
+import {
+  INITIAL_CAMERA_POSITION,
+  NAVIGATION,
+  type NavigationCollider,
+  type Vec3Tuple,
+} from './museumNavigation';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 
 const ROOM = MUSEUM_ROOM_SIZE;
@@ -144,5 +152,151 @@ describe('museumCollision — chống xuyên tường/hiện vật & tìm đư�
       const sample = sampleFocusRoute(route!, step / 50);
       expect(isNavigationPositionSafe(sample.x, sample.y, ROOM, colliders)).toBe(true);
     }
+  });
+
+  it('giữ nguyên đích ngắm hiện vật của nút Đến gần cho quỹ đạo không bị chắn', () => {
+    const route = planExhibitFocusRoute(INITIAL_CAMERA_POSITION, centerDisplay, [centerDisplay])!;
+    expect(route.target).toEqual([0, 2.16, 0]);
+    expect(route.destinationY).toBeCloseTo(2.16 + 3.4 * Math.cos(1.35));
+    expect(sampleFocusRoute(route, 1)).toEqual({ x: 0, y: 3.4 * Math.sin(1.35) });
+  });
+});
+
+describe('planHotspotFocusRoute', () => {
+  const view: MuseumCameraView = { position: [4, 2.25, 0], target: [3.5, 1.8, -1] };
+  const start: Vec3Tuple = [-4, 2, 0];
+  const xz = ([x, , z]: Vec3Tuple) => ({ x, y: z });
+
+  function expectSafeRoute(
+    route: PlannedFocusRoute,
+    from: Vec3Tuple,
+    destination: MuseumCameraView,
+    colliders: readonly NavigationCollider[],
+  ) {
+    expect(route.path[0]).toEqual(xz(from));
+    expect(route.path.at(-1)).toEqual(xz(destination.position));
+    expect(route.destinationY).toBe(destination.position[1]);
+    expect(route.target).toEqual(destination.target);
+    expect(route.lengths[0]).toBe(0);
+    expect(route.lengths.at(-1)).toBe(route.totalLength);
+    for (let i = 1; i < route.path.length; i++) {
+      expect(isNavigationSegmentSafe(route.path[i - 1]!, route.path[i]!, ROOM, colliders)).toBe(
+        true,
+      );
+    }
+    for (let sample = 0; sample <= 100; sample++) {
+      const { x, y: z } = sampleFocusRoute(route, sample / 100);
+      expect(isNavigationPositionSafe(x, z, ROOM, colliders)).toBe(true);
+    }
+  }
+
+  it('uses a direct route when safe and keeps exact endpoints when travel is very short', () => {
+    const route = planHotspotFocusRoute(start, view, [])!;
+    expect(route.path).toEqual([xz(start), xz(view.position)]);
+    expect(route.totalLength).toBe(8);
+    expectSafeRoute(route, start, view, []);
+
+    const nearby: Vec3Tuple = [view.position[0] - 1e-8, view.position[1], view.position[2]];
+    const shortRoute = planHotspotFocusRoute(nearby, view, [])!;
+    expect(shortRoute.totalLength).toBeGreaterThan(0);
+    expect(sampleFocusRoute(shortRoute, 0)).toEqual(xz(nearby));
+    expect(sampleFocusRoute(shortRoute, 0.5).x).toBeGreaterThan(nearby[0]);
+    expect(sampleFocusRoute(shortRoute, 1)).toEqual(xz(view.position));
+  });
+
+  it('makes a route for a pure orientation change or coincident horizontal endpoints', () => {
+    const still = planHotspotFocusRoute(view.position, view, [])!;
+    expect(still.totalLength).toBe(0);
+    expect(sampleFocusRoute(still, 0.5)).toEqual(xz(view.position));
+    expectSafeRoute(still, view.position, view, []);
+    const sameXZ: Vec3Tuple = [view.position[0], 4.59, view.position[2]];
+    expectSafeRoute(planHotspotFocusRoute(sameXZ, view, [])!, sameXZ, view, []);
+  });
+
+  it('routes around the target exhibit even though its collider is omitted from line of sight', () => {
+    const target: Vec3Tuple = [0, 2.2, -0.8];
+    const guidedView = getGuidedView(centerDisplay, [centerDisplay], undefined, 1.7, 60, target)!;
+    const colliders = getGalleryColliders([centerDisplay]);
+    const visibility = getGalleryColliders([centerDisplay], centerDisplay.id);
+    expect(isNavigationSegmentSafe(xz(guidedView.position), xz(target), ROOM, visibility)).toBe(
+      true,
+    );
+    expect(
+      isNavigationSegmentSafe(
+        xz(INITIAL_CAMERA_POSITION),
+        xz(guidedView.position),
+        ROOM,
+        colliders,
+      ),
+    ).toBe(false);
+
+    const route = planHotspotFocusRoute(INITIAL_CAMERA_POSITION, guidedView, colliders)!;
+    expect(route.path.length).toBeGreaterThan(2);
+    expectSafeRoute(route, INITIAL_CAMERA_POSITION, guidedView, colliders);
+  });
+
+  it('routes around every obstacle on the direct path', () => {
+    const colliders = [
+      { minX: -2, maxX: -0.5, minZ: -2, maxZ: 1 },
+      { minX: 0.5, maxX: 2, minZ: -1, maxZ: 2 },
+    ];
+    for (const obstacle of colliders) {
+      expect(isNavigationSegmentSafe(xz(start), xz(view.position), ROOM, [obstacle])).toBe(false);
+    }
+    const route = planHotspotFocusRoute(start, view, colliders)!;
+    expect(route.path.length).toBeGreaterThan(2);
+    expectSafeRoute(route, start, view, colliders);
+  });
+
+  it('avoids empty plinths and accepts the existing recovery result for a trapped pose', () => {
+    const exhibit = onSlot('occupied', 1);
+    const colliders = getGalleryColliders([exhibit]);
+    const overEmptyPlinth: Vec3Tuple = [0, 2.6, -2];
+    const chosenView: MuseumCameraView = { position: [0, 1.9, -5.2], target: [-3.8, 1.9, -4.2] };
+    expect(
+      isNavigationSegmentSafe(
+        xz(INITIAL_CAMERA_POSITION),
+        xz(chosenView.position),
+        ROOM,
+        colliders,
+      ),
+    ).toBe(false);
+    expectSafeRoute(
+      planHotspotFocusRoute(INITIAL_CAMERA_POSITION, chosenView, colliders)!,
+      INITIAL_CAMERA_POSITION,
+      chosenView,
+      colliders,
+    );
+
+    expect(planHotspotFocusRoute(overEmptyPlinth, chosenView, colliders)).toBeNull();
+    const safe = findSafeNavigationPoint(xz(overEmptyPlinth), ROOM, colliders)!;
+    const recovered: Vec3Tuple = [safe.x, overEmptyPlinth[1], safe.y];
+    expectSafeRoute(
+      planHotspotFocusRoute(recovered, chosenView, colliders)!,
+      recovered,
+      chosenView,
+      colliders,
+    );
+  });
+
+  it('keeps a safe camera in place for unsafe or unreachable destinations', () => {
+    const obstacle = { minX: -1, maxX: 1, minZ: -8, maxZ: 8 };
+    expect(planHotspotFocusRoute(start, view, [obstacle])).toBeNull();
+    expect(
+      planHotspotFocusRoute(start, { ...view, position: [0, 2.25, 0] }, [obstacle]),
+    ).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, position: [7, 2.25, 0] }, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, position: [4, 4.8, 0] }, [])).toBeNull();
+  });
+
+  it('rejects malformed start, target, room and collider geometry', () => {
+    expect(planHotspotFocusRoute([NaN, 2, 0], view, [])).toBeNull();
+    expect(planHotspotFocusRoute([-4, 0.3, 0], view, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, target: [0, Infinity, 0] }, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, target: view.position }, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, view, [], { ...ROOM, height: Infinity })).toBeNull();
+    expect(
+      planHotspotFocusRoute(start, view, [{ minX: 0, maxX: NaN, minZ: -1, maxZ: 1 }]),
+    ).toBeNull();
   });
 });
