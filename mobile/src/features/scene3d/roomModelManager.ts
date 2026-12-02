@@ -13,6 +13,17 @@ export type RoomModelState =
   | { status: 'ready'; asset: LoadedGlbAsset }
   | { status: 'error'; message: string; category: string };
 
+/** The current exhibit revision is ready when its model bytes match the rendered asset. */
+export function getReadyDisplayAsset(
+  display: MuseumDisplay,
+  state: RoomModelState | undefined,
+): LoadedGlbAsset | undefined {
+  if (state?.status === 'ready' && state.asset.checksumSha256 === display.model?.checksumSha256) {
+    return state.asset;
+  }
+  return undefined;
+}
+
 export interface RoomModelManagerOptions {
   /** Số lượng GLB tải/giải mã đồng thời tối đa để bảo vệ RAM thiết bị di động (mặc định 2). */
   maxConcurrent?: number;
