@@ -20,3 +20,4 @@ plans/**/scripts/t10files/
 .codex-kit/
 .opencode/
 codex/
+.env
