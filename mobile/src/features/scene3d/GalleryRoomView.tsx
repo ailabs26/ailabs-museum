@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -139,10 +140,12 @@ function GalleryRoomContent({
   onOpenAr,
 }: GalleryRoomViewProps) {
   const theme = useTheme();
+  const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
+  const [glFallbackNotice, setGlFallbackNotice] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(displays[0]?.id ?? null);
   const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(null);
   const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
@@ -345,10 +348,22 @@ function GalleryRoomContent({
     setHotspotSelection(null);
   };
 
-  const switchTo2D = () => {
+  const switchTo2D = useCallback(() => {
     setFocusIntent(null);
     setViewMode('2d');
-  };
+  }, []);
+
+  const handleGlError = useCallback(() => {
+    clearHotspotFocus();
+    setGlFallbackNotice(true);
+    switchTo2D();
+    toast?.show('Thiết bị không hỗ trợ 3D, đang hiển thị danh sách', 'info');
+  }, [clearHotspotFocus, switchTo2D, toast]);
+
+  const modelDisplays = useMemo(() => displays.filter((item) => Boolean(item.model)), [displays]);
+  const allGlbFailed =
+    modelDisplays.length > 0 &&
+    modelDisplays.every((item) => modelStates.get(item.id)?.status === 'error');
 
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
@@ -459,12 +474,60 @@ function GalleryRoomContent({
       </View>
 
       <View style={styles.column}>
+        {viewMode === '3d' && allGlbFailed ? (
+          <View
+            testID="gallery-glb-error-banner"
+            accessibilityRole="alert"
+            style={[
+              styles.fallbackBanner,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.md,
+                padding: theme.spacing.sm,
+              },
+            ]}
+          >
+            <Text style={{ flex: 1, color: theme.colors.text, fontSize: theme.fontSize.xs }}>
+              Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
+              onPress={switchTo2D}
+              style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+            >
+              <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
+                Xem 2D
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {viewMode === '2d' && glFallbackNotice ? (
+          <View
+            testID="gallery-gl-fallback-notice"
+            accessibilityRole="alert"
+            style={[
+              styles.fallbackBanner,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.md,
+                padding: theme.spacing.sm,
+              },
+            ]}
+          >
+            <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs }}>
+              Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
+            </Text>
+          </View>
+        ) : null}
         {viewMode === '3d' ? (
           <View
             style={[styles.viewport, { borderRadius: theme.radius.lg }]}
             testID="gallery-3d-viewport"
           >
-            <Scene3DErrorBoundary onError={clearHotspotFocus} onFallback2D={switchTo2D}>
+            <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
               <Canvas
                 pointerEvents="none"
                 camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
@@ -682,5 +745,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     minHeight: 32,
     justifyContent: 'center',
+  },
+  fallbackBanner: {
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
 });

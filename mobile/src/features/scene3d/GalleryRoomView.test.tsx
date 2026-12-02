@@ -1003,4 +1003,62 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeOnTheScreen();
   });
+
+  it('hiển thị banner gợi ý 2D khi mọi GLB đều lỗi nhưng vẫn giữ 3D placeholder (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const managerOptions = {
+      loaderImpl: jest.fn(async () => {
+        throw new Error('GLB network error');
+      }),
+    };
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng lỗi GLB"
+          displays={mapped}
+          managerOptions={managerOptions}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
+    expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+    expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('tự động chuyển sang danh sách 2D và báo lỗi khi Canvas/GL khởi tạo thất bại (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const mockCanvasSpy = jest
+      .spyOn(require('@react-three/fiber/native'), 'Canvas')
+      .mockImplementationOnce(() => {
+        throw new Error('Expo GL context creation failed');
+      });
+
+    try {
+      render(
+        <ThemeProvider>
+          <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng lỗi GL" displays={mapped} />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+
+      expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+        /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
+      );
+      expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+    } finally {
+      mockCanvasSpy.mockRestore();
+      consoleWarn.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
 });
