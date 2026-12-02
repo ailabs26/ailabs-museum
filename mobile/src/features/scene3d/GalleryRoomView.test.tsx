@@ -979,4 +979,28 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       target: [2, expect.closeTo(2.3), 1.5],
     });
   });
+
+  it('tạm dừng tour ở đúng bước khi người dùng chọn hotspot khác và không tự resume khi đóng story (MOB-E8-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    render(
+      <ThemeProvider>
+        <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng tour" displays={mapped} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+    expect(screen.getByText(/1\/3 hiện vật/)).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+
+    tapMarker('wood', 'wood:default');
+    expect(screen.getByText('2/3 hiện vật · Đã tạm dừng')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeOnTheScreen();
+  });
 });

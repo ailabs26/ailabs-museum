@@ -80,10 +80,10 @@ export function guidedTourReducer(
 
     const sameOrder =
       action.steps.length === session.steps.length &&
-      action.steps.every((step, index) => step.exhibitId === session.steps[index].exhibitId);
+      action.steps.every((step, index) => step.exhibitId === session.steps[index]?.exhibitId);
     if (sameOrder && action.roomSlug === session.roomSlug) return state;
 
-    const currentExhibitId = session.steps[session.currentIndex].exhibitId;
+    const currentExhibitId = session.steps[session.currentIndex]?.exhibitId;
     let currentIndex = action.steps.findIndex((step) => step.exhibitId === currentExhibitId);
     let status = state.status;
     if (currentIndex < 0) {

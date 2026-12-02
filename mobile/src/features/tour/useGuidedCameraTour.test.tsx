@@ -18,7 +18,7 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('useGuidedCameraTour', () => {
-  let appStateListeners: Array<(state: AppStateStatus) => void> = [];
+  let appStateListeners: ((state: AppStateStatus) => void)[] = [];
   let addListenerSpy: jest.SpyInstance;
 
   beforeEach(() => {

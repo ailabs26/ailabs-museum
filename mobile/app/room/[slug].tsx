@@ -40,6 +40,7 @@ export default function RoomDetailScreen() {
         <GalleryRoomView
           key={state.room.id}
           roomId={state.room.id}
+          roomSlug={state.room.slug}
           roomName={state.room.name}
           displays={displays}
           sceneActive={sceneActive}

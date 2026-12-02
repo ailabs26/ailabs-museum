@@ -2,10 +2,9 @@ import { guidedTourReducer } from './guidedTourReducer';
 import { INITIAL_GUIDED_TOUR_STATE, type GuidedTourStep } from './guidedTourTypes';
 
 const roomId = '00000000-0000-4000-8000-000000000001';
-const steps: GuidedTourStep[] = [
-  { roomId, exhibitId: 'exhibit-a' },
-  { roomId, exhibitId: 'exhibit-b' },
-];
+const stepA: GuidedTourStep = { roomId, exhibitId: 'exhibit-a' };
+const stepB: GuidedTourStep = { roomId, exhibitId: 'exhibit-b' };
+const steps: GuidedTourStep[] = [stepA, stepB];
 
 const start = (tourSteps = steps, initialExhibitId?: string) => ({
   type: 'START' as const,
@@ -99,7 +98,7 @@ describe('guidedTourReducer NEXT', () => {
   it('completes at the last step without wrapping and ignores further next commands', () => {
     const running = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps, 'exhibit-b'));
     const completed = guidedTourReducer(running, { type: 'NEXT' });
-    const single = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([steps[0]]));
+    const single = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([stepA]));
 
     expect(completed).toMatchObject({ status: 'completed', session: { currentIndex: 1, steps } });
     expect(guidedTourReducer(completed, { type: 'NEXT' })).toBe(completed);
@@ -122,7 +121,7 @@ describe('guidedTourReducer PREVIOUS', () => {
   });
 
   it('returns from completed to paused at the prior step and keeps idle/first-step no-ops', () => {
-    const single = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([steps[0]]));
+    const single = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([stepA]));
     const completedSingle = guidedTourReducer(single, { type: 'NEXT' });
     const atLast = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps));
     const completed = guidedTourReducer(guidedTourReducer(atLast, { type: 'NEXT' }), { type: 'NEXT' });
@@ -162,7 +161,7 @@ describe('guidedTourReducer GO_TO', () => {
 describe('guidedTourReducer RECONCILE_ROOM reorder', () => {
   it('keeps the current exhibit by ID when the public order changes', () => {
     const running = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps, 'exhibit-b'));
-    const reordered = [steps[1], steps[0]];
+    const reordered = [stepB, stepA];
     const reconciled = guidedTourReducer(running, {
       type: 'RECONCILE_ROOM',
       roomId,
@@ -191,7 +190,8 @@ describe('guidedTourReducer RECONCILE_ROOM reorder', () => {
 });
 
 describe('guidedTourReducer RECONCILE_ROOM removed exhibits', () => {
-  const threeSteps = [...steps, { roomId, exhibitId: 'exhibit-c' }];
+  const stepC: GuidedTourStep = { roomId, exhibitId: 'exhibit-c' };
+  const threeSteps = [...steps, stepC];
 
   it('selects the next still-public step from the old order and pauses', () => {
     const running = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(threeSteps, 'exhibit-b'));
@@ -199,12 +199,12 @@ describe('guidedTourReducer RECONCILE_ROOM removed exhibits', () => {
       type: 'RECONCILE_ROOM',
       roomId,
       roomSlug: 'sculpture',
-      steps: [threeSteps[0], threeSteps[2]],
+      steps: [stepA, stepC],
     });
 
     expect(reconciled).toMatchObject({
       status: 'paused',
-      session: { steps: [threeSteps[0], threeSteps[2]], currentIndex: 1 },
+      session: { steps: [stepA, stepC], currentIndex: 1 },
     });
   });
 

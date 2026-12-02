@@ -13,6 +13,9 @@ import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
+import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
+import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
+import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
 import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { configureExpoGlContext } from './glbLoader';
@@ -48,6 +51,7 @@ import {
 
 export interface GalleryRoomViewProps {
   roomId?: string;
+  roomSlug?: string;
   roomName: string;
   displays: readonly MuseumDisplay[];
   managerOptions?: RoomModelManagerOptions;
@@ -114,8 +118,17 @@ function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null
  * Màn hình tham quan phòng 3D với nhiều hiện vật đặt đúng theo Gallery Slots (MOB-E6-04),
  * điều khiển cảm ứng + va chạm (MOB-E6-05/06) và tự điều chỉnh chất lượng theo thiết bị (MOB-E6-08).
  */
-export function GalleryRoomView({
+export function GalleryRoomView(props: GalleryRoomViewProps) {
+  return (
+    <GuidedTourProvider>
+      <GalleryRoomContent {...props} />
+    </GuidedTourProvider>
+  );
+}
+
+function GalleryRoomContent({
   roomId,
+  roomSlug,
   roomName,
   displays,
   managerOptions,
@@ -160,6 +173,16 @@ export function GalleryRoomView({
   }, []);
 
   const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
+  const slottedDisplays = useMemo(
+    () =>
+      layout.mode === 'slotted'
+        ? displays.map((item) => {
+            const slot = layout.slots.find(({ exhibit }) => exhibit?.id === item.id)?.slot;
+            return slot ? { ...item, position: [...slot.position] as [number, number, number] } : item;
+          })
+        : displays,
+    [displays, layout],
+  );
   const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
   const [focusIntent, setFocusIntent] = useState<GalleryFocusIntent | null>(null);
   const selectedDisplay = useMemo(
@@ -248,19 +271,48 @@ export function GalleryRoomView({
     };
   }, [modelContext]);
 
-  const commitSelection = (display: MuseumDisplay, hotspot: HotspotStorySelection | null) => {
-    setSelectedId(display.id);
-    setHotspotSelection(hotspot);
-    onSelectExhibit?.(display);
-    if (hotspot) {
-      selectionFeedback();
-      onHotspotSelected?.(hotspot);
-    }
-  };
+  const commitSelection = useCallback(
+    (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
+      setSelectedId(display.id);
+      setHotspotSelection(hotspot);
+      onSelectExhibit?.(display);
+      if (hotspot) {
+        if (!options?.silent) selectionFeedback();
+        onHotspotSelected?.(hotspot);
+      }
+    },
+    [onHotspotSelected, onSelectExhibit, selectionFeedback],
+  );
+
+  const tourRoom = useMemo(
+    () =>
+      roomId
+        ? {
+            id: roomId,
+            slug: roomSlug ?? roomId,
+            exhibits: displays.map((item, index) => ({ id: item.id, displayOrder: index })),
+          }
+        : undefined,
+    [roomId, roomSlug, displays],
+  );
+
+  const handleTourSelect = useCallback(
+    (exhibitId: string) => {
+      const display = displays.find((item) => item.id === exhibitId);
+      if (display) {
+        clearHotspotFocus();
+        commitSelection(display, null, { silent: true });
+      }
+    },
+    [clearHotspotFocus, commitSelection, displays],
+  );
+
+  const guidedTour = useGuidedCameraTour(tourRoom, sceneActive && viewMode === '3d', handleTourSelect);
 
   const handleSelectById = (exhibitId: string) => {
     const display = displays.find((item) => item.id === exhibitId);
     if (display) {
+      if (guidedTour.tour.status === 'running') guidedTour.pause();
       clearHotspotFocus();
       commitSelection(display, null);
     }
@@ -278,6 +330,7 @@ export function GalleryRoomView({
       return;
     }
 
+    if (guidedTour.tour.status === 'running') guidedTour.pause();
     const sameHotspot = activeHotspotSelection?.exhibitId === exhibitId && story?.hotspot.id === hotspotId;
     if (sceneActive && viewMode === '3d') {
       setFocusIntent({ selection, modelContext, manualInputVersion: navInput.manualInputVersion });
@@ -327,7 +380,10 @@ export function GalleryRoomView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
-          onPress={() => setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() })}
+          onPress={() => {
+            if (guidedTour.tour.status === 'running') guidedTour.pause();
+            setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
+          }}
           style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
@@ -437,6 +493,8 @@ export function GalleryRoomView({
                   colliders={colliders}
                   moveHandler={moveWithCollisions}
                   focusRequest={focusRequest}
+                  guidedCamera={guidedTour.camera}
+                  displays={slottedDisplays}
                 />
                 <GalleryRoomDisplays3D
                   displays={displays}
@@ -522,6 +580,8 @@ export function GalleryRoomView({
             })}
           </ScrollView>
         )}
+
+        {viewMode === '3d' ? <GuidedTourBar controller={guidedTour} /> : null}
 
         {selectedDisplay && story ? (
           <HotspotStoryPanel
