@@ -17,7 +17,8 @@ import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D, MuseumRoomShell3D } from './GalleryRoomComponents';
 import { HotspotStoryPanel } from './HotspotStoryPanel';
-import { resolveGalleryLayout } from './gallerySlots';
+import { getArtifactFocusBounds, getHotspotWorldTarget } from './artifactHotspots';
+import { isDisplayOutsideRoom, resolveGalleryLayout } from './gallerySlots';
 import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
@@ -33,10 +34,12 @@ import {
 import {
   TouchCameraController,
   type FocusExhibitRequest,
+  type FocusHotspotRequest,
 } from './TouchCameraController';
 import { getGalleryColliders, moveWithCollisions } from './museumCollision';
 import { TouchNavigationHud } from './TouchNavigationHud';
 import {
+  getReadyDisplayAsset,
   RoomModelManager,
   type RoomModelManagerOptions,
   type RoomModelState,
@@ -49,6 +52,8 @@ export interface GalleryRoomViewProps {
   managerOptions?: RoomModelManagerOptions;
   /** Cho phép mở thẳng danh sách 2D (accessibility fallback). */
   initialMode?: '3d' | '2d';
+  /** A native route may blur while this gallery and its Canvas stay mounted. */
+  sceneActive?: boolean;
   onSelectExhibit?: (exhibit: MuseumDisplay) => void;
   /** Phát khi visitor chọn một hotspot authored hợp lệ. */
   onHotspotSelected?: (selection: HotspotStorySelection) => void;
@@ -56,6 +61,19 @@ export interface GalleryRoomViewProps {
 }
 
 const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
+
+interface GalleryModelContext {
+  roomId?: string;
+  displays: readonly MuseumDisplay[];
+  managerOptions?: RoomModelManagerOptions;
+  maxConcurrent: number;
+}
+
+type GalleryFocusIntent = FocusExhibitRequest | {
+  selection: HotspotStorySelection;
+  modelContext: GalleryModelContext;
+  manualInputVersion: number;
+};
 
 function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) => void }) {
   const meterRef = useRef<FpsMeter>(new FpsMeter({ windowSize: 60, maxGapMs: 500 }));
@@ -101,6 +119,7 @@ export function GalleryRoomView({
   displays,
   managerOptions,
   initialMode = '3d',
+  sceneActive = true,
   onSelectExhibit,
   onHotspotSelected,
   onOpenAr,
@@ -111,13 +130,18 @@ export function GalleryRoomView({
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [selectedId, setSelectedId] = useState<string | null>(displays[0]?.id ?? null);
   const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(null);
+  const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
+  const modelContext = useMemo<GalleryModelContext>(
+    () => ({ roomId, displays, managerOptions, maxConcurrent }),
+    [roomId, displays, managerOptions, maxConcurrent],
+  );
   const [modelSnapshot, setModelSnapshot] = useState<{
-    displays: readonly MuseumDisplay[];
+    context: GalleryModelContext;
     states: ReadonlyMap<string, RoomModelState>;
   }>();
   // A refetch can render a new revision before its model manager effect starts.
   const modelStates =
-    modelSnapshot?.displays === displays ? modelSnapshot.states : EMPTY_MODEL_STATES;
+    modelSnapshot?.context === modelContext ? modelSnapshot.states : EMPTY_MODEL_STATES;
 
   useEffect(() => {
     setSelectedId((current) => displays.some((item) => item.id === current)
@@ -135,7 +159,7 @@ export function GalleryRoomView({
 
   const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
   const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
-  const [focusRequest, setFocusRequest] = useState<FocusExhibitRequest | null>(null);
+  const [focusIntent, setFocusIntent] = useState<GalleryFocusIntent | null>(null);
   const selectedDisplay = useMemo(
     () => displays.find((item) => item.id === selectedId) ?? null,
     [displays, selectedId],
@@ -145,25 +169,82 @@ export function GalleryRoomView({
       ? resolveHotspotStory(hotspotSelection, selectedDisplay ?? undefined)
       : null;
   const activeHotspotSelection = story ? hotspotSelection : null;
+  const requestedHotspot =
+    focusIntent && 'selection' in focusIntent &&
+    focusIntent.modelContext === modelContext && focusIntent.selection === activeHotspotSelection
+      ? focusIntent
+      : null;
+  const modelState = requestedHotspot ? modelStates.get(requestedHotspot.selection.exhibitId) : undefined;
+  const modelStatus = modelState?.status;
+  const normalization = selectedDisplay
+    ? getReadyDisplayAsset(selectedDisplay, modelState)?.normalization
+    : undefined;
+  const authoredPosition = story?.hotspot.position;
+  const hotspotRequest = useMemo<FocusHotspotRequest | null>(() => {
+    if (!sceneActive || viewMode !== '3d' || !requestedHotspot || !selectedDisplay) return null;
+
+    const { selection, manualInputVersion } = requestedHotspot;
+    const request = { kind: 'hotspot' as const, selection, manualInputVersion };
+    if (!authoredPosition || (selectedDisplay.isOutsideRoom ?? isDisplayOutsideRoom(selectedDisplay))) {
+      return { ...request, geometry: 'unavailable' };
+    }
+    if (selectedDisplay.model && !normalization) {
+      return { ...request, geometry: !modelStatus || modelStatus === 'loading' ? null : 'unavailable' };
+    }
+
+    const slot = layout.mode === 'slotted'
+      ? layout.slots.find(({ exhibit }) => exhibit?.id === selectedDisplay.id)?.slot
+      : undefined;
+    const exhibit: MuseumDisplay = slot
+      ? { ...selectedDisplay, position: [...slot.position] }
+      : selectedDisplay;
+    const target = getHotspotWorldTarget(exhibit, selection.hotspotId, normalization);
+    return {
+      ...request,
+      geometry: target ? {
+        exhibit,
+        displays,
+        target,
+        bounds: normalization ? getArtifactFocusBounds(exhibit, normalization) : undefined,
+      } : 'unavailable',
+    };
+  }, [sceneActive, viewMode, requestedHotspot, selectedDisplay, authoredPosition, modelStatus, normalization, layout, displays]);
+  const focusRequest = sceneActive && viewMode === '3d'
+    ? hotspotRequest ?? (focusIntent && !('selection' in focusIntent) ? focusIntent : null)
+    : null;
+
+  const clearHotspotFocus = useCallback(() => {
+    setFocusIntent((current) => current && 'selection' in current ? null : current);
+  }, []);
 
   useEffect(() => {
     if (hotspotSelection && !activeHotspotSelection) {
-      setHotspotSelection((current) => current === hotspotSelection ? null : current);
+      setHotspotSelection((current) => (current === hotspotSelection ? null : current));
     }
-  }, [hotspotSelection, activeHotspotSelection]);
+    if (focusIntent && 'selection' in focusIntent && !requestedHotspot) {
+      setFocusIntent((current) => (current === focusIntent ? null : current));
+    }
+  }, [hotspotSelection, activeHotspotSelection, focusIntent, requestedHotspot]);
+
+  useLayoutEffect(() => {
+    if (!sceneActive) {
+      navInput.stop();
+      setFocusIntent(null);
+    }
+  }, [navInput, sceneActive]);
 
   useEffect(() => {
     const manager = new RoomModelManager({
-      maxConcurrent: quality.profile.maxConcurrentGlbLoads,
-      ...managerOptions,
+      maxConcurrent: modelContext.maxConcurrent,
+      ...modelContext.managerOptions,
     });
-    void manager.loadRoomDisplays(displays, (nextStates) => {
-      setModelSnapshot({ displays, states: nextStates });
+    void manager.loadRoomDisplays(modelContext.displays, (nextStates) => {
+      setModelSnapshot({ context: modelContext, states: nextStates });
     });
     return () => {
       manager.dispose();
     };
-  }, [displays, managerOptions, quality.profile.maxConcurrentGlbLoads]);
+  }, [modelContext]);
 
   const commitSelection = (display: MuseumDisplay, hotspot: HotspotStorySelection | null) => {
     setSelectedId(display.id);
@@ -174,18 +255,42 @@ export function GalleryRoomView({
 
   const handleSelectById = (exhibitId: string) => {
     const display = displays.find((item) => item.id === exhibitId);
-    if (display) commitSelection(display, null);
+    if (display) {
+      clearHotspotFocus();
+      commitSelection(display, null);
+    }
   };
 
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId) => {
     const display = displays.find((item) => item.id === exhibitId);
-    if (!roomId || !display) return;
-    if (activeHotspotSelection?.exhibitId === exhibitId && story?.hotspot.id === hotspotId) return;
+    if (!roomId || !display) {
+      clearHotspotFocus();
+      return;
+    }
     const selection = { roomId, exhibitId, hotspotId, issuedAt: Date.now() };
-    if (resolveHotspotStory(selection, display)) commitSelection(display, selection);
+    if (!resolveHotspotStory(selection, display)) {
+      clearHotspotFocus();
+      return;
+    }
+
+    const sameHotspot = activeHotspotSelection?.exhibitId === exhibitId && story?.hotspot.id === hotspotId;
+    if (sceneActive && viewMode === '3d') {
+      setFocusIntent({ selection, modelContext, manualInputVersion: navInput.manualInputVersion });
+      // An explicit reselect can resume focus after manual cancellation without repeating analytics.
+      if (sameHotspot) setHotspotSelection(selection);
+    }
+    if (!sameHotspot) commitSelection(display, selection);
   };
 
-  const handleCloseStory = () => setHotspotSelection(null);
+  const handleCloseStory = () => {
+    clearHotspotFocus();
+    setHotspotSelection(null);
+  };
+
+  const switchTo2D = () => {
+    setFocusIntent(null);
+    setViewMode('2d');
+  };
 
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
@@ -217,7 +322,7 @@ export function GalleryRoomView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
-          onPress={() => setFocusRequest({ exhibit: selectedDisplay, displays, issuedAt: Date.now() })}
+          onPress={() => setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() })}
           style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
@@ -279,7 +384,7 @@ export function GalleryRoomView({
             accessibilityLabel={
               viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
             }
-            onPress={() => setViewMode((prev) => (prev === '3d' ? '2d' : '3d'))}
+            onPress={viewMode === '3d' ? switchTo2D : () => setViewMode('3d')}
             style={[
               styles.modeToggle,
               { backgroundColor: theme.colors.primary, borderRadius: theme.radius.md },
@@ -298,7 +403,7 @@ export function GalleryRoomView({
             style={[styles.viewport, { borderRadius: theme.radius.lg }]}
             testID="gallery-3d-viewport"
           >
-            <Scene3DErrorBoundary onFallback2D={() => setViewMode('2d')}>
+            <Scene3DErrorBoundary onError={clearHotspotFocus} onFallback2D={switchTo2D}>
               <Canvas
                 pointerEvents="none"
                 camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
