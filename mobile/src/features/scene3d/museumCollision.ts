@@ -1,9 +1,10 @@
 import type { Vector3 } from 'three';
 import {
-  EXHIBIT_PLINTH_SIZE,
-  MUSEUM_ROOM_SIZE,
-  type MuseumDisplay,
-} from './museumTypes';
+  CAMERA_ORBIT_MARGIN,
+  getPrimitiveExhibitView,
+  type MuseumCameraView,
+} from './museumCamera';
+import { EXHIBIT_PLINTH_SIZE, MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 import {
   GALLERY_SLOTS,
   isDisplayOutsideRoom,
@@ -17,9 +18,6 @@ import {
   type NavigationVector,
   type Vec3Tuple,
 } from './museumNavigation';
-
-const WALL_FOCUS_MARGIN = 0.4;
-const CAMERA_MIN_POLAR = 1.25;
 
 /**
  * Tính hộp va chạm XZ cho từng hiện vật ở chế độ phòng legacy (MOB-E6-06).
@@ -62,7 +60,7 @@ export function getGallerySlotColliders(
 
 /**
  * Vật cản chuẩn theo chế độ phòng (`slotted` 5 bục vs `legacy`).
- * `exceptId` bỏ bục của hiện vật đích khi kiểm tra tầm nhìn/điểm đứng ngắm.
+ * `exceptId` bỏ bục của hiện vật đích khi kiểm tra tầm nhìn.
  */
 export function getGalleryColliders(
   displays: readonly MuseumDisplay[],
@@ -276,13 +274,26 @@ export interface PlannedFocusRoute {
   target: Vec3Tuple;
 }
 
-function getOrbitLimit(target: Vec3Tuple): number {
-  return Math.min(
-    6,
-    MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN - Math.abs(target[0]),
-    MUSEUM_ROOM_SIZE.depth / 2 - WALL_FOCUS_MARGIN - Math.abs(target[2]),
-    (MUSEUM_ROOM_SIZE.height - WALL_FOCUS_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR),
-  );
+function buildFocusRoute(
+  start: NavigationVector,
+  view: MuseumCameraView,
+  room: NavigationRoom,
+  colliders: readonly NavigationCollider[],
+): PlannedFocusRoute | null {
+  const [x, destinationY, z] = view.position;
+  const path = findNavigationPath(start, { x, y: z }, room, colliders);
+  if (!path || path.length < 2) return null;
+
+  const lengths: number[] = [0];
+  let totalLength = 0;
+  for (let i = 1; i < path.length; i++) {
+    const prev = path[i - 1]!;
+    const curr = path[i]!;
+    totalLength += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+    lengths.push(totalLength);
+  }
+
+  return { path, lengths, totalLength, destinationY, target: view.target };
 }
 
 /**
@@ -296,18 +307,8 @@ export function planExhibitFocusRoute(
 ): PlannedFocusRoute | null {
   if (exhibit.isOutsideRoom || isDisplayOutsideRoom(exhibit)) return null;
   const colliders = getGalleryColliders(displays);
-  const [ex, ey, ez] = exhibit.position;
-  const target: Vec3Tuple = [
-    Math.max(-4.1, Math.min(4.1, ex)),
-    Math.min(3.2, ey + (exhibit.shape === 'torus' ? 2.16 : 1.73)),
-    Math.max(-5.1, Math.min(5.1, ez)),
-  ];
-  const radius = Math.min(3.4, Math.max(1.8, getOrbitLimit(target)));
-  const radialLen = Math.hypot(target[0], target[2]);
-  const horizontal = radius * Math.sin(1.35);
-  let destX = target[0] + (radialLen ? -target[0] / radialLen : 0) * horizontal;
-  let destZ = target[2] + (radialLen ? -target[2] / radialLen : 1) * horizontal;
-  const destY = Math.max(0.41, Math.min(4.59, target[1] + radius * Math.cos(1.35)));
+  const { target, position } = getPrimitiveExhibitView(exhibit);
+  let [destX, , destZ] = position;
 
   if (!isNavigationPositionSafe(destX, destZ, room, colliders)) {
     let found = false;
@@ -329,21 +330,46 @@ export function planExhibitFocusRoute(
     if (!found) return null;
   }
 
-  const start = findSafeNavigationPoint({ x: fromPosition[0], y: fromPosition[2] }, room, colliders);
+  const start = findSafeNavigationPoint(
+    { x: fromPosition[0], y: fromPosition[2] },
+    room,
+    colliders,
+  );
   if (!start) return null;
 
-  const path = findNavigationPath(start, { x: destX, y: destZ }, room, colliders);
-  if (!path || path.length < 2) return null;
+  return buildFocusRoute(start, { position: [destX, position[1], destZ], target }, room, colliders);
+}
 
-  const lengths: number[] = [0];
-  for (let i = 1; i < path.length; i++) {
-    const prev = path[i - 1]!;
-    const curr = path[i]!;
-    lengths.push((lengths[i - 1] ?? 0) + Math.hypot(curr.x - prev.x, curr.y - prev.y));
+/** Dùng đủ collider khi đi tới góc ngắm. Camera controller giải thoát pose bị kẹt trước khi lập đường. */
+export function planHotspotFocusRoute(
+  fromPosition: Vec3Tuple,
+  view: MuseumCameraView,
+  colliders: readonly NavigationCollider[],
+  room: NavigationRoom = MUSEUM_ROOM_SIZE,
+): PlannedFocusRoute | null {
+  const { position, target } = view;
+  const maxY = room.height - CAMERA_ORBIT_MARGIN;
+  if (
+    ![room.width, room.depth, room.height].every((size) => Number.isFinite(size) && size > 0) ||
+    !fromPosition.every(Number.isFinite) ||
+    !position.every(Number.isFinite) ||
+    fromPosition[1] < CAMERA_ORBIT_MARGIN ||
+    fromPosition[1] > maxY ||
+    position[1] < CAMERA_ORBIT_MARGIN ||
+    position[1] > maxY ||
+    !target.every(Number.isFinite) ||
+    target[1] < 0 ||
+    target[1] > room.height ||
+    !isNavigationPositionSafe(target[0], target[2], room, []) ||
+    position.every((value, index) => value === target[index]) ||
+    colliders.some(
+      ({ minX, maxX, minZ, maxZ }) =>
+        ![minX, maxX, minZ, maxZ].every(Number.isFinite) || minX >= maxX || minZ >= maxZ,
+    )
+  ) {
+    return null;
   }
-  const totalLength = lengths[lengths.length - 1] ?? 0;
-
-  return { path, lengths, totalLength, destinationY: destY, target };
+  return buildFocusRoute({ x: fromPosition[0], y: fromPosition[2] }, view, room, colliders);
 }
 
 /** Lấy mẫu tọa độ (x, z) tại tỷ lệ `progress` ∈ [0, 1] dọc theo đường đi đa giác đã tính. */
@@ -351,8 +377,9 @@ export function sampleFocusRoute(route: PlannedFocusRoute, progress: number): Na
   const clamped = Math.max(0, Math.min(1, progress));
   const first = route.path[0]!;
   const last = route.path[route.path.length - 1]!;
-  if (clamped <= 0 || route.totalLength <= 1e-6) return first;
+  if (clamped <= 0) return first;
   if (clamped >= 1) return last;
+  if (route.totalLength === 0) return first;
 
   const distance = route.totalLength * clamped;
   let seg = 1;
@@ -361,7 +388,7 @@ export function sampleFocusRoute(route: PlannedFocusRoute, progress: number): Na
   }
   const prevLen = route.lengths[seg - 1] ?? 0;
   const segLen = (route.lengths[seg] ?? prevLen) - prevLen;
-  const t = segLen > 1e-9 ? Math.max(0, Math.min(1, (distance - prevLen) / segLen)) : 1;
+  const t = segLen > 0 ? Math.max(0, Math.min(1, (distance - prevLen) / segLen)) : 1;
   const from = route.path[seg - 1]!;
   const to = route.path[seg]!;
   return {

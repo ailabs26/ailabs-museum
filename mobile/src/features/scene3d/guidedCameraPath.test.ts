@@ -204,9 +204,9 @@ describe('guided exhibit framing', () => {
   });
 
   it('rejects out-of-room and nonfinite geometry', () => {
-    expect(getGuidedView({ ...display, isOutsideRoom: true }, [display])).toBeNull();
-    expect(getGuidedView({ ...display, position: [NaN, 0, 0] }, [])).toBeNull();
-    expect(getGuidedView(display, [display], { center: [0, 2, 0], radius: Infinity })).toBeNull();
-    expect(getGuidedView(display, [display], undefined, 0)).toBeNull();
+    expect(getGuidedView({ ...display, isOutsideRoom: true }, [display], undefined, 1.7, 60)).toBeNull();
+    expect(getGuidedView({ ...display, position: [NaN, 0, 0] }, [], undefined, 1.7, 60)).toBeNull();
+    expect(getGuidedView(display, [display], { center: [0, 2, 0], radius: Infinity }, 1.7, 60)).toBeNull();
+    expect(getGuidedView(display, [display], undefined, 0, 60)).toBeNull();
   });
 });

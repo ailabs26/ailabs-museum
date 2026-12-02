@@ -17,7 +17,7 @@ import { ArtifactHotspot3D } from './ArtifactHotspot3D';
 import { getArtifactHotspots } from './artifactHotspots';
 import type { HotspotStorySelection } from './hotspotStory';
 import { QUALITY_PROFILES, type QualityProfile } from './performanceTier';
-import type { RoomModelState } from './roomModelManager';
+import { getReadyDisplayAsset, type RoomModelState } from './roomModelManager';
 
 export type PedestalKind = 'hero' | 'standard' | 'square';
 
@@ -210,12 +210,8 @@ export function GalleryRoomDisplays3D({
   );
 
   const renderExhibitOnPedestal = (exhibit: MuseumDisplay) => {
-    const state = modelStates.get(exhibit.id);
     const isSelected = exhibit.id === selectedExhibitId;
-    const asset =
-      state?.status === 'ready' && state.asset.checksumSha256 === exhibit.model?.checksumSha256
-        ? state.asset
-        : undefined;
+    const asset = getReadyDisplayAsset(exhibit, modelStates.get(exhibit.id));
     const normalization = asset?.normalization;
     const hotspots = (exhibit.isOutsideRoom ?? isDisplayOutsideRoom(exhibit))
       ? []
