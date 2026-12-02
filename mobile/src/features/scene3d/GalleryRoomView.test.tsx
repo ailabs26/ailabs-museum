@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo } from 'react-native';
 import {
   BoxGeometry,
@@ -282,6 +283,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
   });
 
   it('chọn đúng marker qua mapper, raycast và cùng handler 2D, không nhân đôi analytics', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
     const onSelectExhibit = jest.fn();
     const onHotspotSelected = jest.fn();
     const onOpenAr = jest.fn();
@@ -336,6 +338,8 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
     expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+    // Rung nhẹ đúng một lần cho mỗi lần chọn hotspot, không rung khi chỉ chọn hiện vật (MOB-E7-05).
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
     expect(onSelectExhibit.mock.calls.map(([item]) => item.id)).toEqual([
       'bronze',
       'bronze',
