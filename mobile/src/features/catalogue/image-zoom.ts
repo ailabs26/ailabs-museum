@@ -39,9 +39,10 @@ export function pinchScale(startScale: number, startDistance: number, currentDis
 export function clampPan(offset: Point, scale: number, frame: Size): Point {
   const maxX = Math.max(0, (frame.width * (scale - 1)) / 2);
   const maxY = Math.max(0, (frame.height * (scale - 1)) / 2);
+  // `|| 0` chuẩn hóa -0 → 0 để style transform/so sánh không bị lệch dấu.
   return {
-    x: Math.max(-maxX, Math.min(maxX, Number.isFinite(offset.x) ? offset.x : 0)),
-    y: Math.max(-maxY, Math.min(maxY, Number.isFinite(offset.y) ? offset.y : 0)),
+    x: Math.max(-maxX, Math.min(maxX, Number.isFinite(offset.x) ? offset.x : 0)) || 0,
+    y: Math.max(-maxY, Math.min(maxY, Number.isFinite(offset.y) ? offset.y : 0)) || 0,
   };
 }
 
