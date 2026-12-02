@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { analytics, useTrackRoomView } from '@/core/observability/analytics';
@@ -14,6 +14,11 @@ export default function RoomDetailScreen() {
   const theme = useTheme();
   const { state, retry } = usePublicRoom(slug);
   const room = state.status === 'ready' ? state.room : null;
+  const [sceneActive, setSceneActive] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setSceneActive(true);
+    return () => setSceneActive(false);
+  }, []));
   useTrackRoomView(room?.id);
   const displays = useMemo(() => room ? mapRoomDisplays(room) : [], [room]);
 
@@ -37,6 +42,7 @@ export default function RoomDetailScreen() {
           roomId={state.room.id}
           roomName={state.room.name}
           displays={displays}
+          sceneActive={sceneActive}
           onSelectExhibit={(exhibit) => analytics.track('exhibit_view', { exhibitId: exhibit.id, mode: 'room' })}
           onOpenAr={(exhibit) => router.push({
             pathname: '/ar-exhibit',
