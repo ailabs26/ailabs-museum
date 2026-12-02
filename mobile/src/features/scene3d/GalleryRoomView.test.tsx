@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import {
   BoxGeometry,
@@ -18,10 +18,11 @@ import { ArtifactHotspot3D } from './ArtifactHotspot3D';
 import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
 import { getArtifactHotspots } from './artifactHotspots';
 import { resolveHotspotStory } from './hotspotStory';
-import type { LoadedGlbAsset } from './glbLoader';
+import type { LoadedGlbAsset, LoadGlbOptions } from './glbLoader';
 import { normalizeModel } from './glbValidation';
 import type { MuseumDisplay, PublicRoomPayload } from './museumTypes';
 import type { RoomModelState } from './roomModelManager';
+import { TouchCameraController } from './TouchCameraController';
 
 const mockCamera = new PerspectiveCamera(60, 0.56, 0.1, 100);
 const mockScene = new Scene();
@@ -301,8 +302,11 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     );
     await act(async () => {});
     expect(markerInstances()).toHaveLength(4);
+    expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
 
     tapMarker('bronze', 'shared');
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Hoa văn/);
+    expect(screen.getByText('1/2 điểm khám phá')).toBeOnTheScreen();
     const firstSelection = onHotspotSelected.mock.calls[0]?.[0];
     expect(firstSelection).toEqual({
       roomId,
@@ -323,11 +327,14 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onHotspotSelected).toHaveBeenLastCalledWith(
       expect.objectContaining({ exhibitId: 'pottery', hotspotId: 'shared' }),
     );
-    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/pottery/);
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Men xanh/);
+    expect(screen.getByText('1/1 điểm khám phá')).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Xem pottery trong AR' }));
     expect(onOpenAr).toHaveBeenCalledWith(mapped[1]);
 
     tapMarker('wood', 'wood:default');
+    expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
     expect(onHotspotSelected).toHaveBeenCalledTimes(3);
     expect(onSelectExhibit.mock.calls.map(([item]) => item.id)).toEqual([
       'bronze',
@@ -339,6 +346,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách hiện vật 2D' }));
     fireEvent.press(screen.getByRole('button', { name: 'Điểm tương tác bronze, Viền' }));
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
     expect(
       screen.getByRole('button', { name: 'Điểm tương tác bronze, Viền', selected: true }),
     ).toBeOnTheScreen();
@@ -346,11 +354,63 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       expect.objectContaining({ exhibitId: 'bronze', hotspotId: 'edge' }),
     );
     fireEvent.press(screen.getByRole('button', { name: 'Quay lại phòng trưng bày 3D' }));
+    expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
     expect(
       markerInstances()
         .filter((marker) => marker.props.active)
         .map((marker) => marker.props.hotspot.id),
     ).toEqual(['edge']);
+  });
+
+  it('duyệt đúng ID, đồng bộ marker và đóng story mà giữ hiện vật, Canvas và model', async () => {
+    const onSelectExhibit = jest.fn();
+    const onHotspotSelected = jest.fn();
+    const onOpenAr = jest.fn();
+    const loaderImpl = jest.fn(async () => readyAsset());
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng thử"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl }}
+          {...{ onSelectExhibit, onHotspotSelected, onOpenAr }}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    const canvas = screen.getByTestId('mock-gallery-canvas');
+    const renderedModel = canvas.findByType('primitive').props.object;
+    const focusRequest = () => screen.UNSAFE_getByType(TouchCameraController).props.focusRequest;
+    const activeMarkerIds = () => markerInstances().filter((marker) => marker.props.active)
+      .map((marker) => marker.props.hotspot.id);
+
+    tapMarker('bronze', 'shared');
+    expect(activeMarkerIds()).toEqual(['shared']);
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(activeMarkerIds()).toEqual(['edge']);
+    expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo', disabled: true }));
+    tapMarker('bronze', 'edge');
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
+    expect(activeMarkerIds()).toEqual(['shared']);
+    expect(screen.getByText('1/2 điểm khám phá')).toBeOnTheScreen();
+    expect(focusRequest()).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Thông tin hiện vật' }));
+    expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Hiện vật bronze/);
+    expect(activeMarkerIds()).toEqual([]);
+    expect(screen.getByTestId('mock-gallery-canvas')).toBe(canvas);
+    expect(canvas.findByType('primitive').props.object).toBe(renderedModel);
+    expect(focusRequest()).toBeNull();
+    expect(onHotspotSelected.mock.calls.map(([selection]) => [selection.exhibitId, selection.hotspotId]))
+      .toEqual([['bronze', 'shared'], ['bronze', 'edge'], ['bronze', 'shared']]);
+    expect(onSelectExhibit).toHaveBeenCalledTimes(3);
+    expect(onOpenAr).not.toHaveBeenCalled();
+    expect(loaderImpl).toHaveBeenCalledTimes(1);
   });
 
   it('giữ identity qua refetch, xóa khi chọn exhibit, mất hotspot/exhibit hoặc đổi phòng', async () => {
@@ -376,7 +436,9 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
     const option = 'Điểm tương tác bronze, Viền';
     const selectEdge = () => fireEvent.press(screen.getByRole('button', { name: option }));
+    const panel = () => screen.queryByTestId('hotspot-story-panel');
     selectEdge();
+    expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
     const selection = onHotspotSelected.mock.calls[0]?.[0];
     const updatedRoom = {
       ...room,
@@ -384,20 +446,33 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
         exhibit.id === 'bronze'
           ? {
               ...exhibit,
-              hotspots: exhibit.hotspots?.map((point) => ({ ...point, body: 'Cập nhật' })),
+              hotspots: [
+                ...exhibit.hotspots!.map((point) => point.id === 'edge'
+                  ? { ...point, label: 'Viền mới', body: 'Cập nhật', displayOrder: -1 }
+                  : point),
+                annotation('last', 'Kỹ thuật'),
+              ],
             }
           : exhibit,
       ),
     };
     view.rerender(viewRoom(updatedRoom));
-    expect(screen.getByRole('button', { name: option, selected: true })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Điểm tương tác bronze, Viền mới', selected: true }))
+      .toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Viền mới' })).toBeOnTheScreen();
+    expect(screen.getByText('Cập nhật')).toBeOnTheScreen();
+    expect(screen.getByText('1/3 điểm khám phá')).toBeOnTheScreen();
     expect(resolveHotspotStory(selection, mapRoomDisplays(updatedRoom)[0])?.hotspot.body).toBe(
       'Cập nhật',
     );
     expect(onHotspotSelected).toHaveBeenCalledTimes(1);
-    fireEvent.press(screen.getByText('bronze', { exact: true }));
-    expect(screen.getByRole('button', { name: option, selected: false })).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(screen.getByText('2/3 điểm khám phá')).toBeOnTheScreen();
+    expect(onHotspotSelected).toHaveBeenLastCalledWith(expect.objectContaining({ hotspotId: 'shared' }));
+    fireEvent.press(within(screen.getByTestId('gallery-2d-list')).getByText('bronze'));
+    expect(panel()).toBeNull();
 
+    view.rerender(viewRoom(room));
     selectEdge();
     view.rerender(
       viewRoom({
@@ -409,6 +484,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       }),
     );
     expect(screen.queryByRole('button', { name: option })).toBeNull();
+    expect(panel()).toBeNull();
     view.rerender(viewRoom(room));
     expect(screen.getByRole('button', { name: option, selected: false })).toBeOnTheScreen();
 
@@ -417,15 +493,64 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       viewRoom({ ...room, exhibits: room.exhibits.filter((exhibit) => exhibit.id !== 'bronze') }),
     );
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/pottery/);
+    expect(panel()).toBeNull();
     view.rerender(viewRoom(room));
     expect(screen.getByRole('button', { name: option, selected: false })).toBeOnTheScreen();
 
     selectEdge();
     view.rerender(viewRoom({ ...room, id: 'different-room' }));
     expect(screen.getByRole('button', { name: option, selected: false })).toBeOnTheScreen();
+    expect(panel()).toBeNull();
     view.rerender(viewRoom(room));
     expect(screen.getByRole('button', { name: option, selected: false })).toBeOnTheScreen();
     await act(async () => {});
+  });
+
+  it.each(['ready', 'error'] as const)('giữ story khi GLB `loading` chuyển sang `%s`', async (outcome) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear();
+    const onHotspotSelected = jest.fn();
+    let reportProgress: LoadGlbOptions['onProgress'];
+    let finishLoad: () => void;
+    const loaderImpl = jest.fn(({ onProgress }: LoadGlbOptions) => {
+      reportProgress = onProgress;
+      return new Promise<LoadedGlbAsset>((resolve, reject) => {
+        finishLoad = () => {
+          if (outcome === 'ready') resolve(readyAsset());
+          else reject(new Error('GLB unavailable'));
+        };
+      });
+    });
+    const view = render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng thử"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    const modelState = () => screen.UNSAFE_getByType(GalleryRoomDisplays3D).props.modelStates.get('bronze');
+    expect(modelState()).toMatchObject({ status: 'loading' });
+    tapMarker('bronze', 'edge');
+    const panel = screen.getByTestId('hotspot-story-panel');
+    expect(announce).toHaveBeenCalledWith('2 trên 2 điểm khám phá. Viền');
+
+    act(() => reportProgress?.(0.6));
+    expect(modelState()).toMatchObject({ status: 'loading', progress: 0.6 });
+    await act(async () => finishLoad());
+    expect(modelState()).toMatchObject({ status: outcome });
+    expect(screen.getByTestId('hotspot-story-panel')).toBe(panel);
+    expect(screen.getByText('2/2 điểm khám phá')).toBeOnTheScreen();
+    expect(markerInstances().find((marker) => marker.props.hotspot.id === 'edge')?.props.active).toBe(true);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+    expect(loaderImpl).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    act(() => reportProgress?.(1));
+    expect(announce).toHaveBeenCalledTimes(1);
   });
 
   it('từ chối hit có hotspot ID không tồn tại trong dữ liệu hiện tại', async () => {

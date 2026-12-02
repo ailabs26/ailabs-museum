@@ -270,6 +270,9 @@ const styles = StyleSheet.create({
   },
   dpad: {
     flexDirection: 'row',
+    flexShrink: 1,
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: 6,
   },
   hudBtn: {
