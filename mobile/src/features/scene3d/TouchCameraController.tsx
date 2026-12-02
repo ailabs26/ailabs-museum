@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber/native';
 import { Euler, PerspectiveCamera, Vector3 } from 'three';
+import type { GuidedCameraBinding, GuidedCameraRequest } from '../tour/useGuidedCameraTour';
 import { getGuidedView, type ModelFocusBounds } from './guidedCameraView';
 import type { HotspotStorySelection } from './hotspotStory';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
@@ -53,6 +54,8 @@ export interface TouchCameraControllerProps {
   colliders?: readonly NavigationCollider[];
   moveHandler?: MovePositionHandler;
   focusRequest?: FocusExhibitRequest | FocusHotspotRequest | null;
+  guidedCamera?: GuidedCameraBinding;
+  displays?: readonly MuseumDisplay[];
 }
 
 interface ActiveFocusTransition {
@@ -71,6 +74,7 @@ interface ActiveFocusTransition {
     };
   elapsed: number;
   durationSec: number;
+  guidedRequest?: GuidedCameraRequest;
 }
 
 const NO_COLLIDERS: readonly NavigationCollider[] = [];
@@ -95,10 +99,16 @@ export function TouchCameraController({
   colliders = NO_COLLIDERS,
   moveHandler = moveWithCollisions,
   focusRequest = null,
+  guidedCamera,
+  displays = [],
 }: TouchCameraControllerProps) {
   const { camera, size } = useThree();
   const transitionRef = useRef<ActiveFocusTransition | null>(null);
   const lastHandledExhibitRef = useRef<number>(-1);
+  const lastGuidedRequestRef = useRef<GuidedCameraRequest | null>(null);
+  const guidedCameraRef = useRef(guidedCamera);
+  guidedCameraRef.current = guidedCamera;
+  const hasGuidedCamera = Boolean(guidedCamera);
   const currentHotspotRef = useRef<HotspotStorySelection | null>(null);
   const settledHotspotsRef = useRef(new WeakSet<HotspotStorySelection>());
   const reducedFocusRef = useRef<{ selection: HotspotStorySelection; aspect: number } | null>(null);
@@ -139,8 +149,9 @@ export function TouchCameraController({
     reducedFocusRef.current = null;
     const selection = currentHotspotRef.current;
     if (selection) settledHotspotsRef.current.add(selection);
+    if (guidedCamera?.hasSession) guidedCamera.onManual();
     clearTransition();
-  }, [clearTransition, input]);
+  }, [clearTransition, guidedCamera, input]);
 
   // Điều chỉnh FOV tự động theo tỷ lệ màn hình dọc/ngang mobile.
   useLayoutEffect(() => {
@@ -236,6 +247,70 @@ export function TouchCameraController({
   useLayoutEffect(() => () => {
     transitionRef.current = null;
   }, []);
+
+  useEffect(() => {
+    if (!hasGuidedCamera) return;
+    guidedCameraRef.current?.onReady(true);
+    return () => {
+      guidedCameraRef.current?.onReady(false);
+    };
+  }, [hasGuidedCamera]);
+
+  useLayoutEffect(() => {
+    const request = guidedCamera?.request ?? null;
+    if (!request) {
+      lastGuidedRequestRef.current = null;
+      return;
+    }
+    if (request === lastGuidedRequestRef.current || !guidedCamera?.isCurrent(request)) return;
+    lastGuidedRequestRef.current = request;
+
+    const exhibit = displays.find((item) => item.id === request.exhibitId);
+    if (!exhibit || !(camera instanceof PerspectiveCamera) || aspect <= 0) {
+      guidedCamera.onResult(request, 'blocked');
+      return;
+    }
+
+    const view = getGuidedView(exhibit, displays, undefined, aspect, camera.fov);
+    const route = view && planHotspotFocusRoute(
+      [camera.position.x, camera.position.y, camera.position.z],
+      view,
+      colliders,
+      MUSEUM_ROOM_SIZE,
+    );
+    if (!view || !route) {
+      guidedCamera.onResult(request, 'blocked');
+      return;
+    }
+
+    guidedCamera.onMoving(request);
+    runtime.velocity.set(0, 0, 0);
+    runtime.isWalking = false;
+    const toTarget = new Vector3(...view.target);
+
+    if (reducedMotion) {
+      camera.position.set(...view.position);
+      camera.lookAt(toTarget);
+      transitionRef.current = null;
+      syncLookFromCamera();
+      guidedCamera.onResult(request, 'arrived');
+      return;
+    }
+
+    camera.getWorldDirection(runtime.direction);
+    const fromTarget = camera.position
+      .clone()
+      .addScaledVector(runtime.direction, Math.max(1, camera.position.distanceTo(toTarget)));
+
+    transitionRef.current = {
+      route,
+      fromY: camera.position.y,
+      orientation: { kind: 'exhibit', fromTarget, toTarget },
+      elapsed: 0,
+      durationSec: focusDuration(route),
+      guidedRequest: request,
+    };
+  }, [aspect, camera, colliders, displays, guidedCamera, reducedMotion, runtime, syncLookFromCamera]);
 
   // Native layout can deliver the story panel's aspect after the first reduced-motion frame.
   // Recheck that attempt once. Normal completion and manual cancellation stay settled.
@@ -398,7 +473,11 @@ export function TouchCameraController({
             reducedFocusRef.current = { selection, aspect };
           }
         }
+        const completedGuided = activeTransition.guidedRequest;
         clearTransition();
+        if (completedGuided && guidedCamera?.isCurrent(completedGuided)) {
+          guidedCamera.onResult(completedGuided, 'arrived');
+        }
       }
       return;
     }
