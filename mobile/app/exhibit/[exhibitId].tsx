@@ -12,9 +12,13 @@ import {
  * lấy dữ liệu từ query phòng đã cache. Mở từ catalogue hoặc từ 3D.
  */
 export default function ExhibitDetailScreen() {
-  const { slug, exhibitId } = useLocalSearchParams<{ slug: string; exhibitId: string }>();
+  const { slug, roomSlug, exhibitId } = useLocalSearchParams<{
+    slug?: string;
+    roomSlug?: string;
+    exhibitId: string;
+  }>();
   const router = useRouter();
-  const { query, exhibit } = useExhibit(slug, exhibitId);
+  const { query, exhibit } = useExhibit(slug ?? roomSlug, exhibitId);
 
   const loading = query.data === undefined && query.isFetching;
   const errorMessage =

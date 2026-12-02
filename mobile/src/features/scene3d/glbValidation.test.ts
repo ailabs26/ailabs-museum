@@ -165,4 +165,47 @@ describe('sanitizeModel, normalizeModel và disposeModel', () => {
     wrap.add(badAttr);
     expect(() => sanitizeModel(wrap)).toThrow();
   });
+
+  it('chuẩn hóa bounds lồng nhau không làm biến đổi geometry gốc và tôn trọng verifiedScale (MOB-E6-03)', () => {
+    const root = new Group();
+    const nested = new Group();
+    nested.position.set(12, -8, 7);
+    nested.rotation.z = Math.PI / 2;
+    nested.scale.setScalar(4);
+    const mesh = new Mesh(new BoxGeometry(2, 4, 1), new MeshStandardMaterial());
+    mesh.position.set(3, 5, -9);
+    nested.add(mesh);
+    root.add(nested);
+    root.updateMatrixWorld(true);
+    const before = root.toJSON();
+
+    const result = normalizeModel(root);
+    const pivot = new Group();
+    pivot.scale.setScalar(result.scale);
+    const offset = new Group();
+    offset.position.fromArray(result.offset);
+    offset.add(root);
+    pivot.add(offset);
+    pivot.updateMatrixWorld(true);
+
+    const bounds = new Box3().setFromObject(pivot, true);
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(bounds.getCenter(new Vector3()).x).toBeCloseTo(0);
+    expect(bounds.getCenter(new Vector3()).z).toBeCloseTo(0);
+    const size = bounds.getSize(new Vector3());
+    expect(size.x).toBeCloseTo(1.8);
+    expect(size.y / size.x).toBeCloseTo(0.5);
+    expect(size.z / size.x).toBeCloseTo(0.25);
+    expect(root.toJSON()).toEqual(before);
+
+    for (const badSize of [0, 1e-12, 1e12]) {
+      expect(() => normalizeModel(new Mesh(new BoxGeometry(badSize, badSize, badSize)))).toThrow();
+    }
+
+    const smallModel = new Mesh(new BoxGeometry(0.2, 0.4, 0.2));
+    expect(normalizeModel(smallModel, 2).size[0]).toBeCloseTo(0.4);
+    expect(normalizeModel(smallModel, 2).size[1]).toBeCloseTo(0.8);
+    expect(normalizeModel(smallModel, 2).size[2]).toBeCloseTo(0.4);
+    expect(() => normalizeModel(smallModel, 100)).toThrow();
+  });
 });

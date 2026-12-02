@@ -9,10 +9,15 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
+import { saveArReturnState } from '@/features/ar/arReturnState';
+import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
+import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
+import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
 import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { configureExpoGlContext } from './glbLoader';
@@ -48,11 +53,15 @@ import {
 
 export interface GalleryRoomViewProps {
   roomId?: string;
+  roomSlug?: string;
   roomName: string;
   displays: readonly MuseumDisplay[];
   managerOptions?: RoomModelManagerOptions;
   /** Cho phép mở thẳng danh sách 2D (accessibility fallback). */
   initialMode?: '3d' | '2d';
+  /** Khôi phục hiện vật & hotspot đang chọn khi quay lại từ AR hoặc deep link (MOB-E9-04). */
+  initialExhibitId?: string;
+  initialHotspotId?: string;
   /** A native route may blur while this gallery and its Canvas stay mounted. */
   sceneActive?: boolean;
   onSelectExhibit?: (exhibit: MuseumDisplay) => void;
@@ -114,24 +123,52 @@ function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null
  * Màn hình tham quan phòng 3D với nhiều hiện vật đặt đúng theo Gallery Slots (MOB-E6-04),
  * điều khiển cảm ứng + va chạm (MOB-E6-05/06) và tự điều chỉnh chất lượng theo thiết bị (MOB-E6-08).
  */
-export function GalleryRoomView({
+export function GalleryRoomView(props: GalleryRoomViewProps) {
+  return (
+    <GuidedTourProvider>
+      <GalleryRoomContent {...props} />
+    </GuidedTourProvider>
+  );
+}
+
+function GalleryRoomContent({
   roomId,
+  roomSlug,
   roomName,
   displays,
   managerOptions,
   initialMode = '3d',
+  initialExhibitId,
+  initialHotspotId,
   sceneActive = true,
   onSelectExhibit,
   onHotspotSelected,
   onOpenAr,
 }: GalleryRoomViewProps) {
   const theme = useTheme();
+  const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
-  const [selectedId, setSelectedId] = useState<string | null>(displays[0]?.id ?? null);
-  const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(null);
+  const [glFallbackNotice, setGlFallbackNotice] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    initialExhibitId && displays.some((item) => item.id === initialExhibitId)
+      ? initialExhibitId
+      : (displays[0]?.id ?? null),
+  );
+  const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(() => {
+    if (!roomId || !initialExhibitId || !initialHotspotId) return null;
+    const display = displays.find((item) => item.id === initialExhibitId);
+    if (!display) return null;
+    const candidate: HotspotStorySelection = {
+      roomId,
+      exhibitId: initialExhibitId,
+      hotspotId: initialHotspotId,
+      issuedAt: 0,
+    };
+    return resolveHotspotStory(candidate, display) ? candidate : null;
+  });
   const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
   const modelContext = useMemo<GalleryModelContext>(
     () => ({ roomId, displays, managerOptions, maxConcurrent }),
@@ -160,6 +197,16 @@ export function GalleryRoomView({
   }, []);
 
   const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
+  const slottedDisplays = useMemo(
+    () =>
+      layout.mode === 'slotted'
+        ? displays.map((item) => {
+            const slot = layout.slots.find(({ exhibit }) => exhibit?.id === item.id)?.slot;
+            return slot ? { ...item, position: [...slot.position] as [number, number, number] } : item;
+          })
+        : displays,
+    [displays, layout],
+  );
   const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
   const [focusIntent, setFocusIntent] = useState<GalleryFocusIntent | null>(null);
   const selectedDisplay = useMemo(
@@ -248,19 +295,48 @@ export function GalleryRoomView({
     };
   }, [modelContext]);
 
-  const commitSelection = (display: MuseumDisplay, hotspot: HotspotStorySelection | null) => {
-    setSelectedId(display.id);
-    setHotspotSelection(hotspot);
-    onSelectExhibit?.(display);
-    if (hotspot) {
-      selectionFeedback();
-      onHotspotSelected?.(hotspot);
-    }
-  };
+  const commitSelection = useCallback(
+    (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
+      setSelectedId(display.id);
+      setHotspotSelection(hotspot);
+      onSelectExhibit?.(display);
+      if (hotspot) {
+        if (!options?.silent) selectionFeedback();
+        onHotspotSelected?.(hotspot);
+      }
+    },
+    [onHotspotSelected, onSelectExhibit, selectionFeedback],
+  );
+
+  const tourRoom = useMemo(
+    () =>
+      roomId
+        ? {
+            id: roomId,
+            slug: roomSlug ?? roomId,
+            exhibits: displays.map((item, index) => ({ id: item.id, displayOrder: index })),
+          }
+        : undefined,
+    [roomId, roomSlug, displays],
+  );
+
+  const handleTourSelect = useCallback(
+    (exhibitId: string) => {
+      const display = displays.find((item) => item.id === exhibitId);
+      if (display) {
+        clearHotspotFocus();
+        commitSelection(display, null, { silent: true });
+      }
+    },
+    [clearHotspotFocus, commitSelection, displays],
+  );
+
+  const guidedTour = useGuidedCameraTour(tourRoom, sceneActive && viewMode === '3d', handleTourSelect);
 
   const handleSelectById = (exhibitId: string) => {
     const display = displays.find((item) => item.id === exhibitId);
     if (display) {
+      if (guidedTour.tour.status === 'running') guidedTour.pause();
       clearHotspotFocus();
       commitSelection(display, null);
     }
@@ -278,6 +354,7 @@ export function GalleryRoomView({
       return;
     }
 
+    if (guidedTour.tour.status === 'running') guidedTour.pause();
     const sameHotspot = activeHotspotSelection?.exhibitId === exhibitId && story?.hotspot.id === hotspotId;
     if (sceneActive && viewMode === '3d') {
       setFocusIntent({ selection, modelContext, manualInputVersion: navInput.manualInputVersion });
@@ -292,10 +369,22 @@ export function GalleryRoomView({
     setHotspotSelection(null);
   };
 
-  const switchTo2D = () => {
+  const switchTo2D = useCallback(() => {
     setFocusIntent(null);
     setViewMode('2d');
-  };
+  }, []);
+
+  const handleGlError = useCallback(() => {
+    clearHotspotFocus();
+    setGlFallbackNotice(true);
+    switchTo2D();
+    toast?.show('Thiết bị không hỗ trợ 3D, đang hiển thị danh sách', 'info');
+  }, [clearHotspotFocus, switchTo2D, toast]);
+
+  const modelDisplays = useMemo(() => displays.filter((item) => Boolean(item.model)), [displays]);
+  const allGlbFailed =
+    modelDisplays.length > 0 &&
+    modelDisplays.every((item) => modelStates.get(item.id)?.status === 'error');
 
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
@@ -315,7 +404,17 @@ export function GalleryRoomView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Xem ${selectedDisplay.title} trong AR`}
-          onPress={() => onOpenAr(selectedDisplay)}
+          onPress={() => {
+            if (roomSlug) {
+              saveArReturnState({
+                roomSlug,
+                exhibitId: selectedDisplay.id,
+                hotspotId: activeHotspotSelection?.hotspotId,
+                viewMode,
+              });
+            }
+            onOpenAr(selectedDisplay);
+          }}
           style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
@@ -327,7 +426,10 @@ export function GalleryRoomView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
-          onPress={() => setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() })}
+          onPress={() => {
+            if (guidedTour.tour.status === 'running') guidedTour.pause();
+            setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
+          }}
           style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
@@ -403,12 +505,60 @@ export function GalleryRoomView({
       </View>
 
       <View style={styles.column}>
+        {viewMode === '3d' && allGlbFailed ? (
+          <View
+            testID="gallery-glb-error-banner"
+            accessibilityRole="alert"
+            style={[
+              styles.fallbackBanner,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.md,
+                padding: theme.spacing.sm,
+              },
+            ]}
+          >
+            <Text style={{ flex: 1, color: theme.colors.text, fontSize: theme.fontSize.xs }}>
+              Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
+              onPress={switchTo2D}
+              style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+            >
+              <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
+                Xem 2D
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {viewMode === '2d' && glFallbackNotice ? (
+          <View
+            testID="gallery-gl-fallback-notice"
+            accessibilityRole="alert"
+            style={[
+              styles.fallbackBanner,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.md,
+                padding: theme.spacing.sm,
+              },
+            ]}
+          >
+            <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs }}>
+              Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
+            </Text>
+          </View>
+        ) : null}
         {viewMode === '3d' ? (
           <View
             style={[styles.viewport, { borderRadius: theme.radius.lg }]}
             testID="gallery-3d-viewport"
           >
-            <Scene3DErrorBoundary onError={clearHotspotFocus} onFallback2D={switchTo2D}>
+            <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
               <Canvas
                 pointerEvents="none"
                 camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
@@ -437,6 +587,8 @@ export function GalleryRoomView({
                   colliders={colliders}
                   moveHandler={moveWithCollisions}
                   focusRequest={focusRequest}
+                  guidedCamera={guidedTour.camera}
+                  displays={slottedDisplays}
                 />
                 <GalleryRoomDisplays3D
                   displays={displays}
@@ -522,6 +674,8 @@ export function GalleryRoomView({
             })}
           </ScrollView>
         )}
+
+        {viewMode === '3d' ? <GuidedTourBar controller={guidedTour} /> : null}
 
         {selectedDisplay && story ? (
           <HotspotStoryPanel
@@ -622,5 +776,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     minHeight: 32,
     justifyContent: 'center',
+  },
+  fallbackBanner: {
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
 });

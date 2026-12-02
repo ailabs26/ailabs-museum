@@ -979,4 +979,120 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       target: [2, expect.closeTo(2.3), 1.5],
     });
   });
+
+  it('tạm dừng tour ở đúng bước khi người dùng chọn hotspot khác và không tự resume khi đóng story (MOB-E8-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    render(
+      <ThemeProvider>
+        <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng tour" displays={mapped} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+    expect(screen.getByText(/1\/3 hiện vật/)).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+
+    tapMarker('wood', 'wood:default');
+    expect(screen.getByText('2/3 hiện vật · Đã tạm dừng')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeOnTheScreen();
+  });
+
+  it('hiển thị banner gợi ý 2D khi mọi GLB đều lỗi nhưng vẫn giữ 3D placeholder (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const managerOptions = {
+      loaderImpl: jest.fn(async () => {
+        throw new Error('GLB network error');
+      }),
+    };
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng lỗi GLB"
+          displays={mapped}
+          managerOptions={managerOptions}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
+    expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+    expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('tự động chuyển sang danh sách 2D và báo lỗi khi Canvas/GL khởi tạo thất bại (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const mockCanvasSpy = jest
+      .spyOn(require('@react-three/fiber/native'), 'Canvas')
+      .mockImplementationOnce(() => {
+        throw new Error('Expo GL context creation failed');
+      });
+
+    try {
+      render(
+        <ThemeProvider>
+          <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng lỗi GL" displays={mapped} />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+
+      expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+        /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
+      );
+      expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+    } finally {
+      mockCanvasSpy.mockRestore();
+      consoleWarn.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
+
+  it('khôi phục đúng hiện vật và hotspot story khi quay lại từ AR (MOB-E9-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const { clearArReturnState, peekArReturnState } = require('@/features/ar/arReturnState');
+    clearArReturnState();
+    const onOpenAr = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng AR"
+          displays={mapped}
+          initialExhibitId="bronze"
+          initialHotspotId="edge"
+          onOpenAr={onOpenAr}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    fireEvent.press(screen.getByRole('button', { name: 'Xem bronze trong AR' }));
+
+    expect(onOpenAr).toHaveBeenCalledWith(mapped[0]);
+    expect(peekArReturnState()).toEqual({
+      roomSlug: 'rotunda',
+      exhibitId: 'bronze',
+      hotspotId: 'edge',
+      viewMode: '3d',
+    });
+    clearArReturnState();
+  });
 });

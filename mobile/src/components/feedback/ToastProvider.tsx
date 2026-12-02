@@ -81,6 +81,11 @@ function ToastView({ toast }: { toast: ToastState }) {
   );
 }
 
+/** Hook lấy API toast nếu đang nằm trong ToastProvider; trả null nếu ngoài provider. */
+export function useOptionalToast(): ToastApi | null {
+  return useContext(ToastContext);
+}
+
 /** Hook lấy API toast; ném lỗi nếu dùng ngoài ToastProvider. */
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext);
