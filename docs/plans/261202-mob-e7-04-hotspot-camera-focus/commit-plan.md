@@ -4,7 +4,7 @@ Nhánh đơn từ `65d45d01837a99475bb3419945529d90900751b1`, PR đích `dev`. T
 
 | Thứ tự | Nhóm | Kiểm chứng khi stage |
 | --- | --- | --- |
-| 1 | Audit dependency, thiết kế, ma trận và commit plan | Review contract khớp web/mobile; staged diff check. |
+| 1 | Audit dependency, thiết kế, ma trận và commit plan | Review contract khớp web/mobile và staged diff check. |
 | 2 | Framing và visible-side guided view | Guided view Jest, typecheck. |
 | 3 | Route hotspot với collider đầy đủ | Collision Jest, typecheck. |
 | 4 | Controller nhận intent, movement, cancel và reduced motion | Controller Jest, typecheck. |
