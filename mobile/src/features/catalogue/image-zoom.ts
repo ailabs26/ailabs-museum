@@ -30,7 +30,11 @@ export function touchDistance(a: Point, b: Point): number {
 }
 
 /** Tỷ lệ mới khi hai ngón tách/chụm từ `startDistance` sang `currentDistance`. */
-export function pinchScale(startScale: number, startDistance: number, currentDistance: number): number {
+export function pinchScale(
+  startScale: number,
+  startDistance: number,
+  currentDistance: number,
+): number {
   if (startDistance <= 0 || !Number.isFinite(currentDistance)) return clampZoom(startScale);
   return clampZoom((startScale * currentDistance) / startDistance);
 }
