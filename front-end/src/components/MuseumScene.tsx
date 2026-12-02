@@ -17,7 +17,8 @@ import classes from './MuseumScene.module.css';
 import { useRoomModels } from '@/hooks/useRoomModels';
 import { ModelLoadingStatus } from '@/components/museum/ModelLoadingStatus';
 import { ArtifactHotspotControls } from '@/components/museum/ArtifactHotspotControls';
-import { getArtifactFocusBounds } from '@/helpers/artifactHotspots';
+import { getArtifactFocusBounds, getHotspotWorldTarget } from '@/helpers/artifactHotspots';
+import type { HotspotStorySelection, SelectHotspot } from '@/helpers/hotspotStory';
 import type { ArtifactRenderState } from '@/components/museum/ArtifactModelBoundary';
 import { reportModelFailure } from '@/helpers/modelDiagnostics';
 import { createNavigationInput } from '@/helpers/museumNavigation';
@@ -37,6 +38,9 @@ import { useMuseumQuality } from '@/hooks/useMuseumQuality';
 import { usePublicT, type Translator } from '@/core/i18n/public-locale';
 import type { GuidedCameraBinding } from '@/hooks/useGuidedCameraTour';
 import type { ModelLodSet } from '@/helpers/modelLod';
+import type { ExhibitSearchBinding } from '@/hooks/useExhibitSearchNavigation';
+import { ExhibitSearchPanel } from '@/components/museum/ExhibitSearchPanel';
+import { createExhibitSearchIndex, normalizeExhibitSearch, searchExhibits } from '@/helpers/exhibitSearch';
 
 // Labels render over solid geometry. Picking follows that same visual order;
 // intersecting labels still use nearest-first ordering within their layer.
@@ -58,8 +62,10 @@ function xrMessage(message: string, t: Translator): string {
   return known ? t(known.key, known.label) : message;
 }
 
-export function MuseumScene({ displays, navigationDisplays = displays, roomName, selectedId, onSelect, onClear, fallback, immersive = false, onXrChange, guided, modelLodSets = [] }: {
+export function MuseumScene({ displays, navigationDisplays = displays, roomName, selectedId, onSelect, onClear, activeHotspotId, onSelectHotspot, hotspotRequest,
+  fallback, immersive = false, onXrChange, guided, modelLodSets = [], search, roomSlug, wayfinding }: {
   displays: readonly MuseumDisplay[]; selectedId: string | null; onSelect: (id: string) => void; onClear: () => void;
+  activeHotspotId?: string; onSelectHotspot?: SelectHotspot; hotspotRequest?: HotspotStorySelection;
   navigationDisplays?: readonly MuseumDisplay[];
   /** Tên phòng (đã theo ngôn ngữ của khách) cho biển trên vách trung tâm của Gallery Template. */
   roomName?: string;
@@ -69,6 +75,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
   guided?: GuidedCameraBinding;
   /** Test adapter until the reviewed backend source/variant publication relation exists. */
   modelLodSets?: readonly ModelLodSet[];
+  search?: ExhibitSearchBinding; roomSlug?: string; wayfinding?: ReactNode;
 }) {
   const t = usePublicT();
   const quality = useMuseumQuality();
@@ -80,11 +87,29 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
   useEffect(() => () => {
     onXrChange?.({ capability: 'unavailable', phase: 'idle', message: '' }, null);
   }, [onXrChange]);
-  const [xrHoveredId, setXrHoveredId] = useState<string | null>(null);
+  const [xrHover, setXrHover] = useState<{ artifactId: string; hotspotId?: string } | null>(null);
+  const handleXrHover = useCallback((artifactId: string | null, hotspotId?: string) => {
+    setXrHover(artifactId ? { artifactId, hotspotId } : null);
+  }, []);
   const [isRendererRestarting, setIsRendererRestarting] = useState(false);
   const [canvasEpoch, setCanvasEpoch] = useState(0);
   const rendererResets = useRef(0);
   const isWebInputEnabled = !isRendererRestarting && webglStatus === 'ready' && xrStatus.phase === 'idle';
+  const [isCameraReady, setIsCameraReady] = useState(false);
+  const isSearchAvailable = isWebInputEnabled && isCameraReady;
+  const [query, setQuery] = useState('');
+  const searchIndex = useMemo(() => createExhibitSearchIndex(displays), [displays]);
+  const searchResults = useMemo(() => searchExhibits(searchIndex, query), [searchIndex, query]);
+  const searchMatchIds = useMemo(() => new Set(normalizeExhibitSearch(query) ? searchResults.map(display => display.id) : []), [query, searchResults]);
+  const onSearchReady = search?.onReady;
+  useEffect(() => {
+    onSearchReady?.(isSearchAvailable);
+    return () => onSearchReady?.(false);
+  }, [onSearchReady, isSearchAvailable]);
+  const handledHotspotFocus = useRef<HotspotStorySelection | null>(null);
+  useEffect(() => {
+    if (!isWebInputEnabled && hotspotRequest) handledHotspotFocus.current = hotspotRequest;
+  }, [isWebInputEnabled, hotspotRequest]);
   const handleRendererReset = useCallback(() => {
     if (++rendererResets.current > 2) { setWebglStatus('failed'); return; }
     setIsRendererRestarting(true); setXrOwner(null);
@@ -106,7 +131,10 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
   const [isActive, setIsActive] = useState(false);
   const [hasTouch, setHasTouch] = useState(false);
   useEffect(() => { setHasTouch(navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches); }, []);
-  const handleSceneSelect = (id: string) => { if (gestures.canSelect) onSelect(id); };
+  const handleSceneSelect = (id: string) => { if (isWebInputEnabled && gestures.canSelect) onSelect(id); };
+  const handleMarkerSelect = onSelectHotspot && ((exhibitId: string, hotspotId: string) => {
+    if (isWebInputEnabled && gestures.canSelect) onSelectHotspot(exhibitId, hotspotId);
+  });
   const { models, retry, selectLod, retainModel } = useRoomModels(displays, modelLodSets);
   // Phòng rỗng/khớp đủ bục dùng Gallery Template; phòng tọa độ tự do giữ nguyên cách dựng cũ.
   const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
@@ -115,13 +143,24 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
       isHero: !!display.model || display.shape === 'torus' })), [layout, displays]);
   const selectedDisplay = displays.find((display) => display.id === selectedId);
+  const navigationDisplay = navigationDisplays.find(display => display.id === selectedId);
   const selection = useMemo(() => ({ id: selectedId, issuedAt: performance.now() }), [selectedId]);
   const selectedModel = selectedDisplay?.model ? models[selectedDisplay.model.checksumSha256] : undefined;
   const selectedRenderState = renderStates[selectedDisplay?.id ?? ''];
   const selectedAsset = selectedModel?.status === 'ready' && !(selectedRenderState?.checksum === selectedDisplay?.model?.checksumSha256 && selectedRenderState?.failed) ? selectedModel.asset : undefined;
-  const focusBounds = useMemo(() => selectedDisplay?.model ? getArtifactFocusBounds(selectedDisplay, selectedAsset?.normalization)
-    : undefined, [selectedDisplay, selectedAsset]);
+  const focusBounds = useMemo(() => navigationDisplay?.model ? getArtifactFocusBounds(navigationDisplay, selectedAsset?.normalization)
+    : undefined, [navigationDisplay, selectedAsset]);
+  const hotspotTarget = navigationDisplay && hotspotRequest
+    ? getHotspotWorldTarget(navigationDisplay, hotspotRequest.hotspotId, selectedAsset?.normalization) ?? undefined
+    : undefined;
   const guidedDisplay = navigationDisplays.find(display => display.id === guided?.request?.exhibitId);
+  const searchDisplay = navigationDisplays.find(display => display.id === search?.request?.exhibitId);
+  const searchModel = searchDisplay?.model ? models[searchDisplay.model.checksumSha256] : undefined;
+  const searchRenderState = renderStates[searchDisplay?.id ?? ''];
+  const searchAsset = searchModel?.status === 'ready' && !(searchRenderState?.checksum === searchDisplay?.model?.checksumSha256 && searchRenderState?.failed)
+    ? searchModel.asset : undefined;
+  const searchBounds = useMemo(() => searchDisplay?.model ? getArtifactFocusBounds(searchDisplay,
+    searchAsset?.normalization) : undefined, [searchDisplay, searchAsset]);
   const guidedModel = guidedDisplay?.model ? models[guidedDisplay.model.checksumSha256] : undefined;
   const guidedBounds = useMemo(() => guidedDisplay?.model ? getArtifactFocusBounds(guidedDisplay,
     guidedModel?.status === 'ready' ? guidedModel.asset.normalization : undefined) : undefined, [guidedDisplay, guidedModel]);
@@ -145,12 +184,15 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     return !state || !state.failed || state.attempts >= 3 ? states : { ...states, [id]: { ...state, failed: false, attempts: state.attempts + 1 } };
   });
   const getExhibitProps = (display: MuseumDisplay): ExhibitRenderProps => ({
+    isSearchMatch: searchMatchIds.has(display.id), isSearchTarget: search?.targetId === display.id,
     lodSet: modelLodSets.find(set => set.sourceChecksumSha256 === display.model?.checksumSha256),
-    isFocused: display.id === guided?.request?.exhibitId, onLodChange: selectLod, onRetainModel: retainModel,
+    isFocused: display.id === guided?.request?.exhibitId || display.id === search?.targetId, onLodChange: selectLod, onRetainModel: retainModel,
     isSelected: display.id === selectedId, onSelect: handleSceneSelect,
+    activeHotspotId, onSelectHotspot: handleMarkerSelect,
     modelState: display.model ? models[display.model.checksumSha256] : undefined, renderAttempt: renderStates[display.id]?.attempts,
     hasRenderError: renderStates[display.id]?.checksum === display.model?.checksumSha256 && renderStates[display.id]?.failed,
-    isXrHovered: xrHoveredId === display.id, onRenderError: () => handleRenderError(display),
+    isXrHovered: xrHover?.artifactId === display.id, xrHoveredHotspotId: xrHover?.artifactId === display.id ? xrHover.hotspotId : undefined,
+    onRenderError: () => handleRenderError(display),
   });
   const handleCommand = (action: CameraAction) => commandHandler.current?.(action);
   const captureRef = useRef<(() => string | null) | null>(null);
@@ -199,9 +241,12 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
         failedGlbRenders: displays.filter(display => display.model && renderStates[display.id]?.checksum === display.model.checksumSha256 && renderStates[display.id]?.failed).length,
         tier: quality.tier, dprCap: quality.dpr, shadowSize: quality.shadowSize, anisotropy: quality.anisotropy } : undefined} />
       <MuseumXr available={webglStatus === 'ready'} displays={displays} selectedId={selectedId} onSelect={onSelect}
-        onController={setXrOwner} onStatus={setXrStatus} onHover={setXrHoveredId} onRendererReset={handleRendererReset} />
+        activeHotspotId={activeHotspotId} onSelectHotspot={onSelectHotspot} onController={setXrOwner} onStatus={setXrStatus}
+        onHover={handleXrHover} onRendererReset={handleRendererReset} />
       <PhotoCapture bind={(fn) => { captureRef.current = fn; }} />
-      <MuseumControls enabled={isWebInputEnabled} commandHandler={commandHandler} selectionIssuedAt={selection.issuedAt} selectedDisplay={selectedDisplay} focusBounds={focusBounds}
+      <MuseumControls enabled={isWebInputEnabled} commandHandler={commandHandler} selectionIssuedAt={selection.issuedAt} selectedDisplay={navigationDisplay} focusBounds={focusBounds}
+        search={search} searchBounds={searchBounds} onReady={setIsCameraReady}
+        activeHotspotId={activeHotspotId} hotspotRequest={hotspotRequest} hotspotTarget={hotspotTarget} handledHotspotFocus={handledHotspotFocus}
         displays={navigationDisplays} input={input} gestures={gestures} onModeChange={setMode} onActiveChange={setIsActive} guided={guided} guidedBounds={guidedBounds} guidedModelFailed={guidedModelFailed} />
       <GallerySurfaces anisotropy={quality.anisotropy}>
       <MuseumRoom roomName={roomName} hasHeroHalo={layout.mode === 'slotted'} />
@@ -212,7 +257,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     {isRendererRestarting && <div className={classes.recovering} role="status">{t('ui.tour.xr.restarting', 'Đang khởi tạo lại phần hiển thị sau lỗi VR.')}</div>}
     {webglStatus !== 'ready' && <div className={classes.recovering} role="status">{t('ui.tour.recovering', 'Đang khôi phục không gian 3D. Bạn có thể tiếp tục đọc danh mục.')}</div>}
     {isWebInputEnabled && <NavigationHud input={input} mode={mode} isActive={isActive} hasTouch={hasTouch} immersive={immersive} />}
-    {isWebInputEnabled && <SpatialMinimap displays={displays} selectedId={selectedId} onSelect={onSelect} />}
+    {isWebInputEnabled && <SpatialMinimap displays={displays} selectedId={selectedId} onSelect={onSelect} searchMatchIds={searchMatchIds} searchTargetId={search?.targetId} />}
     {isWebInputEnabled && <ArtifactDock displays={displays} selectedId={selectedId} onSelect={onSelect} onFocus={() => handleCommand('focus')} />}
     </div>
     <Group className={classes.toolbar} gap="xs" aria-label={t('ui.tour.view-controls', 'Điều khiển góc nhìn')}>
@@ -241,9 +286,16 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     </Group>
     {xrStatus.message && <Text className={classes.xrFeedback} size="xs" role="status">{xrMessage(xrStatus.message, t)}</Text>}
     {displays.some(display => !display.model) && <p className={classes.illustrationNote}>{t('ui.tour.shapes-note', 'Hình khối minh họa cho hiện vật chưa có mô hình')}</p>}
+    <div className={immersive ? classes.wayfinding : undefined}>
+    {isSearchAvailable && search && roomSlug && <ExhibitSearchPanel query={query} onQueryChange={value => {
+      setQuery(value); if (!normalizeExhibitSearch(value)) search.onCancel();
+    }} results={searchResults} roomSlug={roomSlug} navigation={search} activeHotspotId={activeHotspotId} />}
+    {wayfinding}
     <details data-hotspots className={classes.hotspotMenu}><summary>{t('ui.tour.hotspots-summary', 'Điểm tương tác')}</summary>
-      <ArtifactHotspotControls displays={displays} selectedId={selectedId} onSelect={onSelect} />
+      <ArtifactHotspotControls displays={displays} selectedId={selectedId} onSelect={onSelect}
+        activeHotspotId={activeHotspotId} onSelectHotspot={onSelectHotspot} />
     </details>
+    </div>
     <div className={classes.modelStatus}><ModelLoadingStatus displays={displays} models={models} onRetry={retry} renderStates={renderStates} onRetryRender={handleRetryRender} /></div>
     </div>
   );
