@@ -10,6 +10,33 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.report.details-aria",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Nội dung báo cáo", en: "Report details", fr: "Détails du signalement", zh: "举报详情", ko: "신고 내용", ja: "報告内容" },
+  },
+  {
+    namespace: "ui.mobile.report.placeholder",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Mô tả nội dung cần báo cáo…", en: "Describe the issue…", fr: "Décrivez le problème…", zh: "请描述问题…", ko: "문제를 설명해 주세요…", ja: "問題の内容を入力してください…" },
+  },
+  {
+    namespace: "ui.mobile.report.sending",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Đang gửi…", en: "Sending…", fr: "Envoi…", zh: "正在发送…", ko: "보내는 중…", ja: "送信中…" },
+  },
+  {
+    namespace: "ui.mobile.report.network-error",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: {
+      vi: "Không có kết nối mạng. Thử lại sau.",
+      en: "No network connection. Try again later.",
+      fr: "Aucune connexion réseau. Réessayez plus tard.",
+      zh: "网络连接不可用，请稍后重试。",
+      ko: "네트워크에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+      ja: "ネットワークに接続できません。後でもう一度お試しください。",
+    },
+  },
+  {
     namespace: "ui.mobile.image.label",
     context: "Điều khiển và trợ năng Mobile Image Viewer",
     values: { vi: "Ảnh: {alt}", en: "Image: {alt}", fr: "Image : {alt}", zh: "图片：{alt}", ko: "이미지: {alt}", ja: "画像: {alt}" },
