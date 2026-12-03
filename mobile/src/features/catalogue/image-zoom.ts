@@ -59,7 +59,3 @@ export function toggleZoom(scale: number): number {
 export function stepZoom(scale: number, direction: 1 | -1): number {
   return clampZoom(scale + direction * ZOOM_STEP);
 }
-
-export function formatZoomPercent(scale: number): string {
-  return `${Math.round(clampZoom(scale) * 100)}%`;
-}

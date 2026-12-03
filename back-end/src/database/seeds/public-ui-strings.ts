@@ -10,6 +10,48 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.image.label",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Ảnh: {alt}", en: "Image: {alt}", fr: "Image : {alt}", zh: "图片：{alt}", ko: "이미지: {alt}", ja: "画像: {alt}" },
+  },
+  {
+    namespace: "ui.mobile.image.fallback-label",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Ảnh hiện vật", en: "Exhibit image", fr: "Image de l’objet", zh: "展品图片", ko: "전시품 이미지", ja: "展示品画像" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-in",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Phóng to ảnh", en: "Zoom in", fr: "Agrandir l’image", zh: "放大图片", ko: "이미지 확대", ja: "画像を拡大" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-out",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Thu nhỏ ảnh", en: "Zoom out", fr: "Réduire l’image", zh: "缩小图片", ko: "이미지 축소", ja: "画像を縮小" },
+  },
+  {
+    namespace: "ui.mobile.image.close",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Đóng", en: "Close", fr: "Fermer", zh: "关闭", ko: "닫기", ja: "閉じる" },
+  },
+  {
+    namespace: "ui.mobile.image.close-aria",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Đóng ảnh phóng to", en: "Close enlarged image", fr: "Fermer l’image agrandie", zh: "关闭放大图片", ko: "확대 이미지 닫기", ja: "拡大画像を閉じる" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-hint",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: {
+      vi: "Vuốt lên để phóng to, vuốt xuống để thu nhỏ. Chạm đúp hai lần để phóng nhanh.",
+      en: "Swipe up to zoom in and down to zoom out. Double-tap to zoom quickly.",
+      fr: "Balayez vers le haut pour agrandir et vers le bas pour réduire. Touchez deux fois pour zoomer rapidement.",
+      zh: "向上滑动可放大，向下滑动可缩小。双击可快速缩放。",
+      ko: "위로 밀어 확대하고 아래로 밀어 축소하세요. 두 번 탭하면 빠르게 확대합니다.",
+      ja: "上にスワイプして拡大、下にスワイプして縮小します。ダブルタップで素早く拡大します。",
+    },
+  },
+  {
     namespace: "ui.mobile.audio.play-a11y",
     context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
     values: {

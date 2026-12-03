@@ -38,7 +38,15 @@ export function formatNumber(
 }
 
 export function formatPercent(ratio: number, locale: AppLocale): string {
-  return formatNumber(ratio, locale, { style: 'percent', maximumFractionDigits: 0 });
+  if (!Number.isFinite(ratio)) return '—';
+  try {
+    return new Intl.NumberFormat(toBcp47(locale), {
+      style: 'percent',
+      maximumFractionDigits: 0,
+    }).format(ratio);
+  } catch {
+    return `${Math.round(ratio * 100)}%`;
+  }
 }
 
 export function formatDate(
