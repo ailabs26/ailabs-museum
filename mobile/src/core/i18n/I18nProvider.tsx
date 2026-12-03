@@ -85,7 +85,10 @@ export function I18nProvider({
 
   // Cả tiếng Việt cũng đọc từ CMS để sửa chữ không cần phát hành app; lỗi thì dùng chữ dự phòng.
   const t = useMemo<Translator>(
-    () => (key, fallback, params) => fillParams(strings.data?.[key] || fallback, params),
+    () => (key, fallback, params) => {
+      const value = strings.data?.[key];
+      return fillParams(value?.trim() ? value : fallback, params);
+    },
     [strings.data],
   );
 

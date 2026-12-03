@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.catalogue.title",
+    context: "Tiêu đề màn danh sách hiện vật Mobile",
+    values: {
+      vi: "Danh sách hiện vật",
+      en: "Exhibit list",
+      fr: "Liste des objets",
+      zh: "展品列表",
+      ko: "전시품 목록",
+      ja: "展示品一覧",
+    },
+  },
+  {
     namespace: "ui.mobile.tabs.home",
     context: "Thanh tab Mobile Visitor",
     values: {

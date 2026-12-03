@@ -10,7 +10,7 @@ import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
-const MOBILE_VISITOR_FILES = ['app/(tabs)/_layout.tsx'];
+const MOBILE_VISITOR_FILES = ['app/(tabs)/_layout.tsx', 'app/_layout.tsx'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
