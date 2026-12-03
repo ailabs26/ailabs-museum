@@ -9,6 +9,8 @@ import { PUBLIC_UI_STRINGS } from './public-ui-strings';
 import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
+const MOBILE_ROOT = join(__dirname, '../../../../mobile');
+const MOBILE_VISITOR_FILES = ['app/(tabs)/_layout.tsx'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -55,6 +57,31 @@ describe('PUBLIC_UI_STRINGS', () => {
       for (const locale of SUPPORTED_LOCALES) {
         assert.ok(values[locale]?.trim(), `${namespace} thiếu ${locale}`);
         assert.deepEqual(parameters(values[locale]), parameters(values.vi), `${namespace} lệch tham số ở ${locale}`);
+      }
+    }
+  });
+});
+
+describe('Mobile visitor UI seed coverage', () => {
+  it('seeds literal visitor labels in all six locales with matching fallbacks', () => {
+    const seeded = new Map(PUBLIC_UI_STRINGS.map((entry) => [entry.namespace, entry.values]));
+    assert.equal(seeded.size, PUBLIC_UI_STRINGS.length, 'duplicate seed key');
+    const fallbacks = usedStrings();
+    for (const file of MOBILE_VISITOR_FILES) {
+      const source = readFileSync(join(MOBILE_ROOT, file), 'utf8');
+      const strings = [...source.matchAll(/\bt\(\s*'(ui\.[\w.-]+)'\s*,\s*'([^']*)'/g)];
+      assert.ok(strings.length > 0, `no literal UI labels found in ${file}`);
+      for (const [, key, value] of strings) {
+        const fallback = value.replace(/\\n/g, '\n');
+        if (fallbacks.has(key)) assert.equal(fallback, fallbacks.get(key), `${file}: conflicting fallback for ${key}`);
+        fallbacks.set(key, fallback);
+        const values = seeded.get(key);
+        assert.ok(values, `${file}: missing seed for ${key}`);
+        assert.equal(values.vi, fallback, `${file}: mismatched Vietnamese fallback for ${key}`);
+        for (const locale of SUPPORTED_LOCALES) {
+          assert.ok(values[locale]?.trim(), `${key}: missing ${locale}`);
+          assert.deepEqual(parameters(values[locale]), parameters(fallback), `${key}: mismatched parameters in ${locale}`);
+        }
       }
     }
   });

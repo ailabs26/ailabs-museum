@@ -10,6 +10,54 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.tabs.home",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Trang chủ",
+      en: "Home",
+      fr: "Accueil",
+      zh: "首页",
+      ko: "홈",
+      ja: "ホーム",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.rooms",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Phòng",
+      en: "Rooms",
+      fr: "Salles",
+      zh: "展厅",
+      ko: "전시실",
+      ja: "展示室",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.search",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Tìm kiếm",
+      en: "Search",
+      fr: "Recherche",
+      zh: "搜索",
+      ko: "검색",
+      ja: "検索",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.settings",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Cài đặt",
+      en: "Settings",
+      fr: "Paramètres",
+      zh: "设置",
+      ko: "설정",
+      ja: "設定",
+    },
+  },
+  {
     namespace: "ui.skip-link",
     context: "Liên kết bỏ qua điều hướng",
     values: {
