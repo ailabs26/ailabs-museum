@@ -3,9 +3,12 @@ import { appConfig } from '@/config/env';
 import { publicModelSchema } from './glbSchema';
 import type { PublicRoomPayload } from './museumTypes';
 
+const roomCopySchema = z.object({ name: z.string().nullable(), description: z.string().nullable() });
+const exhibitCopySchema = roomCopySchema.extend({ transcript: z.string().nullable().optional() });
 const roomSummarySchema = z.object({
   id: z.string().uuid(), slug: z.string().min(1), name: z.string().min(1),
   description: z.string().nullable(),
+  i18n: z.record(roomCopySchema).optional(),
 });
 const vec3Schema = z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() });
 const mediaRefSchema = z.object({ url: z.string().min(1), mimeType: z.string().min(1) }).passthrough();
@@ -34,7 +37,7 @@ const exhibitSchema = z.object({
     positionX: z.number().finite(), positionY: z.number().finite(), positionZ: z.number().finite(),
     displayOrder: z.number().int().nonnegative(),
   })).optional(),
-  i18n: z.record(z.object({ name: z.string().nullable(), description: z.string().nullable() })).optional(),
+  i18n: z.record(exhibitCopySchema).optional(),
 }).refine((item) => {
   const coords = [item.positionX, item.positionY, item.positionZ];
   return coords.every((v) => v === undefined) || coords.every((v) => v !== undefined);
