@@ -14,19 +14,26 @@ Hoàn thiện luồng visitor đa ngôn ngữ trên nền PR #238: chọn locale
 
 | ID | Kết quả | Commit đề xuất | Trạng thái |
 |---|---|---|---|
-| MI-01 | Xác minh baseline và inventory | `docs(mob): plan visitor localization completion [MOB-E10]` | TODO |
-| MI-02 | Kiểm soát translation seed và tab keys | `test(mob): enforce visitor translation seed coverage [MOB-E10-01]` | TODO |
-| MI-03 | Fallback UI, CMS cache và Stack header | `fix(mob): localize visitor navigation and translation fallback [MOB-E10-02]` | TODO |
-| MI-04 | Giữ bản dịch từ Public DTO | `fix(mob): preserve published localized room and exhibit fields [MOB-E10-01]` | TODO |
-| MI-05 | Helper thuần nội dung và alt/transcript | `feat(mob): resolve localized visitor content and media text [MOB-E10-02]` | TODO |
-| MI-06 | Room list, Catalogue và feedback states | `feat(mob): localize room and catalogue screens [MOB-E10-02]` | TODO |
-| MI-07 | Exhibit Detail và transcript | `feat(mob): localize exhibit details and narration text [MOB-E10-02]` | TODO |
-| MI-08 | Chọn audio theo app locale | `feat(mob): follow visitor locale in audio guide [MOB-E5-02]` | TODO |
-| MI-09 | Chặn race và cleanup khi đổi track | `fix(mob): isolate audio playback across locale changes [MOB-E5-02]` | TODO |
-| MI-10 | Image Viewer và định dạng locale | `feat(mob): localize image viewer controls and zoom [MOB-E10-03]` | TODO |
-| MI-11 | Content Report Form và toast | `feat(mob): localize content reporting and feedback [MOB-E10-02]` | TODO |
-| MI-12 | Guided Tour Bar và integration 6 locale | `test(mob): verify six-locale visitor and guided tour flows [MOB-E10-03]` | TODO |
-| MI-13 | Quality gates, seed handoff và nghiệm thu | `docs(mob): record visitor localization verification [MOB-E10]` | TODO |
+| MI-01 | Xác minh baseline và inventory | `1072fdb` | PASS; backend seed baseline 14/15, lỗi `ui.guided2d.progress` |
+| MI-02 | Kiểm soát translation seed và tab keys | `ae6ec0f` | PASS; guard RED/GREEN, seed tabs 6 locale |
+| MI-03 | Fallback UI, CMS cache và Stack header | `3d41cea` | PASS; cache/stale locale/Stack title tests |
+| MI-04 | Giữ bản dịch từ Public DTO | `54c8fa5` | PASS; DTO legacy/partial i18n tests |
+| MI-05 | Helper thuần nội dung và alt/transcript | `6fd4fe8` | PASS; helper/transcript/alt tests |
+| MI-06–09 | Room, Catalogue, Detail, audio và cleanup | `1a87806` | PASS; gộp do Detail truyền exhibit identity vào audio player; suites liên quan xanh |
+| MI-10 | Image Viewer và định dạng locale | `9a0aa1c` | PASS; modal/zoom/format suites xanh |
+| MI-11 | Content Report Form và toast | `2455d23` | PASS; draft/enum/payload/toast tests |
+| MI-12 | Guided Tour Bar và integration 6 locale | `efa2565` | PASS; RNTL mounted routes và progress template |
+| MI-13 | Quality gates, seed handoff và nghiệm thu | Chờ commit docs | Code checks xong; device/CMS pending, seed gate còn baseline failure |
+
+## Evidence chạy ngày 03/12/2026
+
+- Nhánh `feat/mob-visitor-i18n-completion` được tạo từ `origin/dev` SHA `2b86f8e7533c28f9c39e78e6054c40b44fadf390`; fetch lại xác nhận SHA này vẫn là `dev` mới nhất và là ancestor của nhánh.
+- Mobile trên Windows, Node `v22.23.2`, npm `10.9.8`: `npm run typecheck` PASS; `npm run lint` PASS; `npm test -- --runInBand --silent` PASS **85 suites, 463 tests**, 1 suite/2 tests skipped.
+- Backend: `npm run typecheck` PASS; `npm run lint` PASS. `npm run test:seed` hiện **15/16**, trong đó mobile visitor coverage, duplicate/locale/placeholder và seed preservation tests PASS. Lỗi duy nhất là web key có sẵn từ baseline `ui.guided2d.progress`; baseline trước triển khai là 14/15 với cùng lỗi. Không sửa ngoài scope và không chạy seed lên DB.
+- Frontend regression sau cập nhật seed: `npm test -- tests/public-ui-translations.spec.ts` PASS **22/22**.
+- `npm run perf:bundle` không chạy được trên Windows vì script gọi `npx` qua `execFileSync` và nhận `ENOENT`. Chạy Expo export trực tiếp cho Android/iOS: **3.53 MB / 4.00 MB** mỗi nền tảng; output tạm đã xóa.
+- Device: ADB không có thiết bị kết nối và không có AVD; UI runtime, TalkBack/VoiceOver và đổi locale khi app native chạy vẫn `PENDING_DEVICE`. API/CMS deploy chưa được seed hoặc xác minh; `PENDING_ENV`. Cold offline locale chưa cache dùng fallback VI theo thiết kế.
+- Không dùng live DB và không push/PR/merge. `git diff --check` PASS; các commit implementation đã tách theo slice, MI-06–09 gộp vì dependency exhibit identity/audio player.
 
 ## Checklist thực hiện
 
@@ -128,30 +135,30 @@ Mỗi checkpoint thực hiện các bước TDD chi tiết trong Plan §5; ghi R
 | Nhóm | Key / vị trí | VI fallback và 6 locale | Trạng thái |
 |---|---|---|---|
 | Tab / Stack | `ui.mobile.tabs.{home,rooms,search,settings}`; room/catalogue/detail/report title | Tab đã gọi `t` với Trang chủ, Phòng, Tìm kiếm, Cài đặt nhưng chưa có seed ở mốc gốc. Header Stack còn hardcode ở mốc gốc. | Đã đối chiếu |
-| Rooms / Catalogue | loading, empty, offline, retry, links | Chốt danh sách literal theo source | TODO |
-| Detail | title trạng thái, report, ảnh hint, transcript/fallback | Chốt key shared/mobile | TODO |
-| Audio | play/pause/seek/error, language fallback | Có `{language}` nếu dùng | TODO |
-| Image viewer | zoom/close/alt/aria actions | `{alt}` nếu có | TODO |
-| Report | category labels, form, toast | enum không đổi | TODO |
-| Guided bar | phase/progress, bundled messages | `{current}`, `{total}` nếu dùng | TODO |
+| Rooms / Catalogue | loading, empty, offline, retry, links | `ui.mobile.rooms.*`, `ui.mobile.offline.not-cached`, shared `ui.rooms.*`/`ui.common.*` khi fallback VI trùng | PASS local |
+| Detail | title trạng thái, report, ảnh hint, transcript/fallback | `ui.mobile.exhibit.*`; report route và payload giữ nguyên | PASS local |
+| Audio | play/pause/seek/error, language fallback | `ui.mobile.audio.*`, `{language}` parity; locale/track scope riêng | PASS local |
+| Image viewer | zoom/close/alt/aria actions | `ui.mobile.image.*`, `{alt}` parity; scale giữ khi đổi locale | PASS local |
+| Report | category labels, form, toast | shared `ui.report.*` có fallback trùng; enum/value không đổi | PASS local |
+| Guided bar | phase/progress, bundled messages | phase giữ bundled 6 locale; progress CMS template có 4 placeholder đồng nhất | PASS local |
 | Ngoại lệ | Dữ liệu CMS, tên ngôn ngữ, debug/AR/Home/Search, OfflineRoomButton | CMS và tên ngôn ngữ không đi qua `t`. Chi tiết Home/Search, 3D/AR và điều khiển offline do các task khác phụ trách. | Đã xác định |
 
 ## Ma trận nghiệm thu
 
 | Ca kiểm thử | Kết quả mong đợi | Evidence |
 |---|---|---|
-| VI, EN, FR, ZH, KO, JA | Copy đúng ở từng màn, locale đổi không restart | TODO |
-| CMS override / key thiếu / whitespace | Override có giá trị ưu tiên; fallback VI, placeholder đúng | TODO |
-| EN → FR nhanh, cache offline | Không lộ EN cũ; locale đã cache vẫn dùng được | TODO |
-| Cold offline chưa cache | UI VI dự phòng, không tuyên bố có đủ 6 offline lần đầu | TODO |
-| Room/exhibit legacy / partial i18n | Không mất dữ liệu, fallback từng field | TODO |
-| Transcript/alt thiếu bản dịch | Nhãn nguồn chính xác, không tạo dữ liệu | TODO |
-| Audio VI+EN / VI-only / EN-only / none | Track đúng, thông báo khác UI locale, không autoplay | TODO |
-| Audio deferred load / đổi track / unmount | Bỏ callback cũ, unload đúng owner | TODO |
-| Zoom modal đang mở / report draft | Locale đổi nhưng zoom/draft/enum không đổi | TODO |
-| Guided Tour đang chạy | Copy cập nhật, tour state không reset | TODO |
+| VI, EN, FR, ZH, KO, JA | Copy đổi trên mounted components, không remount theo locale | RNTL route integration PASS; native runtime `PENDING_DEVICE` |
+| CMS override / key thiếu / whitespace | Override ưu tiên; fallback và placeholder parity | Provider tests + mobile seed coverage PASS |
+| EN → FR nhanh, cache offline | Không lộ EN cũ; cache theo locale | Provider/query tests PASS |
+| Cold offline chưa cache | UI VI dự phòng; không tuyên bố đủ 6 locale lần đầu | Fallback test PASS; giới hạn đã ghi |
+| Room/exhibit legacy / partial i18n | Không mất dữ liệu, fallback từng field | DTO/helper tests PASS |
+| Transcript/alt thiếu bản dịch | Nhãn nguồn chính xác, không tạo dữ liệu | Helper/detail tests PASS |
+| Audio VI+EN / VI-only / EN-only / none | Track đúng, notice và không autoplay | Resolver/player tests PASS |
+| Audio deferred load / đổi track / unmount | Bỏ callback cũ, unload đúng owner | Hook tests PASS |
+| Zoom modal đang mở / report draft | Locale đổi nhưng zoom/draft/enum không đổi | Image/report tests PASS |
+| Guided Tour đang chạy | Copy cập nhật, tour state không reset | Guided bar tests PASS |
 | Hermes/format, font lớn, dark/light | Không crash, không tràn, aria/labels đúng | PENDING_DEVICE |
-| Seed giữ bản Admin | Không overwrite bản đã sửa; đủ 6 locale/placeholder | TODO |
+| Seed giữ bản Admin | Không overwrite bản đã sửa; đủ 6 locale/placeholder | Seed tests + mobile visitor coverage PASS |
 | API staging / CMS seed triển khai | Kiểm key thật, không tự seed ngoài dev | PENDING_ENV |
 
 ## Lệnh kiểm thử
@@ -174,26 +181,23 @@ Cài `npm ci` ở mỗi project nếu cần. Focused commands theo Plan. Không 
 
 | Checkpoint | SHA thực / no-op | Lệnh và kết quả | Bằng chứng / blocker | Trạng thái |
 |---|---|---|---|---|
-| MI-01 | Commit tài liệu baseline | `npm ci` Mobile cài 1385 gói; backend `npm run test:seed` 14/15 | Windows, Node 22.23.2, npm 10.9.8. Thiếu `ui.guided2d.progress` đã tái hiện ở baseline. ADB không có thiết bị kết nối. | Đang ghi bằng chứng |
-| MI-02 | — | Chưa chạy | — | TODO |
-| MI-03 | — | Chưa chạy | — | TODO |
-| MI-04 | — | Chưa chạy | — | TODO |
-| MI-05 | — | Chưa chạy | — | TODO |
-| MI-06 | — | Chưa chạy | — | TODO |
-| MI-07 | — | Chưa chạy | — | TODO |
-| MI-08 | — | Chưa chạy | — | TODO |
-| MI-09 | — | Chưa chạy | — | TODO |
-| MI-10 | — | Chưa chạy | — | TODO |
-| MI-11 | — | Chưa chạy | — | TODO |
-| MI-12 | — | Chưa chạy | — | TODO |
-| MI-13 | — | Chưa chạy | — | TODO |
+| MI-01 | `1072fdb` | `npm ci`; seed baseline 14/15 | Windows, Node 22.23.2, npm 10.9.8; thiếu `ui.guided2d.progress`; không có ADB device/AVD | PASS inventory |
+| MI-02 | `ae6ec0f` | Guard RED/GREEN; seed spec | Guard bắt missing `ui.mobile.tabs.home`; tab keys đủ 6 locale | PASS |
+| MI-03 | `3d41cea` | i18n provider/navigation suites | Cache per-locale, stale response, whitespace fallback, Stack title | PASS |
+| MI-04 | `54c8fa5` | DTO schema/API suites | Room/exhibit optional i18n và transcript, legacy payload giữ hợp lệ | PASS |
+| MI-05 | `6fd4fe8` | Helper/alt/transcript suites | Partial fallback, identity, source locale | PASS |
+| MI-06–09 | `1a87806` | Full mobile Jest: 85 pass, 1 skipped | Routes/catalogue/detail/audio resolver/player/deferred cleanup; gộp do detail-player identity dependency | PASS |
+| MI-10 | `9a0aa1c` | Full mobile Jest | Viewer/zoom/format, 6 locale | PASS |
+| MI-11 | `2455d23` | Full mobile Jest | Report draft/category/payload/toast và locale đổi lúc request | PASS |
+| MI-12 | `efa2565` | Route + GuidedTourBar tests; seed coverage | 6 locale cùng mounted screen, giữ modal/report state, guided progress | PASS |
+| MI-13 | Docs commit (checkpoint này) | Mobile typecheck/lint/Jest; backend typecheck/lint/seed; frontend Playwright; bundle export | Seed tổng 15/16 do baseline web key; Android/iOS 3.53/4 MB; device/CMS pending | Evidence recorded |
 
 ## Bàn giao / Definition of Done
 
-- [ ] Đối chiếu đầy đủ tiêu chí mục 7 của Plan; inventory key đã hoàn thành, test guard bao phủ mọi file migrate.
-- [ ] Đủ sáu locale trong phạm vi, seed/CMS fallback rõ, dữ liệu và audio đúng; không đổi report payload, route, gallery, query/cache logic hay 3D/AR.
-- [ ] Mọi commit có test tương ứng, diff sạch, không có secret, `.env`, artifacts hoặc generated files ngoài phạm vi; checkpoint no-op có lý do.
-- [ ] Ghi kết quả CI/QA, thiết bị thật, môi trường seed chưa có nếu thiếu. Chưa claim đã nghiệm thu E14-03 hoặc toàn app.
+- [ ] Runtime trên thiết bị thật và theme/font/screen-reader QA; hiện `PENDING_DEVICE`.
+- [x] Sáu locale trong code/test, seed đủ key và CMS fallback rõ; DTO/audio đúng; payload/route/query key không đổi.
+- [x] Các checkpoint implementation có test, staged diff sạch, không có generated artifacts; không push/PR/merge.
+- [x] Kết quả local QA, baseline seed failure, bundle và device/CMS pending được ghi; không claim E14-03 hay toàn app.
 - [ ] Bàn giao cho người dùng review; title PR dự kiến `feat(mob): complete visitor localization across content screens [MOB-E10]`; không tự push/merge.
 
 **Các quyết định cần người review:** CMS-first và VI fallback khi cold offline; EN-only audio có thể nghe bản duy nhất kèm notice; override track reset khi app locale/exhibit đổi; audio file cache để PR Detail/Media. Đây là các lựa chọn của kế hoạch, không phải chức năng đã xác minh chạy thật.

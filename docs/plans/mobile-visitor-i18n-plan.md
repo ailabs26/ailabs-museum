@@ -12,7 +12,9 @@
 
 **Nhánh:** `feat/mob-visitor-i18n-completion` → `dev` (một PR). **Mốc đã đọc ngày 03/12/2026:** `2b86f8e7533c28f9c39e78e6054c40b44fadf390` (merge #241). [PR #238](https://github.com/ailabs26/ailabs-museum/pull/238) là nền tảng i18n, [#232](https://github.com/ailabs26/ailabs-museum/pull/232) là Catalogue/Detail/Audio/Report, [#237](https://github.com/ailabs26/ailabs-museum/pull/237) là Image Viewer. [CI Mobile trên mốc gốc](https://github.com/ailabs26/ailabs-museum/actions/runs/46832615354/job/143293171859) báo success theo lần kiểm tra trước; không thay thế việc chạy test feature. Trước khi làm phải fetch và ghi SHA thực tế.
 
-**Trạng thái:** Đang triển khai trên `feat/mob-visitor-i18n-completion`. Mốc `origin/dev` sau fetch là `2b86f8e7533c28f9c39e78e6054c40b44fadf390`.
+**Trạng thái:** Code đã triển khai và commit cục bộ trên `feat/mob-visitor-i18n-completion`; chưa push/PR/merge. Fetch cuối xác nhận `origin/dev` vẫn là `2b86f8e7533c28f9c39e78e6054c40b44fadf390` và là ancestor của nhánh. MI-13 ghi kết quả và giới hạn.
+
+**Evidence cuối (03/12/2026):** Mobile typecheck/lint pass; Jest **85 suites, 463 tests pass, 1 suite/2 tests skipped**. Backend typecheck/lint pass; `npm run test:seed` **15/16**, lỗi còn lại `ui.guided2d.progress` đã có ở baseline 14/15; mobile visitor coverage trong cùng suite pass. Frontend translation Playwright pass **22/22**. Android/iOS bundle đều **3.53/4.00 MB** khi chạy Expo export trực tiếp vì `perf:bundle` gọi `npx` lỗi `ENOENT` trên Windows. Device `PENDING_DEVICE`, API/CMS deployment `PENDING_ENV`; không seed DB.
 
 ## 1. Hiện trạng đã đối chiếu
 
@@ -285,13 +287,13 @@ Không chạy seed vào DB bằng lệnh test. Các lệnh trên là dự kiến
 
 ## 7. Tiêu chí nghiệm thu
 
-- [ ] Sáu locale hoạt động runtime trong phạm vi đã nêu, header/tab/rooms/catalogue/detail/media/report/guided bar; label và accessibility copy phù hợp; không restart, không remount cả screen theo locale.
-- [ ] CMS override ưu tiên, key mới đủ 6, placeholder parity, seed không ghi đè bản Admin; fallback khi chưa có bản dịch/cache được mô tả rõ.
-- [ ] Room/exhibit/transcript/alt lấy đúng bản published, fallback trung thực; raw DTO/cache không mutate, không thêm room request vì locale.
-- [ ] Audio VI/EN chọn track phù hợp, manual override có scope, EN-only/VI-only/no audio đúng, callback cũ bị bỏ qua, không autoplay/leak.
-- [ ] Image zoom/pan, report draft/enum/payload, tour actions, route, offline data và retry không hồi quy.
-- [ ] Number/date/percent helper được kiểm đúng locale; 6 locale LTR, không tạo ngày/metadata giả. Hermes/device QA có bằng chứng hoặc pending rõ.
-- [ ] Unit/RNTL, typecheck/lint, seed test và CI có kết quả thực hoặc blocker baseline rõ; không claim app-wide i18n hay E2E đã hoàn tất.
+- [ ] Sáu locale hoạt động trên thiết bị trong phạm vi đã nêu, header/tab/rooms/catalogue/detail/media/report/guided bar; RNTL mounted-route tests pass, còn runtime native `PENDING_DEVICE`.
+- [x] CMS override/fallback qua test fixtures, key mới đủ 6 locale, placeholder parity và seed giữ bản Admin; cold offline locale chưa cache dùng VI.
+- [x] Room/exhibit/transcript/alt lấy DTO published, fallback theo field; helper giữ raw DTO và query key/cache không đổi; tests pass.
+- [x] Audio VI/EN, override theo exhibit/locale, EN-only/VI-only/no audio, stale callback và unload owner đã có test; không autoplay.
+- [x] Image zoom/pan, report draft/enum/payload, tour actions, route, cached offline content và retry có regression tests pass.
+- [x] Number/percent/date helpers và 6 locale LTR được kiểm bằng Jest; native font/theme/screen-reader QA `PENDING_DEVICE`.
+- [ ] Unit/RNTL, typecheck/lint và frontend translation E2E pass; `test:seed` còn baseline failure `ui.guided2d.progress`, CI chưa chạy trên nhánh local.
 
 ## 8. Bàn giao
 
