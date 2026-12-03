@@ -11,8 +11,9 @@ jest.mock('expo-router', () => {
     const { setLocale } = useI18n();
     return <><Text onPress={() => setLocale('fr')}>FR</Text>{children}</>;
   };
-  Stack.Screen = ({ options }: { options?: { title?: string } }) =>
-    options?.title ? <Text>{options.title}</Text> : null;
+  Stack.Screen = function MockStackScreen({ options }: { options?: { title?: string } }) {
+    return options?.title ? <Text>{options.title}</Text> : null;
+  };
   return { Stack };
 });
 jest.mock('@react-native-async-storage/async-storage', () =>

@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { toBcp47 } from '@/core/i18n/format';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { ImageViewerModal } from './ImageViewerModal';
 import { resolveAltText } from './exhibit-detail';
+import { hasExhibitTranslation, localizeExhibit, resolveTranscript } from './localizeContent';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
 /**
@@ -30,16 +33,17 @@ export function ExhibitDetailView({
   onReport?: () => void;
 }) {
   const theme = useTheme();
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const { locale, t } = useI18n();
+  const [viewerExhibitId, setViewerExhibitId] = useState<string | null>(null);
 
-  if (loading) return <Loading fullscreen message="Đang tải hiện vật…" />;
+  if (loading) return <Loading fullscreen message={t('ui.exhibit.loading', 'Đang tải hiện vật…')} />;
 
   if (errorMessage) {
     return (
       <EmptyState
-        title="Không tải được hiện vật"
+        title={t('ui.mobile.exhibit.load-error', 'Không tải được hiện vật')}
         description={errorMessage}
-        actionLabel={onRetry ? 'Thử lại' : undefined}
+        actionLabel={onRetry ? t('ui.common.retry', 'Thử lại') : undefined}
         onAction={onRetry}
       />
     );
@@ -48,25 +52,32 @@ export function ExhibitDetailView({
   if (!exhibit) {
     return (
       <EmptyState
-        title="Không tìm thấy hiện vật"
-        description="Hiện vật không còn trong phòng này."
+        title={t('ui.exhibit.not-found', 'Không tìm thấy hiện vật')}
+        description={t('ui.exhibit.not-found-detail', 'Hiện vật không có trong bộ sưu tập công khai của phòng này.')}
       />
     );
   }
 
-  const alt = resolveAltText(exhibit.image);
+  const { name, description } = localizeExhibit(exhibit, locale);
+  const alt = resolveAltText(exhibit.image, locale, name);
+  const transcript = resolveTranscript(exhibit, locale);
 
   return (
     <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-      <AppText variant="title">{exhibit.name}</AppText>
+      <AppText variant="title">{name}</AppText>
+      {!hasExhibitTranslation(exhibit, locale) ? (
+        <AppText variant="caption" color="textMuted">
+          {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
+        </AppText>
+      ) : null}
 
       {exhibit.image ? (
         <>
           <Pressable
             accessibilityRole="imagebutton"
-            accessibilityLabel={alt || exhibit.name}
-            accessibilityHint="Mở ảnh toàn màn hình để phóng to"
-            onPress={() => setViewerOpen(true)}
+            accessibilityLabel={alt}
+            accessibilityHint={t('ui.mobile.exhibit.image-hint', 'Mở ảnh toàn màn hình để phóng to')}
+            onPress={() => setViewerExhibitId(exhibit.id)}
             testID="exhibit-image"
           >
             <Image
@@ -82,30 +93,35 @@ export function ExhibitDetailView({
             />
           </Pressable>
           <ImageViewerModal
-            visible={viewerOpen}
+            visible={viewerExhibitId === exhibit.id}
             uri={exhibit.image.url}
-            alt={alt || exhibit.name}
-            onClose={() => setViewerOpen(false)}
+            alt={alt}
+            onClose={() => setViewerExhibitId(null)}
           />
         </>
       ) : null}
 
-      {exhibit.description ? <AppText variant="body">{exhibit.description}</AppText> : null}
+      {description ? <AppText variant="body">{description}</AppText> : null}
 
-      {exhibit.audio ? <AudioGuidePlayer audio={exhibit.audio} /> : null}
+      {exhibit.audio ? <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} /> : null}
 
-      {exhibit.transcript ? (
+      {transcript.text && transcript.locale ? (
         <View style={{ gap: theme.spacing.xs }}>
-          <AppText variant="heading">Thuyết minh</AppText>
-          <AppText variant="body" color="textMuted">
-            {exhibit.transcript}
+          <AppText variant="heading">{t('ui.exhibit.transcript', 'Bản thuyết minh')}</AppText>
+          {transcript.locale === 'vi' && locale !== 'vi' ? (
+            <AppText variant="caption" color="textMuted">
+              {t('ui.mobile.exhibit.transcript-original', 'Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.')}
+            </AppText>
+          ) : null}
+          <AppText variant="body" color="textMuted" accessibilityLanguage={toBcp47(transcript.locale)}>
+            {transcript.text}
           </AppText>
         </View>
       ) : null}
 
       {onReport ? (
         <Button
-          label="Báo cáo nội dung sai"
+          label={t('ui.mobile.exhibit.report', 'Báo cáo nội dung sai')}
           variant="ghost"
           onPress={onReport}
           style={{ marginTop: theme.spacing.sm }}

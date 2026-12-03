@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/theme/ThemeProvider';
 import { formatDuration } from '@/shared/format-duration';
 import { useAudioGuide } from './useAudioGuide';
-import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { LOCALES, type AppLocale } from '@/core/i18n/locales';
+import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
+import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
 
-type Locale = 'vi' | 'en';
-const LOCALE_LABEL: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
 const SKIP_MS = 10_000;
 
 /**
@@ -16,43 +17,55 @@ const SKIP_MS = 10_000;
  * và đổi ngôn ngữ track khi hiện vật có nhiều bản audio. Đổi locale nạp lại track tương ứng.
  */
 export function AudioGuidePlayer({
+  exhibitId,
   audio,
 }: {
-  audio: { vi: PublicExhibitAudioTrack | null; en: PublicExhibitAudioTrack | null };
+  exhibitId: string;
+  audio: NonNullable<PublicRoomExhibitPayload['audio']>;
 }) {
   const theme = useTheme();
-  const available = useMemo(
-    () => (['vi', 'en'] as Locale[]).filter((locale) => audio[locale]),
-    [audio],
+  const { locale: appLocale, t } = useI18n();
+  const available = LOCALES.flatMap(({ code, label }) =>
+    (code === 'vi' || code === 'en') && audio[code] ? [{ code, label }] : [],
   );
-  const [locale, setLocale] = useState<Locale>(available[0] ?? 'vi');
-  const track = audio[locale] ?? null;
+  const [override, setOverride] = useState<{
+    exhibitId: string;
+    appLocale: AppLocale;
+    trackLocale: AudioTrackLocale;
+  } | null>(null);
+  const hasOverride = override &&
+    override.exhibitId === exhibitId && override.appLocale === appLocale && audio[override.trackLocale];
 
+  // Discard an invalid override so it cannot return with an old scope or track.
+  if (override && !hasOverride) setOverride(null);
+  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(audio, appLocale);
+  const track = locale ? audio[locale] : null;
   const { isLoaded, isPlaying, positionMillis, durationMillis, error, togglePlay, seekBy } =
     useAudioGuide(track?.audio.url);
 
-  if (available.length === 0) return null;
+  if (!locale) return null;
 
   const progress = durationMillis > 0 ? Math.min(positionMillis / durationMillis, 1) : 0;
 
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="heading">Audio guide</AppText>
+      <AppText variant="heading">{t('ui.audio.default-label', 'Thuyết minh audio')}</AppText>
 
       {available.length > 1 ? (
         <View
           accessibilityRole="radiogroup"
           style={{ flexDirection: 'row', gap: theme.spacing.sm }}
         >
-          {available.map((item) => {
-            const selected = item === locale;
+          {available.map(({ code, label }) => {
+            const selected = code === locale;
             return (
               <Pressable
-                key={item}
+                key={code}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={LOCALE_LABEL[item]}
-                onPress={() => setLocale(item)}
+                accessibilityLabel={label}
+                accessibilityLanguage={code}
+                onPress={() => setOverride({ exhibitId, appLocale, trackLocale: code })}
                 style={{
                   minHeight: 44,
                   justifyContent: 'center',
@@ -64,7 +77,7 @@ export function AudioGuidePlayer({
                 }}
               >
                 <AppText variant="label" color={selected ? 'primaryText' : 'text'}>
-                  {LOCALE_LABEL[item]}
+                  {label}
                 </AppText>
               </Pressable>
             );
@@ -72,9 +85,17 @@ export function AudioGuidePlayer({
         </View>
       ) : null}
 
+      {locale !== appLocale ? (
+        <AppText variant="caption" color="textMuted">
+          {t('ui.mobile.audio.language-fallback', 'Ngôn ngữ bản thu: {language}', {
+            language: available.find(({ code }) => code === locale)?.label ?? locale,
+          })}
+        </AppText>
+      ) : null}
+
       {error ? (
         <AppText variant="label" color="danger" accessibilityRole="alert">
-          Không phát được audio.
+          {t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')}
         </AppText>
       ) : null}
 
@@ -102,15 +123,29 @@ export function AudioGuidePlayer({
         </AppText>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <Button label="−10s" variant="secondary" onPress={() => void seekBy(-SKIP_MS)} disabled={!isLoaded} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <Button
-          label={isPlaying ? 'Tạm dừng' : 'Phát'}
-          accessibilityLabel={isPlaying ? 'Tạm dừng audio' : 'Phát audio'}
+          label={t('ui.mobile.audio.seek-back', 'Lùi 10 giây')}
+          variant="secondary"
+          onPress={() => void seekBy(-SKIP_MS)}
+          disabled={!isLoaded}
+        />
+        <Button
+          label={isPlaying ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
+          accessibilityLabel={
+            isPlaying
+              ? t('ui.mobile.audio.pause-a11y', 'Tạm dừng audio')
+              : t('ui.mobile.audio.play-a11y', 'Phát audio')
+          }
           onPress={() => void togglePlay()}
           disabled={!isLoaded}
         />
-        <Button label="+10s" variant="secondary" onPress={() => void seekBy(SKIP_MS)} disabled={!isLoaded} />
+        <Button
+          label={t('ui.mobile.audio.seek-forward', 'Tiến 10 giây')}
+          variant="secondary"
+          onPress={() => void seekBy(SKIP_MS)}
+          disabled={!isLoaded}
+        />
       </View>
     </View>
   );

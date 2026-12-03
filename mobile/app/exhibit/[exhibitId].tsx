@@ -2,10 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/layout/Screen';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
-import {
-  OFFLINE_NOT_CACHED_MESSAGE,
-  isWaitingForNetwork,
-} from '@/features/catalogue/room-queries';
+import { isWaitingForNetwork } from '@/features/catalogue/room-queries';
+import { useT } from '@/core/i18n/I18nProvider';
 
 /**
  * Route chi tiết hiện vật (MOB-E5-01): nhận `slug` (phòng) + `exhibitId`,
@@ -18,6 +16,7 @@ export default function ExhibitDetailScreen() {
     exhibitId: string;
   }>();
   const router = useRouter();
+  const t = useT();
   const { query, exhibit } = useExhibit(slug ?? roomSlug, exhibitId);
 
   const loading = query.data === undefined && query.isFetching;
@@ -25,9 +24,9 @@ export default function ExhibitDetailScreen() {
     query.data || loading
       ? null
       : isWaitingForNetwork(query)
-        ? OFFLINE_NOT_CACHED_MESSAGE
+        ? t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')
         : query.isError
-          ? query.error.message || 'Không tải được hiện vật.'
+          ? t('ui.common.load-failed-detail', 'Vui lòng kiểm tra kết nối rồi thử lại.')
           : null;
 
   return (
