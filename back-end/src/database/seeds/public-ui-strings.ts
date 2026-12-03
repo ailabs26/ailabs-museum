@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.guided.progress",
+    context: "Tiến độ Guided Tour trên Mobile",
+    values: {
+      vi: "{current}/{total} {exhibits} · {phase}",
+      en: "{current} of {total} {exhibits} · {phase}",
+      fr: "{current} sur {total} {exhibits} · {phase}",
+      zh: "{exhibits} {current}/{total} · {phase}",
+      ko: "{exhibits} {total}개 중 {current}개 · {phase}",
+      ja: "{exhibits}{total}件中{current}件 · {phase}",
+    },
+  },
+  {
     namespace: "ui.mobile.report.details-aria",
     context: "Biểu mẫu báo cáo Mobile Visitor",
     values: { vi: "Nội dung báo cáo", en: "Report details", fr: "Détails du signalement", zh: "举报详情", ko: "신고 내용", ja: "報告内容" },

@@ -10,7 +10,18 @@ import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
-const MOBILE_VISITOR_FILES = ['app/(tabs)/_layout.tsx', 'app/_layout.tsx'];
+const MOBILE_VISITOR_FILES = [
+  'app/(tabs)/_layout.tsx',
+  'app/_layout.tsx',
+  'app/(tabs)/rooms.tsx',
+  'app/catalogue/[slug].tsx',
+  'app/exhibit/[exhibitId].tsx',
+  'src/features/catalogue/ExhibitDetailView.tsx',
+  'src/features/catalogue/AudioGuidePlayer.tsx',
+  'src/features/catalogue/ImageViewerModal.tsx',
+  'src/features/catalogue/ContentReportForm.tsx',
+  'src/features/tour/GuidedTourBar.tsx',
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -69,7 +80,7 @@ describe('Mobile visitor UI seed coverage', () => {
     const fallbacks = usedStrings();
     for (const file of MOBILE_VISITOR_FILES) {
       const source = readFileSync(join(MOBILE_ROOT, file), 'utf8');
-      const strings = [...source.matchAll(/\bt\(\s*'(ui\.[\w.-]+)'\s*,\s*'([^']*)'/g)];
+      const strings = [...source.matchAll(/\b(?:t|latestT\.current)\(\s*'(ui\.[\w.-]+)'\s*,\s*'([^']*)'/g)];
       assert.ok(strings.length > 0, `no literal UI labels found in ${file}`);
       for (const [, key, value] of strings) {
         const fallback = value.replace(/\\n/g, '\n');

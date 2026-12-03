@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react-native';
-import { I18nProvider } from '@/core/i18n/I18nProvider';
+import { Text } from 'react-native';
+import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
+import { translationsQueryKey } from '@/core/i18n/translations-api';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { GuidedTourBar, type GuidedTourController } from './GuidedTourBar';
 
@@ -107,5 +109,32 @@ describe('GuidedTourBar', () => {
     expect(getByRole('button', { name: 'Resume' })).toBeTruthy();
     expect(getByRole('button', { name: 'Next exhibit' })).toBeTruthy();
     expect(getByRole('button', { name: 'Exit guided tour' })).toBeTruthy();
+  });
+
+  it('formats progress with the active locale and uses the CMS template without restarting the tour', () => {
+    const controller = makeController({
+      phase: 'paused',
+      tour: { ...makeController().tour, status: 'paused', currentIndex: 1023, total: 2048 },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    client.setQueryData(translationsQueryKey('vi'), {});
+    client.setQueryData(translationsQueryKey('fr'), {
+      'ui.mobile.guided.progress': '{phase} — étape {current} sur {total} ({exhibits})',
+    });
+    function LocaleToggle() {
+      const { setLocale } = useI18n();
+      return <Text onPress={() => setLocale('fr')}>FR</Text>;
+    }
+    const { getByText } = render(<QueryClientProvider client={client}>
+      <I18nProvider initialLocale="vi">
+        <ThemeProvider><LocaleToggle /><GuidedTourBar controller={controller} /></ThemeProvider>
+      </I18nProvider>
+    </QueryClientProvider>);
+    fireEvent.press(getByText('FR'));
+    const current = new Intl.NumberFormat('fr').format(1024);
+    const total = new Intl.NumberFormat('fr').format(2048);
+    expect(getByText(/étape/).props.children).toBe(`En pause — étape ${current} sur ${total} (objets)`);
+    expect(controller.start).not.toHaveBeenCalled();
+    expect(controller.tour.resume).not.toHaveBeenCalled();
   });
 });
