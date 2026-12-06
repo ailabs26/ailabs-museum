@@ -2,98 +2,77 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
-import { DataSource, SelectQueryBuilder } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { Exhibit } from '../../exhibits/entities/exhibit.entity';
 import { ExhibitRevision, RevisionState } from '../../exhibits/entities/exhibit-revision.entity';
 import { ListQueueQueryDto } from '../dto/list-queue-query.dto';
 import { ModerationRepository } from '../repositories/moderation.repository';
 
-describe('ModerationRepository joined queue pagination', () => {
-  // Metadata only: no initialize(), DB connection, environment config or migrations.
+describe('ModerationRepository.queue — phân trang hàng chờ (offset/limit + COUNT(*))', () => {
+  // Chỉ dựng metadata: không initialize(), không kết nối DB, không cấu hình môi trường hay migration.
   const db = new DataSource({ type: 'postgres', entities: [resolve(__dirname, '../../**/entities/*.entity.ts')], synchronize: false });
   before(async () => {
     await (db as unknown as { buildMetadatas(): Promise<void> }).buildMetadatas();
   });
 
-  for (const populated of [false, true]) {
-    it(`executes the full joined pagination path with an isolated SQL runner (populated=${populated})`, async () => {
-      const runner = db.createQueryRunner();
-      const sql: string[] = [];
-      const id = '30000000-0000-4000-8000-000000000001';
-      runner.query = async (query: string) => {
-        sql.push(query);
-        const records = query.includes('COUNT(') ? [{ cnt: '1' }]
-          : !populated ? [] : query.includes('SELECT DISTINCT') ? [{ ids_rev_id: id, rev_created_at: new Date(), rev_id: id }]
-          : [{ rev_id: id, rev_exhibit_id: '10000000-0000-4000-8000-000000000001', rev_revision_no: 1,
-            rev_state: 'in_review', rev_content: { name: { vi: 'Bình gốm', en: 'Vase' } }, rev_created_at: new Date() }];
-        return { records, raw: records, affected: records.length };
-      };
-      runner.release = async () => undefined;
-      const revisions = db.getRepository(ExhibitRevision);
-      const create = revisions.createQueryBuilder.bind(revisions);
-      revisions.createQueryBuilder = () => create('rev', runner);
-      try {
-        const result = await new ModerationRepository(revisions, db.getRepository(Exhibit)).queue(new ListQueueQueryDto());
-        assert.equal(result.items.length, populated ? 1 : 0);
-        if (populated) assert.equal(result.items[0].id, id);
-        assert.match(sql[0], /SELECT DISTINCT/);
-        assert.match(sql[0], /rev_created_at/);
-        assert.match(sql[0], /LIMIT 20/);
-      } finally {
-        delete (revisions as Partial<typeof revisions>).createQueryBuilder;
-      }
-    });
-  }
+  const ID = '30000000-0000-4000-8000-000000000001';
 
-  for (const page of [1, 2]) {
-    it(`resolves actual TypeORM pagination order metadata on page ${page}`, async () => {
-      const revisions = db.getRepository(ExhibitRevision);
-      const builder = revisions.createQueryBuilder('rev');
-      const items = [Object.assign(new ExhibitRevision(), { id: 'fixture-revision' })];
-      let paginationSelect = '';
-      // Exercise TypeORM's real joined-pagination order resolution at the DB boundary.
-      // This internal method is version-specific; the production builder remains unchanged.
-      builder.getManyAndCount = async () => {
-        [paginationSelect] = (builder as unknown as {
-          createOrderByCombinedWithSelectExpression(alias: string): [string, unknown];
-        }).createOrderByCombinedWithSelectExpression('distinctAlias');
-        return [items, 21];
-      };
-      revisions.createQueryBuilder = () => builder;
-      try {
-        const repository = new ModerationRepository(revisions, db.getRepository(Exhibit));
-        const query = Object.assign(new ListQueueQueryDto(), { page, pageSize: 20, roomId: '60000000-0000-4000-8000-000000000001' });
-        const result = await repository.queue(query);
-        assert.deepEqual(result, { items, total: 21, page, pageSize: 20 });
-        assert.match(paginationSelect, /rev_created_at/);
-        assert.match(paginationSelect, /rev_id/);
-        assert.deepEqual(builder.expressionMap.orderBys, { 'rev.createdAt': 'ASC', 'rev.id': 'ASC' });
-        assert.equal(builder.expressionMap.skip, (page - 1) * 20);
-        assert.equal(builder.expressionMap.take, 20);
-        assert.equal(builder.getParameters().state, RevisionState.IN_REVIEW);
-        assert.equal(builder.getParameters().roomId, query.roomId);
-        assert.match(builder.getSql(), /exhibit.*room_id/);
-      } finally {
-        delete (revisions as Partial<typeof revisions>).createQueryBuilder;
-      }
-    });
-  }
-
-  it('keeps default pagination and omits the optional room filter', async () => {
-    const revisions = db.getRepository(ExhibitRevision);
-    let captured: SelectQueryBuilder<ExhibitRevision> | undefined;
-    const create = revisions.createQueryBuilder.bind(revisions);
-    revisions.createQueryBuilder = () => {
-      captured = create('rev');
-      captured.getManyAndCount = async () => [[], 0];
-      return captured;
+  /** Chạy queue() với query runner giả: ghi lại SQL + tham số, trả bản ghi tùy câu lệnh. */
+  async function run(query: Partial<ListQueueQueryDto>, populated: boolean) {
+    const calls: Array<{ sql: string; params: unknown[] }> = [];
+    const runner = db.createQueryRunner();
+    runner.query = async (sql: string, params: unknown[] = []) => {
+      calls.push({ sql, params });
+      const records = sql.includes('COUNT(') ? [{ count: populated ? '21' : '0' }]
+        : !populated ? []
+        : [{ rev_id: ID, rev_exhibit_id: '10000000-0000-4000-8000-000000000001', rev_revision_no: 1,
+          rev_state: 'in_review', rev_content: { name: 'Bình gốm' }, rev_created_at: new Date() }];
+      return { records, raw: records, affected: records.length };
     };
+    runner.release = async () => undefined;
+    const revisions = db.getRepository(ExhibitRevision);
+    const create = revisions.createQueryBuilder.bind(revisions);
+    revisions.createQueryBuilder = () => create('rev', runner);
     try {
-      const result = await new ModerationRepository(revisions, db.getRepository(Exhibit)).queue(new ListQueueQueryDto());
-      assert.deepEqual(result, { items: [], total: 0, page: 1, pageSize: 20 });
-      assert.equal(captured?.getParameters().roomId, undefined);
+      const result = await new ModerationRepository(revisions, db.getRepository(Exhibit))
+        .queue(Object.assign(new ListQueueQueryDto(), query));
+      const page = calls.find((c) => !c.sql.includes('COUNT('))!;
+      const count = calls.find((c) => c.sql.includes('COUNT('))!;
+      return { result, page, count };
     } finally {
       delete (revisions as Partial<typeof revisions>).createQueryBuilder;
+    }
+  }
+
+  for (const populated of [false, true]) {
+    it(`trang 1: một câu trang không DISTINCT, sắp created_at/id tăng dần, LIMIT 20 (populated=${populated})`, async () => {
+      const { result, page } = await run({}, populated);
+      assert.equal(result.items.length, populated ? 1 : 0);
+      if (populated) assert.equal(result.items[0].id, ID);
+      assert.equal(result.total, populated ? 21 : 0);
+      assert.doesNotMatch(page.sql, /DISTINCT/);
+      assert.match(page.sql, /ORDER BY "rev"\."created_at" ASC, "rev"\."id" ASC/);
+      assert.match(page.sql, /LIMIT 20 OFFSET 0/);
+      assert.ok(page.params.includes(RevisionState.IN_REVIEW));
+    });
+  }
+
+  it('đếm bằng COUNT(*) (không DISTINCT), bỏ ORDER BY / LIMIT, giữ đủ điều kiện lọc', async () => {
+    const { count } = await run({}, true);
+    assert.match(count.sql, /COUNT\(\*\)/);
+    assert.doesNotMatch(count.sql, /DISTINCT|ORDER BY|LIMIT|OFFSET/);
+    assert.match(count.sql, /"rev"\."state" = /);
+    assert.ok(count.params.includes(RevisionState.IN_REVIEW));
+  });
+
+  it('trang 2 + lọc phòng: OFFSET 20 ở câu trang, room_id áp dụng cho cả trang và phép đếm', async () => {
+    const roomId = '60000000-0000-4000-8000-000000000001';
+    const { result, page, count } = await run({ page: 2, pageSize: 20, roomId }, true);
+    assert.deepEqual({ page: result.page, pageSize: result.pageSize }, { page: 2, pageSize: 20 });
+    assert.match(page.sql, /LIMIT 20 OFFSET 20/);
+    for (const call of [page, count]) {
+      assert.match(call.sql, /"exhibit"\."room_id" = /);
+      assert.ok(call.params.includes(roomId));
     }
   });
 });
