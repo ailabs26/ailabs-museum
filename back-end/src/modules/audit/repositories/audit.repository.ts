@@ -4,6 +4,7 @@ import { Repository, SelectQueryBuilder } from 'typeorm';
 import { Paginated } from '../../../common/types/paginated.type';
 import { AuditLog } from '../entities/audit-log.entity';
 import { BaseRepository } from '../../../common/repository/base.repository';
+import { countRows } from '../../../common/repository/count-rows';
 
 /** Bộ lọc nhật ký dùng chung cho danh sách và xuất CSV. */
 export interface AuditFilter {
@@ -31,11 +32,11 @@ export class AuditRepository extends BaseRepository<AuditLog> {
 
     // `actor` là quan hệ nhiều-một nên join không nhân dòng: dùng offset/limit thẳng thay vì skip/take
     // (skip/take khi có join làm TypeORM bọc thêm SELECT DISTINCT trên toàn bộ kết quả).
-    // Đếm bằng truy vấn riêng không join `users`; index `(occurred_at, id)` / `(actor_id, …)` / `(action, …)`
-    // phục vụ cả trang và phép đếm.
+    // Đếm bằng truy vấn riêng không join `users`, dạng COUNT(*) thay vì COUNT(DISTINCT id) của getCount()
+    // (xem `countRows`); index `(occurred_at, id)` / `(actor_id, …)` / `(action, …)` phục vụ cả trang và phép đếm.
     const [items, total] = await Promise.all([
       this.filtered(options).offset((page - 1) * pageSize).limit(pageSize).getMany(),
-      this.applyFilters(this.repo.createQueryBuilder('audit'), options).getCount(),
+      countRows(this.applyFilters(this.repo.createQueryBuilder('audit'), options)),
     ]);
 
     return { items, total, page, pageSize };
