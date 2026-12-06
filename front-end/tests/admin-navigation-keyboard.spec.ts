@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { installModerationApi } from './fixtures/moderationApi';
+
+/**
+ * Chờ Mantine chuyển focus vào dropdown của menu vừa mở. Menu item hiện ra trước khi focus trap kích hoạt
+ * một nhịp; phím Escape / ArrowDown chỉ được xử lý bên trong dropdown nên nhấn sớm hơn sẽ bị bỏ qua (test chập chờn).
+ */
+async function expectFocusInsideMenu(page: Page) {
+  await expect.poll(() => page.getByRole('menu').evaluate((menu) => menu.contains(document.activeElement))).toBe(true);
+}
 
 test('mobile CMS navigation exposes named keyboard controls', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -22,6 +30,7 @@ test('mobile CMS navigation exposes named keyboard controls', async ({ page }) =
   await expect(account).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Đăng xuất' })).toBeVisible();
+  await expectFocusInsideMenu(page);
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
 });
@@ -46,6 +55,7 @@ test('CMS login and logout can be completed with keyboard-only controls', async 
   await expect(account).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Đăng xuất' })).toBeVisible();
+  await expectFocusInsideMenu(page);
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitem', { name: 'Cài đặt' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
