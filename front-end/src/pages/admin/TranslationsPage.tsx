@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert, Badge, Button, Drawer, Group, Loader, Paper, RingProgress,
-  Select, SimpleGrid, Stack, Text, Textarea, TextInput, Tooltip,
+  Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Tooltip,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
@@ -36,19 +36,22 @@ export function TranslationsPage() {
   const [category, setCategory] = useState<TranslationCategory | 'all'>('all');
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
+  // Chỉ chuỗi chưa dịch ở ngôn ngữ đích đang chọn (lọc ở BE, cùng định nghĩa với thẻ tiến độ).
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const missing = onlyMissing ? activeLocale : undefined;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [drawerOpened, drawer] = useDisclosure(false);
 
   // Phân trang keyset: ngăn xếp cursor đã đi qua (phần tử cuối = trang hiện tại). Gắn với bộ lọc
   // (đã debounce) nên ngăn xếp cũ không áp nhầm cho bộ lọc mới; đổi bộ lọc còn xóa ngăn xếp (`resetPaging`)
   // để quay lại bộ lọc cũ cũng bắt đầu từ trang đầu.
-  const filterKey = `${category}|${debouncedSearch}`;
+  const filterKey = `${category}|${debouncedSearch}|${missing ?? ''}`;
   const [paging, setPaging] = useState<{ key: string; stack: (string | null)[] }>({ key: filterKey, stack: [null] });
   const stack = paging.key === filterKey ? paging.stack : [null];
   const cursor = stack[stack.length - 1];
   const pageNumber = stack.length;
 
-  const listKey: QueryKey = ['translations', 'list', { cursor, category, q: debouncedSearch }];
+  const listKey: QueryKey = ['translations', 'list', { cursor, category, q: debouncedSearch, missing }];
   const query = useQuery({
     queryKey: listKey,
     queryFn: () => translationsService.list({
@@ -56,6 +59,7 @@ export function TranslationsPage() {
       cursor: cursor ?? undefined,
       category: category === 'all' ? undefined : category,
       q: debouncedSearch || undefined,
+      missing,
     }),
     placeholderData: keepPreviousData,
   });
@@ -124,7 +128,8 @@ export function TranslationsPage() {
       />
 
       {/* Tổng quan tiến độ từng ngôn ngữ đích (BE tính trên toàn bảng) */}
-      <SimpleGrid cols={{ base: 2, sm: 4 }} mb="lg">
+      {/* 5 ngôn ngữ đích: lg đủ một hàng; nhỏ hơn thì 2–3 cột thay vì 4 (thẻ thứ 5 rơi lẻ xuống hàng riêng). */}
+      <SimpleGrid cols={{ base: 2, sm: 3, lg: TARGET_LOCALES.length }} mb="lg">
         {TARGET_LOCALES.map((locale) => {
           const done = stats?.translated[locale.code] ?? 0;
           const total = stats?.total ?? 0;
@@ -133,7 +138,7 @@ export function TranslationsPage() {
             <Paper key={locale.code} withBorder radius="md" p="sm">
               <Group gap="sm" wrap="nowrap">
                 <RingProgress
-                  size={54} thickness={5}
+                  size={60} thickness={5}
                   sections={[{ value: percent, color: total > 0 && done === total ? 'teal' : 'blue' }]}
                   label={<Text ta="center" size="xs" fw={700}>{percent}%</Text>}
                 />
@@ -152,7 +157,11 @@ export function TranslationsPage() {
           label="Ngôn ngữ đích" w={190} allowDeselect={false}
           leftSection={<IconLanguage size={16} />}
           data={TARGET_LOCALES.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }))}
-          value={activeLocale} onChange={(value) => value && setActiveLocale(value)}
+          value={activeLocale} onChange={(value) => {
+            if (!value) return;
+            setActiveLocale(value);
+            if (onlyMissing) resetPaging();
+          }}
         />
         <Select
           label="Phân loại" w={170} allowDeselect={false}
@@ -170,6 +179,14 @@ export function TranslationsPage() {
             resetPaging();
           }}
         />
+        <Switch
+          label={`Chỉ chuỗi còn thiếu ${activeMeta?.label ?? activeLocale}`}
+          checked={onlyMissing} mb={8}
+          onChange={(event) => {
+            setOnlyMissing(event.currentTarget.checked);
+            resetPaging();
+          }}
+        />
       </Group>
 
       {query.isLoading ? (
@@ -180,7 +197,9 @@ export function TranslationsPage() {
             onClick={() => void query.refetch()}>Thử lại</Button>
         </Alert>
       ) : !entries || entries.length === 0 ? (
-        <EmptyState text="Không có chuỗi dịch phù hợp." />
+        <EmptyState text={onlyMissing
+          ? `Không còn chuỗi nào thiếu bản dịch ${activeMeta?.label ?? activeLocale} theo bộ lọc này.`
+          : 'Không có chuỗi dịch phù hợp.'} />
       ) : (
         <>
           <Stack gap="sm" style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }} aria-busy={query.isFetching}>

@@ -68,6 +68,8 @@ export interface ListTranslationsParams {
   cursor?: string;
   category?: TranslationCategory;
   q?: string;
+  /** Mã ngôn ngữ đích: chỉ lấy chuỗi chưa có bản dịch (rỗng) cho ngôn ngữ này. */
+  missing?: string;
 }
 
 /** Một trang keyset: không có tổng số trang, chỉ có cursor sang trang sau (`null` = hết). */
