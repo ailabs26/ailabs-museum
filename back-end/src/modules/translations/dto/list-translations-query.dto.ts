@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { TARGET_LOCALES, type TargetLocale } from '../constants/locales';
 import { TRANSLATION_CATEGORIES, type TranslationCategory } from '../entities/translation.entity';
 
 /** Query danh sách chuỗi dịch, phân trang keyset theo `namespace`. */
@@ -29,4 +30,9 @@ export class ListTranslationsQueryDto {
   @IsString()
   @MaxLength(200)
   q?: string;
+
+  @ApiPropertyOptional({ enum: TARGET_LOCALES, description: 'Chỉ lấy chuỗi chưa có bản dịch (rỗng) cho ngôn ngữ đích này' })
+  @IsOptional()
+  @IsIn(TARGET_LOCALES, { message: 'missing phải là mã ngôn ngữ đích hợp lệ' })
+  missing?: TargetLocale;
 }

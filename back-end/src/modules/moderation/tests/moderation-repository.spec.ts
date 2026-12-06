@@ -65,6 +65,37 @@ describe('ModerationRepository.queue — phân trang hàng chờ (offset/limit +
     assert.ok(count.params.includes(RevisionState.IN_REVIEW));
   });
 
+  it('queue / findDetail / findHistory chỉ chọn id, email, display_name của người dùng — không nạp password_hash', async () => {
+    const sql: string[] = [];
+    const runner = db.createQueryRunner();
+    runner.query = async (query: string) => {
+      sql.push(query);
+      const records = query.includes('COUNT(') ? [{ count: '0' }] : [];
+      return { records, raw: records, affected: 0 };
+    };
+    runner.release = async () => undefined;
+    const revisions = db.getRepository(ExhibitRevision);
+    const create = revisions.createQueryBuilder.bind(revisions);
+    revisions.createQueryBuilder = () => create('rev', runner);
+    try {
+      const repository = new ModerationRepository(revisions, db.getRepository(Exhibit));
+      await repository.queue(new ListQueueQueryDto());
+      await repository.findDetail(ID);
+      await repository.findHistory(ID);
+    } finally {
+      delete (revisions as Partial<typeof revisions>).createQueryBuilder;
+    }
+    const selects = sql.filter((query) => !query.includes('COUNT('));
+    assert.equal(selects.length, 3);
+    for (const query of selects) {
+      assert.doesNotMatch(query, /password_hash|totp/i);
+      assert.match(query, /"createdBy"\."email"/);
+      assert.match(query, /"createdBy"\."display_name"/);
+    }
+    // Chi tiết và lịch sử còn hiển thị người duyệt.
+    for (const query of selects.slice(1)) assert.match(query, /"reviewedBy"\."email"/);
+  });
+
   it('trang 2 + lọc phòng: OFFSET 20 ở câu trang, room_id áp dụng cho cả trang và phép đếm', async () => {
     const roomId = '60000000-0000-4000-8000-000000000001';
     const { result, page, count } = await run({ page: 2, pageSize: 20, roomId }, true);

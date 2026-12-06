@@ -2,14 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseRepository } from '../../../common/repository/base.repository';
-import { SUPPORTED_LOCALES } from '../constants/locales';
+import { TARGET_LOCALES, type TargetLocale } from '../constants/locales';
 import { Translation, TranslationCategory } from '../entities/translation.entity';
 
 /** Phải trùng biểu thức của index `IDX_translations_search_trgm` để Postgres dùng được index. */
 const SEARCH_EXPRESSION = `(t.namespace || ' ' || t.context || ' ' || coalesce(t."values"->>'vi', ''))`;
-
-/** Ngôn ngữ đích (bỏ nguồn `vi`). Hằng whitelist → an toàn khi ghép vào SQL thống kê. */
-const TARGET_LOCALES = SUPPORTED_LOCALES.filter((locale) => locale !== 'vi');
 
 export interface ListTranslationsPageOptions {
   limit: number;
@@ -17,6 +14,8 @@ export interface ListTranslationsPageOptions {
   after?: string;
   category?: TranslationCategory;
   q?: string;
+  /** Chỉ chuỗi chưa dịch (rỗng / toàn khoảng trắng) ở ngôn ngữ đích này. */
+  missing?: TargetLocale;
 }
 
 export interface TranslationStatsRow {
@@ -49,11 +48,16 @@ export class TranslationsRepository extends BaseRepository<Translation> {
         search: `%${keyword.replace(/[\\%_]/g, (char) => `\\${char}`)}%`,
       });
     }
+    if (options.missing) {
+      // Cùng định nghĩa "đã dịch" với `stats()`: khác rỗng sau khi bỏ khoảng trắng.
+      qb.andWhere(`btrim(coalesce(t."values"->>:missing, '')) = ''`, { missing: options.missing });
+    }
     if (options.after !== undefined) qb.andWhere('t.namespace > :after', { after: options.after });
     return qb.orderBy('t.namespace', 'ASC').take(options.limit).getMany();
   }
 
-  /** Tổng số chuỗi và số chuỗi đã dịch (khác rỗng) của từng ngôn ngữ đích, trong một lần quét. */
+  /** Tổng số chuỗi và số chuỗi đã dịch (khác rỗng) của từng ngôn ngữ đích, trong một lần quét.
+   *  Mã ngôn ngữ ghép vào SQL lấy từ hằng whitelist `TARGET_LOCALES`, không từ input. */
   async stats(): Promise<TranslationStatsRow> {
     const columns = TARGET_LOCALES
       .map((locale) => `count(*) FILTER (WHERE btrim(coalesce("values"->>'${locale}', '')) <> '') AS "${locale}"`)
