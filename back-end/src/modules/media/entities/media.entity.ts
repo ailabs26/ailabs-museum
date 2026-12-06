@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -26,6 +27,9 @@ export enum MediaProcessingState {
 }
 
 @Entity('media')
+// Danh sách thư viện (mới nhất trước) và thùng rác (mới xóa trước) — xem migration AddAdminListIndexes.
+@Index('IDX_media_library_created', ['createdAt', 'id'], { where: '"is_deleted" = false' })
+@Index('IDX_media_trash_deleted', ['deletedAt', 'id'], { where: '"is_deleted" = true' })
 @Check('CHK_media_kind', '"kind" IN (\'model\', \'image\', \'audio\', \'subtitle\')')
 @Check(
   'CHK_media_state',

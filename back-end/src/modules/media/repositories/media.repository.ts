@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, EntityManager, In, Repository, WhereExpressionBuilder } from 'typeorm';
 import { BaseRepository } from '../../../common/repository/base.repository';
+import { countRows } from '../../../common/repository/count-rows';
 import { Paginated } from '../../../common/types/paginated.type';
 import { REVISION_MEDIA_SLOTS } from '../../exhibits/constants/revision-media-slots';
 import { Exhibit, ExhibitVisibility } from '../../exhibits/entities/exhibit.entity';
@@ -69,13 +70,12 @@ export class MediaRepository extends BaseRepository<Media> {
       );
     }
 
-    const [items, total] = await qb
-      // Thùng rác: mới xóa trước.
-      .orderBy(query.deleted ? 'media.deletedAt' : 'media.createdAt', 'DESC')
-      .addOrderBy('media.id', 'DESC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
-      .getManyAndCount();
+    // Thùng rác: mới xóa trước. Index một phần `(created_at, id)` / `(deleted_at, id)` phục vụ cả trang lẫn phép đếm.
+    qb.orderBy(query.deleted ? 'media.deletedAt' : 'media.createdAt', 'DESC').addOrderBy('media.id', 'DESC');
+    const [items, total] = await Promise.all([
+      qb.clone().offset((page - 1) * pageSize).limit(pageSize).getMany(),
+      countRows(qb),
+    ]);
     return { items, total, page, pageSize };
   }
 

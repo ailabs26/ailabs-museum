@@ -26,6 +26,7 @@
 - `location /media/` → `http://api:3001`; `proxy_buffering off` (stream file lớn), giữ nguyên header `ETag`/`Range` từ API.
 - `location /` → `http://web:80`.
 - Rate limit nhẹ cho `/api/auth/` (`limit_req`).
+- Nén response API tại proxy: back-end **không** bật `compression` (tránh nén hai lần, giữ CPU cho Node). Trong `location /api/`: `gzip on; gzip_types application/json text/csv; gzip_min_length 1024; gzip_vary on;` — mặc định nginx chỉ nén `text/html`, thiếu `gzip_types` thì JSON không được nén. **Không** bật gzip ở `location /media/` (GLB/ảnh/audio đã nén sẵn, và nén làm hỏng `Range`/`Content-Length`).
 
 ## TLS
 Lần đầu: chạy proxy chỉ với block `:80` → `certbot certonly --webroot` → bật block `:443`. Gia hạn: container `certbot` chạy `renew` định kỳ + `nginx -s reload` (cron host).
@@ -34,4 +35,5 @@ Lần đầu: chạy proxy chỉ với block `:80` → `certbot certonly --webro
 - `docker compose up -d` từ VPS sạch dựng toàn bộ stack.
 - `https://domain` tải SPA, đăng nhập CMS được (cookie refresh hoạt động), upload GLB → preview → publish → khách xem 3D được.
 - `curl` từ ngoài tới `:5432`, `:9000`, `:9001`, `:3001` đều thất bại.
+- `curl -sI -H 'Accept-Encoding: gzip' https://domain/api/public/rooms` có `Content-Encoding: gzip`; `/media/...` thì không.
 - SSL Labs ≥ A.

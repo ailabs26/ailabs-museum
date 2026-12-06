@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { countRows } from '../../../common/repository/count-rows';
 import { Paginated } from '../../../common/types/paginated.type';
 import {
   ExhibitRevision,
@@ -38,12 +39,13 @@ export class ModerationRepository {
       qb.andWhere('exhibit.room_id = :roomId', { roomId: query.roomId });
     }
 
-    qb.orderBy('rev.createdAt', 'ASC')
-      .addOrderBy('rev.id', 'ASC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize);
-
-    const [items, total] = await qb.getManyAndCount();
+    // `exhibit`, `createdBy` là quan hệ nhiều-một nên join không nhân dòng: offset/limit thẳng thay vì skip/take
+    // (skip/take khi có join làm TypeORM bọc thêm SELECT DISTINCT) và đếm COUNT(*) — xem `countRows`.
+    qb.orderBy('rev.createdAt', 'ASC').addOrderBy('rev.id', 'ASC');
+    const [items, total] = await Promise.all([
+      qb.clone().offset((page - 1) * pageSize).limit(pageSize).getMany(),
+      countRows(qb),
+    ]);
     return { items, total, page, pageSize };
   }
 

@@ -48,6 +48,8 @@ export interface ExhibitRevisionContent {
 @Index('IDX_exhibit_revisions_subtitle_en_media', ['subtitleEnMediaId'], {
   where: '"subtitle_en_media_id" IS NOT NULL',
 })
+// Hàng chờ kiểm duyệt: revision in_review, cũ nhất trước.
+@Index('IDX_exhibit_revisions_review_queue', ['createdAt', 'id'], { where: '"state" = \'in_review\'' })
 @Check('CHK_exhibit_revisions_no', '"revision_no" >= 1')
 @Check(
   'CHK_exhibit_revisions_state',
