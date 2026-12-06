@@ -58,4 +58,10 @@ export class Room {
 
   @OneToMany(() => Exhibit, (exhibit) => exhibit.room)
   exhibits!: Exhibit[];
+
+  /**
+   * Số hiện vật chưa xóa mềm của phòng. Không phải cột: `RoomsRepository` nạp bằng
+   * `loadRelationCountAndMap` (một câu COUNT … GROUP BY) thay vì tải toàn bộ hiện vật chỉ để đếm.
+   */
+  liveExhibitsCount?: number;
 }

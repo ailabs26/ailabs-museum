@@ -30,7 +30,7 @@ export class RoomsService {
 
   /** Lấy thông tin chi tiết một phòng theo ID cho Admin CMS. */
   async getById(id: string): Promise<RoomResponse> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
@@ -77,7 +77,7 @@ export class RoomsService {
 
   /** Cập nhật thông tin phòng (name, description, status), bất biến slug. */
   async update(id: string, dto: UpdateRoomDto): Promise<RoomResponse> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
@@ -104,13 +104,13 @@ export class RoomsService {
    * Quy tắc BR-20: Từ chối xóa nếu phòng đang chứa hiện vật liên kết.
    */
   async remove(id: string): Promise<void> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
 
     // BR-20: Kiểm tra nếu phòng đang chứa hiện vật (hiện vật đã xóa mềm không tính)
-    const blocked = this.deletionBlock(room.exhibits?.length ?? 0);
+    const blocked = this.deletionBlock(room.liveExhibitsCount ?? 0);
     if (blocked) {
       throw new ConflictException(blocked);
     }

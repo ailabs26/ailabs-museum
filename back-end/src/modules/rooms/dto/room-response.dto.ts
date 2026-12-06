@@ -31,12 +31,7 @@ export class RoomResponseDto implements RoomResponse {
     dto.description = entity.description ?? null;
     dto.translations = entity.translations ?? {};
     dto.status = entity.status;
-    dto.exhibitsCount =
-      exhibitsCount !== undefined
-        ? exhibitsCount
-        : entity.exhibits
-          ? entity.exhibits.length
-          : 0;
+    dto.exhibitsCount = exhibitsCount ?? entity.liveExhibitsCount ?? 0;
     dto.createdAt = entity.createdAt;
     dto.updatedAt = entity.updatedAt;
     return dto;
