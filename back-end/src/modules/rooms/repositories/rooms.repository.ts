@@ -26,26 +26,19 @@ export class RoomsRepository extends BaseRepository<Room> {
 
   /** Tìm phòng đang hoạt động (active) theo slug cho khách tham quan. */
   async findActiveBySlug(slug: string): Promise<Room | null> {
-    return this.liveExhibitsOnly(await this.repo.findOne({
-      where: { slug, status: RoomStatus.ACTIVE, isDeleted: false },
-      relations: { exhibits: true },
-    }));
+    return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
+      .where('room.slug = :slug', { slug })
+      .andWhere('room.status = :status', { status: RoomStatus.ACTIVE })
+      .andWhere('room.isDeleted = false')
+      .getOne();
   }
 
-  /** Tìm phòng kèm danh sách hiện vật để kiểm tra ràng buộc trước khi xóa (BR-20). */
-  async findWithExhibits(id: string): Promise<Room | null> {
-    return this.liveExhibitsOnly(await this.repo.findOne({
-      where: { id, isDeleted: false },
-      relations: { exhibits: true },
-    }));
-  }
-
-  /** Tìm chi tiết một phòng theo ID còn hoạt động. */
-  async findDetailById(id: string): Promise<Room | null> {
-    return this.liveExhibitsOnly(await this.repo.findOne({
-      where: { id, isDeleted: false },
-      relations: { exhibits: true },
-    }));
+  /** Tìm phòng chưa xóa kèm số hiện vật còn sống (`liveExhibitsCount`) — dùng cho chi tiết và BR-20. */
+  async findWithExhibitsCount(id: string): Promise<Room | null> {
+    return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
+      .where('room.id = :id', { id })
+      .andWhere('room.isDeleted = false')
+      .getOne();
   }
 
   /** Kiểm tra sự tồn tại của slug chưa bị xóa. */
@@ -55,24 +48,22 @@ export class RoomsRepository extends BaseRepository<Room> {
 
   /** Lấy danh sách tất cả phòng công khai đang active cho 3D Canvas. */
   async findPublicRooms(): Promise<Room[]> {
-    return (await this.repo.find({
-      where: { status: RoomStatus.ACTIVE, isDeleted: false },
-      relations: { exhibits: true },
-      order: { createdAt: 'ASC' },
-    })).map((room) => this.liveExhibitsOnly(room));
+    return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
+      .where('room.status = :status', { status: RoomStatus.ACTIVE })
+      .andWhere('room.isDeleted = false')
+      .orderBy('room.createdAt', 'ASC')
+      .getMany();
   }
 
   /**
    * Tìm kiếm, lọc và phân trang phòng trưng bày cho phân hệ Admin CMS.
-   * Hỗ trợ tìm kiếm ILIKE theo name/slug, lọc status, nạp quan hệ exhibits.
+   * Hỗ trợ tìm kiếm ILIKE theo name/slug, lọc status, kèm số hiện vật còn sống.
    */
   async searchRooms(query: ListRoomsQueryDto): Promise<Paginated<Room>> {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
 
-    const qb: SelectQueryBuilder<Room> = this.repo
-      .createQueryBuilder('room')
-      .leftJoinAndSelect('room.exhibits', 'exhibit')
+    const qb: SelectQueryBuilder<Room> = this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
       .where('room.isDeleted = :isDeleted', { isDeleted: query.deleted ?? false });
 
     if (query.status) {
@@ -96,7 +87,7 @@ export class RoomsRepository extends BaseRepository<Room> {
       .take(pageSize);
 
     const [items, total] = await qb.getManyAndCount();
-    return { items: items.map((room) => this.liveExhibitsOnly(room)), total, page, pageSize };
+    return { items, total, page, pageSize };
   }
 
   /** Khóa các phòng chưa xóa để xóa hàng loạt (chặn thêm hiện vật đồng thời qua FK exhibits → rooms). */
@@ -141,12 +132,14 @@ export class RoomsRepository extends BaseRepository<Room> {
   }
 
   /**
-   * Hiện vật đã xóa mềm không còn thuộc phòng: bỏ khỏi quan hệ đã nạp để số đếm, BR-20 và
-   * giao diện chỉ thấy hiện vật còn sống.
+   * Gắn `liveExhibitsCount` (hiện vật chưa xóa mềm) bằng một câu đếm riêng theo `room_id` thay vì
+   * nạp toàn bộ hiện vật — hiện vật đã xóa mềm không còn thuộc phòng cho số đếm, BR-20 và giao diện.
    */
-  private liveExhibitsOnly<T extends Room | null>(room: T): T {
-    if (room?.exhibits) room.exhibits = room.exhibits.filter((exhibit) => !exhibit.isDeleted);
-    return room;
+  private withLiveExhibitsCount(qb: SelectQueryBuilder<Room>): SelectQueryBuilder<Room> {
+    return qb.loadRelationCountAndMap(
+      'room.liveExhibitsCount', 'room.exhibits', 'exhibit',
+      (sub) => sub.andWhere('exhibit.isDeleted = false'),
+    );
   }
 }
 

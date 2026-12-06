@@ -37,6 +37,41 @@ class MockSelectQueryBuilder {
   skipValue: number = 0;
   takeValue: number = 0;
   mockResult: [Room[], number] = [[], 0];
+  mockOne: Room | null = null;
+  mockMany: Room[] = [];
+  error?: Error;
+  countMappings: Array<{ mapTo: string; relation: string; alias: string; conditions: string[] }> = [];
+
+  loadRelationCountAndMap(
+    mapTo: string, relation: string, alias: string,
+    condition?: (sub: { andWhere(c: string): unknown }) => unknown,
+  ) {
+    const conditions: string[] = [];
+    const sub = { andWhere(c: string) { conditions.push(c); return sub; } };
+    condition?.(sub);
+    this.countMappings.push({ mapTo, relation, alias, conditions });
+    return this;
+  }
+
+  /** Mọi điều kiện WHERE dạng chuỗi theo thứ tự gọi. */
+  conditions(): string[] {
+    return [this.whereCondition, ...this.andWhereList.map((c) => c.condition)]
+      .filter((c): c is string => typeof c === 'string' && c.length > 0);
+  }
+
+  params(): Record<string, unknown> {
+    return Object.assign({}, this.whereParams, ...this.andWhereList.map((c) => c.params ?? {}));
+  }
+
+  async getOne(): Promise<Room | null> {
+    if (this.error) throw this.error;
+    return this.mockOne;
+  }
+
+  async getMany(): Promise<Room[]> {
+    if (this.error) throw this.error;
+    return this.mockMany;
+  }
 
   leftJoinAndSelect(relation: string, alias: string) {
     this.joinedRelations.push(`${relation} as ${alias}`);
@@ -251,294 +286,93 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
   });
 
   // ===========================================================================
-  // SUITE 2: findActiveBySlug (15 Test Cases)
+  // SUITE 2: findActiveBySlug — QueryBuilder + đếm hiện vật còn sống
   // ===========================================================================
-  describe('Suite 2: findActiveBySlug (15 Test Cases)', () => {
-    it('TC-R016: Điều kiện where có cả slug, status: ACTIVE và isDeleted: false', async () => {
+  describe('Suite 2: findActiveBySlug', () => {
+    it('TC-R016: Lọc theo slug, status ACTIVE và chưa xóa', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('phong-kham-pha');
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong-kham-pha');
 
-      assert.deepEqual(mockRepo.lastFindOneOptions?.where, {
-        slug: 'phong-kham-pha',
-        status: RoomStatus.ACTIVE,
-        isDeleted: false,
-      });
+      assert.deepEqual(mockRepo.mockQb.conditions(), [
+        'room.slug = :slug', 'room.status = :status', 'room.isDeleted = false',
+      ]);
+      assert.deepEqual(mockRepo.mockQb.params(), { slug: 'phong-kham-pha', status: RoomStatus.ACTIVE });
     });
 
-    it('TC-R017: Tự động nạp quan hệ exhibits ({ exhibits: true })', async () => {
+    it('TC-R017: Đếm hiện vật bằng loadRelationCountAndMap, chỉ hiện vật chưa xóa (không nạp danh sách)', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('phong-kham-pha');
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong');
 
-      assert.deepEqual(mockRepo.lastFindOneOptions?.relations, { exhibits: true });
+      assert.deepEqual(mockRepo.mockQb.countMappings, [{
+        mapTo: 'room.liveExhibitsCount', relation: 'room.exhibits', alias: 'exhibit',
+        conditions: ['exhibit.isDeleted = false'],
+      }]);
+      assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
     });
 
-    it('TC-R018: Trả về phòng active khi tìm thấy', async () => {
+    it('TC-R018: Trả về phòng (kèm liveExhibitsCount) khi tìm thấy', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ status: RoomStatus.ACTIVE });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
+      mockRepo.mockQb.mockOne = Object.assign(createSampleRoom({ slug: 'phong-active' }), { liveExhibitsCount: 3 });
+      const room = await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong-active');
 
-      const room = await repository.findActiveBySlug('phong-active');
-      assert.equal(room?.status, RoomStatus.ACTIVE);
+      assert.equal(room?.slug, 'phong-active');
+      assert.equal(room?.liveExhibitsCount, 3);
     });
 
-    it('TC-R019: Trả về null khi phòng không active (do where lọc)', async () => {
+    it('TC-R019: Trả về null khi không tìm thấy', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = null;
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('phong-archived');
-      assert.equal(room, null);
+      assert.equal(await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('chua-co'), null);
     });
 
-    it('TC-R020: Trả về null khi slug không tồn tại', async () => {
+    it('TC-R020: Chuyển tiếp lỗi kết nối DB', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = null;
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('chua-co');
-      assert.equal(room, null);
-    });
-
-    it('TC-R021: Chứa mảng exhibits khi có hiện vật', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({
-        exhibits: [new Exhibit(), new Exhibit()],
-      });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('phong-co-hien-vat');
-      assert.equal(room?.exhibits?.length, 2);
-    });
-
-    it('TC-R022: Chứa mảng exhibits rỗng khi phòng chưa có hiện vật', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ exhibits: [] });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('phong-rong');
-      assert.equal(room?.exhibits?.length, 0);
-    });
-
-    it('TC-R023: Điều kiện status là enum RoomStatus.ACTIVE chứ không phải string tự do', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('test');
-
-      const where = mockRepo.lastFindOneOptions?.where as { status?: RoomStatus };
-      assert.equal(where?.status, RoomStatus.ACTIVE);
-    });
-
-    it('TC-R024: Điều kiện isDeleted luôn là false', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('test');
-
-      const where = mockRepo.lastFindOneOptions?.where as { isDeleted?: boolean };
-      assert.equal(where?.isDeleted, false);
-    });
-
-    it('TC-R025: Hoạt động đúng với slug phức tạp', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('phong-so-9-tang-3-khu-b');
-
-      const where = mockRepo.lastFindOneOptions?.where as { slug?: string };
-      assert.equal(where?.slug, 'phong-so-9-tang-3-khu-b');
-    });
-
-    it('TC-R026: Trả về description của phòng khi có', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ description: 'Mô tả chi tiết 3D' });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('phong');
-      assert.equal(room?.description, 'Mô tả chi tiết 3D');
-    });
-
-    it('TC-R027: Trả về description là null khi phòng không có mô tả', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ description: null });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('phong');
-      assert.equal(room?.description, null);
-    });
-
-    it('TC-R028: Chuyển tiếp lỗi khi truy vấn database thất bại', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.findOne = () => Promise.reject(new Error('Connection lost'));
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
+      mockRepo.mockQb.error = new Error('Connection lost');
       await assert.rejects(
-        () => repository.findActiveBySlug('test'),
+        () => new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('test'),
         /Connection lost/,
       );
-    });
-
-    it('TC-R029: Hai lần gọi khác nhau cập nhật đúng slug', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findActiveBySlug('phong-a');
-      assert.equal((mockRepo.lastFindOneOptions?.where as { slug?: string })?.slug, 'phong-a');
-
-      await repository.findActiveBySlug('phong-b');
-      assert.equal((mockRepo.lastFindOneOptions?.where as { slug?: string })?.slug, 'phong-b');
-    });
-
-    it('TC-R030: Giữ nguyên id đúng format UUID', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const uuid = 'e4b50c18-971c-4b68-b39f-f5cf171a8123';
-      mockRepo.mockFindOneResult = createSampleRoom({ id: uuid });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findActiveBySlug('test');
-      assert.equal(room?.id, uuid);
     });
   });
 
   // ===========================================================================
-  // SUITE 3: findWithExhibits & findDetailById (15 Test Cases)
+  // SUITE 3: findWithExhibitsCount — chi tiết phòng + BR-20
   // ===========================================================================
-  describe('Suite 3: findWithExhibits & findDetailById (15 Test Cases)', () => {
-    it('TC-R031: findWithExhibits tìm theo UUID và isDeleted: false', async () => {
+  describe('Suite 3: findWithExhibitsCount', () => {
+    it('TC-R031: Lọc theo id và chưa xóa', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      const id = 'e4b50c18-971c-4b68-b39f-f5cf171a8123';
-      await repository.findWithExhibits(id);
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findWithExhibitsCount('room-uuid-123');
 
-      assert.deepEqual(mockRepo.lastFindOneOptions?.where, { id, isDeleted: false });
+      assert.deepEqual(mockRepo.mockQb.conditions(), ['room.id = :id', 'room.isDeleted = false']);
+      assert.deepEqual(mockRepo.mockQb.params(), { id: 'room-uuid-123' });
     });
 
-    it('TC-R032: findWithExhibits nạp quan hệ { exhibits: true }', async () => {
+    it('TC-R032: Đếm hiện vật còn sống thay vì nạp quan hệ exhibits', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findWithExhibits('uuid-1');
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findWithExhibitsCount('r1');
 
-      assert.deepEqual(mockRepo.lastFindOneOptions?.relations, { exhibits: true });
+      assert.equal(mockRepo.mockQb.countMappings.length, 1);
+      assert.deepEqual(mockRepo.mockQb.countMappings[0].conditions, ['exhibit.isDeleted = false']);
+      assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
     });
 
-    it('TC-R033: findWithExhibits trả về room khi tìm thấy', async () => {
+    it('TC-R033: Trả về phòng kèm liveExhibitsCount; null khi không có', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom();
       const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
+      assert.equal(await repository.findWithExhibitsCount('missing'), null);
 
-      const room = await repository.findWithExhibits('uuid-1');
-      assert.notEqual(room, null);
+      mockRepo.mockQb.mockOne = Object.assign(createSampleRoom({ id: 'r1' }), { liveExhibitsCount: 0 });
+      const room = await repository.findWithExhibitsCount('r1');
+      assert.equal(room?.id, 'r1');
+      assert.equal(room?.liveExhibitsCount, 0);
     });
 
-    it('TC-R034: findWithExhibits trả về null khi không tìm thấy phòng', async () => {
+    it('TC-R034: Chuyển tiếp lỗi kết nối DB', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = null;
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findWithExhibits('khong-co');
-      assert.equal(room, null);
-    });
-
-    it('TC-R035: findWithExhibits bảo toàn danh sách hiện vật trả về', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const e1 = new Exhibit();
-      const e2 = new Exhibit();
-      mockRepo.mockFindOneResult = createSampleRoom({ exhibits: [e1, e2] });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findWithExhibits('uuid');
-      assert.equal(room?.exhibits.length, 2);
-    });
-
-    it('TC-R036: findWithExhibits phòng không có hiện vật trả về mảng rỗng []', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ exhibits: [] });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findWithExhibits('uuid');
-      assert.equal(room?.exhibits.length, 0);
-    });
-
-    it('TC-R037: findDetailById tìm theo id và isDeleted: false', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      const id = 'uuid-detail-123';
-      await repository.findDetailById(id);
-
-      assert.deepEqual(mockRepo.lastFindOneOptions?.where, { id, isDeleted: false });
-    });
-
-    it('TC-R038: findDetailById nạp quan hệ { exhibits: true }', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findDetailById('uuid-detail');
-
-      assert.deepEqual(mockRepo.lastFindOneOptions?.relations, { exhibits: true });
-    });
-
-    it('TC-R039: findDetailById trả về room chi tiết khi tìm thấy', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ name: 'Chi Tiết Phòng' });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findDetailById('uuid');
-      assert.equal(room?.name, 'Chi Tiết Phòng');
-    });
-
-    it('TC-R040: findDetailById trả về null khi phòng không tồn tại', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = null;
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findDetailById('khong-co');
-      assert.equal(room, null);
-    });
-
-    it('TC-R041: findWithExhibits bắt lỗi kết nối DB', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.findOne = () => Promise.reject(new Error('DB Query Timeout'));
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
+      mockRepo.mockQb.error = new Error('DB Timeout');
       await assert.rejects(
-        () => repository.findWithExhibits('uuid'),
-        /DB Query Timeout/,
+        () => new RoomsRepository(mockRepo as unknown as Repository<Room>).findWithExhibitsCount('r1'),
+        /DB Timeout/,
       );
-    });
-
-    it('TC-R042: findDetailById bắt lỗi kết nối DB', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.findOne = () => Promise.reject(new Error('DB Connection Refused'));
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      await assert.rejects(
-        () => repository.findDetailById('uuid'),
-        /DB Connection Refused/,
-      );
-    });
-
-    it('TC-R043: findDetailById bảo toàn createdAt kiểu Date', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findDetailById('uuid');
-      assert.ok(room?.createdAt instanceof Date);
-    });
-
-    it('TC-R044: findDetailById bảo toàn updatedAt kiểu Date', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findDetailById('uuid');
-      assert.ok(room?.updatedAt instanceof Date);
-    });
-
-    it('TC-R045: findDetailById bảo toàn đúng status', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindOneResult = createSampleRoom({ status: RoomStatus.ARCHIVED });
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const room = await repository.findDetailById('uuid');
-      assert.equal(room?.status, RoomStatus.ARCHIVED);
     });
   });
 
@@ -642,154 +476,46 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
   });
 
   // ===========================================================================
-  // SUITE 5: findPublicRooms (15 Test Cases)
+  // SUITE 5: findPublicRooms — phòng active, cũ trước, kèm số hiện vật còn sống
   // ===========================================================================
-  describe('Suite 5: findPublicRooms (15 Test Cases)', () => {
-    it('TC-R056: Điều kiện where có status: RoomStatus.ACTIVE và isDeleted: false', async () => {
+  describe('Suite 5: findPublicRooms', () => {
+    it('TC-R056: Lọc status ACTIVE, chưa xóa; sắp theo createdAt tăng dần', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findPublicRooms();
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findPublicRooms();
 
-      assert.deepEqual(mockRepo.lastFindOptions?.where, {
-        status: RoomStatus.ACTIVE,
-        isDeleted: false,
-      });
+      assert.deepEqual(mockRepo.mockQb.conditions(), ['room.status = :status', 'room.isDeleted = false']);
+      assert.deepEqual(mockRepo.mockQb.params(), { status: RoomStatus.ACTIVE });
+      assert.equal(mockRepo.mockQb.orderSort, 'room.createdAt');
+      assert.equal(mockRepo.mockQb.orderDir, 'ASC');
     });
 
-    it('TC-R057: Nạp quan hệ exhibits ({ exhibits: true })', async () => {
+    it('TC-R057: Đếm hiện vật còn sống, không nạp danh sách hiện vật', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findPublicRooms();
+      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findPublicRooms();
 
-      assert.deepEqual(mockRepo.lastFindOptions?.relations, { exhibits: true });
+      assert.deepEqual(mockRepo.mockQb.countMappings.map((m) => [m.mapTo, m.conditions]), [
+        ['room.liveExhibitsCount', ['exhibit.isDeleted = false']],
+      ]);
+      assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
     });
 
-    it('TC-R058: Sắp xếp theo thứ tự tăng dần ngày tạo (order: { createdAt: "ASC" })', async () => {
+    it('TC-R058: Trả về đúng danh sách phòng (rỗng nếu chưa có)', async () => {
       const mockRepo = new MockTypeOrmRepository();
       const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-      await repository.findPublicRooms();
+      assert.deepEqual(await repository.findPublicRooms(), []);
 
-      assert.deepEqual(mockRepo.lastFindOptions?.order, { createdAt: 'ASC' });
-    });
-
-    it('TC-R059: Trả về danh sách phòng công khai', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const r1 = createSampleRoom({ id: 'r1', name: 'Phòng 1' });
-      const r2 = createSampleRoom({ id: 'r2', name: 'Phòng 2' });
-      mockRepo.mockFindResult = [r1, r2];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
+      mockRepo.mockQb.mockMany = [createSampleRoom({ name: 'Phòng 1' }), createSampleRoom({ name: 'Phòng 2' })];
       const rooms = await repository.findPublicRooms();
-      assert.equal(rooms.length, 2);
-      assert.equal(rooms[0].name, 'Phòng 1');
+      assert.deepEqual(rooms.map((room) => room.name), ['Phòng 1', 'Phòng 2']);
     });
 
-    it('TC-R060: Trả về mảng rỗng [] khi chưa có phòng nào active', async () => {
+    it('TC-R059: Chuyển tiếp lỗi khi truy vấn thất bại', async () => {
       const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindResult = [];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms.length, 0);
-    });
-
-    it('TC-R061: Bảo toàn hiện vật trong danh sách phòng trả về', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const r1 = createSampleRoom({ exhibits: [new Exhibit(), new Exhibit()] });
-      mockRepo.mockFindResult = [r1];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms[0].exhibits.length, 2);
-    });
-
-    it('TC-R062: Phòng không có hiện vật trả về mảng exhibits rỗng', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const r1 = createSampleRoom({ exhibits: [] });
-      mockRepo.mockFindResult = [r1];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms[0].exhibits.length, 0);
-    });
-
-    it('TC-R063: Tất cả các phòng trả về đều có status là ACTIVE', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const r1 = createSampleRoom({ status: RoomStatus.ACTIVE });
-      mockRepo.mockFindResult = [r1];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms.every((r) => r.status === RoomStatus.ACTIVE), true);
-    });
-
-    it('TC-R064: Tất cả các phòng trả về đều có isDeleted là false', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const r1 = createSampleRoom({ isDeleted: false });
-      mockRepo.mockFindResult = [r1];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms.every((r) => r.isDeleted === false), true);
-    });
-
-    it('TC-R065: Chuyển tiếp lỗi khi TypeORM find thất bại', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.find = () => Promise.reject(new Error('Database unavailable'));
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
+      mockRepo.mockQb.error = new Error('Database is offline');
       await assert.rejects(
-        () => repository.findPublicRooms(),
-        /Database unavailable/,
+        () => new RoomsRepository(mockRepo as unknown as Repository<Room>).findPublicRooms(),
+        /Database is offline/,
       );
-    });
-
-    it('TC-R066: Trả về đúng số lượng 5 phòng khi có 5 phòng active', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindResult = Array.from({ length: 5 }, (_, i) =>
-        createSampleRoom({ id: `r${i}`, name: `Phòng ${i}` }),
-      );
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms.length, 5);
-    });
-
-    it('TC-R067: Bảo toàn UUID id của từng phòng', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      const id1 = '241fab2e-ed74-4c6d-98d0-324ea98c67d7';
-      mockRepo.mockFindResult = [createSampleRoom({ id: id1 })];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms[0].id, id1);
-    });
-
-    it('TC-R068: Bảo toàn đúng trường description của từng phòng', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindResult = [createSampleRoom({ description: 'Mô tả A' })];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms[0].description, 'Mô tả A');
-    });
-
-    it('TC-R069: Bảo toàn slug của từng phòng', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindResult = [createSampleRoom({ slug: 'phong-vang' })];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.equal(rooms[0].slug, 'phong-vang');
-    });
-
-    it('TC-R070: Bảo toàn đối tượng Date cho createdAt', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockFindResult = [createSampleRoom()];
-      const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
-
-      const rooms = await repository.findPublicRooms();
-      assert.ok(rooms[0].createdAt instanceof Date);
     });
   });
 
@@ -880,12 +606,13 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
       assert.deepEqual(mockRepo.mockQb.whereParams, { isDeleted: false });
     });
 
-    it('TC-R079: Luôn leftJoinAndSelect quan hệ room.exhibits', async () => {
+    it('TC-R079: Đếm hiện vật còn sống bằng subquery thay vì join nạp room.exhibits', async () => {
       const mockRepo = new MockTypeOrmRepository();
       const repository = new RoomsRepository(mockRepo as unknown as Repository<Room>);
       await repository.searchRooms(new ListRoomsQueryDto());
 
-      assert.ok(mockRepo.mockQb.joinedRelations.includes('room.exhibits as exhibit'));
+      assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
+      assert.deepEqual(mockRepo.mockQb.countMappings.map((m) => m.mapTo), ['room.liveExhibitsCount']);
     });
 
     it('TC-R080: Luôn sắp xếp theo createdAt DESC mặc định', async () => {

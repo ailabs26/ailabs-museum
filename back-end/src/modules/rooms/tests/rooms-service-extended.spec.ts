@@ -66,7 +66,7 @@ class InMemoryMockRoomsRepository {
   // trong cùng mili-giây có thể trùng id, ghi đè Map và làm test đếm sai (flaky).
   private idSeq = 0;
   searchRoomsCalls: ListRoomsQueryDto[] = [];
-  findWithExhibitsCalls: string[] = [];
+  findWithExhibitsCountCalls: string[] = [];
   findPublicRoomsCallsCount = 0;
   findActiveBySlugCalls: string[] = [];
   findBySlugCalls: string[] = [];
@@ -75,6 +75,12 @@ class InMemoryMockRoomsRepository {
 
   // Cho phép inject lỗi giả lập
   errorToThrow?: Error;
+
+  /** Mô phỏng loadRelationCountAndMap: đếm hiện vật chưa xóa mềm tại thời điểm đọc. */
+  private withCount<T extends Room | null>(room: T): T {
+    if (room) room.liveExhibitsCount = (room.exhibits ?? []).filter((e) => !e.isDeleted).length;
+    return room;
+  }
 
   seed(roomList: Room[]) {
     this.rooms.clear();
@@ -103,15 +109,15 @@ class InMemoryMockRoomsRepository {
     const start = (page - 1) * pageSize;
     const paginatedItems = items.slice(start, start + pageSize);
 
-    return { items: paginatedItems, total, page, pageSize };
+    return { items: paginatedItems.map((r) => this.withCount(r)), total, page, pageSize };
   }
 
-  async findWithExhibits(id: string): Promise<Room | null> {
-    this.findWithExhibitsCalls.push(id);
+  async findWithExhibitsCount(id: string): Promise<Room | null> {
+    this.findWithExhibitsCountCalls.push(id);
     if (this.errorToThrow) throw this.errorToThrow;
     const room = this.rooms.get(id);
     if (!room || room.isDeleted) return null;
-    return room;
+    return this.withCount(room);
   }
 
   async findPublicRooms(): Promise<Room[]> {
@@ -119,7 +125,8 @@ class InMemoryMockRoomsRepository {
     if (this.errorToThrow) throw this.errorToThrow;
     return Array.from(this.rooms.values())
       .filter((r) => !r.isDeleted && r.status === RoomStatus.ACTIVE)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((r) => this.withCount(r));
   }
 
   async findActiveBySlug(slug: string): Promise<Room | null> {
@@ -128,7 +135,7 @@ class InMemoryMockRoomsRepository {
     const room = Array.from(this.rooms.values()).find(
       (r) => r.slug === slug && !r.isDeleted && r.status === RoomStatus.ACTIVE,
     );
-    return room ?? null;
+    return this.withCount(room ?? null);
   }
 
   async findBySlug(slug: string): Promise<Room | null> {
@@ -1024,8 +1031,8 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       repo.seed([room]);
       const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
 
-      // Đặt lỗi sau khi findWithExhibits
-      repo.findWithExhibits = async () => room;
+      // Đặt lỗi sau khi findWithExhibitsCount
+      repo.findWithExhibitsCount = async () => room;
       repo.save = async () => {
         throw new Error('Save constraint error');
       };
