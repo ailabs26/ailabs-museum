@@ -19,6 +19,7 @@ export class TranslationsService {
       after: query.cursor ? decodeCursor(query.cursor) : undefined,
       category: query.category,
       q: query.q,
+      missing: query.missing,
     });
     const hasNext = rows.length > query.limit;
     const items = hasNext ? rows.slice(0, query.limit) : rows;

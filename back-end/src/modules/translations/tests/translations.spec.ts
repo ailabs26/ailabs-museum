@@ -35,10 +35,11 @@ function createInMemoryTranslationsRepo() {
   return {
     store,
     // Mô phỏng truy vấn keyset của repository thật: lọc → namespace > after → sắp xếp → LIMIT.
-    listPage: async ({ limit, after, category, q }: ListTranslationsPageOptions) => {
+    listPage: async ({ limit, after, category, q, missing }: ListTranslationsPageOptions) => {
       const keyword = q?.trim().toLowerCase();
       return [...store.values()]
         .filter((item) => !category || item.category === category)
+        .filter((item) => !missing || !(item.values[missing] ?? '').trim())
         .filter((item) => !keyword
           || `${item.namespace} ${item.context} ${item.values.vi ?? ''}`.toLowerCase().includes(keyword))
         .filter((item) => after === undefined || item.namespace > after)
@@ -237,6 +238,29 @@ describe('TranslationsService — nghiệp vụ & làm sạch dữ liệu (#113)
     );
   });
 
+  it('list() lọc chuỗi còn thiếu bản dịch (rỗng hoặc toàn khoảng trắng) cho ngôn ngữ đích, kết hợp được với phân trang', async () => {
+    const repo = createInMemoryTranslationsRepo();
+    const service = new TranslationsService(repo as unknown as TranslationsRepository);
+    seed(repo, [
+      { namespace: 'ui.a', category: 'ui', values: { vi: 'A', en: 'A' } },
+      { namespace: 'ui.b', category: 'ui', values: { vi: 'B' } },
+      { namespace: 'ui.c', category: 'ui', values: { vi: 'C', en: '   ' } },
+      { namespace: 'ui.d', category: 'ui', values: { vi: 'D', fr: 'D' } },
+    ]);
+
+    const missingEn = await service.list(listQuery({ missing: 'en' }));
+    assert.deepEqual(missingEn.items.map((item) => item.namespace), ['ui.b', 'ui.c', 'ui.d']);
+
+    const first = await service.list(listQuery({ missing: 'en', limit: 2 }));
+    assert.deepEqual(first.items.map((item) => item.namespace), ['ui.b', 'ui.c']);
+    const second = await service.list(listQuery({ missing: 'en', limit: 2, cursor: first.nextCursor! }));
+    assert.deepEqual(second.items.map((item) => item.namespace), ['ui.d']);
+    assert.equal(second.nextCursor, null);
+
+    const missingFr = await service.list(listQuery({ missing: 'fr' }));
+    assert.deepEqual(missingFr.items.map((item) => item.namespace), ['ui.a', 'ui.b', 'ui.c']);
+  });
+
   it('stats() trả tổng số chuỗi và số chuỗi đã dịch theo ngôn ngữ đích', async () => {
     const repo = createInMemoryTranslationsRepo();
     const service = new TranslationsService(repo as unknown as TranslationsRepository);
@@ -377,6 +401,13 @@ describe('TranslationsController — HTTP RBAC & DTO Validation (#111, #113)', (
       .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
     await request(server).get('/translations?category=unknown')
       .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
+    // `missing` chỉ nhận ngôn ngữ đích: nguồn `vi` hay mã lạ đều 400.
+    for (const missing of ['vi', 'de', "en' OR '1'='1"]) {
+      await request(server).get('/translations').query({ missing })
+        .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
+    }
+    await request(server).get('/translations?missing=ja')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(200);
 
     const page = await request(server).get('/translations?limit=5&category=ui&q=abc')
       .set('Authorization', `Bearer ${readOnlyToken}`).expect(200);
