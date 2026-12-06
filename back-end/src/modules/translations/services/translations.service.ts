@@ -1,17 +1,36 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { CursorPage } from '../../../common/types/cursor-page.type';
 import { sanitizeValues, SupportedLocale } from '../constants/locales';
 import { CreateTranslationDto } from '../dto/create-translation.dto';
+import { ListTranslationsQueryDto } from '../dto/list-translations-query.dto';
 import { UpdateTranslationValuesDto } from '../dto/update-translation-values.dto';
 import { TranslationResponse, toTranslationResponse } from '../dto/translation-response.dto';
 import { Translation } from '../entities/translation.entity';
-import { TranslationsRepository } from '../repositories/translations.repository';
+import { TranslationsRepository, TranslationStatsRow } from '../repositories/translations.repository';
 
 @Injectable()
 export class TranslationsService {
   constructor(private readonly translations: TranslationsRepository) {}
 
-  async list(): Promise<TranslationResponse[]> {
-    return (await this.translations.listAll()).map(toTranslationResponse);
+  /** Một trang chuỗi dịch, sắp theo `namespace`; lấy dư 1 bản ghi để biết còn trang sau. */
+  async list(query: ListTranslationsQueryDto): Promise<CursorPage<TranslationResponse>> {
+    const rows = await this.translations.listPage({
+      limit: query.limit + 1,
+      after: query.cursor ? decodeCursor(query.cursor) : undefined,
+      category: query.category,
+      q: query.q,
+    });
+    const hasNext = rows.length > query.limit;
+    const items = hasNext ? rows.slice(0, query.limit) : rows;
+    return {
+      items: items.map(toTranslationResponse),
+      nextCursor: hasNext ? encodeCursor(items[items.length - 1].namespace) : null,
+    };
+  }
+
+  /** Tiến độ dịch toàn bảng: tổng số chuỗi và số chuỗi đã dịch theo ngôn ngữ đích. */
+  stats(): Promise<TranslationStatsRow> {
+    return this.translations.stats();
   }
 
   /**
@@ -58,4 +77,16 @@ export class TranslationsService {
     if (!entity) throw new NotFoundException('Không tìm thấy mục bản dịch');
     return entity;
   }
+}
+
+/** Cursor mờ = base64url của namespace cuối trang: client không phụ thuộc vào khóa keyset bên trong. */
+function encodeCursor(namespace: string): string {
+  return Buffer.from(namespace, 'utf8').toString('base64url');
+}
+
+function decodeCursor(cursor: string): string {
+  const namespace = Buffer.from(cursor, 'base64url').toString('utf8');
+  // Mã hóa lại phải ra đúng cursor ban đầu, nếu không là cursor rác / bị sửa.
+  if (!namespace || encodeCursor(namespace) !== cursor) throw new BadRequestException('Cursor không hợp lệ');
+  return namespace;
 }
