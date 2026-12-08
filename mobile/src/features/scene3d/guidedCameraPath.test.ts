@@ -18,6 +18,8 @@ import {
   isNavigationSegmentSafe,
 } from './museumCollision';
 import {
+  getMuseumFov,
+  INITIAL_CAMERA_POSITION,
   NAVIGATION,
   type NavigationCollider,
   type NavigationVector,
@@ -466,4 +468,133 @@ describe('sharp U-turn / Z-corridor kinematics, sampling boundaries, and immutab
     routeInput[0]!.x = 555;
     expect(rounded[0]).toEqual({ x: -2, y: 0 });
   });
+});
+
+describe('mobile 5-pedestal slotted gallery tour & portrait 3D velocity invariants', () => {
+  const makeSlotExhibit = (slotIndex: number, shape: MuseumDisplay['shape'] = 'cube'): MuseumDisplay => {
+    const slot = GALLERY_SLOTS[slotIndex]!;
+    return {
+      id: `ex-${slot.id}`,
+      title: slot.label,
+      description: '',
+      shape,
+      color: '#0F766E',
+      position: [slot.position[0], slot.position[1], slot.position[2]],
+    };
+  };
+
+  it('completes a continuous collision-safe tour across all 5 slotted pedestals (S01 -> S02 -> S03 -> S04 -> S05)', () => {
+    const displays: MuseumDisplay[] = GALLERY_SLOTS.map((slot, idx) =>
+      makeSlotExhibit(idx, slot.plinthKind === 'hero' ? 'torus' : 'sphere'),
+    );
+    const colliders = getGalleryColliders(displays);
+    expect(colliders).toHaveLength(5);
+
+    const aspect = 0.5625; // 9:16 smartphone portrait
+    const fov = getMuseumFov(aspect);
+    let currentPose: Vec3Tuple = [...INITIAL_CAMERA_POSITION];
+
+    for (const exhibit of displays) {
+      const view = getGuidedView(exhibit, displays, undefined, aspect, fov)!;
+      expect(view).not.toBeNull();
+      const startXZ = { x: currentPose[0], y: currentPose[2] };
+      const endXZ = { x: view.position[0], y: view.position[2] };
+      const path = buildGuidedPath(startXZ, endXZ, room, colliders)!;
+      expect(path).not.toBeNull();
+      assertSafe(path, colliders, startXZ, endXZ);
+      currentPose = view.position;
+    }
+  });
+
+  it('avoids empty physical pedestals during sparse 2-exhibit and 3-exhibit slotted room tours', () => {
+    // Only S02 (back-left) and S03 (back-right) have exhibits; S01 (centre hero), S04, S05 are empty pedestals
+    // that still physically block camera travel and line-of-sight!
+    const sparseDisplays: MuseumDisplay[] = [makeSlotExhibit(1, 'cone'), makeSlotExhibit(2, 'icosahedron')];
+    const colliders = getGalleryColliders(sparseDisplays);
+    expect(colliders).toHaveLength(5);
+
+    const aspect = 0.45; // Tall 20:9 portrait phone
+    const fov = getMuseumFov(aspect);
+    let currentPose: Vec3Tuple = [...INITIAL_CAMERA_POSITION];
+
+    for (const exhibit of sparseDisplays) {
+      const bounds = {
+        center: [exhibit.position[0], 1.85, exhibit.position[2]] as Vec3Tuple,
+        radius: 0.92,
+      };
+      const view = getGuidedView(exhibit, sparseDisplays, bounds, aspect, fov)!;
+      expect(view).not.toBeNull();
+      const startXZ = { x: currentPose[0], y: currentPose[2] };
+      const endXZ = { x: view.position[0], y: view.position[2] };
+      const path = buildGuidedPath(startXZ, endXZ, room, colliders)!;
+      expect(path).not.toBeNull();
+      assertSafe(path, colliders, startXZ, endXZ);
+      currentPose = view.position;
+    }
+  });
+
+  it.each([0.45, 0.5625, 0.75])(
+    'bounds resultant 3D speed (<= GUIDED_MOTION.speed) across portrait aspect %f and height transitions',
+    (aspect) => {
+      const fov = getMuseumFov(aspect);
+      const lowExhibit = makeSlotExhibit(3, 'cylinder');
+      const highExhibit = makeSlotExhibit(0, 'torus');
+      const displays = [highExhibit, lowExhibit];
+      const colliders = getGalleryColliders(displays);
+
+      const startView = getGuidedView(
+        lowExhibit,
+        displays,
+        { center: [lowExhibit.position[0], 1.25, lowExhibit.position[2]], radius: 0.55 },
+        aspect,
+        fov,
+      )!;
+      const endView = getGuidedView(
+        highExhibit,
+        displays,
+        { center: [highExhibit.position[0], 3.1, highExhibit.position[2]], radius: 1.15 },
+        aspect,
+        fov,
+      )!;
+      expect(startView).not.toBeNull();
+      expect(endView).not.toBeNull();
+
+      const path = buildGuidedPath(
+        { x: startView.position[0], y: startView.position[2] },
+        { x: endView.position[0], y: endView.position[2] },
+        room,
+        colliders,
+      )!;
+      expect(path).not.toBeNull();
+
+      const fromY = startView.position[1];
+      const toY = endView.position[1];
+      const totalDuration = getGuidedDuration(path.duration, toY - fromY);
+      expect(totalDuration).toBeGreaterThan(path.duration);
+
+      const dt = 1 / 120;
+      let previous: Vec3Tuple = [startView.position[0], fromY, startView.position[2]];
+      const violations: string[] = [];
+      for (let elapsed = dt; elapsed <= totalDuration; elapsed += dt) {
+        const p = Math.min(1, elapsed / totalDuration);
+        const sample = sampleGuidedPath(path, path.duration * p);
+        const y = fromY + (toY - fromY) * p * p * (3 - 2 * p);
+        const current: Vec3Tuple = [sample.x, y, sample.y];
+        const speed3D =
+          Math.hypot(
+            current[0] - previous[0],
+            current[1] - previous[1],
+            current[2] - previous[2],
+          ) / dt;
+        if (speed3D > GUIDED_MOTION.speed + 1e-6) {
+          violations.push(`speed3D=${speed3D.toFixed(6)}@${elapsed.toFixed(3)}`);
+        }
+        if (y < NAVIGATION.wallMargin - 1e-6 || y > room.height - NAVIGATION.wallMargin + 1e-6) {
+          violations.push(`yOut=${y.toFixed(4)}`);
+        }
+        previous = current;
+      }
+      expect(violations).toEqual([]);
+    },
+  );
 });
