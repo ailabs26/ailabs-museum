@@ -18,7 +18,7 @@ export type GuidedTourState = Readonly<{
   session: GuidedTourSession | null;
 }>;
 
-export const INITIAL_GUIDED_TOUR_STATE: GuidedTourState = {
+export const INITIAL_GUIDED_TOUR_STATE: GuidedTourState = Object.freeze({
   status: 'idle',
   session: null,
-};
+});
