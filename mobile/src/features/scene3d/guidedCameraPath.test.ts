@@ -17,7 +17,12 @@ import {
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
 } from './museumCollision';
-import type { NavigationCollider, NavigationVector, Vec3Tuple } from './museumNavigation';
+import {
+  NAVIGATION,
+  type NavigationCollider,
+  type NavigationVector,
+  type Vec3Tuple,
+} from './museumNavigation';
 import { MUSEUM_ROOM_SIZE as room, type MuseumDisplay, type PublicRoomPayload } from './museumTypes';
 
 const obstacle = { minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5 };
@@ -304,5 +309,161 @@ describe('guided exhibit framing', () => {
     expect(getGuidedView({ ...display, position: [NaN, 0, 0] }, [], undefined, 1.7, 60)).toBeNull();
     expect(getGuidedView(display, [display], { center: [0, 2, 0], radius: Infinity }, 1.7, 60)).toBeNull();
     expect(getGuidedView(display, [display], undefined, 0, 60)).toBeNull();
+  });
+});
+
+describe('sharp U-turn / Z-corridor kinematics, sampling boundaries, and immutability', () => {
+  it('forces speed to zero at an unroundable sharp hairpin corner (> 0.35 rad) and re-accelerates smoothly', () => {
+    // Inner obstacle [-1, 1] x [-1, 1] with auxiliary pin box emitting corner (1, -1) right on its boundary.
+    // Every Bézier rounding radius > 0.002 m at (1, -1) cuts into [-1, 1] x [-1, 1], forcing roundGuidedPathCorners
+    // to retain the raw 90° corner (~1.57 rad > 0.35 rad) and clamp speed to 0!
+    const tightColliders: NavigationCollider[] = [
+      { minX: -1, maxX: 1, minZ: -1, maxZ: 1 },
+      { minX: 0.5, maxX: 0.99, minZ: -0.99, maxZ: -0.5 },
+      { minX: -6.55, maxX: -0.5, minZ: -0.5, maxZ: 7.55 },
+      { minX: 1.005, maxX: 6.55, minZ: -7.55, maxZ: -1.005 },
+    ];
+    const start = { x: -3, y: -1 };
+    const end = { x: 1, y: 3 };
+    const path = buildGuidedPath(start, end, room, tightColliders)!;
+    expect(path).not.toBeNull();
+    // Every rendered chord and every 60Hz/120Hz sampled position stays collision-free:
+    for (let i = 0; i < path.points.length; i++) {
+      expect(isNavigationPositionSafe(path.points[i]!.x, path.points[i]!.y, room, tightColliders)).toBe(true);
+      if (i > 0) {
+        expect(isNavigationSegmentSafe(path.points[i - 1]!, path.points[i]!, room, tightColliders)).toBe(true);
+      }
+    }
+    for (let t = 0; t <= path.duration; t += 1 / 120) {
+      const p = sampleGuidedPath(path, t);
+      expect(isNavigationPositionSafe(p.x, p.y, room, tightColliders)).toBe(true);
+    }
+
+    // Locate the sharp corner vertex (> 0.35 rad) and confirm full stop (speed === 0) before re-accelerating.
+    let foundSharpStop = false;
+    for (let i = 1; i < path.points.length - 1; i++) {
+      const a = path.points[i - 1]!;
+      const b = path.points[i]!;
+      const c = path.points[i + 1]!;
+      const turn = Math.abs(
+        Math.atan2(
+          (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x),
+          (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y),
+        ),
+      );
+      if (turn > 0.35) {
+        foundSharpStop = true;
+        expect(path.speeds[i]).toBe(0);
+      }
+    }
+    expect(foundSharpStop).toBe(true);
+    // Confirm speed rises before and after the interior stop.
+    const stopIndex = path.speeds.findIndex((v, i) => i > 0 && i < path.speeds.length - 1 && v === 0);
+    expect(stopIndex).toBeGreaterThan(0);
+    expect(Math.max(...path.speeds.slice(0, stopIndex))).toBeGreaterThan(0.2);
+    expect(Math.max(...path.speeds.slice(stopIndex + 1))).toBeGreaterThan(0.2);
+  });
+
+  it('navigates a multi-corner Z/U-shaped baffle maze safely without cutting corners', () => {
+    const baffles: NavigationCollider[] = [
+      { minX: -2.2, maxX: -1.2, minZ: -7.55, maxZ: 2.5 },
+      { minX: 1.2, maxX: 2.2, minZ: -2.5, maxZ: 7.55 },
+    ];
+    const start = { x: -4.5, y: -4 };
+    const end = { x: 4.5, y: 4 };
+    const path = buildGuidedPath(start, end, room, baffles)!;
+    expect(path).not.toBeNull();
+    expect(path.length).toBeGreaterThan(16);
+    assertSafe(path, baffles, start, end);
+  });
+
+  it('guards sampleGuidedDistance, sampleGuidedPath, getGuidedDuration, and advanceGuidedTime across all degenerate boundaries', () => {
+    const path = buildGuidedPath({ x: -3, y: 2 }, { x: 3, y: 2 }, room, [])!;
+    expect(sampleGuidedDistance(path, -10)).toEqual({ x: -3, y: 2 });
+    expect(sampleGuidedDistance(path, 0)).toEqual({ x: -3, y: 2 });
+    expect(sampleGuidedDistance(path, path.length / 2).x).toBeCloseTo(0, 6);
+    expect(sampleGuidedDistance(path, path.length + 50)).toEqual({ x: 3, y: 2 });
+    expect(sampleGuidedDistance(path, Number.NaN)).toEqual({ x: -3, y: 2 });
+    expect(sampleGuidedDistance(path, -Infinity)).toEqual({ x: -3, y: 2 });
+    expect(sampleGuidedDistance(path, Infinity)).toEqual({ x: 3, y: 2 });
+
+    expect(sampleGuidedPath(path, -5)).toEqual({ x: -3, y: 2, distance: 0 });
+    expect(sampleGuidedPath(path, 0)).toEqual({ x: -3, y: 2, distance: 0 });
+    expect(sampleGuidedPath(path, Number.NaN)).toEqual({ x: -3, y: 2, distance: 0 });
+    const mid = sampleGuidedPath(path, path.duration / 2);
+    expect(mid.x).toBeCloseTo(0, 2);
+    expect(mid.distance).toBeCloseTo(path.length / 2, 2);
+    expect(sampleGuidedPath(path, path.duration)).toEqual({ x: 3, y: 2, distance: path.length });
+    expect(sampleGuidedPath(path, path.duration + 100)).toEqual({ x: 3, y: 2, distance: path.length });
+    expect(sampleGuidedPath(path, Infinity)).toEqual({ x: 3, y: 2, distance: path.length });
+
+    // Degenerate custom GuidedPath with zero-span duplicate node or empty points never produces NaN:
+    const emptyPath: GuidedPath = { points: [], distances: [], speeds: [], times: [], length: 0, duration: 0 };
+    expect(sampleGuidedDistance(emptyPath, 1)).toEqual({ x: 0, y: 0 });
+    expect(sampleGuidedPath(emptyPath, 1)).toEqual({ x: 0, y: 0, distance: 0 });
+
+    const duplicateSpanPath: GuidedPath = {
+      points: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 2, y: 0 }],
+      distances: [0, 0, 2],
+      speeds: [0, 0, 0],
+      times: [0, 0, 2],
+      length: 2,
+      duration: 2,
+    };
+    expect(Number.isFinite(sampleGuidedDistance(duplicateSpanPath, 0).x)).toBe(true);
+    expect(Number.isFinite(sampleGuidedPath(duplicateSpanPath, 0).distance)).toBe(true);
+
+    expect(getGuidedDuration(Number.NaN, 2)).toBeGreaterThan(0);
+    expect(getGuidedDuration(-3, Number.NaN)).toBe(0);
+    expect(advanceGuidedTime(Number.NaN, 0.02, true)).toBeCloseTo(0.02, 8);
+    expect(advanceGuidedTime(-5, 0.02, false)).toBe(0);
+    expect(advanceGuidedTime(2, Number.NaN, true)).toBe(2);
+    expect(advanceGuidedTime(2, 10, true)).toBe(2 + NAVIGATION.maxDelta);
+
+    // Reject malformed room dimensions and malformed/NaN/inverted colliders:
+    expect(buildGuidedPath({ x: 0, y: 0 }, { x: 1, y: 0 }, { width: 0, depth: 16, height: 5 }, [])).toBeNull();
+    expect(buildGuidedPath({ x: 0, y: 0 }, { x: 1, y: 0 }, { width: NaN, depth: 16, height: 5 }, [])).toBeNull();
+    expect(
+      buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [
+        { minX: NaN, maxX: 1, minZ: -1, maxZ: 1 },
+      ]),
+    ).toBeNull();
+    expect(
+      buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [
+        { minX: 2, maxX: -2, minZ: -1, maxZ: 1 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('preserves strict immutability across inputs, rounded routes, and sampled outputs', () => {
+    const start = { x: -4, y: 0 };
+    const end = { x: 4, y: 0 };
+    const colliders = [{ ...obstacle }];
+    const path = buildGuidedPath(start, end, room, colliders)!;
+    expect(path).not.toBeNull();
+
+    // Mutate caller's input objects after building the path:
+    start.x = 999;
+    end.y = -999;
+    colliders[0]!.minX = -999;
+    expect(path.points[0]).toEqual({ x: -4, y: 0 });
+    expect(path.points[path.points.length - 1]).toEqual({ x: 4, y: 0 });
+
+    // Mutate returned sample objects and verify internal path points remain untouched:
+    const distSample = sampleGuidedDistance(path, 0);
+    distSample.x = 777;
+    const timeSample = sampleGuidedPath(path, 0);
+    timeSample.y = 888;
+    expect(path.points[0]).toEqual({ x: -4, y: 0 });
+
+    const still = buildGuidedPath({ x: 1, y: 2 }, { x: 1, y: 2 }, room, [])!;
+    const stillSample = sampleGuidedDistance(still, 0);
+    stillSample.x = -123;
+    expect(still.points[0]).toEqual({ x: 1, y: 2 });
+
+    const routeInput = [{ x: -2, y: 0 }, { x: 0, y: 0 }, { x: 2, y: 0 }];
+    const rounded = roundGuidedPathCorners(routeInput, room, []);
+    routeInput[0]!.x = 555;
+    expect(rounded[0]).toEqual({ x: -2, y: 0 });
   });
 });
