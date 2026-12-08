@@ -1,4 +1,5 @@
 import { GALLERY_SLOTS } from './gallerySlots';
+import { getGuidedView as getGuidedViewFromPath } from './guidedCameraPath';
 import { getGuidedView, type ModelFocusBounds } from './guidedCameraView';
 import { getExhibitView } from './museumCamera';
 import {
@@ -6,7 +7,7 @@ import {
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
 } from './museumCollision';
-import { NAVIGATION, type Vec3Tuple } from './museumNavigation';
+import { getMuseumFov, NAVIGATION, type Vec3Tuple } from './museumNavigation';
 import { MUSEUM_ROOM_SIZE as ROOM, type MuseumDisplay } from './museumTypes';
 
 const display: MuseumDisplay = {
@@ -208,4 +209,60 @@ describe('native getGuidedView', () => {
       expect(getGuidedView(display, [display], bounds, 1.7, 60, target)).toBeNull();
     }
   });
+
+  it('shares a single canonical implementation with guidedCameraPath, supports web 2-arg defaults, and clones output tuples', () => {
+    expect(getGuidedViewFromPath).toBe(getGuidedView);
+    const defaultView = getGuidedView(display, [display])!;
+    const explicitView = getGuidedView(display, [display], undefined, 1.7, 60)!;
+    expect(defaultView).toEqual(explicitView);
+
+    const mutableBounds: ModelFocusBounds = { center: [0, 2, 0], radius: 1.1 };
+    const mutableHotspot: Vec3Tuple = [0, 1.85, -0.55];
+    const framed = getGuidedView(display, [display], mutableBounds, 1.7, 60, mutableHotspot)!;
+    expect(framed.target).not.toBe(mutableHotspot);
+    mutableHotspot[0] = 99;
+    mutableBounds.center[1] = -99;
+    expect(framed.target).toEqual([0, 1.85, -0.55]);
+  });
+
+  it.each([0.45, 0.5625, 0.75])(
+    'frames all 5 slotted pedestals safely on mobile portrait aspect %f even when neighbouring pedestals are empty',
+    (aspect) => {
+      const fov = getMuseumFov(aspect);
+      // Sparse slotted room: only S02 and S05 have exhibits; S01 (hero), S03, S04 remain empty physical obstacles.
+      const sparseDisplays: MuseumDisplay[] = [1, 4].map((slotIdx) => {
+        const slot = GALLERY_SLOTS[slotIdx]!;
+        return {
+          ...display,
+          id: `slot-${slot.id}`,
+          shape: 'cylinder',
+          position: [slot.position[0], slot.position[1], slot.position[2]],
+        };
+      });
+      const travelColliders = getGalleryColliders(sparseDisplays);
+      expect(travelColliders).toHaveLength(5);
+
+      for (const exhibit of sparseDisplays) {
+        const modelBounds: ModelFocusBounds = {
+          center: [exhibit.position[0], 1.74, exhibit.position[2]],
+          radius: 0.9,
+        };
+        const view = getGuidedView(exhibit, sparseDisplays, modelBounds, aspect, fov)!;
+        expect(view).not.toBeNull();
+        const visibilityColliders = getGalleryColliders(sparseDisplays, exhibit.id);
+        expect(visibilityColliders).toHaveLength(4);
+        expect(
+          isNavigationPositionSafe(view.position[0], view.position[2], ROOM, travelColliders),
+        ).toBe(true);
+        expect(
+          isNavigationSegmentSafe(
+            xz(view.position),
+            xz(view.target),
+            ROOM,
+            visibilityColliders,
+          ),
+        ).toBe(true);
+      }
+    },
+  );
 });
