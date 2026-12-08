@@ -1,40 +1,78 @@
-import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import { triggerSelectionFeedback } from './haptics';
 
-jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
+const mockSelectionAsync = jest.fn<Promise<void> | undefined, []>(() => Promise.resolve());
+let mockExportedSelectionAsync: unknown = mockSelectionAsync;
 
-const selectionAsync = Haptics.selectionAsync as jest.Mock;
+jest.mock('expo-haptics', () => ({
+  get selectionAsync() {
+    return mockExportedSelectionAsync;
+  },
+}));
+
 const originalOs = Platform.OS;
 
 afterEach(() => {
-  selectionAsync.mockReset().mockImplementation(() => Promise.resolve());
+  mockExportedSelectionAsync = mockSelectionAsync;
+  mockSelectionAsync.mockReset().mockImplementation(() => Promise.resolve());
   Platform.OS = originalOs;
 });
 
-it('rung nhẹ một lần khi chọn và chuyển động không bị giảm', () => {
-  expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
-  expect(selectionAsync).toHaveBeenCalledTimes(1);
-});
+describe('triggerSelectionFeedback (MOB-E7-05)', () => {
+  it.each(['ios', 'android'] as const)(
+    'rung nhẹ đúng 1 lần trên nền tảng %s khi không bật giảm chuyển động',
+    (os) => {
+      Platform.OS = os;
+      expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
+      expect(mockSelectionAsync).toHaveBeenCalledTimes(1);
+    },
+  );
 
-it('bỏ qua rung khi OS bật giảm chuyển động', () => {
-  expect(triggerSelectionFeedback({ reducedMotion: true })).toBe(false);
-  expect(selectionAsync).not.toHaveBeenCalled();
-});
+  it.each(['ios', 'android'] as const)(
+    'bỏ qua rung và trả false trên %s khi OS bật giảm chuyển động',
+    (os) => {
+      Platform.OS = os;
+      expect(triggerSelectionFeedback({ reducedMotion: true })).toBe(false);
+      expect(mockSelectionAsync).not.toHaveBeenCalled();
+    },
+  );
 
-it('bỏ qua rung trên web', () => {
-  Platform.OS = 'web';
-  expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
-  expect(selectionAsync).not.toHaveBeenCalled();
-});
-
-it('không ném lỗi khi native module lỗi đồng bộ hoặc bất đồng bộ', async () => {
-  selectionAsync.mockImplementationOnce(() => {
-    throw new Error('no haptics');
+  it('bỏ qua rung khi cờ enabled được đặt tường minh là false', () => {
+    Platform.OS = 'ios';
+    expect(triggerSelectionFeedback({ reducedMotion: false, enabled: false })).toBe(false);
+    expect(mockSelectionAsync).not.toHaveBeenCalled();
   });
-  expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
 
-  selectionAsync.mockImplementationOnce(() => Promise.reject(new Error('busy')));
-  expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
-  await Promise.resolve();
+  it.each(['web', 'windows', 'macos'] as const)(
+    'bỏ qua rung trên nền tảng không hỗ trợ haptic native (%s)',
+    (os) => {
+      Platform.OS = os;
+      expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
+      expect(mockSelectionAsync).not.toHaveBeenCalled();
+    },
+  );
+
+  it('không ném lỗi khi native module lỗi đồng bộ hoặc reject bất đồng bộ', async () => {
+    Platform.OS = 'android';
+    mockSelectionAsync.mockImplementationOnce(() => {
+      throw new Error('no haptics hardware');
+    });
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
+
+    mockSelectionAsync.mockImplementationOnce(() => Promise.reject(new Error('haptic engine busy')));
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
+    await Promise.resolve();
+    expect(mockSelectionAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('xử lý an toàn khi bridge trả về non-thenable hoặc thiếu hàm selectionAsync', () => {
+    Platform.OS = 'ios';
+    mockSelectionAsync.mockReturnValueOnce(undefined);
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
+    expect(mockSelectionAsync).toHaveBeenCalledTimes(1);
+
+    mockExportedSelectionAsync = undefined;
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
+    expect(mockSelectionAsync).toHaveBeenCalledTimes(1);
+  });
 });

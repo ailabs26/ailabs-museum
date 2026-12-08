@@ -359,7 +359,10 @@ function GalleryRoomContent({
     if (sceneActive && viewMode === '3d') {
       setFocusIntent({ selection, modelContext, manualInputVersion: navInput.manualInputVersion });
       // An explicit reselect can resume focus after manual cancellation without repeating analytics.
-      if (sameHotspot) setHotspotSelection(selection);
+      if (sameHotspot) {
+        setHotspotSelection(selection);
+        selectionFeedback();
+      }
     }
     if (!sameHotspot) commitSelection(display, selection);
   };
