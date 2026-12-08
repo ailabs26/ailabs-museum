@@ -25,12 +25,17 @@ export type GuidedTourAction =
 
 function hasValidRoomSteps(roomId: string, steps: readonly GuidedTourStep[]): boolean {
   return (
-    steps.every((step) => step.roomId === roomId) &&
+    Boolean(roomId) &&
+    steps.every((step) => Boolean(step.exhibitId) && step.roomId === roomId) &&
     new Set(steps.map((step) => step.exhibitId)).size === steps.length
   );
 }
 
-/** State machine for guided museum tours, ported from web `museumReducer`. */
+function cloneSteps(steps: readonly GuidedTourStep[]): readonly GuidedTourStep[] {
+  return steps.map((step) => ({ roomId: step.roomId, exhibitId: step.exhibitId }));
+}
+
+/** Pure state machine for guided museum tours, ported 1:1 from web `museumReducer`. */
 export function guidedTourReducer(
   state: GuidedTourState = INITIAL_GUIDED_TOUR_STATE,
   action: GuidedTourAction,
@@ -101,7 +106,12 @@ export function guidedTourReducer(
 
     return {
       status,
-      session: { roomId: session.roomId, roomSlug: action.roomSlug, steps: action.steps, currentIndex },
+      session: {
+        roomId: session.roomId,
+        roomSlug: action.roomSlug,
+        steps: cloneSteps(action.steps),
+        currentIndex,
+      },
     };
   }
 
@@ -115,6 +125,11 @@ export function guidedTourReducer(
 
   return {
     status: 'running',
-    session: { roomId: action.roomId, roomSlug: action.roomSlug, steps: action.steps, currentIndex },
+    session: {
+      roomId: action.roomId,
+      roomSlug: action.roomSlug,
+      steps: cloneSteps(action.steps),
+      currentIndex,
+    },
   };
 }

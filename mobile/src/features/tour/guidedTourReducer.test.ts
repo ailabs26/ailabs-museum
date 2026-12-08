@@ -23,9 +23,27 @@ describe('guidedTourReducer START', () => {
     expect(guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps, 'exhibit-b')).session?.currentIndex).toBe(1);
   });
 
-  it('does not start an empty room or an unknown initial exhibit', () => {
+  it('does not start an empty room, unknown initial exhibit, cross-room step, or duplicate step IDs', () => {
     expect(guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([]))).toBe(INITIAL_GUIDED_TOUR_STATE);
     expect(guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps, 'missing'))).toBe(INITIAL_GUIDED_TOUR_STATE);
+    expect(
+      guidedTourReducer(
+        INITIAL_GUIDED_TOUR_STATE,
+        start([stepA, { roomId: 'other-room', exhibitId: 'exhibit-c' }]),
+      ),
+    ).toBe(INITIAL_GUIDED_TOUR_STATE);
+    expect(guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start([stepA, stepA]))).toBe(
+      INITIAL_GUIDED_TOUR_STATE,
+    );
+  });
+
+  it('isolates session.steps from external mutations of the input array after START', () => {
+    const mutableInput = [{ roomId, exhibitId: 'exhibit-a' }, { roomId, exhibitId: 'exhibit-b' }];
+    const active = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(mutableInput));
+    mutableInput[0]!.exhibitId = 'tampered';
+    mutableInput.push({ roomId, exhibitId: 'injected' });
+
+    expect(active.session?.steps).toEqual([stepA, stepB]);
   });
 
   it('replaces an existing session when explicitly started again', () => {
@@ -172,8 +190,8 @@ describe('guidedTourReducer RECONCILE_ROOM reorder', () => {
     expect(reconciled).toMatchObject({ status: 'running', session: { steps: reordered, currentIndex: 0 } });
   });
 
-  it('ignores identical order and snapshots for a different room', () => {
-    const running = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start());
+  it('ignores identical order and snapshots for a different room or invalid steps, but updates changed roomSlug and shifts index when prepending exhibits', () => {
+    const running = guidedTourReducer(INITIAL_GUIDED_TOUR_STATE, start(steps, 'exhibit-b'));
 
     expect(guidedTourReducer(running, { type: 'RECONCILE_ROOM', roomId, roomSlug: 'sculpture', steps: [...steps] })).toBe(
       running,
@@ -186,6 +204,30 @@ describe('guidedTourReducer RECONCILE_ROOM reorder', () => {
         steps: [],
       }),
     ).toBe(running);
+    expect(
+      guidedTourReducer(running, {
+        type: 'RECONCILE_ROOM',
+        roomId,
+        roomSlug: 'sculpture',
+        steps: [stepA, stepA],
+      }),
+    ).toBe(running);
+
+    const prepended: GuidedTourStep[] = [{ roomId, exhibitId: 'exhibit-new' }, stepA, stepB];
+    const withPrepended = guidedTourReducer(running, {
+      type: 'RECONCILE_ROOM',
+      roomId,
+      roomSlug: 'sculpture-renamed',
+      steps: prepended,
+    });
+    expect(withPrepended).toMatchObject({
+      status: 'running',
+      session: {
+        roomSlug: 'sculpture-renamed',
+        currentIndex: 2,
+      },
+    });
+    expect(withPrepended.session?.steps[withPrepended.session.currentIndex]?.exhibitId).toBe('exhibit-b');
   });
 });
 

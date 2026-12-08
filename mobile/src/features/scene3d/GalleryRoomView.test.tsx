@@ -1453,4 +1453,96 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('mock-gallery-canvas')).toBe(canvas);
     expect(loaderImpl).toHaveBeenCalledTimes(1);
   });
+
+  it('chạy Guided Tour qua các bước theo đúng displayOrder tác giả cấu hình, tự động chuyển bước sau 15s dwell và xử lý an toàn bước blocked (MOB-E8-02)', async () => {
+    jest.useFakeTimers();
+    try {
+      mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+      // Mảng truyền vào cố ý chưa sắp theo displayOrder để chứng minh GalleryRoomView không ghi đè displayOrder bằng index.
+      const unsortedAuthoredDisplays: MuseumDisplay[] = [
+        {
+          id: 'ex-outside',
+          roomId,
+          displayOrder: 20,
+          title: 'Phù điêu ngoài biên',
+          description: 'Hiện vật ngoài vỏ phòng',
+          position: [12, 0, 0],
+          shape: 'cube',
+          color: '#64748B',
+          isOutsideRoom: true,
+        },
+        {
+          id: 'ex-second',
+          roomId,
+          displayOrder: 10,
+          title: 'Bình gốm Chu Đậu',
+          description: 'Hiện vật thứ hai',
+          position: [...GALLERY_SLOTS[1]!.position],
+          shape: 'cylinder',
+          color: '#0F766E',
+        },
+        {
+          id: 'ex-first',
+          roomId,
+          displayOrder: 2,
+          title: 'Trống đồng Ngọc Lũ',
+          description: 'Hiện vật đầu tiên theo CMS',
+          position: [...GALLERY_SLOTS[0]!.position],
+          shape: 'torus',
+          color: '#B45309',
+        },
+      ];
+
+      render(
+        <ThemeProvider>
+          <GalleryRoomView
+            roomId={roomId}
+            roomSlug="cms-tour-room"
+            roomName="Phòng Tour CMS"
+            displays={unsortedAuthoredDisplays}
+          />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+
+      // Bắt đầu tour -> bước 1 phải là 'ex-first' (displayOrder = 2), không phải 'ex-outside' ở index 0!
+      fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+      for (let i = 0; i < 180; i++) advanceCameraFrame();
+
+      expect(screen.getByText('1/3 hiện vật · Đang xem')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
+
+      // Sau 15 giây ngắm ở bước 1 -> tự động tiến sang bước 2 ('ex-second', displayOrder = 10).
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      expect(screen.getByText('2/3 hiện vật · Đang di chuyển')).toBeOnTheScreen();
+      for (let i = 0; i < 180; i++) advanceCameraFrame();
+
+      expect(screen.getByText('2/3 hiện vật · Đang xem')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
+
+      // Sau 15 giây ngắm ở bước 2 -> tiến sang bước 3 ('ex-outside', displayOrder = 20) -> camera báo blocked an toàn.
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      expect(
+        screen.getByText(
+          '3/3 hiện vật · Không tìm được góc nhìn an toàn. Đọc chi tiết hoặc chọn Tiếp theo.',
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Phù điêu ngoài biên/);
+
+      // Bước blocked không tự nhảy qua timer nhưng bấm Hiện vật tiếp theo hoàn tất hành trình sạch sẽ.
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(screen.getByText(/Không tìm được góc nhìn an toàn/)).toBeOnTheScreen();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+      expect(screen.getByText('3/3 hiện vật · Hoàn thành')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
