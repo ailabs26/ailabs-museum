@@ -45,6 +45,8 @@ export interface MuseumDisplay {
   id: string;
   revisionId?: string;
   roomId?: string;
+  /** Thứ tự tham quan do CMS cấu hình (bảo toàn từ `PublicRoomExhibitPayload.displayOrder`). */
+  displayOrder?: number;
   title: string;
   description: string;
   position: [number, number, number];

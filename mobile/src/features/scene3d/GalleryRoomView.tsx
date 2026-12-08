@@ -314,7 +314,10 @@ function GalleryRoomContent({
         ? {
             id: roomId,
             slug: roomSlug ?? roomId,
-            exhibits: displays.map((item, index) => ({ id: item.id, displayOrder: index })),
+            exhibits: displays.map((item) => ({
+              id: item.id,
+              displayOrder: item.displayOrder,
+            })),
           }
         : undefined,
     [roomId, roomSlug, displays],
