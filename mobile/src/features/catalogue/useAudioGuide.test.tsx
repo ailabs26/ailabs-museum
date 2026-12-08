@@ -1,0 +1,167 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { Audio, type AVPlaybackStatus } from 'expo-av';
+import { useAudioGuide } from './useAudioGuide';
+
+jest.mock('expo-av', () => ({
+  Audio: {
+    setAudioModeAsync: jest.fn(async () => undefined),
+    Sound: { createAsync: jest.fn() },
+  },
+}));
+
+const createAsync = jest.mocked(Audio.Sound.createAsync);
+
+function deferredLoad() {
+  const sound = {
+    setOnPlaybackStatusUpdate: jest.fn(),
+    unloadAsync: jest.fn(async () => undefined),
+    playAsync: jest.fn<Promise<void>, []>(async () => undefined),
+    pauseAsync: jest.fn(async () => undefined),
+    replayAsync: jest.fn(async () => undefined),
+    setPositionAsync: jest.fn<Promise<void>, [number]>(async () => undefined),
+  };
+  let report: ((status: AVPlaybackStatus) => void) | undefined;
+  let resolve!: (value: Awaited<ReturnType<typeof createAsync>>) => void;
+  let reject!: (error: Error) => void;
+  const pending = new Promise<Awaited<ReturnType<typeof createAsync>>>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  createAsync.mockImplementationOnce((_source, _initial, onStatus) => {
+    report = onStatus ?? undefined;
+    return pending;
+  });
+  return {
+    sound,
+    report: (positionMillis: number, isPlaying = false) => report?.({
+      isLoaded: true, isPlaying, positionMillis, durationMillis: 60_000,
+    } as AVPlaybackStatus),
+    finish: () => resolve({ sound } as unknown as Awaited<ReturnType<typeof createAsync>>),
+    fail: () => reject(new Error('Native load failed')),
+  };
+}
+
+beforeEach(() => createAsync.mockReset());
+
+it('unloads before detaching the callback so expo-av does not query native status during cleanup', async () => {
+  const load = deferredLoad();
+  const { unmount } = renderHook(() => useAudioGuide('vi.mp3'));
+  await act(async () => undefined);
+  await act(async () => load.finish());
+
+  await act(async () => unmount());
+
+  const [unloadOrder] = load.sound.unloadAsync.mock.invocationCallOrder;
+  const [detachOrder] = load.sound.setOnPlaybackStatusUpdate.mock.invocationCallOrder;
+  expect(unloadOrder).toBeLessThan(detachOrder!);
+});
+
+it('surfaces an active load failure and ignores a stale load failure', async () => {
+  const vi = deferredLoad();
+  const en = deferredLoad();
+  const failed = deferredLoad();
+  const { result, rerender } = renderHook(({ uri }) => useAudioGuide(uri), {
+    initialProps: { uri: 'vi.mp3' },
+  });
+  await act(async () => undefined);
+
+  rerender({ uri: 'en.mp3' });
+  await act(async () => undefined);
+  await act(async () => {
+    en.report(12_000);
+    en.finish();
+    vi.fail();
+  });
+  expect(result.current).toMatchObject({ isLoaded: true, positionMillis: 12_000, error: false });
+
+  rerender({ uri: 'broken.mp3' });
+  await act(async () => undefined);
+  await act(async () => failed.fail());
+  expect(result.current).toMatchObject({ isLoaded: false, positionMillis: 0, error: true });
+});
+
+it('ignores stale VI callbacks after EN loads and disposes each sound once', async () => {
+  const vi = deferredLoad();
+  const en = deferredLoad();
+  const { result, rerender, unmount } = renderHook(({ uri }) => useAudioGuide(uri), {
+    initialProps: { uri: 'vi.mp3' },
+  });
+  await act(async () => undefined);
+
+  rerender({ uri: 'en.mp3' });
+  await act(async () => undefined);
+  await act(async () => {
+    en.report(12_000);
+    en.finish();
+  });
+  await act(async () => {
+    vi.report(44_000, true);
+    vi.finish();
+  });
+
+  expect(result.current).toMatchObject({ isLoaded: true, isPlaying: false, positionMillis: 12_000 });
+  expect(vi.sound.setOnPlaybackStatusUpdate).toHaveBeenCalledWith(null);
+  expect(vi.sound.unloadAsync).toHaveBeenCalledTimes(1);
+  expect(en.sound.unloadAsync).not.toHaveBeenCalled();
+
+  unmount();
+  expect(en.sound.setOnPlaybackStatusUpdate).toHaveBeenCalledWith(null);
+  expect(en.sound.unloadAsync).toHaveBeenCalledTimes(1);
+});
+
+it('cleans up every pending sound when VI → EN → VI unmounts before loading', async () => {
+  const loads = [deferredLoad(), deferredLoad(), deferredLoad()];
+  const { rerender, unmount } = renderHook(({ uri }) => useAudioGuide(uri), {
+    initialProps: { uri: 'vi.mp3' },
+  });
+  await act(async () => undefined);
+  rerender({ uri: 'en.mp3' });
+  await act(async () => undefined);
+  rerender({ uri: 'vi.mp3' });
+  await act(async () => undefined);
+
+  expect(createAsync.mock.calls.map(([source, initial]) => [source, initial])).toEqual([
+    [{ uri: 'vi.mp3' }, { shouldPlay: false }],
+    [{ uri: 'en.mp3' }, { shouldPlay: false }],
+    [{ uri: 'vi.mp3' }, { shouldPlay: false }],
+  ]);
+
+  unmount();
+  await act(async () => {
+    for (const load of loads) {
+      load.report(17_000);
+      load.finish();
+    }
+  });
+  for (const { sound } of loads) {
+    expect(sound.setOnPlaybackStatusUpdate).toHaveBeenCalledWith(null);
+    expect(sound.unloadAsync).toHaveBeenCalledTimes(1);
+    expect(sound.playAsync).not.toHaveBeenCalled();
+  }
+});
+
+it('handles playback and seek rejections and preserves position clamping and replay', async () => {
+  const load = deferredLoad();
+  const { result } = renderHook(() => useAudioGuide('vi.mp3'));
+  await act(async () => undefined);
+  await act(async () => {
+    load.report(0);
+    load.finish();
+  });
+
+  load.sound.playAsync.mockRejectedValueOnce(new Error('Native playback failed'));
+  await act(() => result.current.togglePlay());
+  expect(result.current.error).toBe(true);
+
+  act(() => load.report(2_000));
+  load.sound.setPositionAsync.mockRejectedValueOnce(new Error('Native seek failed'));
+  await act(() => result.current.seekBy(-10_000));
+  expect(load.sound.setPositionAsync).toHaveBeenLastCalledWith(0);
+  expect(result.current.error).toBe(true);
+
+  act(() => load.report(60_000));
+  await act(() => result.current.seekBy(10_000));
+  expect(load.sound.setPositionAsync).toHaveBeenLastCalledWith(60_000);
+  await act(() => result.current.togglePlay());
+  expect(load.sound.replayAsync).toHaveBeenCalledTimes(1);
+});

@@ -17,7 +17,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import {
   clampPan,
   DOUBLE_TAP_MS,
-  formatZoomPercent,
   MAX_ZOOM,
   MIN_ZOOM,
   pinchScale,
@@ -27,6 +26,8 @@ import {
   type Point,
   type Size,
 } from './image-zoom';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { formatPercent, toBcp47 } from '@/core/i18n/format';
 
 const TAP_SLOP = 6;
 const ZERO: Point = { x: 0, y: 0 };
@@ -58,6 +59,7 @@ export function ImageViewerModal({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const { t, locale } = useI18n();
   const reducedMotion = useReducedMotion();
   const [scale, setScale] = useState(MIN_ZOOM);
   const [offset, setOffset] = useState<Point>(ZERO);
@@ -155,7 +157,12 @@ export function ImageViewerModal({
     if (event.nativeEvent.actionName === 'decrement') applyScale(stepZoom(scale, -1));
   };
 
-  const label = alt ? `Ảnh: ${alt}` : 'Ảnh hiện vật';
+  const label = alt
+    ? t('ui.mobile.image.label', 'Ảnh: {alt}', { alt })
+    : t('ui.mobile.image.fallback-label', 'Ảnh hiện vật');
+  const zoomIn = t('ui.mobile.image.zoom-in', 'Phóng to ảnh');
+  const zoomOut = t('ui.mobile.image.zoom-out', 'Thu nhỏ ảnh');
+  const zoomPercent = formatPercent(scale, locale);
 
   return (
     <Modal
@@ -170,22 +177,31 @@ export function ImageViewerModal({
           <Button
             label="−"
             variant="secondary"
-            accessibilityLabel="Thu nhỏ ảnh"
+            accessibilityLabel={zoomOut}
             disabled={scale <= MIN_ZOOM}
             onPress={() => applyScale(stepZoom(scale, -1))}
           />
-          <Text style={styles.zoomText} accessibilityLiveRegion="polite" testID="image-viewer-zoom">
-            {formatZoomPercent(scale)}
+          <Text
+            style={styles.zoomText}
+            accessibilityLanguage={toBcp47(locale)}
+            accessibilityLiveRegion="polite"
+            testID="image-viewer-zoom"
+          >
+            {zoomPercent}
           </Text>
           <Button
             label="+"
             variant="secondary"
-            accessibilityLabel="Phóng to ảnh"
+            accessibilityLabel={zoomIn}
             disabled={scale >= MAX_ZOOM}
             onPress={() => applyScale(stepZoom(scale, 1))}
           />
           <View style={styles.spacer} />
-          <Button label="Đóng" accessibilityLabel="Đóng ảnh phóng to" onPress={onClose} />
+          <Button
+            label={t('ui.mobile.image.close', 'Đóng')}
+            accessibilityLabel={t('ui.mobile.image.close-aria', 'Đóng ảnh phóng to')}
+            onPress={onClose}
+          />
         </View>
 
         <View
@@ -195,11 +211,14 @@ export function ImageViewerModal({
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={label}
-          accessibilityHint="Vuốt lên để phóng to, vuốt xuống để thu nhỏ. Chạm đúp hai lần để phóng nhanh."
-          accessibilityValue={{ text: formatZoomPercent(scale) }}
+          accessibilityHint={t(
+            'ui.mobile.image.zoom-hint',
+            'Vuốt lên để phóng to, vuốt xuống để thu nhỏ. Chạm đúp hai lần để phóng nhanh.',
+          )}
+          accessibilityValue={{ text: zoomPercent }}
           accessibilityActions={[
-            { name: 'increment', label: 'Phóng to' },
-            { name: 'decrement', label: 'Thu nhỏ' },
+            { name: 'increment', label: zoomIn },
+            { name: 'decrement', label: zoomOut },
           ]}
           onAccessibilityAction={onAccessibilityAction}
           {...responder.panHandlers}
@@ -231,7 +250,7 @@ export function ImageViewerModal({
 // Trình xem luôn nền tối bất kể theme để ảnh nổi bật và chữ trắng đủ tương phản (WCAG AA).
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000000' },
-  toolbar: { flexDirection: 'row', alignItems: 'center' },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   spacer: { flex: 1 },
   zoomText: { color: '#FFFFFF', fontSize: 16, minWidth: 56, textAlign: 'center' },
   stage: { flex: 1, overflow: 'hidden' },

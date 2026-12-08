@@ -1,6 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { formatPercent } from '@/core/i18n/format';
+import { fillParams } from '@/core/i18n/locales';
 import { ImageViewerModal } from './ImageViewerModal';
+
+jest.mock('@/core/i18n/I18nProvider', () => ({ useI18n: jest.fn() }));
+
+beforeEach(() => {
+  jest.mocked(useI18n).mockReturnValue({
+    locale: 'vi',
+    setLocale: jest.fn(),
+    loading: false,
+    t: (_key, fallback, params) => fillParams(fallback, params),
+  });
+});
 
 jest.mock('expo-image', () => {
   const { View } = require('react-native');
@@ -9,20 +23,21 @@ jest.mock('expo-image', () => {
 
 async function renderViewer(props: Partial<Parameters<typeof ImageViewerModal>[0]> = {}) {
   const onClose = jest.fn();
-  render(
+  const viewer = (alt = 'Trống đồng Ngọc Lũ') => (
     <ThemeProvider>
       <ImageViewerModal
         visible
         uri="https://cdn/x.jpg"
-        alt="Trống đồng Ngọc Lũ"
+        alt={alt}
         onClose={onClose}
         {...props}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+  const { rerender } = render(viewer());
   // useReducedMotion đọc cài đặt OS bất đồng bộ — chờ để tránh cảnh báo act().
   await act(async () => {});
-  return { onClose };
+  return { onClose, updateAlt: (alt: string) => rerender(viewer(alt)) };
 }
 
 const zoomText = () => screen.getByTestId('image-viewer-zoom');
@@ -59,4 +74,49 @@ it('hỗ trợ accessibility action tăng/giảm cho trình đọc màn hình', 
   expect(stage).toHaveAccessibilityValue({ text: '200%' });
   fireEvent(stage, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
   expect(zoomText()).toHaveTextContent('150%');
+});
+
+it('keeps 200% zoom when viewer controls and the supplied alt change locale', async () => {
+  const { updateAlt } = await renderViewer();
+  const stage = () => screen.getByTestId('image-viewer-stage');
+  for (let step = 0; step < 2; step += 1) {
+    fireEvent(stage(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  }
+
+  const localized = [
+    ['fr', 'Tambour en bronze', 'Image :', 'Fermer', 'Fermer l’image agrandie', 'Agrandir', 'Réduire', 'Balayez vers le haut.'],
+    ['ja', '銅鼓', '画像：', '閉じる', '拡大した画像を閉じる', '画像を拡大', '画像を縮小', '上にスワイプします。'],
+  ] as const;
+
+  for (const [locale, alt, prefix, close, closeAria, zoomIn, zoomOut, hint] of localized) {
+    const label = locale === 'fr' ? `${prefix} ${alt}` : `${prefix}${alt}`;
+    const strings: Record<string, string> = {
+      'ui.mobile.image.label': locale === 'fr' ? `${prefix} {alt}` : `${prefix}{alt}`,
+      'ui.mobile.image.zoom-hint': hint,
+      'ui.mobile.image.zoom-in': zoomIn,
+      'ui.mobile.image.zoom-out': zoomOut,
+      'ui.mobile.image.close': close,
+      'ui.mobile.image.close-aria': closeAria,
+    };
+    jest.mocked(useI18n).mockReturnValue({
+      locale,
+      setLocale: jest.fn(),
+      loading: false,
+      t: (key, fallback, params) => fillParams(strings[key] ?? fallback, params),
+    });
+    updateAlt(alt);
+
+    const percent = formatPercent(2, locale);
+    expect(zoomText()).toHaveProp('children', percent);
+    expect(stage()).toHaveAccessibilityValue({ text: percent });
+    expect(stage()).toHaveProp('accessibilityHint', hint);
+    expect(stage()).toHaveProp('accessibilityActions', [
+      { name: 'increment', label: zoomIn },
+      { name: 'decrement', label: zoomOut },
+    ]);
+    expect(screen.getByLabelText(label)).toBeOnTheScreen();
+    expect(screen.getByText(close)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: closeAria })).toBeOnTheScreen();
+    expect(screen.getByTestId('image-viewer-caption')).toHaveTextContent(alt);
+  }
 });

@@ -2,7 +2,9 @@ import { Image } from 'expo-image';
 import { FlatList, Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { resolveAltText } from './exhibit-detail';
+import { localizeExhibit } from './localizeContent';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
 /**
@@ -17,7 +19,9 @@ export function ExhibitCatalogueList({
   onSelect: (exhibitId: string) => void;
 }) {
   const theme = useTheme();
-  const ordered = [...exhibits].sort((a, b) => a.displayOrder - b.displayOrder);
+  const { locale } = useI18n();
+  const ordered = exhibits.map((item) => localizeExhibit(item, locale))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
 
   return (
     <FlatList
@@ -53,7 +57,7 @@ export function ExhibitCatalogueList({
               borderRadius: theme.radius.sm,
               backgroundColor: theme.colors.background,
             }}
-            alt={resolveAltText(item.image)}
+            alt={resolveAltText(item.image, locale, item.name)}
           />
           <View style={{ flex: 1 }}>
             <AppText variant="label">{item.name}</AppText>

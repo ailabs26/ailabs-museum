@@ -3,8 +3,8 @@ import { Screen } from '@/components/layout/Screen';
 import { Loading } from '@/components/feedback/Loading';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ExhibitCatalogueList } from '@/features/catalogue/ExhibitCatalogueList';
+import { useT } from '@/core/i18n/I18nProvider';
 import {
-  OFFLINE_NOT_CACHED_MESSAGE,
   isWaitingForNetwork,
   useRoomQuery,
 } from '@/features/catalogue/room-queries';
@@ -16,6 +16,7 @@ import {
 export default function RoomCatalogueScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  const t = useT();
   const query = useRoomQuery(slug);
 
   const loading = query.data === undefined && query.isFetching;
@@ -23,26 +24,26 @@ export default function RoomCatalogueScreen() {
     query.data || loading
       ? null
       : isWaitingForNetwork(query)
-        ? OFFLINE_NOT_CACHED_MESSAGE
+        ? t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')
         : query.isError
-          ? query.error.message || 'Không tải được danh sách hiện vật.'
+          ? t('ui.common.load-failed-detail', 'Vui lòng kiểm tra kết nối rồi thử lại.')
           : null;
 
   const exhibits = query.data?.exhibits ?? [];
 
   return (
     <Screen>
-      {loading ? <Loading fullscreen message="Đang tải hiện vật…" /> : null}
+      {loading ? <Loading fullscreen message={t('ui.exhibit.loading', 'Đang tải hiện vật…')} /> : null}
       {!loading && errorMessage ? (
         <EmptyState
-          title="Không tải được hiện vật"
+          title={t('ui.mobile.exhibit.load-error', 'Không tải được hiện vật')}
           description={errorMessage}
-          actionLabel="Thử lại"
+          actionLabel={t('ui.common.retry', 'Thử lại')}
           onAction={() => void query.refetch()}
         />
       ) : null}
       {!loading && !errorMessage && exhibits.length === 0 ? (
-        <EmptyState title="Phòng chưa có hiện vật" description="Hãy quay lại sau." />
+        <EmptyState title={t('ui.rooms.no-exhibits', 'Phòng này chưa có hiện vật được xuất bản.')} />
       ) : null}
       {!loading && !errorMessage && exhibits.length > 0 ? (
         <ExhibitCatalogueList

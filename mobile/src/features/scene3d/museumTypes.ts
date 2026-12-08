@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/core/i18n/locales';
 import type { MediaRights, PublicModel } from './glbSchema';
 
 /**
@@ -73,6 +74,15 @@ export interface PublicExhibitAudioTrack {
   transcript: string | null;
 }
 
+export interface RoomCopy {
+  name: string | null;
+  description: string | null;
+}
+
+export interface ExhibitCopy extends RoomCopy {
+  transcript?: string | null;
+}
+
 export interface PublicRoomExhibitPayload {
   id: string;
   revisionId?: string;
@@ -94,9 +104,7 @@ export interface PublicRoomExhibitPayload {
   placeholderShape: 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus';
   placeholderColor: string;
   model?: PublicModel | null;
-  i18n?: Partial<
-    Record<'vi' | 'en' | 'fr' | 'zh' | 'ko' | 'ja', { name: string | null; description: string | null }>
-  >;
+  i18n?: Partial<Record<AppLocale, ExhibitCopy>>;
   hotspots?: readonly {
     id: string;
     label: string;
@@ -113,5 +121,6 @@ export interface PublicRoomPayload {
   slug: string;
   name: string;
   description: string | null;
+  i18n?: Partial<Record<AppLocale, RoomCopy>>;
   exhibits: readonly PublicRoomExhibitPayload[];
 }

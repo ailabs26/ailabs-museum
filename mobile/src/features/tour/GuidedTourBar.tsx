@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Stack } from '@/components/ui';
+import { formatNumber } from '@/core/i18n/format';
+import { useI18n } from '@/core/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useGuidedTourMessages, type GuidedTourMessages } from './guidedTourMessages';
 import type { GuidedTourPhase, useGuidedCameraTour } from './useGuidedCameraTour';
@@ -30,6 +32,7 @@ function getPhaseLabel(phase: GuidedTourPhase, messages: GuidedTourMessages): st
 /** Thanh điều khiển tham quan có hướng dẫn trong phòng 3D (MOB-E8-03). */
 export function GuidedTourBar({ controller }: { controller: GuidedTourController }) {
   const theme = useTheme();
+  const { locale, t } = useI18n();
   const messages = useGuidedTourMessages();
   const { tour, phase, ready, canStart, start, pause } = controller;
 
@@ -67,7 +70,12 @@ export function GuidedTourBar({ controller }: { controller: GuidedTourController
   }
 
   const phaseText = getPhaseLabel(phase, messages);
-  const stepLabel = `${tour.currentIndex + 1}/${tour.total} ${messages.exhibits} · ${phaseText}`;
+  const stepLabel = t('ui.mobile.guided.progress', '{current}/{total} {exhibits} · {phase}', {
+    current: formatNumber(tour.currentIndex + 1, locale),
+    total: formatNumber(tour.total, locale),
+    exhibits: messages.exhibits,
+    phase: phaseText,
+  });
   const isPaused = tour.status === 'paused';
 
   return (
