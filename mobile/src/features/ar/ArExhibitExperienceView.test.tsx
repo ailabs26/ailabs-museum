@@ -241,7 +241,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     ) => {
       if (eventName === 'reduceMotionChanged') reduceMotionListeners.push(handler);
       return { remove: jest.fn() };
-    }) as typeof AccessibilityInfo.addEventListener);
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
 
     const mock = createHotspotTestViro();
     const hapticsSpy = jest.mocked(Haptics.selectionAsync);

@@ -1387,7 +1387,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
           if (idx >= 0) reduceMotionListeners.splice(idx, 1);
         },
       };
-    }) as typeof AccessibilityInfo.addEventListener);
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
 
     const hapticsSpy = jest.mocked(Haptics.selectionAsync);
     hapticsSpy.mockClear();

@@ -39,7 +39,7 @@ describe('useSelectionFeedback (MOB-E7-05)', () => {
     ) => {
       if (eventName === 'reduceMotionChanged') listener = handler;
       return { remove: jest.fn() };
-    }) as typeof AccessibilityInfo.addEventListener);
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
 
     const { result } = renderHook(() => useSelectionFeedback());
     await act(async () => {});

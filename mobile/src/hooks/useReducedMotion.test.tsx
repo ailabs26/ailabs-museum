@@ -33,7 +33,7 @@ describe('useReducedMotion (MOB-E11-04 / MOB-E7-05)', () => {
     ) => {
       if (eventName === 'reduceMotionChanged') listener = handler;
       return { remove };
-    }) as typeof AccessibilityInfo.addEventListener);
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
 
     const { result, unmount } = renderHook(() => useReducedMotion());
     await act(async () => {});
@@ -64,7 +64,7 @@ describe('useReducedMotion (MOB-E11-04 / MOB-E7-05)', () => {
     ) => {
       if (eventName === 'reduceMotionChanged') listener = handler;
       return { remove: jest.fn() };
-    }) as typeof AccessibilityInfo.addEventListener);
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
 
     const { result } = renderHook(() => useReducedMotion());
     act(() => listener?.(true));
