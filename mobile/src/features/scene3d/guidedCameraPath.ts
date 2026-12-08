@@ -42,11 +42,36 @@ export function getGuidedDuration(horizontalDuration: number, verticalDistance: 
 }
 
 const distance = (a: NavigationVector, b: NavigationVector) => Math.hypot(b.x - a.x, b.y - a.y);
+const clonePoint = (point: NavigationVector): NavigationVector => ({ x: point.x, y: point.y });
 const mix = (a: NavigationVector, b: NavigationVector, t: number): NavigationVector => ({
   x: a.x + (b.x - a.x) * t,
   y: a.y + (b.y - a.y) * t,
 });
 const last = <T>(values: readonly T[]): T => values[values.length - 1]!;
+
+function isValidRoom(room: NavigationRoom): boolean {
+  const minSpan = NAVIGATION.wallMargin * 2;
+  return (
+    Number.isFinite(room.width) &&
+    Number.isFinite(room.depth) &&
+    Number.isFinite(room.height) &&
+    room.width >= minSpan &&
+    room.depth >= minSpan &&
+    room.height >= minSpan
+  );
+}
+
+function areValidColliders(colliders: readonly NavigationCollider[]): boolean {
+  return colliders.every(
+    ({ minX, maxX, minZ, maxZ }) =>
+      Number.isFinite(minX) &&
+      Number.isFinite(maxX) &&
+      Number.isFinite(minZ) &&
+      Number.isFinite(maxZ) &&
+      minX <= maxX &&
+      minZ <= maxZ,
+  );
+}
 
 /** Bo góc có giới hạn; giữ góc gốc khi mọi đường cong đều bị vật cản chắn. */
 export function roundGuidedPathCorners(
@@ -54,19 +79,28 @@ export function roundGuidedPathCorners(
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
 ): NavigationVector[] {
-  if (route.length < 2) return [...route];
+  if (route.length < 2) return route.map(clonePoint);
+  if (
+    !isValidRoom(room) ||
+    !areValidColliders(colliders) ||
+    !route.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  ) {
+    return route.map(clonePoint);
+  }
   const clear = (a: NavigationVector, b: NavigationVector) =>
     isNavigationSegmentSafe(a, b, room, colliders);
-  const rounded = [route[0]!];
+  const rounded: NavigationVector[] = [clonePoint(route[0]!)];
   for (let i = 1; i < route.length - 1; i++) {
     const before = route[i - 1]!;
     const corner = route[i]!;
     const after = route[i + 1]!;
-    let radius = Math.min(0.55, distance(before, corner) * 0.4, distance(corner, after) * 0.4);
-    let curve: NavigationVector[] = [corner];
+    const inSpan = distance(before, corner);
+    const outSpan = distance(corner, after);
+    let radius = Math.min(0.55, inSpan * 0.4, outSpan * 0.4);
+    let curve: NavigationVector[] = [clonePoint(corner)];
     for (let attempt = 0; attempt < 8 && radius > 0.002; attempt++, radius /= 2) {
-      const a = mix(corner, before, radius / distance(before, corner));
-      const b = mix(corner, after, radius / distance(after, corner));
+      const a = mix(corner, before, radius / inSpan);
+      const b = mix(corner, after, radius / outSpan);
       // Dây cung ngắn giới hạn đổi hướng kể cả khi lấy mẫu 120 Hz.
       const count = Math.max(4, Math.ceil((radius * 2) / 0.005));
       const samples = Array.from({ length: count + 1 }, (_, index) => {
@@ -83,7 +117,7 @@ export function roundGuidedPathCorners(
     }
     rounded.push(...curve);
   }
-  rounded.push(last(route));
+  rounded.push(clonePoint(last(route)));
   return rounded;
 }
 
@@ -94,7 +128,15 @@ export function buildGuidedPath(
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
 ): GuidedPath | null {
-  if (![start.x, start.y, end.x, end.y].every(Number.isFinite)) return null;
+  if (
+    ![start.x, start.y, end.x, end.y].every(Number.isFinite) ||
+    !isValidRoom(room) ||
+    !areValidColliders(colliders)
+  ) {
+    return null;
+  }
+  const startCopy = clonePoint(start);
+  const endCopy = clonePoint(end);
   const expanded = colliders.map((box) => ({
     minX: box.minX - 0.22,
     maxX: box.maxX + 0.22,
@@ -102,37 +144,39 @@ export function buildGuidedPath(
     maxZ: box.maxZ + 0.22,
   }));
   const route =
-    findNavigationPath(start, end, room, expanded) ??
-    findNavigationPath(start, end, room, colliders);
+    findNavigationPath(startCopy, endCopy, room, expanded) ??
+    findNavigationPath(startCopy, endCopy, room, colliders);
   if (!route) return null;
   const clear = (a: NavigationVector, b: NavigationVector) =>
     isNavigationSegmentSafe(a, b, room, colliders);
   const routingBoxes = route.every((p) => isNavigationPositionSafe(p.x, p.y, room, expanded))
     ? expanded
     : colliders;
-  const pruned = [route[0]!];
+  const pruned = [clonePoint(route[0]!)];
   for (let i = 0; i < route.length - 1;) {
     let next = route.length - 1;
     while (next > i + 1 && !isNavigationSegmentSafe(route[i]!, route[next]!, room, routingBoxes)) {
       next--;
     }
-    pruned.push(route[next]!);
+    pruned.push(clonePoint(route[next]!));
     i = next;
   }
   const rounded = roundGuidedPathCorners(pruned, room, colliders);
-  const points = [start];
-  const distances = [0];
+  const points: NavigationVector[] = [clonePoint(startCopy)];
+  const distances: number[] = [0];
   for (let i = 1; i < rounded.length; i++) {
     const from = rounded[i - 1]!;
     const to = rounded[i]!;
     const length = distance(from, to);
-    // Quãng cực ngắn vẫn cần một mẫu bên trong để tăng/giảm tốc.
-    const count = length ? Math.max(2, Math.ceil(length / 0.04)) : 0;
+    // Quãng cực ngắn vẫn cần một mẫu bên trong để tăng/giảm tốc; bỏ qua nhiễu dưới ngưỡng 1e-12.
+    const count = length > 1e-12 ? Math.max(2, Math.ceil(length / 0.04)) : 0;
     for (let j = 1; j <= count; j++) {
-      const point = j === count ? to : mix(from, to, j / count);
+      const point = j === count ? clonePoint(to) : mix(from, to, j / count);
       const previous = last(points);
+      const stepLength = distance(previous, point);
+      if (stepLength <= 0) continue;
       if (!clear(previous, point)) return null;
-      distances.push(last(distances) + distance(previous, point));
+      distances.push(last(distances) + stepLength);
       points.push(point);
     }
   }
@@ -174,11 +218,15 @@ export function buildGuidedPath(
       ),
     );
   }
-  const times = [0];
+  const times: number[] = [0];
   for (let i = 1; i < points.length; i++) {
-    times.push(
-      times[i - 1]! + (2 * (distances[i]! - distances[i - 1]!)) / (speeds[i - 1]! + speeds[i]!),
-    );
+    const ds = distances[i]! - distances[i - 1]!;
+    const speedSum = speeds[i - 1]! + speeds[i]!;
+    const dt =
+      speedSum > 0
+        ? (2 * ds) / speedSum
+        : Math.sqrt((2 * ds) / tangentialAcceleration);
+    times.push(times[i - 1]! + dt);
   }
   return { points, distances, speeds, times, length: last(distances), duration: last(times) };
 }
