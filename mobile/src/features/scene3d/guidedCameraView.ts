@@ -21,25 +21,42 @@ function distance(a: Vec3Tuple, b: Vec3Tuple): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
+function cloneVec3([x, y, z]: Vec3Tuple): Vec3Tuple {
+  return [x, y, z];
+}
+
 /** Chọn góc ngắm theo getGuidedView của web, với viewport và FOV của Canvas hiện tại. */
 export function getGuidedView(
   display: MuseumDisplay,
   displays: readonly MuseumDisplay[],
-  bounds: ModelFocusBounds | undefined,
-  aspect: number,
-  fov: number,
+  bounds?: ModelFocusBounds,
+  aspect = 1.7,
+  fov = 60,
   hotspotTarget?: Vec3Tuple,
 ): MuseumCameraView | null {
+  if (
+    !display.position.every(Number.isFinite) ||
+    !Number.isFinite(aspect) ||
+    aspect <= 0 ||
+    !Number.isFinite(fov) ||
+    fov <= 0 ||
+    fov >= 180 ||
+    (bounds &&
+      (!bounds.center.every(Number.isFinite) ||
+        !Number.isFinite(bounds.radius) ||
+        bounds.radius <= 0))
+  ) {
+    return null;
+  }
+
   const view = getExhibitView(display, bounds, aspect, fov);
   if (!view) return null;
 
   const room = MUSEUM_ROOM_SIZE;
-  const center: Vec3Tuple = bounds?.center ?? [
-    display.position[0],
-    view.target[1],
-    display.position[2],
-  ];
-  const target = hotspotTarget ?? center;
+  const center: Vec3Tuple = bounds
+    ? cloneVec3(bounds.center)
+    : [display.position[0], view.target[1], display.position[2]];
+  const target: Vec3Tuple = hotspotTarget ? cloneVec3(hotspotTarget) : center;
   if (
     hotspotTarget &&
     (!target.every(Number.isFinite) || target[1] < 0.2 || target[1] > room.height - 0.2)
@@ -88,7 +105,9 @@ export function getGuidedView(
       visibilityColliders,
     );
 
-  if (isSafeView(preferred)) return { target, position: preferred };
+  if (isSafeView(preferred)) {
+    return { target: cloneVec3(target), position: cloneVec3(preferred) };
+  }
 
   let position: Vec3Tuple | null = null;
   let bestDistance = Infinity;
@@ -118,5 +137,5 @@ export function getGuidedView(
       ]);
     }
   }
-  return position ? { target, position } : null;
+  return position ? { target: cloneVec3(target), position: cloneVec3(position) } : null;
 }

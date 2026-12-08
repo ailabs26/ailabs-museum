@@ -10,8 +10,8 @@ import {
   type NavigationVector,
 } from './museumNavigation';
 
-// Một nguồn duy nhất cho góc ngắm hiện vật/hotspot (MOB-E7-04); guided tour dùng lại.
-export { getGuidedView } from './guidedCameraView';
+// Một nguồn duy nhất cho góc ngắm hiện vật/hotspot (MOB-E7-04 & MOB-E8-01); guided tour tái xuất trực tiếp.
+export { getGuidedView, type ModelFocusBounds, type MuseumCameraView } from './guidedCameraView';
 
 /**
  * Đường bay camera của guided tour — port từ `front-end/src/helpers/guidedCameraPath.ts`
