@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.guided2d.progress",
+    context: "Bước hiện tại và tổng số bước của tham quan 2D trên web",
+    values: {
+      vi: "Bước {current}/{total}",
+      en: "Step {current}/{total}",
+      fr: "Étape {current}/{total}",
+      zh: "步骤 {current}/{total}",
+      ko: "단계 {current}/{total}",
+      ja: "ステップ {current}/{total}",
+    },
+  },
+  {
     namespace: "ui.mobile.guided.progress",
     context: "Tiến độ Guided Tour trên Mobile",
     values: {
@@ -718,8 +730,8 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.home.title.first",
     context: "Trang chủ, dòng tiêu đề 1",
     values: {
-      vi: "Chạm vào Di sản.",
-      en: "Touch Heritage.",
+      vi: "Chạm vào di sản.",
+      en: "Touch heritage.",
       fr: "Touchez le patrimoine.",
       zh: "触碰文化遗产。",
       ko: "유산을 만나다.",
@@ -730,12 +742,12 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.home.title.second",
     context: "Trang chủ, dòng tiêu đề 2",
     values: {
-      vi: "Khám phá Không giới hạn.",
-      en: "Explore Without Limits.",
-      fr: "Explorez sans limites.",
-      zh: "探索无界。",
-      ko: "한계 없이 탐험하다.",
-      ja: "限りなく探索する。",
+      vi: "Khám phá theo cách của bạn.",
+      en: "Explore your way.",
+      fr: "Explorez à votre façon.",
+      zh: "以自己的方式探索。",
+      ko: "나만의 방식으로 탐험하세요.",
+      ja: "自分のスタイルで探索しよう。",
     },
   },
   {
@@ -1800,6 +1812,30 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "讲解文稿",
       ko: "해설 원고",
       ja: "解説テキスト",
+    },
+  },
+  {
+    namespace: "ui.exhibit.audioLanguage",
+    context: "Thông báo ngôn ngữ thuyết minh và phụ đề ở trang chi tiết hiện vật",
+    values: {
+      vi: "Thuyết minh và phụ đề hiện có bằng {language}.",
+      en: "Narration and subtitles are available in {language}.",
+      fr: "La narration et les sous-titres sont disponibles en {language}.",
+      zh: "讲解和字幕目前提供{language}版本。",
+      ko: "해설과 자막은 {language}로 제공됩니다.",
+      ja: "解説と字幕は{language}で利用できます。",
+    },
+  },
+  {
+    namespace: "ui.exhibit.transcriptOriginal",
+    context: "Thông báo hiển thị bản thuyết minh tiếng Việt gốc ở trang chi tiết hiện vật",
+    values: {
+      vi: "Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.",
+      en: "The transcript is shown in the original Vietnamese.",
+      fr: "La transcription est affichée en vietnamien, sa langue d’origine.",
+      zh: "解说稿以越南语原文显示。",
+      ko: "해설 대본은 베트남어 원문으로 표시됩니다.",
+      ja: "解説台本はベトナム語の原文で表示されます。",
     },
   },
   {

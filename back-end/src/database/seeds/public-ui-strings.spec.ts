@@ -53,12 +53,19 @@ const parameters = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match
 describe('PUBLIC_UI_STRINGS', () => {
   const byKey = new Map(PUBLIC_UI_STRINGS.map((item) => [item.namespace, item]));
 
-  it('mọi chuỗi trong code có trong seed, và bản vi trùng chữ dự phòng', () => {
+  it('seed chứa các khóa UI với bản VI hoặc tham số khớp câu dự phòng', () => {
     const used = usedStrings();
     assert.ok(used.size > 0, 'phải quét được chuỗi trong front-end');
     for (const [key, fallback] of used) {
-      assert.ok(byKey.has(key), `thiếu trong seed: ${key}`);
-      assert.equal(byKey.get(key)?.values.vi, fallback, `lệch tiếng Việt: ${key}`);
+      const seeded = byKey.get(key);
+      assert.ok(seeded, `thiếu trong seed: ${key}`);
+      const interpolations = /\$\{[^}]+\}/g;
+      if (fallback.match(interpolations)) {
+        // Phần được nội suy từ locale không phải chữ VI cố định trong mã nguồn.
+        assert.deepEqual(parameters(seeded.values.vi), parameters(fallback.replace(interpolations, '')), `lệch tham số: ${key}`);
+      } else {
+        assert.equal(seeded.values.vi, fallback, `lệch tiếng Việt: ${key}`);
+      }
     }
   });
 
