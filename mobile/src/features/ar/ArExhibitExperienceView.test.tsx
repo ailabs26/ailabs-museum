@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { Pressable, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import type { MuseumDisplay } from '@/features/scene3d/museumTypes';
 import type { ViroRuntimeComponents } from './arBridge';
@@ -143,5 +143,171 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
     // Chạm marker, Tiếp, chip → 3 lần rung; đóng thẻ không rung (MOB-E7-05).
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
+  });
+
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const iosArCapability = {
+    supported: true,
+    engine: 'ARKit',
+    platform: 'ios',
+    minOsRequirement: 'iOS 15+',
+  } as const;
+
+  it('không phát haptic khi TOGGLE đóng marker đang mở, bấm lại chip đang chọn, chạm biên Trước hoặc RECONCILE dữ liệu (MOB-E7-05)', () => {
+    const mock = createHotspotTestViro();
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+
+    const buildTree = (currentExhibit: MuseumDisplay) => (
+      <ThemeProvider>
+        <ArExhibitExperienceView
+          exhibit={currentExhibit}
+          capabilityOverride={iosArCapability}
+          viroOverride={mock.viro}
+        />
+      </ThemeProvider>
+    );
+
+    const view = render(buildTree(exhibit));
+    act(() => mock.placeOnPlane());
+
+    fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+
+    // Bấm lại chip đang active và nút Trước đang disabled ở đầu danh sách -> +0 lần rung.
+    fireEvent.press(screen.getByTestId('ar-hotspot-chip-hs-sun'));
+    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+
+    // Chạm lại chính marker 3D đang mở -> TOGGLE đóng thẻ thuyết minh, +0 lần rung.
+    fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
+    expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+
+    // Mở điểm 3 rồi cập nhật hiện vật làm RECONCILE danh sách hotspot -> +0 lần rung thêm từ RECONCILE.
+    fireEvent.press(screen.getByTestId('ar-hotspot-chip-hs-handles'));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    view.rerender(
+      buildTree({
+        ...exhibit,
+        hotspots: exhibit.hotspots?.slice(0, 2),
+      }),
+    );
+    expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('không phát haptic khi chạm synthetic default marker (isDefault === true) của hiện vật chưa có authored hotspot (MOB-E7-05)', () => {
+    const mock = createHotspotTestViro();
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+
+    render(
+      <ThemeProvider>
+        <ArExhibitExperienceView
+          exhibit={{ ...exhibit, hotspots: [] }}
+          capabilityOverride={iosArCapability}
+          viroOverride={mock.viro}
+        />
+      </ThemeProvider>,
+    );
+
+    act(() => mock.placeOnPlane());
+    fireEvent.press(screen.getByTestId('ar-hotspot-marker-ex-drum:default'));
+    expect(screen.getByTestId('ar-hotspot-story-card')).toHaveTextContent(/Di sản Đông Sơn/);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh hotspot' }));
+    expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
+    expect(hapticsSpy).not.toHaveBeenCalled();
+  });
+
+  it('tắt haptic trong AR khi OS bật Giảm chuyển động và đồng bộ tức thời reduceMotionChanged lúc runtime (MOB-E7-05)', async () => {
+    const reduceMotionListeners: ((enabled: boolean) => void)[] = [];
+    const emitReduceMotion = (enabled: boolean) => {
+      for (const listener of reduceMotionListeners) listener(enabled);
+    };
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
+      eventName: string,
+      handler: (enabled: boolean) => void,
+    ) => {
+      if (eventName === 'reduceMotionChanged') reduceMotionListeners.push(handler);
+      return { remove: jest.fn() };
+    }) as typeof AccessibilityInfo.addEventListener);
+
+    const mock = createHotspotTestViro();
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+
+    render(
+      <ThemeProvider>
+        <ArExhibitExperienceView
+          exhibit={exhibit}
+          capabilityOverride={iosArCapability}
+          viroOverride={mock.viro}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    act(() => mock.placeOnPlane());
+
+    // Reduce Motion = ON -> chọn marker, Tiếp, chip đều 0 lần rung nhưng thẻ story vẫn cập nhật đầy đủ.
+    fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
+    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot tiếp theo' }));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
+    fireEvent.press(screen.getByTestId('ar-hotspot-chip-hs-handles'));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 3 / 3');
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // Runtime tắt Reduce Motion = OFF -> bấm Trước phát rung ngay.
+    act(() => emitReduceMotion(false));
+    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+
+    // Runtime bật lại Reduce Motion = ON -> bấm Trước im lặng ngay.
+    act(() => emitReduceMotion(true));
+    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('vẫn mở và chuyển điểm thuyết minh AR bình thường khi expo-haptics reject hoặc ném lỗi (MOB-E7-05)', async () => {
+    const mock = createHotspotTestViro();
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    hapticsSpy
+      .mockImplementationOnce(() => Promise.reject(new Error('haptic busy')))
+      .mockImplementationOnce(() => {
+        throw new Error('haptic driver unavailable');
+      });
+
+    render(
+      <ThemeProvider>
+        <ArExhibitExperienceView
+          exhibit={exhibit}
+          capabilityOverride={iosArCapability}
+          viroOverride={mock.viro}
+        />
+      </ThemeProvider>,
+    );
+
+    act(() => mock.placeOnPlane());
+    fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
+    await act(async () => {});
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot tiếp theo' }));
+    expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
   });
 });
