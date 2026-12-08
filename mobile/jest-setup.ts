@@ -17,3 +17,12 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
 }));
+
+afterEach(() => {
+  const haptics = jest.requireMock('expo-haptics') as {
+    selectionAsync?: jest.Mock;
+    impactAsync?: jest.Mock;
+  };
+  haptics.selectionAsync?.mockReset().mockImplementation(() => Promise.resolve());
+  haptics.impactAsync?.mockReset().mockImplementation(() => Promise.resolve());
+});
