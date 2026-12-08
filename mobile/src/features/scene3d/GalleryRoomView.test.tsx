@@ -1095,4 +1095,173 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     });
     clearArReturnState();
   });
+
+  it('phát haptic cho marker 3D, Điểm tiếp theo/Điểm trước, reselect 3D sau hủy focus và im lặng khi đóng hoặc chạm trượt (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const onHotspotSelected = jest.fn();
+    const loaderImpl = jest.fn(async () => readyAsset());
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Haptic 3D"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // 1. Chạm authored hotspot marker 3D -> 1 lần rung.
+    tapMarker('bronze', 'shared');
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+
+    // 2. Bấm Điểm tiếp theo -> +1 lần rung (tổng 2); bấm tiếp khi đã disabled ở cuối -> +0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo', disabled: true }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+
+    // 3. Bấm Điểm trước -> +1 lần rung (tổng 3).
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+
+    // 4. Hủy focus thủ công (Đặt lại góc nhìn) rồi chạm lại đúng marker đang mở (sameHotspot):
+    // phát +1 lần rung để xác nhận thao tác focus lại nhưng tuyệt đối không lặp analytics.
+    fireEvent.press(screen.getByRole('button', { name: 'Đặt lại góc nhìn ban đầu' }));
+    const resetPose = mockCamera.position.clone();
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+
+    tapMarker('bronze', 'shared');
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+    for (let i = 0; i < 90; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(resetPose)).toBe(false);
+
+    // 5. Đóng story panel, tap khoảng trống trượt và chạm synthetic default marker -> +0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Thông tin hiện vật' }));
+    expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+
+    mockScene.clear();
+    tapViewport(12, 12);
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+
+    tapMarker('wood', 'wood:default');
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it('không phát haptic khi mount initialHotspotId, Guided Tour tự qua bước, GLB tải xong muộn hoặc refetch phòng (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    let finishGlb!: (asset: LoadedGlbAsset) => void;
+    const managerOptions = {
+      loaderImpl: jest.fn(
+        () =>
+          new Promise<LoadedGlbAsset>((resolve) => {
+            finishGlb = resolve;
+          }),
+      ),
+    };
+    const buildTree = (payload: typeof room) => (
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={payload.id}
+          roomSlug="rotunda"
+          roomName="Phòng Silent Flows"
+          displays={mapRoomDisplays(payload)}
+          managerOptions={managerOptions}
+          initialExhibitId="bronze"
+          initialHotspotId="edge"
+        />
+      </ThemeProvider>
+    );
+
+    const view = render(buildTree(room));
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // GLB tải xong muộn & dữ liệu phòng refetch cập nhật nội dung -> 0 lần rung.
+    await act(async () => finishGlb(readyAsset()));
+    const refetchedRoom = {
+      ...room,
+      exhibits: room.exhibits.map((exhibit) =>
+        exhibit.id === 'bronze'
+          ? {
+              ...exhibit,
+              hotspots: exhibit.hotspots?.map((hp) =>
+                hp.id === 'edge' ? { ...hp, body: 'Nội dung Viền mới' } : hp,
+              ),
+            }
+          : exhibit,
+      ),
+    };
+    view.rerender(buildTree(refetchedRoom));
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền mới/);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // Guided Tour tự động chạy tới điểm dừng và chuyển bước hiện vật -> 0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    view.unmount();
+    expect(hapticsSpy).not.toHaveBeenCalled();
+  });
+
+  it('vẫn chọn hotspot, mở story panel, bắn analytics và focus camera 100% khi expo-haptics lỗi đồng bộ hoặc reject (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    hapticsSpy
+      .mockImplementationOnce(() => Promise.reject(new Error('actuator unavailable')))
+      .mockImplementationOnce(() => {
+        throw new Error('sync bridge failure');
+      });
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const initialPose = mockCamera.position.clone();
+    const onHotspotSelected = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Haptic Fault Tolerant"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl: jest.fn(async () => readyAsset()) }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    tapMarker('bronze', 'shared');
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Hoa văn/);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(initialPose)).toBe(false);
+
+    const focusedSharedPose = mockCamera.position.clone();
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(2);
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(focusedSharedPose)).toBe(false);
+  });
 });
