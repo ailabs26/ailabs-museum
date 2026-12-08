@@ -338,4 +338,198 @@ describe('useGuidedCameraTour', () => {
     expect(result.current.phase).toBe('idle');
     expect(result.current.camera.request).toBeNull();
   });
+
+  it('handles blocked destinations without auto-advancing while allowing manual Next, Previous, Pause, and Exit', () => {
+    const onSelect = jest.fn();
+    const { result } = renderHook(() => useGuidedCameraTour(threeStepRoom, true, onSelect), {
+      wrapper: Wrapper,
+    });
+
+    act(() => {
+      result.current.camera.onReady(true);
+    });
+    act(() => {
+      result.current.start();
+    });
+
+    const blockedReq = result.current.camera.request!;
+    act(() => {
+      result.current.camera.onResult(blockedReq, 'blocked');
+    });
+
+    expect(result.current.phase).toBe('blocked');
+    expect(result.current.tour.status).toBe('running');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('ex-first');
+
+    // Blocked steps never auto-advance via dwell timer.
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(result.current.phase).toBe('blocked');
+    expect(result.current.tour.currentStep?.exhibitId).toBe('ex-first');
+
+    // Manual Next advances normally to step 2.
+    act(() => {
+      result.current.tour.next();
+    });
+    expect(result.current.phase).toBe('moving');
+    expect(result.current.camera.request).toEqual({ exhibitId: 'ex-second' });
+
+    // Manual Previous, Pause, and Exit remain fully responsive.
+    act(() => {
+      result.current.tour.previous();
+    });
+    expect(result.current.camera.request).toEqual({ exhibitId: 'ex-first' });
+
+    act(() => {
+      result.current.pause();
+    });
+    expect(result.current.phase).toBe('paused');
+
+    act(() => {
+      result.current.tour.exit();
+    });
+    expect(result.current.phase).toBe('idle');
+  });
+
+  it('pauses immediately on AppState inactive/background and pauses instead of advancing if dwell expires in background', () => {
+    const onSelect = jest.fn();
+    const { result } = renderHook(() => useGuidedCameraTour(threeStepRoom, true, onSelect), {
+      wrapper: Wrapper,
+    });
+
+    act(() => {
+      result.current.camera.onReady(true);
+    });
+    act(() => {
+      result.current.start();
+    });
+
+    // 1. AppState -> 'inactive' while moving pauses immediately and rejects stale request.
+    const staleMovingReq = result.current.camera.request!;
+    act(() => {
+      appStateListeners.forEach((listener) => listener('inactive'));
+    });
+    expect(result.current.tour.status).toBe('paused');
+    expect(result.current.phase).toBe('paused');
+    expect(result.current.camera.request).toBeNull();
+    expect(result.current.camera.isCurrent(staleMovingReq)).toBe(false);
+
+    act(() => {
+      result.current.camera.onResult(staleMovingReq, 'arrived');
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // Returning AppState -> 'active' never auto-resumes without user action.
+    act(() => {
+      appStateListeners.forEach((listener) => listener('active'));
+    });
+    expect(result.current.tour.status).toBe('paused');
+    expect(result.current.phase).toBe('paused');
+
+    // 2. Resume, arrive, and simulate dwell timer expiring at the exact instant AppState.currentState is 'background'.
+    act(() => {
+      result.current.tour.resume();
+    });
+    const activeReq = result.current.camera.request!;
+    act(() => {
+      result.current.camera.onResult(activeReq, 'arrived');
+    });
+    expect(result.current.phase).toBe('viewing');
+
+    Object.defineProperty(AppState, 'currentState', { value: 'background', configurable: true });
+    act(() => {
+      jest.advanceTimersByTime(DEFAULT_GUIDED_DWELL_MS);
+    });
+
+    // Must pause at step 1 rather than advancing to step 2!
+    expect(result.current.tour.status).toBe('paused');
+    expect(result.current.phase).toBe('paused');
+    expect(result.current.tour.currentStep?.exhibitId).toBe('ex-first');
+  });
+
+  it('pauses on isOpen=false or onReady(false), reconciles same-room refetch, exits on room switch, and cleans up on unmount', () => {
+    const onSelect = jest.fn();
+    const { result, rerender, unmount } = renderHook(
+      ({
+        currentRoom,
+        isOpen,
+      }: {
+        currentRoom: typeof threeStepRoom | undefined;
+        isOpen: boolean;
+      }) => useGuidedCameraTour(currentRoom, isOpen, onSelect),
+      {
+        initialProps: { currentRoom: threeStepRoom, isOpen: true },
+        wrapper: Wrapper,
+      },
+    );
+
+    expect(appStateListeners).toHaveLength(1);
+
+    act(() => {
+      result.current.camera.onReady(true);
+    });
+    act(() => {
+      result.current.start();
+    });
+    act(() => {
+      result.current.tour.next(); // Now on 'ex-second' (index 1)
+    });
+    const step2Req = result.current.camera.request!;
+    expect(step2Req).toEqual({ exhibitId: 'ex-second' });
+
+    // 1. Refetching the same room ID with a newly prepended exhibit reconciles currentIndex while preserving active request!
+    rerender({
+      isOpen: true,
+      currentRoom: {
+        ...threeStepRoom,
+        exhibits: [
+          { id: 'ex-prepended', displayOrder: 0 },
+          ...threeStepRoom.exhibits,
+        ],
+      },
+    });
+    expect(result.current.tour.status).toBe('running');
+    expect(result.current.tour.currentStep?.exhibitId).toBe('ex-second');
+    expect(result.current.tour.currentIndex).toBe(2);
+    expect(result.current.camera.request).toBe(step2Req);
+
+    // 2. Switching isOpen true -> false (e.g. 2D view or navigation blur) pauses immediately.
+    rerender({ isOpen: false, currentRoom: threeStepRoom });
+    expect(result.current.tour.status).toBe('paused');
+    expect(result.current.phase).toBe('paused');
+    expect(result.current.camera.request).toBeNull();
+
+    // 3. Re-opening and resuming, then losing 3D readiness (onReady(false)) pauses immediately.
+    rerender({ isOpen: true, currentRoom: threeStepRoom });
+    act(() => {
+      result.current.tour.resume();
+    });
+    expect(result.current.tour.status).toBe('running');
+
+    act(() => {
+      result.current.camera.onReady(false);
+    });
+    expect(result.current.ready).toBe(false);
+    expect(result.current.tour.status).toBe('paused');
+    expect(result.current.camera.request).toBeNull();
+
+    // 4. Switching to a different room ID exits the previous room's tour cleanly.
+    rerender({
+      isOpen: true,
+      currentRoom: {
+        id: '00000000-0000-4000-8000-000000000999',
+        slug: 'ceramics',
+        exhibits: [{ id: 'vase-1', displayOrder: 1 }],
+      },
+    });
+    expect(result.current.tour.status).toBe('idle');
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.camera.hasSession).toBe(false);
+
+    // 5. Unmount removes AppState subscription and leaves zero active listeners.
+    unmount();
+    expect(appStateListeners).toHaveLength(0);
+  });
 });
