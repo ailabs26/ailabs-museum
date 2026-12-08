@@ -121,4 +121,26 @@ describe('publicRoomApi', () => {
     expect(exhibit.audio?.vi?.audio.url).toBe('https://cdn/a.mp3');
     expect(exhibit.transcript).toBe('Thuyết minh');
   });
+
+  it('bảo toàn nguyên vẹn displayOrder không tuần tự từ CMS trên payload phòng công khai (MOB-E8-02)', async () => {
+    const secondExhibit = {
+      ...exhibit,
+      id: '20000000-0000-4000-8000-000000000099',
+      displayOrder: 25,
+      name: 'Bình gốm',
+    };
+    const firstExhibit = {
+      ...exhibit,
+      id: '20000000-0000-4000-8000-000000000010',
+      displayOrder: 7,
+      name: 'Trống đồng',
+    };
+    serve({ ...summary, exhibits: [secondExhibit, firstExhibit] });
+
+    const room = await publicRoomApi.detail(summary.slug);
+    expect(room.exhibits.map((item) => ({ id: item.id, displayOrder: item.displayOrder }))).toEqual([
+      { id: secondExhibit.id, displayOrder: 25 },
+      { id: firstExhibit.id, displayOrder: 7 },
+    ]);
+  });
 });
