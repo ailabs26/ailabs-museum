@@ -1,3 +1,4 @@
+import { GALLERY_SLOTS, mapRoomDisplays } from './gallerySlots';
 import {
   advanceGuidedTime,
   buildGuidedPath,
@@ -5,31 +6,40 @@ import {
   getGuidedView,
   GUIDED_MOTION,
   roundGuidedPathCorners,
+  sampleGuidedDistance,
   sampleGuidedPath,
   type GuidedPath,
 } from './guidedCameraPath';
 import {
   findNavigationPath,
   getDisplayColliders,
+  getGalleryColliders,
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
 } from './museumCollision';
-import type { NavigationCollider, Vec3Tuple } from './museumNavigation';
-import { MUSEUM_ROOM_SIZE as room, type MuseumDisplay } from './museumTypes';
+import type { NavigationCollider, NavigationVector, Vec3Tuple } from './museumNavigation';
+import { MUSEUM_ROOM_SIZE as room, type MuseumDisplay, type PublicRoomPayload } from './museumTypes';
 
 const obstacle = { minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5 };
 
-function assertSafe(path: GuidedPath, colliders: NavigationCollider[]) {
-  expect(path.points[0]).toEqual({ x: -4, y: 0 });
-  expect(path.points[path.points.length - 1]).toEqual({ x: 4, y: 0 });
+function assertSafe(
+  path: GuidedPath,
+  colliders: readonly NavigationCollider[],
+  expectedStart: NavigationVector = { x: -4, y: 0 },
+  expectedEnd: NavigationVector = { x: 4, y: 0 },
+) {
+  expect(path.points[0]).toEqual(expectedStart);
+  expect(path.points[path.points.length - 1]).toEqual(expectedEnd);
+  expect(path.speeds[0]).toBe(0);
+  expect(path.speeds[path.speeds.length - 1]).toBe(0);
   // Gom vi phạm rồi assert một lần — gọi expect trong vòng lặp hàng nghìn điểm rất chậm.
   const violations: string[] = [];
   for (let i = 0; i < path.points.length; i++) {
     const point = path.points[i]!;
-    if (!Number.isFinite(point.x + point.y + path.distances[i]! + path.times[i]!))
+    if (!Number.isFinite(point.x + point.y + path.distances[i]! + path.times[i]! + path.speeds[i]!))
       violations.push(`nan@${i}`);
     if (!isNavigationPositionSafe(point.x, point.y, room, colliders)) violations.push(`point@${i}`);
-    if (path.speeds[i]! > GUIDED_MOTION.speed) violations.push(`speed@${i}`);
+    if (path.speeds[i]! < 0 || path.speeds[i]! > GUIDED_MOTION.speed) violations.push(`speed@${i}`);
     if (!i) continue;
     if (!isNavigationSegmentSafe(path.points[i - 1]!, point, room, colliders))
       violations.push(`segment@${i}`);
@@ -40,9 +50,15 @@ function assertSafe(path: GuidedPath, colliders: NavigationCollider[]) {
       (2 * (path.distances[i]! - path.distances[i - 1]!));
     if (Math.abs(acceleration) > GUIDED_MOTION.acceleration + 1e-6) violations.push(`accel@${i}`);
   }
-  for (let t = 0; t < path.duration; t += 1 / 60) {
-    const p = sampleGuidedPath(path, t);
-    if (!isNavigationPositionSafe(p.x, p.y, room, colliders)) violations.push(`sample@${t}`);
+  for (const hz of [60, 120]) {
+    let previousSample = sampleGuidedPath(path, 0);
+    for (let t = 1 / hz; t < path.duration; t += 1 / hz) {
+      const p = sampleGuidedPath(path, t);
+      if (!isNavigationPositionSafe(p.x, p.y, room, colliders)) violations.push(`sample${hz}@${t}`);
+      if (!isNavigationSegmentSafe(previousSample, p, room, colliders))
+        violations.push(`sampleSeg${hz}@${t}`);
+      previousSample = p;
+    }
   }
   expect(violations).toEqual([]);
 }
@@ -84,6 +100,7 @@ describe('guided collision-safe arc-length motion', () => {
     ];
     const path = buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, colliders)!;
     assertSafe(path, colliders);
+    expect(path.points.some((point) => point.y > -1.54 && point.y < -1.5)).toBe(true);
   });
 
   it('retains the polyline when every rounding radius cuts a collider', () => {
@@ -93,14 +110,34 @@ describe('guided collision-safe arc-length motion', () => {
       { x: 1, y: 3 },
     ];
     const colliders = [{ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }];
-    expect(roundGuidedPathCorners(route, room, colliders)).toEqual(route);
+    const rounded = roundGuidedPathCorners(route, room, colliders);
+    expect(rounded).toEqual(route);
+    for (let i = 1; i < rounded.length; i++) {
+      expect(isNavigationSegmentSafe(rounded[i - 1]!, rounded[i]!, room, colliders)).toBe(true);
+    }
   });
 
-  it('handles walls, coincident endpoints and rejects invalid or unreachable endpoints', () => {
+  it('handles walls, coincident endpoints and rejects invalid, unsafe coincident, or unreachable endpoints', () => {
     expect(buildGuidedPath({ x: -6.55, y: 7.55 }, { x: 6.55, y: -7.55 }, room, [])).not.toBeNull();
     const still = buildGuidedPath({ x: 4, y: 0 }, { x: 4, y: 0 }, room, [])!;
     expect(still.length).toBe(0);
-    expect(sampleGuidedPath(still, 10)).toMatchObject({ x: 4, y: 0 });
+    expect(still.duration).toBe(0);
+    expect(still.speeds).toEqual([0]);
+    expect(sampleGuidedDistance(still, 0)).toEqual({ x: 4, y: 0 });
+    expect(sampleGuidedPath(still, -5)).toMatchObject({ x: 4, y: 0, distance: 0 });
+    expect(sampleGuidedPath(still, 0)).toMatchObject({ x: 4, y: 0, distance: 0 });
+    expect(sampleGuidedPath(still, 10)).toMatchObject({ x: 4, y: 0, distance: 0 });
+    expect(sampleGuidedPath(still, Infinity)).toMatchObject({ x: 4, y: 0, distance: 0 });
+
+    // Coincident start === end inside an obstacle, empty pedestal, or outside room wall margin MUST return null!
+    expect(buildGuidedPath({ x: 0, y: 0 }, { x: 0, y: 0 }, room, [obstacle])).toBeNull();
+    const emptySlotColliders = getGalleryColliders([]);
+    expect(
+      buildGuidedPath({ x: 0, y: -2 }, { x: 0, y: -2 }, room, emptySlotColliders),
+    ).toBeNull();
+    expect(buildGuidedPath({ x: 6.8, y: 0 }, { x: 6.8, y: 0 }, room, [])).toBeNull();
+    expect(buildGuidedPath({ x: 0, y: -7.8 }, { x: 0, y: -7.8 }, room, [])).toBeNull();
+
     expect(buildGuidedPath({ x: NaN, y: 0 }, { x: 4, y: 0 }, room, [])).toBeNull();
     expect(buildGuidedPath({ x: -4, y: 0 }, { x: 0, y: 0 }, room, [obstacle])).toBeNull();
     expect(
@@ -128,11 +165,47 @@ describe('guided collision-safe arc-length motion', () => {
     expect(advanceGuidedTime(2, Infinity, true)).toBe(2);
   });
 
-  it('finishes sub-sample travel with a finite acceleration profile', () => {
-    const path = buildGuidedPath({ x: 0, y: 3 }, { x: 0.01, y: 3 }, room, [])!;
+  it('finishes sub-sample travel (1cm and 0.1mm) with a finite acceleration profile', () => {
+    for (const deltaX of [0.01, 0.0001]) {
+      const path = buildGuidedPath({ x: 0, y: 3 }, { x: deltaX, y: 3 }, room, [])!;
+      expect(path).not.toBeNull();
+      expect(path.points.length).toBeGreaterThanOrEqual(3);
+      expect(Number.isFinite(path.duration)).toBe(true);
+      expect(path.duration).toBeGreaterThan(0);
+      assertSafe(path, [], { x: 0, y: 3 }, { x: deltaX, y: 3 });
+      expect(sampleGuidedPath(path, path.duration)).toMatchObject({ x: deltaX, y: 3 });
+    }
+  });
+
+  it('builds a finite resumed route from a real interrupted museum pose', () => {
+    const roomPayload: PublicRoomPayload = {
+      id: 'room-a',
+      slug: 'dong-son',
+      name: 'Phòng Đông Sơn',
+      description: null,
+      exhibits: GALLERY_SLOTS.slice(0, 3).map((slot, index) => ({
+        id: `ex-${index + 1}`,
+        roomId: 'room-a',
+        displayOrder: index + 1,
+        name: slot.label,
+        description: '',
+        positionX: slot.position[0],
+        positionY: slot.position[1],
+        positionZ: slot.position[2],
+        placeholderShape: index === 0 ? 'torus' : 'sphere',
+        placeholderColor: '#0F766E',
+      })),
+    };
+    const displays = mapRoomDisplays(roomPayload);
+    const view = getGuidedView(displays[1]!, displays)!;
+    const colliders = getGalleryColliders(displays);
+    const interruptedStart = { x: -0.003955212238692456, y: 5.78644986942391 };
+    const destination = { x: view.position[0], y: view.position[2] };
+    const path = buildGuidedPath(interruptedStart, destination, room, colliders)!;
+    expect(path).not.toBeNull();
     expect(Number.isFinite(path.duration)).toBe(true);
-    expect(path.duration).toBeGreaterThan(0);
-    expect(sampleGuidedPath(path, path.duration)).toMatchObject({ x: 0.01, y: 3 });
+    expect(path.duration).toBeLessThan(20);
+    assertSafe(path, colliders, interruptedStart, destination);
   });
 
   it('limits resultant 3D speed when horizontal travel and vertical reframing coincide', () => {
@@ -153,6 +226,29 @@ describe('guided collision-safe arc-length motion', () => {
     }
     expect(maxSpeed).toBeLessThanOrEqual(GUIDED_MOTION.speed + 1e-6);
   });
+
+  it.each([0, 1].flatMap((height) => [30, 60, 120].map((fps) => ({ height, fps }))))(
+    'bounds 3D vector acceleration at $fps FPS with $height m vertical travel',
+    ({ fps, height }) => {
+      const path = buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [obstacle])!;
+      const duration = getGuidedDuration(path.duration, height);
+      const dt = 1 / fps;
+      let previous = [-4, 0, 0];
+      let velocity = [0, 0, 0];
+      let maxVectorAccel = 0;
+      for (let elapsed = dt; elapsed <= duration + dt; elapsed += dt) {
+        const progress = Math.min(1, elapsed / duration);
+        const sample = sampleGuidedPath(path, path.duration * progress);
+        const point = [sample.x, height * progress * progress * (3 - 2 * progress), sample.y];
+        const nextVelocity = point.map((v, axis) => (v - previous[axis]!) / dt);
+        const vectorAccel = Math.hypot(...nextVelocity.map((v, axis) => v - velocity[axis]!)) / dt;
+        maxVectorAccel = Math.max(maxVectorAccel, vectorAccel);
+        velocity = nextVelocity;
+        previous = point;
+      }
+      expect(maxVectorAccel).toBeLessThanOrEqual(GUIDED_MOTION.acceleration + 1e-6);
+    },
+  );
 });
 
 describe('guided exhibit framing', () => {
