@@ -34,10 +34,11 @@ export interface GuidedPathSample extends NavigationVector {
 
 /** Thời lượng khi vừa đi ngang vừa đổi độ cao — giữ tốc độ/gia tốc 3D trong giới hạn. */
 export function getGuidedDuration(horizontalDuration: number, verticalDistance: number): number {
-  const height = Math.abs(verticalDistance);
+  const horizontal = Number.isFinite(horizontalDuration) ? Math.max(0, horizontalDuration) : 0;
+  const height = Number.isFinite(verticalDistance) ? Math.abs(verticalDistance) : 0;
   return Math.max(
-    horizontalDuration + (height * 1.5) / GUIDED_MOTION.speed,
-    Math.sqrt(horizontalDuration ** 2 + (6 * height) / GUIDED_MOTION.acceleration),
+    horizontal + (height * 1.5) / GUIDED_MOTION.speed,
+    Math.sqrt(horizontal ** 2 + (6 * height) / GUIDED_MOTION.acceleration),
   );
 }
 
@@ -244,31 +245,57 @@ function upperIndex(values: readonly number[], value: number): number {
 
 /** Vị trí (x, z) tại quãng đường `distanceAlong` dọc theo đường bay. */
 export function sampleGuidedDistance(path: GuidedPath, distanceAlong: number): NavigationVector {
-  if (!path.length) return path.points[0]!;
+  if (path.points.length === 0) return { x: 0, y: 0 };
+  if (!Number.isFinite(path.length) || path.length <= 0 || path.points.length < 2) {
+    return clonePoint(path.points[0]!);
+  }
+  if (!Number.isFinite(distanceAlong)) {
+    return clonePoint(distanceAlong === Infinity ? last(path.points) : path.points[0]!);
+  }
   const d = Math.max(0, Math.min(path.length, distanceAlong));
   const i = upperIndex(path.distances, d);
   const from = path.distances[i - 1]!;
-  return mix(path.points[i - 1]!, path.points[i]!, (d - from) / (path.distances[i]! - from));
+  const span = path.distances[i]! - from;
+  if (!Number.isFinite(span) || span <= 0) return clonePoint(path.points[i]!);
+  return mix(path.points[i - 1]!, path.points[i]!, Math.max(0, Math.min(1, (d - from) / span)));
 }
 
 /** Vị trí theo thời gian trôi qua — tích phân gia tốc hằng trên từng đoạn. */
 export function sampleGuidedPath(path: GuidedPath, elapsed: number): GuidedPathSample {
-  if (!path.length || elapsed >= path.duration) {
-    return { ...last(path.points), distance: path.length };
+  if (path.points.length === 0) return { x: 0, y: 0, distance: 0 };
+  const totalLength = Number.isFinite(path.length) && path.length > 0 ? path.length : 0;
+  if (
+    totalLength <= 0 ||
+    path.points.length < 2 ||
+    !Number.isFinite(path.duration) ||
+    path.duration <= 0 ||
+    elapsed >= path.duration
+  ) {
+    return { ...last(path.points), distance: totalLength };
   }
-  const t = Math.max(0, elapsed);
+  if (!Number.isFinite(elapsed) || elapsed <= 0) {
+    return { ...path.points[0]!, distance: 0 };
+  }
+  const t = elapsed;
   const i = upperIndex(path.times, t);
+  const segDuration = path.times[i]! - path.times[i - 1]!;
+  if (!Number.isFinite(segDuration) || segDuration <= 0) {
+    const fallbackDist = Math.max(0, Math.min(totalLength, path.distances[i]!));
+    return { ...sampleGuidedDistance(path, fallbackDist), distance: fallbackDist };
+  }
   const dt = t - path.times[i - 1]!;
-  const acceleration =
-    (path.speeds[i]! - path.speeds[i - 1]!) / (path.times[i]! - path.times[i - 1]!);
-  const d = path.distances[i - 1]! + path.speeds[i - 1]! * dt + 0.5 * acceleration * dt * dt;
+  const acceleration = (path.speeds[i]! - path.speeds[i - 1]!) / segDuration;
+  const rawDistance =
+    path.distances[i - 1]! + path.speeds[i - 1]! * dt + 0.5 * acceleration * dt * dt;
+  const d = Math.max(path.distances[i - 1]!, Math.min(path.distances[i]!, rawDistance));
   return { ...sampleGuidedDistance(path, d), distance: d };
 }
 
 /** Đồng hồ tour: đứng yên khi tạm dừng và chặn delta lớn khi app quay lại từ nền. */
 export function advanceGuidedTime(elapsed: number, delta: number, running: boolean): number {
+  const base = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
   return (
-    elapsed +
+    base +
     (running && Number.isFinite(delta) ? Math.max(0, Math.min(NAVIGATION.maxDelta, delta)) : 0)
   );
 }
