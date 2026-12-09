@@ -69,3 +69,12 @@ it('hides the 3D actions with the flag off and retains the rooms link offline', 
   expect(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' })).toBeOnTheScreen();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });
+
+it('previews two cached rooms without fetching detail for each card', () => {
+  mockScene = false;
+  renderHome(true);
+  expect(screen.getAllByTestId(/^room-card-/)).toHaveLength(2);
+  expect(screen.queryByRole('link', { name: /Tham quan 3D/ })).toBeNull();
+  expect(publicRoomApi.list).not.toHaveBeenCalled();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});

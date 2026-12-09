@@ -10,6 +10,16 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.home.rooms-title",
+    context: "Tiêu đề xem trước phòng trên Trang chủ Mobile",
+    values: { vi: "Phòng trưng bày", en: "Exhibition rooms", fr: "Salles d’exposition", zh: "展厅", ko: "전시실", ja: "展示室" },
+  },
+  {
+    namespace: "ui.mobile.home.all-rooms",
+    context: "Liên kết mở toàn bộ danh sách phòng trên Trang chủ Mobile",
+    values: { vi: "Xem tất cả phòng", en: "View all rooms", fr: "Voir toutes les salles", zh: "查看所有展厅", ko: "모든 전시실 보기", ja: "すべての展示室を見る" },
+  },
+  {
     namespace: "ui.mobile.home.explore",
     context: "Nút chính mở danh sách phòng từ Trang chủ Mobile",
     values: {

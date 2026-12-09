@@ -14,6 +14,7 @@ const MOBILE_VISITOR_FILES = [
   'app/(tabs)/_layout.tsx',
   'src/features/home/HomeHero.tsx',
   'src/features/home/HomeFeedback.tsx',
+  'src/features/home/HomeRoomsSection.tsx',
   'app/_layout.tsx',
   'app/(tabs)/rooms.tsx',
   'app/catalogue/[slug].tsx',

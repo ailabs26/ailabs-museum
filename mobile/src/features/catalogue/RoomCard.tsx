@@ -5,9 +5,10 @@ import type { PublicRoomSummary } from '@/features/scene3d/publicRoomApi';
 import { CatalogueAction } from './CatalogueSurface';
 import { useCatalogueTheme } from './catalogueTheme';
 
-export function RoomCard({ room, renderOfflineControl }: {
+export function RoomCard({ room, renderOfflineControl, show3d = true }: {
   room: PublicRoomSummary;
   renderOfflineControl?: (style: ViewStyle) => ReactNode;
+  show3d?: boolean;
 }) {
   const t = useT();
   const theme = useCatalogueTheme();
@@ -33,8 +34,10 @@ export function RoomCard({ room, renderOfflineControl }: {
       <View style={styles.actions}>
         <CatalogueAction label={catalogue} accessibilityLabel={`${catalogue} · ${room.name}`}
           href={{ pathname: '/catalogue/[slug]', params }} />
-        <CatalogueAction label={open3d} accessibilityLabel={`${open3d} · ${room.name}`}
-          href={{ pathname: '/room/[slug]', params }} variant="outline" />
+        {show3d ? (
+          <CatalogueAction label={open3d} accessibilityLabel={`${open3d} · ${room.name}`}
+            href={{ pathname: '/room/[slug]', params }} variant="outline" />
+        ) : null}
       </View>
       {renderOfflineControl?.({ ...styles.offline, borderColor: theme.border })}
     </View>
