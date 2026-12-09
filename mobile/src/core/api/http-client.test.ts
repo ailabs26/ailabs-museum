@@ -2,6 +2,12 @@ import { AxiosError, CanceledError, type AxiosAdapter, type InternalAxiosRequest
 import { ApiException, endsSession, toApiException } from './api-error';
 import { http, REQUEST_TIMEOUT_MS } from './http-client';
 
+// Cấu hình API đến từ `extra` của expo-constants (do EXPO_PUBLIC_API_URL) nên giả lập ở đây.
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { extra: { apiUrl: 'http://api.test/api' } } },
+}));
+
 type Reply =
   | { status: number; data?: unknown }
   | { fail: 'network' | 'timeout' | 'cancel' };
@@ -34,7 +40,7 @@ describe('http-client', () => {
   it('dùng base URL, timeout và Accept JSON', async () => {
     const requests = installAdapter(ok({ id: 'r1' }));
     await http.get('/rooms/r1');
-    expect(requests[0]?.baseURL).toBe('http://localhost:3000/api');
+    expect(requests[0]?.baseURL).toBe('http://api.test/api');
     expect(requests[0]?.timeout).toBe(REQUEST_TIMEOUT_MS);
     expect(requests[0]?.headers.Accept).toBe('application/json');
   });
