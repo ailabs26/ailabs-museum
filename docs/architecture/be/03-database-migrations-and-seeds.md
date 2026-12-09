@@ -35,9 +35,9 @@
 | 17 | `PartnerApiKey` | `partner_api_keys` | `partner-api-keys` |
 | 18 | `Notification` | `notifications` | `notifications` |
 
-## 3. Lịch sử 13 Migration (`src/database/migrations/`)
+## 3. Lịch sử 17 Migration (`src/database/migrations/`)
 
-Toàn bộ lược đồ hiện tại được dựng tuần tự qua **13 file migration**:
+Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file migration**:
 
 | # | Timestamp & Tên migration | Thay đổi chính |
 |---|---|---|
@@ -54,6 +54,10 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **13 file 
 | 11 | `1793700000000-AddTwoFactor` | Thêm các cột TOTP (`totp_enabled_at`, `totp_secret_enc`, `totp_pending_enc`, `totp_last_step`) vào `users` và tạo bảng `user_recovery_codes` |
 | 12 | `1793800000000-AddMediaUploadJobs` | Tạo bảng `media_upload_jobs` cho hàng đợi upload bất đồng bộ hỗ trợ `idempotency_key` |
 | 13 | `1793900000000-AddRoomTranslations` | Thêm cột JSONB `translations` cho bảng `rooms` |
+| 14 | `1794000000000-AddTranslationsPagingIndexes` | Bật extension `pg_trgm`; tạo `IDX_translations_category_namespace` và index GIN trigram `IDX_translations_search_trgm` phục vụ phân trang keyset & tìm `ILIKE` |
+| 15 | `1794100000000-AddAuditLogListIndexes` | Thêm 3 index danh sách cho `audit_logs`: `(occurred_at, id)`, partial `(actor_id, occurred_at, id) WHERE actor_id IS NOT NULL`, và `(action, occurred_at, id)` |
+| 16 | `1794200000000-AddAdminListIndexes` | Thêm 3 partial index cho danh sách CMS: `IDX_media_library_created` (`is_deleted = false`), `IDX_media_trash_deleted` (`is_deleted = true`), `IDX_exhibit_revisions_review_queue` (`state = 'in_review'`) |
+| 17 | `1794300000000-AddMediaImageVariants` | Thêm cột `width`, `height`, `variants` (`jsonb DEFAULT '{}'`) và ràng buộc `CHK_media_dimensions` cho bảng `media` để lưu ảnh thu nhỏ WebP |
 
 ### Quy tắc an toàn migration
 
@@ -70,6 +74,7 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **13 file 
 | `npm run seed:demo` | `seeds/seed-demo-content.ts` | Thêm 5 hiện vật `[Mẫu]` đã xuất bản vào phòng `phong-lich-su-quan-su-viet-nam` trong 1 transaction có khóa phòng; bỏ qua bản ghi đã tồn tại, không ghi đè chỉnh sửa của admin. |
 | `npm run seed:models` | `seeds/seed-storage-models.ts` | Tải và kiểm SHA-256 đủ 5 model GLB từ Supabase Storage trước khi tạo phòng `bo-suu-tap-glb`, 5 bản ghi `media` và 5 cặp `exhibit`/`exhibit_revision`. |
 | `npm run media:upload-supabase` | `scripts/upload-media-to-supabase.ts` | Tiện ích tải các file media mẫu/cục bộ lên bucket private `SUPABASE_STORAGE_BUCKET` của Supabase Storage. |
+| `npm run media:variants` | `scripts/generate-image-variants.ts` | Backfill ảnh thu nhỏ WebP (`width`, `height`, `variants`) theo lô 50 bản ghi cho các media ảnh cũ có `width IS NULL`, `processing_state = 'ready'`, `is_deleted = false` (hỗ trợ `--dry-run`; chạy lại an toàn, bỏ qua ảnh đã xóa mềm). |
 
 ## 5. Sơ đồ quan hệ tổng quát giữa 18 bảng
 
@@ -95,7 +100,8 @@ erDiagram
 
     translations {
         uuid id
-        varchar key
+        varchar namespace
+        varchar category
         jsonb values
     }
     partner_api_keys {
