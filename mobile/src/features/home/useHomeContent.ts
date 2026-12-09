@@ -1,0 +1,46 @@
+import { useMemo } from 'react';
+import { isWaitingForNetwork, useRoomQuery, useRoomsQuery } from '@/features/catalogue/room-queries';
+import { matchesHomeRoom, selectHomeContent, type HomeSelection } from './homeContent';
+
+export type HomeLoadState = 'loading' | 'offline' | 'error' | 'empty' | 'ready';
+export type HomeContent = HomeSelection & {
+  roomsState: HomeLoadState;
+  featuredState: HomeLoadState;
+  retryRooms: () => void;
+  retryFeatured: () => void;
+};
+
+function unavailableState(query: { data: unknown; fetchStatus: string; isError: boolean }): HomeLoadState {
+  if (isWaitingForNetwork(query)) return 'offline';
+  return query.isError && query.fetchStatus === 'idle' ? 'error' : 'loading';
+}
+
+export function useHomeContent(): HomeContent {
+  const list = useRoomsQuery();
+  const detail = useRoomQuery(list.data?.[0]?.slug);
+  const selection = useMemo(() => selectHomeContent(list.data, detail.data), [list.data, detail.data]);
+  const { firstRoom, featured } = selection;
+
+  const roomsState = list.data
+    ? (selection.rooms.length ? 'ready' : 'empty')
+    : unavailableState(list);
+
+  let featuredState: HomeLoadState = 'empty';
+  if (firstRoom) {
+    if (matchesHomeRoom(firstRoom, detail.data)) {
+      featuredState = featured.length ? 'ready' : 'empty';
+    } else if (detail.data && detail.fetchStatus === 'idle') {
+      featuredState = 'error';
+    } else {
+      featuredState = unavailableState(detail);
+    }
+  }
+
+  return {
+    ...selection,
+    roomsState,
+    featuredState,
+    retryRooms: () => void list.refetch(),
+    retryFeatured: () => { if (firstRoom) void detail.refetch(); },
+  };
+}
