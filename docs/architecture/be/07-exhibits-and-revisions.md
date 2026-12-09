@@ -7,7 +7,7 @@
 ## 1. Ba Entity chính
 
 - **`Exhibit` (`exhibits`)**: thuộc một `Room` (`room_id`), mang `display_order` (thứ tự tour), `visibility` (`visible` | `hidden`), `published_revision_id` (con trỏ tới revision đang công khai), `is_deleted` / `deleted_at`. Index `(room_id, display_order, id)` bảo đảm thứ tự tìm kiếm và phân trang ổn định.
-- **`ExhibitRevision` (`exhibit_revisions`)**: lưu từng phiên bản (`revision_no >= 1`, unique theo `(exhibit_id, revision_no)`), `state` (`draft` | `in_review` | `approved` | `rejected`), nội dung JSONB `content` (`name`, `description`, `position {x,y,z}`, `transcript`, `placeholderShape`, `placeholderColor`, cùng nhánh đa ngôn ngữ), 6 khóa ngoại media (có 6 partial index phục vụ BR-21 và kiểm quyền phân phối file), `created_by`, `reviewed_by`, `review_note`.
+- **`ExhibitRevision` (`exhibit_revisions`)**: lưu từng phiên bản (`revision_no >= 1`, unique theo `(exhibit_id, revision_no)`), `state` (`draft` | `in_review` | `approved` | `rejected`), nội dung JSONB `content` (`name`, `description`, `position {x,y,z}`, `transcript`, `placeholderShape`, `placeholderColor`, cùng nhánh đa ngôn ngữ), 6 khóa ngoại media (có 6 partial index phục vụ BR-21 và kiểm quyền phân phối file), partial index `IDX_exhibit_revisions_review_queue (created_at, id) WHERE state = 'in_review'` cho hàng chờ kiểm duyệt, `created_by`, `reviewed_by`, `review_note`.
 - **`Hotspot` (`hotspots`)**: gắn với một `ExhibitRevision`, lưu tọa độ 3D (`position_x`, `position_y`, `position_z`), nhãn/nội dung thuyết minh và `display_order`.
 
 ## 2. Năm Controller (Public & Admin)
@@ -58,6 +58,7 @@ Hàm `matchGallerySlot(position)` so khớp trong sai số `GALLERY_SLOT_TOLERAN
 - **Sắp xếp thứ tự tour (`PUT /api/admin/exhibits/rooms/:roomId/reorder`)**: cập nhật `display_order` theo phạm vi phòng, kiểm tra toàn bộ ID thuộc đúng `roomId`.
 - **Lưu nháp tự động (Draft Autosave — VT-079)**: `PATCH /api/admin/exhibits/:id` cho phép lưu bản nháp khi chỉ cần kiểm tham chiếu media tồn tại/đúng loại, chưa ép đủ điều kiện xuất bản §5.2; xử lý tránh ghi đè dữ liệu cũ bằng kiểm tra phiên bản.
 - **Bulk Transfer (`ExhibitTransferService`)**: hỗ trợ xuất/nhập hàng loạt theo danh mục cột cố định (`exhibit-transfer.columns.ts`), chống CSV injection và xác thực từng dòng trước khi ghi.
+- **Ánh xạ công khai (`mappers/public-exhibit.mapper.ts`)**: `toPublicExhibit()` chỉ xuất bản ghi `APPROVED` trùng `exhibit.publishedRevisionId`. Với ảnh (`PublicImageDto`), ngoài `url`, `altText` và `rights`, mapper trả thêm `width`, `height` (giữ tỉ lệ khung tránh CLS khi tải ảnh) và `variantWidths: number[]` (tăng dần từ `variantWidths(media.variants)`) để FE/Mobile dựng `srcset` gọi `<url>?w=<độ rộng>`.
 - **Tìm kiếm công khai**: chi tiết thuật toán lọc và thứ tự cố định `roomId, displayOrder, id` xem tại [public-exhibit-search.md](public-exhibit-search.md).
 
 ## 6. Máy trạng thái vòng đời `ExhibitRevision`
