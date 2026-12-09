@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
@@ -61,4 +61,16 @@ it('uses the cached room context for the legacy roomSlug parameter', () => {
   expect(screen.getByText('Phòng gốm')).toBeOnTheScreen();
   expect(screen.getByText('Mô tả').props.numberOfLines).toBeUndefined();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('links to the matching catalogue and 3D room, and hides the 3D link when disabled', () => {
+  const { wrap } = setup();
+  const { rerender } = render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('link', { name: 'Phòng gốm' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: 'gom' } });
+  fireEvent.press(screen.getByRole('link', { name: 'Tham quan 3D' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'gom', exhibitId: 'item' } });
+  mockScene = false;
+  rerender(wrap(<ExhibitDetailScreen />));
+  expect(screen.queryByRole('link', { name: 'Tham quan 3D' })).toBeNull();
 });

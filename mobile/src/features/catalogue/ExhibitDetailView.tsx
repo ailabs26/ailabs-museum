@@ -1,15 +1,15 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/core/i18n/I18nProvider';
-import { toBcp47 } from '@/core/i18n/format';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { ExhibitDetailMedia } from './ExhibitDetailMedia';
+import { ExhibitStorySection } from './ExhibitStorySection';
+import { CatalogueAction } from './CatalogueSurface';
 import { useCatalogueTheme } from './catalogueTheme';
-import { hasExhibitTranslation, localizeExhibit, localizeRoom, resolveTranscript } from './localizeContent';
+import { hasExhibitTranslation, localizeExhibit, localizeRoom } from './localizeContent';
 import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/scene3d/museumTypes';
 
 /**
@@ -20,6 +20,7 @@ import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/sce
 export function ExhibitDetailView({
   exhibit,
   room,
+  canVisit3d = false,
   loading,
   errorMessage,
   onRetry,
@@ -27,6 +28,7 @@ export function ExhibitDetailView({
 }: {
   exhibit: PublicRoomExhibitPayload | undefined;
   room?: PublicRoomPayload;
+  canVisit3d?: boolean;
   loading: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
@@ -58,14 +60,17 @@ export function ExhibitDetailView({
     );
   }
 
-  const { name, description } = localizeExhibit(exhibit, locale);
-  const transcript = resolveTranscript(exhibit, locale);
+  const { name } = localizeExhibit(exhibit, locale);
+  const context = room?.id === exhibit.roomId && room.slug ? localizeRoom(room, locale) : undefined;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heading}>
-        {room ? (
-          <Text style={[styles.context, { color: editorial.muted }]}>{localizeRoom(room, locale).name}</Text>
+        {context ? (
+          <View style={styles.roomLink}>
+            <CatalogueAction label={context.name} variant="outline"
+              href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} />
+          </View>
         ) : null}
         <Text accessibilityRole="header" style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
           {name}
@@ -79,23 +84,14 @@ export function ExhibitDetailView({
 
       <ExhibitDetailMedia exhibit={exhibit} />
 
+      {context && canVisit3d ? (
+        <CatalogueAction label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')} variant="outline"
+          href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
+      ) : null}
+
       {exhibit.audio ? <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} /> : null}
 
-      {description.trim() ? <Text style={[styles.story, { color: editorial.ink }]}>{description}</Text> : null}
-
-      {transcript.text && transcript.locale ? (
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText variant="heading">{t('ui.exhibit.transcript', 'Bản thuyết minh')}</AppText>
-          {transcript.locale === 'vi' && locale !== 'vi' ? (
-            <AppText variant="caption" color="textMuted">
-              {t('ui.mobile.exhibit.transcript-original', 'Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.')}
-            </AppText>
-          ) : null}
-          <AppText variant="body" color="textMuted" accessibilityLanguage={toBcp47(transcript.locale)}>
-            {transcript.text}
-          </AppText>
-        </View>
-      ) : null}
+      <ExhibitStorySection exhibit={exhibit} />
 
       {onReport ? (
         <Button
@@ -113,6 +109,6 @@ const styles = StyleSheet.create({
   content: { gap: 24, padding: 16 },
   heading: { gap: 8 },
   context: { fontSize: 14, lineHeight: 20 },
-  story: { fontSize: 16, lineHeight: 26 },
+  roomLink: { alignSelf: 'flex-start', maxWidth: '100%' },
   title: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
 });

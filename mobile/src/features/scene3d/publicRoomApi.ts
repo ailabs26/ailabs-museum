@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { appConfig } from '@/config/env';
-import { publicModelSchema } from './glbSchema';
+import { mediaRightsSchema, publicModelSchema } from './glbSchema';
 import type { PublicRoomPayload } from './museumTypes';
 
 const roomCopySchema = z.object({ name: z.string().nullable(), description: z.string().nullable() });
@@ -11,11 +11,15 @@ const roomSummarySchema = z.object({
   i18n: z.record(roomCopySchema).optional(),
 });
 const vec3Schema = z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() });
-const mediaRefSchema = z.object({ url: z.string().min(1), mimeType: z.string().min(1) }).passthrough();
+const optionalMediaRights = mediaRightsSchema.partial().nullable().optional().catch(undefined);
+const mediaRefSchema = z.object({
+  url: z.string().min(1), mimeType: z.string().min(1), rights: optionalMediaRights,
+}).passthrough();
 const imageSchema = z.object({
   id: z.string().min(1), url: z.string().min(1), mimeType: z.string().min(1),
   altText: z.object({ vi: z.string().nullable(), en: z.string().nullable() }).partial().optional(),
   localizedAltText: z.string().nullable().optional(),
+  rights: optionalMediaRights,
 }).passthrough();
 const audioTrackSchema = z.object({
   audio: mediaRefSchema, subtitle: mediaRefSchema.nullable(), transcript: z.string().nullable(),

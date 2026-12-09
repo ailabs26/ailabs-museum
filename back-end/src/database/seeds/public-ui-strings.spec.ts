@@ -26,6 +26,7 @@ const MOBILE_VISITOR_FILES = [
   'app/exhibit/[exhibitId].tsx',
   'src/features/catalogue/ExhibitDetailView.tsx',
   'src/features/catalogue/ExhibitDetailMedia.tsx',
+  'src/features/catalogue/ExhibitStorySection.tsx',
   'src/features/catalogue/AudioGuidePlayer.tsx',
   'src/features/catalogue/ImageViewerModal.tsx',
   'src/features/catalogue/ContentReportForm.tsx',

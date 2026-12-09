@@ -4,6 +4,7 @@ import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
 import { isWaitingForNetwork } from '@/features/catalogue/room-queries';
 import { useT } from '@/core/i18n/I18nProvider';
+import { isFeatureEnabled } from '@/config/env';
 
 /**
  * Route chi tiết hiện vật (MOB-E5-01): nhận `slug` (phòng) + `exhibitId`,
@@ -34,6 +35,7 @@ export default function ExhibitDetailScreen() {
       <ExhibitDetailView
         exhibit={exhibit}
         room={query.data}
+        canVisit3d={isFeatureEnabled('scene3d')}
         loading={loading}
         errorMessage={errorMessage}
         onRetry={() => void query.refetch()}

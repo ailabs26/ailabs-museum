@@ -67,11 +67,12 @@ export interface PublicExhibitImage {
   mimeType: string;
   altText?: Partial<Record<'vi' | 'en', string | null>>;
   localizedAltText?: string | null;
+  rights?: Partial<MediaRights> | null;
 }
 
 /** Một track audio guide theo ngôn ngữ (MOB-E5-02): audio + phụ đề + transcript. */
 export interface PublicExhibitAudioTrack {
-  audio: { url: string; mimeType: string };
+  audio: { url: string; mimeType: string; rights?: Partial<MediaRights> | null };
   subtitle: { url: string; mimeType: string } | null;
   transcript: string | null;
 }
