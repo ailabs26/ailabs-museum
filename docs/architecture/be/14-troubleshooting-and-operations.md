@@ -8,6 +8,7 @@
 - **Các tình huống phổ biến**:
   - Chạy với `NODE_ENV=production` nhưng chưa đặt tường minh `JWT_ACCESS_SECRET`, `MEDIA_URL_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` (phải ≥ 32 ký tự và khác chuỗi dev/placeholder).
   - Đặt `MEDIA_STORAGE_DRIVER=supabase` nhưng thiếu `SUPABASE_URL` hoặc thiếu cả `SUPABASE_SECRET_KEY` lẫn `SUPABASE_SERVICE_ROLE_KEY`.
+  - Sai cú pháp `MOBILE_WEB_ORIGIN` (khi có đặt phải là URL đầy đủ `http://...` hoặc `https://...`, không có path hay dấu `/` cuối).
   - Sai cú pháp `TRUST_PROXY` (chỉ chấp nhận `false`, `true`, số hop nguyên, `loopback`/`linklocal`/`uniquelocal`, hoặc danh sách IP/CIDR).
 
 ## 2. Refresh cookie bị `403` hoặc không xoay vòng phiên trên trình duyệt
@@ -30,7 +31,8 @@ Kiểm tra mảng `errors[].code` trong phản hồi `ApiResponse`:
 ## 5. Tệp media trả `404` tại `/media/uploads/...` hoặc lỗi tải trên Supabase
 
 - **Tệp nháp chưa xuất bản**: `MediaDeliveryController` cố tình trả `404` nếu tệp chưa được revision công khai tham chiếu và URL không kèm chữ ký hợp lệ (`?exp=...&sig=...`). Với màn hình Preview CMS, luôn lấy URL có chữ ký từ `GET /api/admin/exhibits/:id/preview` (hạn mặc định `MEDIA_SIGNED_URL_TTL_SECONDS = 900s`).
-- **Tải GLB bị ngắt hoặc không tìm thấy file trong storage**: kiểm tra `MEDIA_STORAGE_DRIVER`, tên bucket `SUPABASE_STORAGE_BUCKET` và log cảnh báo `"File của media <id> không còn trong kho lưu trữ"`. Nếu cần dọn thùng rác/file mồ côi, chạy mặc định `MEDIA_ORPHAN_CLEANUP=dry-run` và kiểm tra log cron 03:30 trước khi đổi sang `on`.
+- **Ảnh cũ chưa có ảnh thu nhỏ WebP (`variantWidths: []`, `width: null`)**: chạy kiểm tra trước bằng `npm run media:variants -- --dry-run` rồi chạy `npm run media:variants` (bỏ qua ảnh đã xóa mềm, xử lý từng lô 50 ảnh). Nếu file thu nhỏ bị xóa khỏi storage sau khi ghi DB, `MediaDeliveryController` vẫn tự fallback về file gốc thay vì trả `404` và ghi log `"File thu nhỏ w<px> của media <id> không còn trong kho lưu trữ"`.
+- **Tải GLB bị ngắt hoặc không tìm thấy file trong storage**: kiểm tra `MEDIA_STORAGE_DRIVER`, tên bucket `SUPABASE_STORAGE_BUCKET` và log cảnh báo `"File gốc của media <id> không còn trong kho lưu trữ"`. Nếu cần dọn thùng rác/file mồ côi, chạy mặc định `MEDIA_ORPHAN_CLEANUP=dry-run` và kiểm tra log cron 03:30 trước khi đổi sang `on`.
 
 ## 6. `GET /api/health/ready` trả `503`
 
