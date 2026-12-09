@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
@@ -17,10 +18,11 @@ import { ListMediaQueryDto } from '../dto/list-media-query.dto';
 import { MediaResponse, toMediaResponse } from '../dto/media-response.dto';
 import { UpdateMediaDto } from '../dto/update-media.dto';
 import { UploadMediaDto } from '../dto/upload-media.dto';
-import { Media, MediaProcessingState } from '../entities/media.entity';
+import { Media, MediaKind, MediaProcessingState } from '../entities/media.entity';
 import { MediaErrorCode, MediaFormatError } from '../inspection/media-format.error';
 import { MEGABYTE, MediaFormatSpec } from '../inspection/media-formats';
 import { MediaRepository, type MediaUsage } from '../repositories/media.repository';
+import { ImageVariantInfo, ImageVariantService } from './image-variant.service';
 import { MediaInspectionService } from './media-inspection.service';
 import { MediaStorageService } from './media-storage.service';
 import { MediaUrlService } from './media-url.service';
@@ -71,6 +73,8 @@ export class MediaService {
     private readonly inspection: MediaInspectionService,
     private readonly tx: TransactionManager,
     private readonly urls: MediaUrlService,
+    // Optional: module test tự dựng provider vẫn chạy được; không inject thì dùng service trên cùng kho lưu trữ.
+    @Optional() private readonly imageVariants: ImageVariantService = new ImageVariantService(storage),
   ) {}
 
   /** Thư viện media cho Admin CMS (phân trang, lọc kind/trạng thái); `deleted=true` → thùng rác. */
@@ -237,7 +241,11 @@ export class MediaService {
   ): Promise<Media> {
     const storageKey = this.storage.createKey(spec, state === MediaProcessingState.QUARANTINED);
     await this.storage.save(storageKey, buffer);
+    let image: ImageVariantInfo | null = null;
     try {
+      if (spec.kind === MediaKind.IMAGE && state === MediaProcessingState.READY) {
+        image = await this.createImageVariants(storageKey, buffer);
+      }
       const media = this.mediaRepo.create({
         kind: spec.kind,
         storageKey,
@@ -251,6 +259,9 @@ export class MediaService {
         author: dto.author ?? null,
         license: dto.license ?? null,
         createdById: actorId,
+        width: image?.width ?? null,
+        height: image?.height ?? null,
+        variants: image?.variants ?? {},
       });
       if (!onSaved) return (await this.mediaRepo.save(media)) as Media;
       return await this.tx.run(async (manager) => {
@@ -259,10 +270,26 @@ export class MediaService {
         return saved;
       });
     } catch (error) {
+      await this.imageVariants.remove(storageKey, image?.variants).catch((cleanupError: Error) =>
+        this.logger.warn(`Không dọn được ảnh thu nhỏ của ${storageKey}: ${cleanupError.message}`),
+      );
       await this.storage.remove(storageKey).catch((cleanupError: Error) =>
         this.logger.warn(`Không dọn được file ${storageKey}: ${cleanupError.message}`),
       );
       throw error;
+    }
+  }
+
+  /**
+   * Ảnh thu nhỏ là tối ưu hiển thị, không phải điều kiện nhận file: sinh lỗi thì vẫn lưu media (client dùng ảnh gốc)
+   * và có thể sinh lại sau bằng `npm run media:variants`.
+   */
+  private async createImageVariants(storageKey: string, buffer: Buffer): Promise<ImageVariantInfo | null> {
+    try {
+      return await this.imageVariants.generate(storageKey, buffer);
+    } catch (error) {
+      this.logger.warn(`Không sinh được ảnh thu nhỏ cho ${storageKey}: ${(error as Error)?.message ?? String(error)}`);
+      return null;
     }
   }
 

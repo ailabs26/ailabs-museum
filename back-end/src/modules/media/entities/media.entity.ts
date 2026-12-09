@@ -37,6 +37,7 @@ export enum MediaProcessingState {
 )
 @Check('CHK_media_size', '"size_bytes" > 0')
 @Check('CHK_media_deleted', '"is_deleted" = ("deleted_at" IS NOT NULL)')
+@Check('CHK_media_dimensions', '("width" IS NULL AND "height" IS NULL) OR ("width" > 0 AND "height" > 0)')
 export class Media {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -97,4 +98,18 @@ export class Media {
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
+
+  /** Kích thước ảnh gốc (đã xoay theo EXIF); `null` với media không phải ảnh hoặc chưa xử lý ảnh thu nhỏ. */
+  @Column({ type: 'integer', nullable: true })
+  width!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  height!: number | null;
+
+  /**
+   * Ảnh thu nhỏ WebP đã lưu: độ rộng (chuỗi số) → số byte. File nằm ở `imageVariantKey(storageKey, độ rộng)`.
+   * Rỗng = chưa có (media cũ chưa chạy `npm run media:variants`, hoặc ảnh gốc đã nhỏ hơn mọi độ rộng).
+   */
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  variants!: Record<string, number>;
 }

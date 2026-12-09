@@ -35,6 +35,16 @@ describe('MediaStorageService.isManagedKey', () => {
       assert.equal(storage.isManagedKey(key), false, key);
     }
   });
+  it('nhận ảnh thu nhỏ của ảnh do createKey sinh; ownerKey trả key ảnh gốc', () => {
+    const original = `uploads/images/${UUID_A}.png`;
+    assert.equal(storage.isManagedKey(`${original}.w320.webp`), true);
+    assert.equal(storage.ownerKey(`${original}.w1280.webp`), original);
+    assert.equal(storage.ownerKey(original), original);
+    for (const key of [`uploads/audio/${UUID_A}.mp3.w320.webp`, `${original}.w320.jpg`, `${original}.w1.webp`,
+      `${original}.w12345.webp`, `uploads/images/${UUID_A}.w320.webp`, `quarantine/${UUID_A}.bin.w320.webp`]) {
+      assert.equal(storage.isManagedKey(key), false, key);
+    }
+  });
 });
 
 describe('LocalStorageDriver.list', () => {
@@ -63,7 +73,7 @@ describe('LocalStorageDriver.list', () => {
 
 /** Dựng service với repo/storage/audit giả để kiểm logic từng chế độ. */
 function harness(options: {
-  purgeable?: { id: string; storageKey: string }[];
+  purgeable?: { id: string; storageKey: string; variants?: Record<string, number> }[];
   stored?: StoredObject[];
   existingKeys?: string[];
   failRemove?: string[];
@@ -80,8 +90,10 @@ function harness(options: {
     },
     findExistingStorageKeys: async (keys: string[]) => new Set(keys.filter((k) => options.existingKeys?.includes(k))),
   } as unknown as MediaRepository;
+  const realStorage = new MediaStorageService({} as MediaStorageDriver);
   const storage = {
     async *listManaged() { yield* options.stored ?? []; },
+    ownerKey: (key: string) => realStorage.ownerKey(key),
     remove: async (key: string) => {
       if (options.failRemove?.includes(key)) throw new Error('storage down');
       removedFiles.push(key);
@@ -125,6 +137,24 @@ describe('MediaCleanupService', () => {
     assert.equal(report.purgedMedia, 2);
     assert.equal(report.errors, 1);
     assert.ok(removedFiles.includes(`uploads/audio/${UUID_C}.mp3`));
+  });
+
+  it('on: xóa vĩnh viễn ảnh thì xóa cả các ảnh thu nhỏ đã ghi nhận', async () => {
+    const original = `uploads/images/${UUID_A}.png`;
+    const { service, removedFiles } = harness({ purgeable: [{ id: UUID_A, storageKey: original, variants: { 320: 9000, 640: 25000 } }] });
+    assert.equal((await service.run('on', NOW)).errors, 0);
+    assert.deepEqual(removedFiles, [`${original}.w320.webp`, `${original}.w640.webp`, original]);
+  });
+
+  it('ảnh thu nhỏ mồ côi tra theo bản ghi của ảnh gốc: còn bản ghi → giữ, mất → xóa', async () => {
+    const kept = `uploads/images/${UUID_A}.png`;
+    const orphan = `uploads/images/${UUID_B}.jpg`;
+    const { service, removedFiles } = harness({
+      stored: [{ key: `${kept}.w320.webp`, lastModified: old }, { key: `${orphan}.w640.webp`, lastModified: old }],
+      existingKeys: [kept],
+    });
+    assert.equal((await service.run('on', NOW)).orphanFiles, 1);
+    assert.deepEqual(removedFiles, [`${orphan}.w640.webp`]);
   });
 
   it('on: xóa theo lô tới khi hết (nhiều hơn một lô 200)', async () => {
