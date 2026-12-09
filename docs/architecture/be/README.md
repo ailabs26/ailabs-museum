@@ -16,10 +16,10 @@ Tài liệu này bổ sung chi tiết triển khai cho bản thiết kế tổng
 | Nhật ký & thông báo | `notifications` | Chuông thông báo trong CMS theo người dùng, bộ đếm chưa đọc | `Notification` |
 | Nội dung bảo tàng | `rooms` | CRUD phòng trưng bày, API public chỉ đọc, bản dịch JSONB | `Room` |
 | Nội dung bảo tàng | `exhibits` | Hiện vật, phiên bản (`ExhibitRevision`), hotspot, 5 bục Gallery V1, tìm kiếm, import/export, sitemap | `Exhibit`, `ExhibitRevision`, `Hotspot` |
-| Nội dung bảo tàng | `media` | Upload & kiểm tra byte thực tế, lưu trữ Local/Supabase, URL ký HMAC, Range/304, hàng đợi upload bất đồng bộ | `Media`, `MediaUploadJob` |
+| Nội dung bảo tàng | `media` | Upload & kiểm tra byte thực tế, sinh ảnh thu nhỏ WebP (`sharp`, `?w=`), lưu trữ Local/Supabase, URL ký HMAC, Range/304, hàng đợi upload bất đồng bộ | `Media`, `MediaUploadJob` |
 | Kiểm duyệt & báo cáo | `moderation` | Hàng chờ duyệt `in_review`, diff song ngữ, publish/reject, ẩn/hiện hiện vật | *(dùng `Exhibit`, `ExhibitRevision`)* |
 | Kiểm duyệt & báo cáo | `content-reports` | Khách gửi báo cáo vi phạm (throttle), phân công/xử lý/bỏ qua phía admin | `ContentReport` |
-| Đa ngôn ngữ & tích hợp | `translations` | Bản dịch chuỗi giao diện CMS/Public cho 6 ngôn ngữ (`vi, en, fr, zh, ko, ja`) | `Translation` |
+| Đa ngôn ngữ & tích hợp | `translations` | Bản dịch chuỗi giao diện CMS/Public cho 6 ngôn ngữ (`vi, en, fr, zh, ko, ja`), phân trang keyset & tiến độ dịch `/stats` | `Translation` |
 | Đa ngôn ngữ & tích hợp | `partner-api-keys` | Cổng đối tác `/api/partner/v1/*`, API key băm SHA-256, scope và rate limit theo key | `PartnerApiKey` |
 | Quan sát & vận hành | `stats` | Tổng hợp số liệu Dashboard admin (overview, biểu đồ 14 ngày, dung lượng media) | *(chỉ đọc tổng hợp)* |
 | Quan sát & vận hành | `health` | Probe liveness `/api/health` và readiness `/api/health/ready` (`SELECT 1`) | *(không có entity)* |
@@ -51,18 +51,18 @@ AppModule
 | — | [coding-conventions.md](coding-conventions.md) | Quy ước đặt tên, cấu trúc 3 lớp Controller → Service → Repository và chuẩn DTO |
 | — | [public-exhibit-search.md](public-exhibit-search.md) | Chi tiết thiết kế API tìm kiếm hiện vật công khai (`GET /api/rooms/search`, VT-077) |
 | 01 | [01-bootstrap-and-config.md](01-bootstrap-and-config.md) | Khởi động NestJS (`main.ts`, `AppModule`), pipeline HTTP, namespace cấu hình và kiểm định biến môi trường |
-| 02 | [02-common-infrastructure.md](02-common-infrastructure.md) | `CommonModule`, `BaseRepository`, `TransactionManager`, `ApiResponse`, ngoại lệ, bảo mật và 31 quyền RBAC |
-| 03 | [03-database-migrations-and-seeds.md](03-database-migrations-and-seeds.md) | `DatabaseModule`, 18 entity TypeORM, lịch sử 13 migration và các script seed/Supabase |
+| 02 | [02-common-infrastructure.md](02-common-infrastructure.md) | `CommonModule`, `BaseRepository`, `countRows`, `CursorPage`, `TransactionManager`, `ApiResponse`, ngoại lệ, bảo mật và 31 quyền RBAC |
+| 03 | [03-database-migrations-and-seeds.md](03-database-migrations-and-seeds.md) | `DatabaseModule`, 18 entity TypeORM, lịch sử 17 migration và các script seed/Supabase/`media:variants` |
 | 04 | [04-auth-and-sessions.md](04-auth-and-sessions.md) | JWT access, `RefreshSession` xoay vòng, `ActiveSessionGuard`, rate limit và 2FA TOTP |
 | 05 | [05-users-and-roles-rbac.md](05-users-and-roles-rbac.md) | Quản lý tài khoản, vai trò, 31 quyền RBAC, xóa mềm/khôi phục và thu hồi phiên |
 | 06 | [06-rooms-module.md](06-rooms-module.md) | CRUD phòng quản trị, API public chỉ đọc, bản dịch JSONB đa ngôn ngữ và bảo vệ xóa mềm |
 | 07 | [07-exhibits-and-revisions.md](07-exhibits-and-revisions.md) | `Exhibit`/`ExhibitRevision`/`Hotspot`, 5 bục Gallery V1, `RevisionPublishGate`, 6 slot media, import/export và sitemap |
-| 08 | [08-media-and-upload-jobs.md](08-media-and-upload-jobs.md) | Kiểm định byte thực tế, Local/Supabase driver, phân phối ký HMAC/Range/304, dọn mồ côi và upload jobs bất đồng bộ |
+| 08 | [08-media-and-upload-jobs.md](08-media-and-upload-jobs.md) | Kiểm định byte thực tế, ảnh thu nhỏ WebP (`sharp`, `?w=`), Local/Supabase driver, phân phối ký HMAC/Range/304, dọn mồ côi và upload jobs bất đồng bộ |
 | 09 | [09-moderation-and-content-reports.md](09-moderation-and-content-reports.md) | Hàng chờ kiểm duyệt, diff đa ngôn ngữ, publish/reject/hide và quy trình báo cáo vi phạm (throttled) |
 | 10 | [10-audit-and-notifications.md](10-audit-and-notifications.md) | Nhật ký `@Audit`/`PermissionDeniedFilter`, xuất CSV và hệ thống thông báo chuông CMS |
 | 11 | [11-translations-and-partner-api.md](11-translations-and-partner-api.md) | Hệ thống bản dịch 6 ngôn ngữ và cổng đối tác `/api/partner/v1/*` (SHA-256 key, scope, rate limit) |
 | 12 | [12-stats-and-health.md](12-stats-and-health.md) | Thống kê Dashboard admin (`overview`, `charts`, `storage`) và probe liveness/readiness |
-| 13 | [13-testing-and-verification.md](13-testing-and-verification.md) | Danh mục 104 file `*.spec.ts`, cổng coverage 80%, fuzzing, k6/upload-jobs load test và diễn tập DB |
+| 13 | [13-testing-and-verification.md](13-testing-and-verification.md) | Danh mục 105 file `*.spec.ts`, cổng coverage 80%, fuzzing, k6/upload-jobs load test và diễn tập DB |
 | 14 | [14-troubleshooting-and-operations.md](14-troubleshooting-and-operations.md) | Sổ tay xử lý sự cố env/CORS/refresh/rate-limit/publish-gate/media/readiness |
 
 ## Nguyên tắc kiến trúc cốt lõi
