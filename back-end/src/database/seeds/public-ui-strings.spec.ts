@@ -12,6 +12,8 @@ const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
 const MOBILE_VISITOR_FILES = [
   'app/(tabs)/_layout.tsx',
+  'src/features/home/HomeHero.tsx',
+  'src/features/home/HomeFeedback.tsx',
   'app/_layout.tsx',
   'app/(tabs)/rooms.tsx',
   'app/catalogue/[slug].tsx',

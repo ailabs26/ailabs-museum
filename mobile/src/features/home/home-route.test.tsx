@@ -1,0 +1,71 @@
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import HomeScreen from '../../../app/(tabs)/index';
+import { I18nProvider } from '@/core/i18n/I18nProvider';
+import { fetchUiStrings } from '@/core/i18n/translations-api';
+import { roomKeys } from '@/features/catalogue/room-queries';
+import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
+import { detail, firstRoom, rooms } from './homeFixtures';
+
+const mockNavigate = jest.fn();
+let mockScene = true;
+jest.mock('expo-router', () => {
+  const { Slot } = jest.requireActual('expo-router/build/ui/Slot');
+  return {
+    Link: ({ href, children }: { href: unknown; children: ReactElement }) =>
+      <Slot onPress={() => mockNavigate(href)}>{children}</Slot>,
+    useRouter: () => ({ push: mockNavigate }),
+  };
+});
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/config/env', () => ({
+  ...jest.requireActual('@/config/env'), isFeatureEnabled: () => mockScene,
+}));
+jest.mock('@/features/scene3d/publicRoomApi', () => ({ publicRoomApi: { list: jest.fn(), detail: jest.fn() } }));
+jest.mock('@/core/i18n/translations-api', () => ({
+  ...jest.requireActual('@/core/i18n/translations-api'), fetchUiStrings: jest.fn(),
+}));
+
+beforeEach(() => {
+  onlineManager.setOnline(true);
+  mockScene = true;
+  mockNavigate.mockClear();
+  jest.mocked(publicRoomApi.list).mockReset().mockResolvedValue(rooms);
+  jest.mocked(publicRoomApi.detail).mockReset().mockResolvedValue(detail);
+  jest.mocked(fetchUiStrings).mockReset().mockResolvedValue({});
+});
+afterEach(() => onlineManager.setOnline(true));
+
+function renderHome(cached = false) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } },
+  });
+  if (cached) {
+    client.setQueryData(roomKeys.list(), rooms);
+    client.setQueryData(roomKeys.detail(firstRoom.slug), detail);
+  }
+  render(<QueryClientProvider client={client}><I18nProvider initialLocale="vi"><HomeScreen /></I18nProvider></QueryClientProvider>);
+  return client;
+}
+
+it('keeps a working rooms link during loading and shows a published poster when ready', async () => {
+  renderHome();
+  expect(screen.queryByText(/Khung ứng dụng mobile|Môi trường/)).toBeNull();
+  const browse = screen.getByRole('link', { name: 'Khám phá bộ sưu tập' });
+  fireEvent.press(browse);
+  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  await waitFor(() => expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen());
+  expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
+  expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
+});
+
+it('hides the 3D actions with the flag off and retains the rooms link offline', () => {
+  mockScene = false;
+  onlineManager.setOnline(false);
+  renderHome();
+  expect(screen.queryByRole('link', { name: /Tham quan 3D/ })).toBeNull();
+  expect(screen.getByText(/Bạn đang offline/)).toBeOnTheScreen();
+  expect(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' })).toBeOnTheScreen();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});

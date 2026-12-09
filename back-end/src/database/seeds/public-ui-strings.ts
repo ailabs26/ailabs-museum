@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.home.explore",
+    context: "Nút chính mở danh sách phòng từ Trang chủ Mobile",
+    values: {
+      vi: "Khám phá bộ sưu tập",
+      en: "Explore the collection",
+      fr: "Explorer la collection",
+      zh: "探索馆藏",
+      ko: "소장품 둘러보기",
+      ja: "コレクションを見る",
+    },
+  },
+  {
     namespace: "ui.mobile.rooms.intro",
     context: "Lời dẫn danh sách phòng trên Mobile",
     values: {
