@@ -1,6 +1,4 @@
-import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
@@ -9,9 +7,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { toBcp47 } from '@/core/i18n/format';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
-import { ImageViewerModal } from './ImageViewerModal';
+import { ExhibitDetailMedia } from './ExhibitDetailMedia';
 import { useCatalogueTheme } from './catalogueTheme';
-import { resolveAltText } from './exhibit-detail';
 import { hasExhibitTranslation, localizeExhibit, localizeRoom, resolveTranscript } from './localizeContent';
 import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/scene3d/museumTypes';
 
@@ -38,7 +35,6 @@ export function ExhibitDetailView({
   const theme = useTheme();
   const editorial = useCatalogueTheme();
   const { locale, t } = useI18n();
-  const [viewerExhibitId, setViewerExhibitId] = useState<string | null>(null);
 
   if (loading) return <Loading fullscreen message={t('ui.exhibit.loading', 'Đang tải hiện vật…')} />;
 
@@ -63,7 +59,6 @@ export function ExhibitDetailView({
   }
 
   const { name, description } = localizeExhibit(exhibit, locale);
-  const alt = resolveAltText(exhibit.image, locale, name);
   const transcript = resolveTranscript(exhibit, locale);
 
   return (
@@ -82,35 +77,7 @@ export function ExhibitDetailView({
         ) : null}
       </View>
 
-      {exhibit.image ? (
-        <>
-          <Pressable
-            accessibilityRole="imagebutton"
-            accessibilityLabel={alt}
-            accessibilityHint={t('ui.mobile.exhibit.image-hint', 'Mở ảnh toàn màn hình để phóng to')}
-            onPress={() => setViewerExhibitId(exhibit.id)}
-            testID="exhibit-image"
-          >
-            <Image
-              accessible={false}
-              source={{ uri: exhibit.image.url }}
-              contentFit="cover"
-              style={{
-                width: '100%',
-                aspectRatio: 4 / 3,
-                borderRadius: theme.radius.lg,
-                backgroundColor: theme.colors.surface,
-              }}
-            />
-          </Pressable>
-          <ImageViewerModal
-            visible={viewerExhibitId === exhibit.id}
-            uri={exhibit.image.url}
-            alt={alt}
-            onClose={() => setViewerExhibitId(null)}
-          />
-        </>
-      ) : null}
+      <ExhibitDetailMedia exhibit={exhibit} />
 
       {exhibit.audio ? <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} /> : null}
 
