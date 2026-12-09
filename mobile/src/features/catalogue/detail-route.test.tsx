@@ -120,7 +120,7 @@ it('opens report with the published revision the visitor saw', () => {
   });
 });
 
-const revisionCases: Array<[string | string[] | undefined, string | undefined]> = [
+const revisionCases: [string | string[] | undefined, string | undefined][] = [
   [revisionId, revisionId], [undefined, undefined], ['invalid', undefined], [[revisionId], undefined],
 ];
 it.each(revisionCases)('validates the optional report revision %p', (value, expected) => {

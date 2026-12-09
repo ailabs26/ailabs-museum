@@ -201,4 +201,15 @@ describe('AudioGuidePlayer', () => {
     expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(1);
     expect(mockSound.playAsync).not.toHaveBeenCalled();
   });
+
+  it('labels a buffering track as pausable and lets the listener cancel playback', async () => {
+    Audio.Sound.createAsync.mockImplementationOnce(async (_source: unknown, _opts: unknown, onStatus: (status: unknown) => void) => {
+      onStatus({ isLoaded: true, isPlaying: false, shouldPlay: true, positionMillis: 800, durationMillis: 12000 });
+      return { sound: mockSound };
+    });
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    fireEvent.press(await screen.findByRole('button', { name: 'Tạm dừng audio' }));
+    expect(mockSound.pauseAsync).toHaveBeenCalledTimes(1);
+    expect(mockSound.playAsync).not.toHaveBeenCalled();
+  });
 });

@@ -33,8 +33,8 @@ function deferredLoad() {
   });
   return {
     sound,
-    report: (positionMillis: number, isPlaying = false) => report?.({
-      isLoaded: true, isPlaying, positionMillis, durationMillis: 60_000,
+    report: (positionMillis: number, isPlaying = false, shouldPlay = isPlaying) => report?.({
+      isLoaded: true, isPlaying, shouldPlay, positionMillis, durationMillis: 60_000,
     } as AVPlaybackStatus),
     finish: () => resolve({ sound } as unknown as Awaited<ReturnType<typeof createAsync>>),
     fail: () => reject(new Error('Native load failed')),
@@ -216,4 +216,17 @@ it('blocks a second audio command until the first one completes', async () => {
   expect(load.sound.playAsync).toHaveBeenCalledTimes(1);
   expect(load.sound.setPositionAsync).not.toHaveBeenCalled();
   await act(async () => release());
+});
+
+it('can pause a buffering track before it emits audible playback', async () => {
+  const load = deferredLoad();
+  const { result } = renderHook(() => useAudioGuide('vi.mp3'));
+  await act(async () => undefined);
+  await act(async () => { load.report(500, false, true); load.finish(); });
+  await act(() => result.current.togglePlay());
+  expect(load.sound.pauseAsync).toHaveBeenCalledTimes(1);
+  expect(load.sound.playAsync).not.toHaveBeenCalled();
+  act(() => load.report(60_000, false, true));
+  await act(() => result.current.togglePlay());
+  expect(load.sound.replayAsync).toHaveBeenCalledTimes(1);
 });

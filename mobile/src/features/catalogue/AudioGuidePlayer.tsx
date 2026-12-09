@@ -51,7 +51,7 @@ export function AudioGuidePlayer({
   if (override && !hasOverride) setOverride(null);
   const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale);
   const track = locale ? tracks[locale] : null;
-  const { isLoaded, isPlaying, positionMillis, durationMillis, error, togglePlay, seekBy } =
+  const { isLoaded, playRequested, positionMillis, durationMillis, error, togglePlay, seekBy } =
     useAudioGuide(track?.audio.url.trim() || undefined, {
       active: active && online,
       sessionKey: `${sessionKey}:${locale ?? ''}`,
@@ -157,9 +157,9 @@ export function AudioGuidePlayer({
           disabled={!canControl}
         />
         <Button
-          label={isPlaying ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
+          label={playRequested ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
           accessibilityLabel={
-            isPlaying
+            playRequested
               ? t('ui.mobile.audio.pause-a11y', 'Tạm dừng audio')
               : t('ui.mobile.audio.play-a11y', 'Phát audio')
           }

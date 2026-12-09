@@ -4,6 +4,8 @@ import { Audio, type AVPlaybackStatus } from 'expo-av';
 export interface AudioGuideState {
   isLoaded: boolean;
   isPlaying: boolean;
+  playRequested: boolean;
+  hasEnded: boolean;
   positionMillis: number;
   durationMillis: number;
   error: boolean;
@@ -12,6 +14,8 @@ export interface AudioGuideState {
 const IDLE: AudioGuideState = {
   isLoaded: false,
   isPlaying: false,
+  playRequested: false,
+  hasEnded: false,
   positionMillis: 0,
   durationMillis: 0,
   error: false,
@@ -62,14 +66,21 @@ export function useAudioGuide(
         return;
       }
       if (!status.isLoaded) {
-        publish(session, { ...session.state, isLoaded: false, isPlaying: false, error: Boolean(status.error) });
+        publish(session, {
+          ...session.state, isLoaded: false, isPlaying: false, playRequested: false, hasEnded: false, error: Boolean(status.error),
+        });
         return;
       }
+      const positionMillis = millis(status.positionMillis);
+      const durationMillis = millis(status.durationMillis);
+      const hasEnded = Boolean(status.didJustFinish) || (durationMillis > 0 && positionMillis >= durationMillis);
       publish(session, {
         isLoaded: true,
         isPlaying: status.isPlaying,
-        positionMillis: millis(status.positionMillis),
-        durationMillis: millis(status.durationMillis),
+        playRequested: !hasEnded && Boolean(status.isPlaying || status.shouldPlay),
+        hasEnded,
+        positionMillis,
+        durationMillis,
         error: false,
       });
     };
@@ -113,8 +124,8 @@ export function useAudioGuide(
   }
 
   const togglePlay = () => command((sound, state) => {
-    if (state.isPlaying) return sound.pauseAsync();
-    if (state.durationMillis > 0 && state.positionMillis >= state.durationMillis) return sound.replayAsync();
+    if (state.playRequested) return sound.pauseAsync();
+    if (state.hasEnded) return sound.replayAsync();
     return sound.playAsync();
   });
   const seekBy = (deltaMillis: number) => command((sound, state) => sound.setPositionAsync(
