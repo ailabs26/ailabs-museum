@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, Text, type PressableProps } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import type { ReactElement } from 'react';
 import { RoomCard } from './RoomCard';
 
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => {
-  const { cloneElement } = jest.requireActual('react');
+  const { Slot } = jest.requireActual('expo-router/build/ui/Slot');
   return {
-    Link: ({ href, children }: { href: unknown; children: ReactElement<PressableProps> }) =>
-      cloneElement(children, { onPress: () => mockNavigate(href) }),
+    Link: ({ href, children }: { href: unknown; children: ReactElement }) =>
+      <Slot onPress={() => mockNavigate(href)}>{children}</Slot>,
   };
 });
 

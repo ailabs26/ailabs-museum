@@ -64,6 +64,7 @@ export function CatalogueAction({
 }: CatalogueActionProps) {
   const theme = useCatalogueTheme();
   const [focused, setFocused] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const primary = variant === 'primary';
   const onHero = variant === 'on-hero';
   const foreground = primary ? theme.onAction : onHero ? theme.onCharcoal : theme.action;
@@ -76,17 +77,18 @@ export function CatalogueAction({
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => [
-        styles.action,
-        {
-          backgroundColor: primary ? theme.action : 'transparent',
-          borderColor: focused ? focusColor : border,
-          borderWidth: focused ? 3 : 1,
-          paddingHorizontal: focused ? 10 : 12,
-          paddingVertical: focused ? 6 : 8,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      // Expo Router's Link slot merges the child style as an object.
+      style={{
+        ...styles.action,
+        backgroundColor: primary ? theme.action : 'transparent',
+        borderColor: focused ? focusColor : border,
+        borderWidth: focused ? 3 : 1,
+        paddingHorizontal: focused ? 10 : 12,
+        paddingVertical: focused ? 6 : 8,
+        opacity: pressed ? 0.85 : 1,
+      }}
     >
       <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
     </Pressable>
