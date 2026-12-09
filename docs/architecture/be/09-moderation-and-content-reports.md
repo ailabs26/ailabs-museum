@@ -23,6 +23,9 @@ Hai module này đảm nhận khâu **kiểm soát chất lượng trước và 
 - **Chống xung đột đồng thời (`409 ConflictException`)**: nếu 2 moderator cùng thao tác hoặc hiện vật đã bị thay đổi trước đó, trả thông báo `"Nội dung đã bị thay đổi bởi người khác, vui lòng tải lại trang"`.
 - **Dùng chung `RevisionPublishGate`**: khi `publish` chạy trong `TransactionManager`, gọi cả `assertPublishable()` (khóa media `FOR SHARE` + kiểm nội dung/quyền sử dụng) và `assertSlotFree()` (chống trùng bục `S01..S05`); khi `unhide` gọi `assertSlotFree()`.
 - **Thông báo tự động**: sau khi duyệt hoặc từ chối, gọi `NotificationsService` gửi thông báo (`revision.approved` / `revision.rejected`) tới biên tập viên tạo revision.
+- **Tối ưu truy vấn hàng chờ & chiếu cột an toàn (`ModerationRepository`)**:
+  - `queue()` khai thác partial index `IDX_exhibit_revisions_review_queue (created_at, id) WHERE state = 'in_review'` (FIFO cũ nhất lên trước), chạy song song `offset`/`limit` và `countRows()` thay vì `skip`/`take` + `getManyAndCount()` để tránh TypeORM bọc `SELECT DISTINCT` và `COUNT(DISTINCT id)`.
+  - Mọi hàm truy vấn có quan hệ `createdBy` / `reviewedBy` (`queue`, `findDetail`, `findHistory`) dùng `joinUserBrief()` chỉ chọn 3 cột `id`, `email`, `displayName` — không bao giờ nạp `passwordHash` hay bí mật 2FA từ bảng `users`.
 
 ## 2. Module Báo cáo Vi phạm (`ContentReportsModule`)
 
