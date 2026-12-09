@@ -35,7 +35,7 @@ async function bootstrap() {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: config.getOrThrow<string>('app.frontendOrigin'),
+    origin: config.getOrThrow<string[]>('app.corsOrigins'),
     credentials: true,
     // Không thuộc header CORS mặc định nên phải mở: Retry-After để FE báo đúng số giây chờ khi bị 429,
     // Content-Disposition để FE lấy tên file khi tải xuống (xuất CSV nhật ký).

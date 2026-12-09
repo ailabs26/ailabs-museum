@@ -25,10 +25,15 @@ export function parseTrustProxy(raw: string | undefined): TrustProxy {
 }
 
 /** Cấu hình ứng dụng (port, CORS origin, prefix API, trust proxy) — namespace 'app'. */
-export const appConfig = registerAs('app', () => ({
-  port: parseInt(process.env.PORT ?? '3001', 10),
-  frontendOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
-  apiPrefix: 'api',
+export const appConfig = registerAs('app', () => {
+  const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
+  const mobileWebOrigin = process.env.MOBILE_WEB_ORIGIN?.trim() || undefined;
+  return {
+    port: parseInt(process.env.PORT ?? '3001', 10),
+    frontendOrigin,
+    mobileWebOrigin,
+    corsOrigins: [frontendOrigin, ...(mobileWebOrigin ? [mobileWebOrigin] : [])],
+    apiPrefix: 'api',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL,
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
@@ -37,4 +42,5 @@ export const appConfig = registerAs('app', () => ({
     api: parseInt(process.env.PUBLIC_API_RATE_LIMIT ?? '600', 10),
     media: parseInt(process.env.PUBLIC_MEDIA_RATE_LIMIT ?? '3000', 10),
   },
-}));
+  };
+});

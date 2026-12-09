@@ -43,6 +43,11 @@ class Environment {
   @IsUrl({ require_tld: false })
   FRONTEND_ORIGIN: string = 'http://localhost:5173';
 
+  /** Origin bổ sung cho Expo web (mobile) khi bật CORS; để trống nếu không dùng. */
+  @ValidateIf((_, value) => typeof value === 'string' && value.trim() !== '')
+  @IsUrl({ require_tld: false })
+  MOBILE_WEB_ORIGIN?: string;
+
   @IsString()
   DATABASE_URL: string = '';
 
