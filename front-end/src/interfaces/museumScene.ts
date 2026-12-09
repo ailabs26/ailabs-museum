@@ -15,7 +15,7 @@ export interface MuseumDisplay {
   transcript?: string | null;
   audio?: NonNullable<import('@/validations/roomSchema').RoomDetail['exhibits'][number]['audio']>['vi'];
   audioLocale?: 'vi' | 'en';
-  image?: { url: string; alt: string };
+  image?: import('@/shared/components/media/responsive-image').ResponsiveImage;
   /** GLB source-local coordinates; non-GLB annotations use display-local metres, Y up. */
   hotspots?: readonly { id: string; label: string; body: string; position?: [number, number, number] }[];
   position: [number, number, number];

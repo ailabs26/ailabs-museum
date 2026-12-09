@@ -1,5 +1,6 @@
 import { PublicModel, toPublicModel } from '../../media/dto/public-model.dto';
 import { Media, MediaKind, MediaProcessingState } from '../../media/entities/media.entity';
+import { variantWidths } from '../../media/services/image-variant.utils';
 import { Exhibit } from '../entities/exhibit.entity';
 import { ExhibitRevision, RevisionState } from '../entities/exhibit-revision.entity';
 import { Hotspot } from '../entities/hotspot.entity';
@@ -29,6 +30,11 @@ export interface PublicMediaDto {
 
 export interface PublicImageDto extends PublicMediaDto {
   altText: BilingualValue;
+  /** Kích thước ảnh gốc (giữ tỉ lệ khung khi chưa tải xong); `null` khi chưa xử lý. */
+  width: number | null;
+  height: number | null;
+  /** Độ rộng ảnh thu nhỏ WebP có sẵn qua `<url>?w=<độ rộng>` (tăng dần; rỗng = chỉ có ảnh gốc). */
+  variantWidths: number[];
   /** Chỉ có khi gọi với `lang`: alt text theo ngôn ngữ đó, thiếu thì về tiếng Việt. */
   localizedAltText?: string | null;
 }
@@ -244,7 +250,14 @@ export function toPublicExhibit(
       .sort((left, right) => left.displayOrder - right.displayOrder || left.id.localeCompare(right.id)),
     model,
     image: imageDto
-      ? { ...imageDto, altText, ...(lang ? { localizedAltText: pickLocale(altText, lang).text } : {}) }
+      ? {
+        ...imageDto,
+        altText,
+        ...(lang ? { localizedAltText: pickLocale(altText, lang).text } : {}),
+        width: revision.imageMedia?.width ?? null,
+        height: revision.imageMedia?.height ?? null,
+        variantWidths: variantWidths(revision.imageMedia?.variants),
+      }
       : null,
     audio: audioVi || audioEn ? { vi: audioVi, en: audioEn } : null,
   };

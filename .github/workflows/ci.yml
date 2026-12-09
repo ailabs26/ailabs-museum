@@ -97,9 +97,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      # app.config.ts bắt buộc có URL API ở APP_ENV=development (runner không có .env);
+      # bundle chỉ để đo dung lượng nên dùng URL giả, không gọi mạng.
       - run: npm run perf:bundle
         env:
-          # Expo cần URL hợp lệ khi tạo bundle, runner không chạy API.
           EXPO_PUBLIC_API_URL: http://localhost:3001/api
 
   # Playwright với API giả, không cần back-end hay secret. Các spec 3D, tour, audio chưa đưa vào
