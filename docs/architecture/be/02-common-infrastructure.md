@@ -9,6 +9,7 @@
 - **Port (`IBaseRepository<T>`)**: định nghĩa hợp đồng truy cập dữ liệu thuần cho Service (`findById`, `findOne`, `findMany`, `paginate`, `exists`, `count`, `create`, `save`, `update`, `softDelete`, `remove`).
 - **Adapter (`BaseRepository<T>`)**: bọc TypeORM `Repository<T>`. Mọi repository từng module kế thừa `BaseRepository<T>` và bổ sung truy vấn đặc thù của domain.
 - **Hỗ trợ giao dịch**: các phương thức ghi chấp nhận tham số tùy chọn `manager?: EntityManager`; khi có `manager`, repository chuyển sang `manager.getRepository(Entity)` để chạy chung giao dịch.
+- **Tiện ích đếm dòng tối ưu (`common/repository/count-rows.ts` — `countRows`)**: thực thi `SELECT COUNT(*)` trên bản sao `SelectQueryBuilder` đã bỏ `orderBy`, `offset`, `limit`. Khác với `getCount()` / `getManyAndCount()` của TypeORM (luôn sinh `COUNT(DISTINCT pk)` buộc PostgreSQL sắp xếp toàn bộ id khi bảng lớn), `countRows()` chỉ dùng an toàn cho các query không join hoặc chỉ join nhiều-một (không nhân dòng), hiện áp dụng ở `AuditRepository`, `MediaRepository` và `ModerationRepository`.
 
 ## 2. Quản lý giao dịch (`TransactionManager`)
 
@@ -26,7 +27,7 @@ Mọi nghiệp vụ nhiều bước (publish revision, bulk delete/restore, bậ
 ## 3. Envelope `ApiResponse<T>` và `ResponseInterceptor`
 
 - **`common/dto/api-response.ts`**: định nghĩa chuẩn `ApiResponse<T> = { success, data, message, errors?, meta? }` cùng 2 helper `ok(data, meta?)` và `fail(message, errors?)`.
-- **`ResponseInterceptor`**: tự động bọc dữ liệu trả về từ controller thành `ok(data)` (hoặc nhận diện đối tượng `Paginated<T>` `{ items, total, page, pageSize }` để tách `meta`). Các giá trị đã là `ApiResponse` hoặc `StreamableFile` (như tải GLB, `sitemap.xml`, xuất CSV) được giữ nguyên không bọc JSON.
+- **`ResponseInterceptor`**: tự động bọc dữ liệu trả về từ controller thành `ok(data)` (hoặc nhận diện đối tượng `Paginated<T>` `{ items, total, page, pageSize }` để tách `meta`). Kết quả phân trang keyset `CursorPage<T>` (`{ items, nextCursor }`) không trùng shape `Paginated<T>` nên được bọc nguyên trong `data`. Các giá trị đã là `ApiResponse` hoặc `StreamableFile` (như tải GLB, `sitemap.xml`, xuất CSV) được giữ nguyên không bọc JSON.
 - **`RequestIdMiddleware`**: đọc `X-Request-Id` từ request (cắt tối đa 100 ký tự) hoặc sinh `randomUUID()`, gán lại vào cả `req.headers['x-request-id']` lẫn response header `X-Request-Id` để tương quan log và bảng `audit_logs`.
 
 ## 4. Hệ thống ngoại lệ và `AllExceptionsFilter`
@@ -75,4 +76,4 @@ Phân bổ mặc định theo `RoleKey` (`DEFAULT_ROLE_PERMISSIONS`):
 
 - **DTO**: `PaginationQueryDto` (`page`, `pageSize`), `IdParamDto` (`UUID`), `BulkIdsDto` (mảng UUID cho xóa mềm/khôi phục hàng loạt), `DeletedFilterDto` (`active` | `deleted` | `all` cho tab Thùng rác).
 - **Enum**: `RoleKey` (`admin`, `moderator`, `editor`), `RevisionStatus`, `ReportStatus`.
-- **Type**: `AuthUser` (gắn vào `req.user` sau `JwtAuthGuard`), `JwtPayload`, `Paginated<T>`.
+- **Type**: `AuthUser` (gắn vào `req.user` sau `JwtAuthGuard`), `JwtPayload`, `Paginated<T>` (phân trang offset), `CursorPage<T>` (`common/types/cursor-page.type.ts` — phân trang keyset `{ items, nextCursor }`).
