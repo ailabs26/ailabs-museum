@@ -9,7 +9,7 @@ import { SupabaseStorageDriver } from '../../modules/media/storage/supabase-stor
 /**
  * Sinh ảnh thu nhỏ WebP cho media ảnh có từ trước khi có tính năng này (`width IS NULL`).
  * Dùng đúng DB (`DATABASE_URL`) và kho file (`MEDIA_STORAGE_DRIVER`) trong `.env`. Chạy lại an toàn: chỉ xử lý ảnh
- * chưa có kích thước; ảnh lỗi được báo và bỏ qua.
+ * chưa có kích thước, bỏ qua ảnh đã xoá mềm (file có thể đã bị dọn khỏi kho); ảnh lỗi được báo và bỏ qua.
  *
  *   npm run media:variants -- --dry-run   # chỉ đếm số ảnh cần xử lý
  *   npm run media:variants
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   await dataSource.initialize();
   try {
-    const pending = `kind = 'image' AND processing_state = 'ready' AND width IS NULL`;
+    const pending = `kind = 'image' AND processing_state = 'ready' AND is_deleted = false AND width IS NULL`;
     const [{ count }] = await dataSource.query(`SELECT COUNT(*)::int AS count FROM media WHERE ${pending}`);
     console.log(`${count} ảnh chưa có ảnh thu nhỏ (kho: ${mediaConfig().storageDriver}).`);
     if (dryRun || count === 0) return;
