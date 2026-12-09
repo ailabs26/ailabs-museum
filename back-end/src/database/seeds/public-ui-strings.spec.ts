@@ -16,6 +16,7 @@ const MOBILE_VISITOR_FILES = [
   'app/(tabs)/rooms.tsx',
   'app/catalogue/[slug].tsx',
   'src/features/catalogue/CatalogueFeedback.tsx',
+  'src/features/catalogue/ExhibitCatalogueCard.tsx',
   'src/features/catalogue/RoomCard.tsx',
   'app/exhibit/[exhibitId].tsx',
   'src/features/catalogue/ExhibitDetailView.tsx',

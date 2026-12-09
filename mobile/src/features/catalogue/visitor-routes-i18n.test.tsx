@@ -75,6 +75,7 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     const [rooms, imageHint, report] = strings[locale as keyof typeof strings];
     client.setQueryData(translationsQueryKey(locale), {
       'ui.mobile.rooms.heading': rooms,
+      'ui.mobile.catalogue.count': locale === 'fr' ? 'Objets : {count}' : '{count} hiện vật',
       'ui.mobile.exhibit.image-hint': imageHint,
       'ui.mobile.exhibit.report': report,
     });
@@ -97,6 +98,8 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
       roomsTitle, locale === 'fr' ? 'Céramique' : 'Gốm', 'Tranh',
     ]);
     expect(rooms.getByText(locale === 'fr' ? 'Objets en céramique' : 'Đồ gốm')).toBeOnTheScreen();
+    expect(catalogue.getByRole('header', { name: locale === 'fr' ? 'Céramique' : 'Gốm' })).toBeOnTheScreen();
+    expect(catalogue.getByText(locale === 'fr' ? 'Objets : 1' : '1 hiện vật')).toBeOnTheScreen();
     expect(catalogue.getByRole('button', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByRole('header', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByA11yHint(imageHint)).toBeOnTheScreen();
@@ -109,6 +112,8 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
   fireEvent.press(rooms.getByRole('link', { name: 'Tham quan 3D · Tranh' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'other-room' } });
   expect(mockOfflineMount).toHaveBeenCalledTimes(2);
+  fireEvent.press(catalogue.getByRole('link', { name: 'Tham quan 3D' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'room' } });
   fireEvent.press(catalogue.getByRole('button', { name: 'Bình gốm' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'item', slug: 'room' } });
   fireEvent.press(detail.getByRole('imagebutton', { name: 'Bình' }));
@@ -144,6 +149,7 @@ it('uses localized catalogue feedback and retries without exposing server detail
       <RoomCatalogueScreen />
     </ThemeProvider></I18nProvider></QueryClientProvider>);
     expect(screen.getByText('Offline and not downloaded')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     await act(async () => { onlineManager.setOnline(true); });
     expect(await screen.findByRole('progressbar', { name: 'Loading the exhibit…' })).toBeOnTheScreen();
     reject(new Error('Private server error'));
@@ -151,8 +157,23 @@ it('uses localized catalogue feedback and retries without exposing server detail
     expect(screen.queryByText('Private server error')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No published exhibits')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Tham quan 3D' })).toBeOnTheScreen();
     expect(request).toHaveBeenCalledTimes(2);
   } finally {
     onlineManager.setOnline(true);
   }
+});
+
+it('keeps the room header and cached exhibits visible when refreshing fails', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const key = roomKeys.detail('room');
+  client.setQueryData(key, { id: 'r1', slug: 'room', name: 'Gốm', description: null, exhibits: [exhibit] });
+  jest.mocked(publicRoomApi.detail).mockReset().mockRejectedValue(new Error('Private server error'));
+  render(<QueryClientProvider client={client}><ThemeProvider><RoomCatalogueScreen /></ThemeProvider></QueryClientProvider>);
+  await act(async () => { await client.invalidateQueries({ queryKey: key }); });
+  expect(client.getQueryState(key)?.status).toBe('error');
+  expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
 });

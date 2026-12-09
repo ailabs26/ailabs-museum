@@ -27,6 +27,28 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     values: { vi: "Tham quan 3D", en: "Visit in 3D", fr: "Visiter en 3D", zh: "3D 参观", ko: "3D로 관람", ja: "3Dで見学" },
   },
   {
+    namespace: "ui.mobile.catalogue.count",
+    context: "Số hiện vật đã công bố trong một phòng trên Mobile",
+    values: { vi: "{count} hiện vật", en: "Exhibits: {count}", fr: "Objets : {count}", zh: "{count} 件展品", ko: "전시품 {count}점", ja: "展示品 {count} 件" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.open-detail",
+    context: "Nút và mô tả trợ năng để mở chi tiết hiện vật trên Mobile",
+    values: { vi: "Xem chi tiết", en: "View details", fr: "Voir les détails", zh: "查看详情", ko: "자세히 보기", ja: "詳細を見る" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.image-missing",
+    context: "Thông báo khi thiếu ảnh hoặc khi ảnh hiện vật không tải được trên Mobile",
+    values: {
+      vi: "Chưa có ảnh hiện vật",
+      en: "Exhibit image unavailable",
+      fr: "Image de l’objet indisponible",
+      zh: "暂无展品图片",
+      ko: "전시품 이미지 없음",
+      ja: "展示品の画像はありません",
+    },
+  },
+  {
     namespace: "ui.guided2d.progress",
     context: "Bước hiện tại và tổng số bước của tham quan 2D trên web",
     values: {
