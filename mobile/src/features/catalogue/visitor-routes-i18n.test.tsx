@@ -1,4 +1,4 @@
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
@@ -176,4 +176,22 @@ it('keeps the room header and cached exhibits visible when refreshing fails', as
   expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Bình gốm' })).toBeOnTheScreen();
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('shows loading instead of empty content until the persisted room cache is restored', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  render(
+    <QueryClientProvider client={client}>
+      <IsRestoringProvider value={true}>
+        <ThemeProvider>
+          <RoomsScreen />
+          <RoomCatalogueScreen />
+        </ThemeProvider>
+      </IsRestoringProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('progressbar', { name: 'Đang tải danh sách phòng…' })).toBeOnTheScreen();
+  expect(screen.getByRole('progressbar', { name: 'Đang tải hiện vật…' })).toBeOnTheScreen();
+  expect(screen.queryByText('Chưa có phòng trưng bày công khai.')).toBeNull();
+  expect(screen.queryByText('Phòng này chưa có hiện vật được xuất bản.')).toBeNull();
 });

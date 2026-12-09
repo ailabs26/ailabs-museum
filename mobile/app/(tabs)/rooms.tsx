@@ -12,12 +12,12 @@ export default function RoomsScreen() {
   const query = useRoomsQuery();
   const rooms = query.data ?? [];
   let feedback;
-  if (query.data === undefined && query.isFetching) {
-    feedback = <CatalogueFeedback kind="loading" title={t('ui.rooms.loading', 'Đang tải danh sách phòng…')} />;
-  } else if (isWaitingForNetwork(query)) {
+  if (isWaitingForNetwork(query)) {
     feedback = <CatalogueFeedback kind="offline"
       title={t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')}
     />;
+  } else if (query.isPending) {
+    feedback = <CatalogueFeedback kind="loading" title={t('ui.rooms.loading', 'Đang tải danh sách phòng…')} />;
   } else if (query.data === undefined && query.isError) {
     feedback = <CatalogueFeedback kind="error"
       title={t('ui.rooms.load-error', 'Không tải được danh sách phòng')}

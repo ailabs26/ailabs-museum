@@ -18,12 +18,12 @@ export default function RoomCatalogueScreen() {
   const room = query.data;
   const context = room && localizeRoom(room, locale);
   let feedback;
-  if (room === undefined && query.isFetching) {
-    feedback = <CatalogueFeedback kind="loading" title={t('ui.exhibit.loading', 'Đang tải hiện vật…')} />;
-  } else if (isWaitingForNetwork(query)) {
+  if (isWaitingForNetwork(query)) {
     feedback = <CatalogueFeedback kind="offline"
       title={t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')}
     />;
+  } else if (slug && query.isPending) {
+    feedback = <CatalogueFeedback kind="loading" title={t('ui.exhibit.loading', 'Đang tải hiện vật…')} />;
   } else if (room === undefined && query.isError) {
     feedback = <CatalogueFeedback kind="error"
       title={t('ui.mobile.exhibit.load-error', 'Không tải được hiện vật')}
