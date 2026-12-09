@@ -175,3 +175,20 @@ it('retries the matching room after a generic failure and keeps content when ref
   expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('shows only the requested published detail in a large room and reuses the fetched room', async () => {
+  const { wrap } = setup(false);
+  const large = Array.from({ length: 150 }, (_, index) => ({
+    ...exhibit, id: `item-${index}`, displayOrder: index, name: `Hiện vật ${index}`,
+  }));
+  const detail = jest.mocked(publicRoomApi.detail).mockResolvedValue({ ...room, exhibits: large });
+  mockParams = { exhibitId: 'item-149', slug: 'gom' };
+  const { rerender } = render(wrap(<ExhibitDetailScreen />));
+  expect(await screen.findByRole('header', { name: 'Hiện vật 149' })).toBeOnTheScreen();
+  expect(screen.queryByRole('header', { name: 'Hiện vật 148' })).toBeNull();
+  mockParams = { exhibitId: 'item-148', slug: 'gom' };
+  rerender(wrap(<ExhibitDetailScreen />));
+  expect(screen.getByRole('header', { name: 'Hiện vật 148' })).toBeOnTheScreen();
+  expect(screen.queryByRole('header', { name: 'Hiện vật 149' })).toBeNull();
+  expect(detail).toHaveBeenCalledTimes(1);
+});
