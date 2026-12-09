@@ -78,3 +78,19 @@ it('previews two cached rooms without fetching detail for each card', () => {
   expect(publicRoomApi.list).not.toHaveBeenCalled();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });
+
+it('retries the failed room detail on its own and opens an item without an image', async () => {
+  jest.mocked(publicRoomApi.detail).mockRejectedValueOnce(new Error('private API error'));
+  renderHome();
+  expect(await screen.findByRole('alert', { name: 'Không tải được hiện vật nổi bật' })).toBeOnTheScreen();
+  expect(screen.queryByText('private API error')).toBeNull();
+  expect(screen.getAllByTestId(/^room-card-/)).toHaveLength(2);
+  fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+  const item = await screen.findByRole('button', { name: 'Hiện vật a' });
+  fireEvent.press(item);
+  expect(mockNavigate).toHaveBeenLastCalledWith({
+    pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'a', slug: firstRoom.slug },
+  });
+  expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
+  expect(publicRoomApi.detail).toHaveBeenCalledTimes(2);
+});
