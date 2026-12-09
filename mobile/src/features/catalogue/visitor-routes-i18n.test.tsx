@@ -13,16 +13,27 @@ import { roomKeys } from './room-queries';
 import type { PublicRoomExhibitPayload } from '../scene3d/museumTypes';
 
 const mockPush = jest.fn();
+const mockOfflineMount = jest.fn();
 jest.mock('expo-router', () => {
-  const { Text } = jest.requireActual('react-native');
+  const { cloneElement } = jest.requireActual('react');
   return {
-    Link: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
+    Link: ({ children, href }: { children: React.ReactElement; href: unknown }) =>
+      cloneElement(children, { onPress: () => mockPush(href) }),
     useRouter: () => ({ push: mockPush }),
     useLocalSearchParams: () => ({ slug: 'room', exhibitId: 'item' }),
   };
 });
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/features/offline/OfflineRoomButton', () => ({ OfflineRoomButton: () => null }));
+jest.mock('@/features/offline/OfflineRoomButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    OfflineRoomButton: ({ name }: { name: string }) => {
+      jest.requireActual('react').useEffect(() => { mockOfflineMount(); }, []);
+      return <Text>{`Offline: ${name}`}</Text>;
+    },
+  };
+});
 jest.mock('../scene3d/publicRoomApi', () => ({ publicRoomApi: { list: jest.fn(), detail: jest.fn() } }));
 jest.mock('@/core/i18n/translations-api', () => ({
   ...jest.requireActual('@/core/i18n/translations-api'),
@@ -53,10 +64,12 @@ function PickLocale() {
 it('updates the mounted rooms, catalogue and detail in all six locales using cached content', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } } });
   const room = {
-    id: 'r1', slug: 'room', name: 'Gốm', description: null, exhibits: [exhibit],
-    i18n: { fr: { name: 'Céramique', description: null } },
+    id: 'r1', slug: 'room', name: 'Gốm', description: 'Đồ gốm', exhibits: [exhibit],
+    i18n: { fr: { name: 'Céramique', description: 'Objets en céramique' } },
   };
-  client.setQueryData(roomKeys.list(), [room]);
+  client.setQueryData(roomKeys.list(), [
+    room, { id: 'r2', slug: 'other-room', name: 'Tranh', description: null },
+  ]);
   client.setQueryData(roomKeys.detail('room'), room);
   LOCALES.forEach(({ code: locale }) => {
     const [rooms, imageHint, report] = strings[locale as keyof typeof strings];
@@ -80,7 +93,10 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     fireEvent.press(screen.getByText(locale));
     const [roomsTitle, imageHint, report] = strings[locale as keyof typeof strings];
     expect(rooms.getByRole('header', { name: roomsTitle })).toBeOnTheScreen();
-    expect(rooms.getByText(locale === 'fr' ? 'Céramique' : 'Gốm')).toBeOnTheScreen();
+    expect(rooms.getAllByRole('header').map((header) => header.props.children)).toEqual([
+      roomsTitle, locale === 'fr' ? 'Céramique' : 'Gốm', 'Tranh',
+    ]);
+    expect(rooms.getByText(locale === 'fr' ? 'Objets en céramique' : 'Đồ gốm')).toBeOnTheScreen();
     expect(catalogue.getByRole('button', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByRole('header', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByA11yHint(imageHint)).toBeOnTheScreen();
@@ -88,6 +104,11 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     expect(detail.getByText(locale === 'fr' ? 'Texte audio' : 'Bản gốc')).toBeOnTheScreen();
     expect(detail.getByRole('imagebutton', { name: locale === 'en' ? 'Vase photograph' : 'Bình' })).toBeOnTheScreen();
   });
+  fireEvent.press(rooms.getByRole('link', { name: 'Xem danh sách hiện vật · Gốm' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: 'room' } });
+  fireEvent.press(rooms.getByRole('link', { name: 'Tham quan 3D · Tranh' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'other-room' } });
+  expect(mockOfflineMount).toHaveBeenCalledTimes(2);
   fireEvent.press(catalogue.getByRole('button', { name: 'Bình gốm' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'item', slug: 'room' } });
   fireEvent.press(detail.getByRole('imagebutton', { name: 'Bình' }));

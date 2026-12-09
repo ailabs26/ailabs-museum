@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { isFeatureEnabled } from '@/config/env';
 import { fileCache } from '@/core/cache/file-cache';
 import { useIsOnline } from '@/core/network/online-status';
@@ -13,6 +13,7 @@ import { OFFLINE_STATUS_KEY, isRoomAvailableOffline, prefetchRoom, roomModels } 
 interface Props {
   slug: string;
   name: string;
+  containerStyle?: ViewStyle;
 }
 
 /** Nút "Tải để xem offline" của một phòng (MOB-E12-02). Ẩn khi tắt flag hoặc không có file system (web). */
@@ -21,7 +22,7 @@ export function OfflineRoomButton(props: Props) {
   return <OfflineRoomControl {...props} />;
 }
 
-export function OfflineRoomControl({ slug, name }: Props) {
+export function OfflineRoomControl({ slug, name, containerStyle }: Props) {
   const theme = useTheme();
   const client = useQueryClient();
   const online = useIsOnline();
@@ -77,7 +78,7 @@ export function OfflineRoomControl({ slug, name }: Props) {
 
   const text = { fontSize: theme.fontSize.sm };
   return (
-    <View>
+    <View style={containerStyle}>
       {progress ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Hủy tải ${name}`} onPress={cancel} style={{ minHeight: 48, justifyContent: 'center' }}>
           <Text accessibilityLiveRegion="polite" style={[text, { color: theme.colors.textMuted }]}>
