@@ -10,6 +10,35 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.home.story-title",
+    context: "Tiêu đề trải nghiệm Trang chủ Mobile khi tắt tham quan 3D",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Découvrir le patrimoine", zh: "探索文化遗产", ko: "문화유산 둘러보기", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.home.story-3d",
+    context: "Lời giới thiệu không gian trưng bày 3D trên Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các phòng trưng bày trong không gian 3D.",
+      en: "Explore the exhibition rooms in 3D.",
+      fr: "Découvrez les salles d’exposition en 3D.",
+      zh: "以 3D 方式探索各个展厅。",
+      ko: "전시실을 3D로 둘러보세요.",
+      ja: "展示室を3Dで見学できます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.audio-cta",
+    context: "Nút mở trang hiện vật có thuyết minh trên Trang chủ Mobile",
+    values: {
+      vi: "Xem hiện vật có thuyết minh",
+      en: "View the exhibit with narration",
+      fr: "Voir l’objet avec commentaire audio",
+      zh: "查看带语音讲解的展品",
+      ko: "오디오 해설이 있는 전시품 보기",
+      ja: "音声解説付きの展示品を見る",
+    },
+  },
+  {
     namespace: "ui.mobile.home.featured-room",
     context: "Mở bộ sưu tập của phòng được giới thiệu trên Trang chủ Mobile",
     values: {

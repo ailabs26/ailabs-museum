@@ -79,6 +79,15 @@ it('previews two cached rooms without fetching detail for each card', () => {
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });
 
+it('opens the published exhibit with narration from the experience section', () => {
+  renderHome(true);
+  fireEvent.press(screen.getByRole('link', { name: 'Xem hiện vật có thuyết minh' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith({
+    pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'b', slug: firstRoom.slug },
+  });
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
 it('retries the failed room detail on its own and opens an item without an image', async () => {
   jest.mocked(publicRoomApi.detail).mockRejectedValueOnce(new Error('private API error'));
   renderHome();

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { isFeatureEnabled } from '@/config/env';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
+import { HomeExperienceSection } from '@/features/home/HomeExperienceSection';
 import { HomeFeaturedSection } from '@/features/home/HomeFeaturedSection';
 import { HomeHero } from '@/features/home/HomeHero';
 import { HomeRoomsSection } from '@/features/home/HomeRoomsSection';
@@ -26,6 +27,7 @@ export default function HomeScreen() {
             })}
           />
         ) : null}
+        <HomeExperienceSection firstRoom={home.firstRoom} audio={home.audio} canVisit3d={canVisit3d} />
       </ScrollView>
     </CatalogueSurface>
   );
