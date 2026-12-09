@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { formatDuration } from '@/shared/format-duration';
 import { useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
+import { useIsOnline } from '@/core/network/online-status';
 import { LOCALES, type AppLocale } from '@/core/i18n/locales';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
@@ -18,15 +19,24 @@ const SKIP_MS = 10_000;
 export function AudioGuidePlayer({
   exhibitId,
   audio,
+  active = true,
+  sessionKey = exhibitId,
 }: {
   exhibitId: string;
   audio: NonNullable<PublicRoomExhibitPayload['audio']>;
+  active?: boolean;
+  sessionKey?: string;
 }) {
   const theme = useCatalogueTheme();
   const [retryKey, setRetryKey] = useState(0);
+  const online = useIsOnline();
   const { locale: appLocale, t } = useI18n();
+  const tracks = {
+    vi: audio.vi?.audio.url.trim() ? audio.vi : null,
+    en: audio.en?.audio.url.trim() ? audio.en : null,
+  };
   const available = LOCALES.flatMap(({ code, label }) =>
-    (code === 'vi' || code === 'en') && audio[code] ? [{ code, label }] : [],
+    (code === 'vi' || code === 'en') && tracks[code] ? [{ code, label }] : [],
   );
   const [override, setOverride] = useState<{
     exhibitId: string;
@@ -34,14 +44,18 @@ export function AudioGuidePlayer({
     trackLocale: AudioTrackLocale;
   } | null>(null);
   const hasOverride = override &&
-    override.exhibitId === exhibitId && override.appLocale === appLocale && audio[override.trackLocale];
+    override.exhibitId === exhibitId && override.appLocale === appLocale && tracks[override.trackLocale];
 
   // Discard an invalid override so it cannot return with an old scope or track.
   if (override && !hasOverride) setOverride(null);
-  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(audio, appLocale);
-  const track = locale ? audio[locale] : null;
+  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale);
+  const track = locale ? tracks[locale] : null;
   const { isLoaded, isPlaying, positionMillis, durationMillis, error, togglePlay, seekBy } =
-    useAudioGuide(track?.audio.url, { retryKey });
+    useAudioGuide(track?.audio.url.trim() || undefined, {
+      active: active && online,
+      sessionKey: `${sessionKey}:${locale ?? ''}`,
+      retryKey,
+    });
 
   if (!locale) return null;
 
@@ -91,14 +105,18 @@ export function AudioGuidePlayer({
         </Text>
       ) : null}
 
-      {error ? (
+      {!online ? (
+        <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
+          {t('ui.mobile.audio.offline', 'Cần kết nối mạng để nghe thuyết minh.')}
+        </Text>
+      ) : error ? (
         <View style={styles.feedback}>
           <Text style={[styles.caption, { color: theme.error }]} accessibilityRole="alert">
             {t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')}
           </Text>
           <Button label={t('ui.common.retry', 'Thử lại')} onPress={() => setRetryKey((value) => value + 1)} variant="secondary" />
         </View>
-      ) : !isLoaded ? (
+      ) : active && !isLoaded ? (
         <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
           {t('ui.audio.status.loading', 'Đang mở audio…')}
         </Text>

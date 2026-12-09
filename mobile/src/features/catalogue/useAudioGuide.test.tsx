@@ -165,3 +165,55 @@ it('handles playback and seek rejections and preserves position clamping and rep
   await act(() => result.current.togglePlay());
   expect(load.sound.replayAsync).toHaveBeenCalledTimes(1);
 });
+
+it('waits for ownership before exposing a ready status and ignores commands while loading', async () => {
+  const load = deferredLoad();
+  const { result } = renderHook(() => useAudioGuide('vi.mp3'));
+  await act(async () => undefined);
+  act(() => load.report(1000));
+  expect(result.current.isLoaded).toBe(false);
+  await act(() => result.current.togglePlay());
+  expect(load.sound.playAsync).not.toHaveBeenCalled();
+  await act(async () => load.finish());
+  expect(result.current).toMatchObject({ isLoaded: true, positionMillis: 1000 });
+});
+
+it('unloads on blur, resumes without playing, and changes owners for the same URI in a different exhibit', async () => {
+  const first = deferredLoad();
+  const resumed = deferredLoad();
+  const next = deferredLoad();
+  const { result, rerender } = renderHook(({ active, sessionKey }) => useAudioGuide('same.mp3', { active, sessionKey }), {
+    initialProps: { active: true, sessionKey: 'exhibit-1' },
+  });
+  await act(async () => undefined);
+  await act(async () => { first.report(1200, true); first.finish(); });
+  rerender({ active: false, sessionKey: 'exhibit-1' });
+  expect(result.current.isPlaying).toBe(false);
+  expect(first.sound.unloadAsync).toHaveBeenCalledTimes(1);
+  rerender({ active: true, sessionKey: 'exhibit-1' });
+  await act(async () => undefined);
+  await act(async () => { resumed.report(0); resumed.finish(); });
+  expect(resumed.sound.playAsync).not.toHaveBeenCalled();
+  rerender({ active: true, sessionKey: 'exhibit-2' });
+  await act(async () => undefined);
+  await act(async () => { next.report(0); next.finish(); });
+  expect(resumed.sound.unloadAsync).toHaveBeenCalledTimes(1);
+  expect(createAsync).toHaveBeenCalledTimes(3);
+});
+
+it('blocks a second audio command until the first one completes', async () => {
+  const load = deferredLoad();
+  const { result } = renderHook(() => useAudioGuide('vi.mp3'));
+  await act(async () => undefined);
+  await act(async () => { load.report(0); load.finish(); });
+  let release!: () => void;
+  load.sound.playAsync.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  await act(async () => {
+    void result.current.togglePlay();
+    void result.current.togglePlay();
+    void result.current.seekBy(10000);
+  });
+  expect(load.sound.playAsync).toHaveBeenCalledTimes(1);
+  expect(load.sound.setPositionAsync).not.toHaveBeenCalled();
+  await act(async () => release());
+});

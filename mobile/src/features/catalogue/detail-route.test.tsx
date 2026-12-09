@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
@@ -21,6 +22,9 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/AppState/AppState', () => ({
+  currentState: 'active', addEventListener: () => ({ remove: jest.fn() }),
+}));
 jest.mock('@/config/env', () => ({ ...jest.requireActual('@/config/env'), isFeatureEnabled: () => mockScene }));
 jest.mock('@/features/scene3d/publicRoomApi', () => ({ publicRoomApi: { detail: jest.fn() } }));
 
@@ -73,4 +77,30 @@ it('links to the matching catalogue and 3D room, and hides the 3D link when disa
   mockScene = false;
   rerender(wrap(<ExhibitDetailScreen />));
   expect(screen.queryByRole('link', { name: 'Tham quan 3D' })).toBeNull();
+});
+
+it('closes the viewer when the app goes to background and does not reopen it', () => {
+  let appStateChange!: (state: AppStateStatus) => void;
+  const remove = jest.fn();
+  const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+    appStateChange = handler;
+    return { remove };
+  });
+  try {
+    const { client, wrap } = setup();
+    client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [{
+      ...exhibit, image: { id: 'image', url: 'https://example.test/photo.png', mimeType: 'image/png' },
+    }] });
+    const { unmount } = render(wrap(<ExhibitDetailScreen />));
+    fireEvent.press(screen.getByRole('imagebutton'));
+    expect(screen.getByTestId('image-viewer')).toBeOnTheScreen();
+    act(() => appStateChange('background'));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+    act(() => appStateChange('active'));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+    unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
+  } finally {
+    listen.mockRestore();
+  }
 });

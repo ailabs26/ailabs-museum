@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
@@ -56,6 +57,7 @@ describe('AudioGuidePlayer', () => {
     mockLocale = 'vi';
     mockTranslations = {};
   });
+  afterEach(() => onlineManager.setOnline(true));
 
   it('nạp track đầu, play/pause gọi expo-av', async () => {
     render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
@@ -185,6 +187,16 @@ describe('AudioGuidePlayer', () => {
       { uri: 'vi.mp3' }, { shouldPlay: false }, expect.any(Function),
     );
     expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(mockSound.playAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not open a remote track offline and reconnects without autoplay', async () => {
+    onlineManager.setOnline(false);
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    expect(screen.getByText('Cần kết nối mạng để nghe thuyết minh.')).toBeOnTheScreen();
+    expect(Audio.Sound.createAsync).not.toHaveBeenCalled();
+    await act(async () => { onlineManager.setOnline(true); });
+    expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(1);
     expect(mockSound.playAsync).not.toHaveBeenCalled();
   });
 });

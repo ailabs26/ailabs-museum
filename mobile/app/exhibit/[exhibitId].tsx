@@ -1,4 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
@@ -18,6 +20,16 @@ export default function ExhibitDetailScreen() {
   }>();
   const router = useRouter();
   const t = useT();
+  const [focused, setFocused] = useState(false);
+  const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => subscription.remove();
+  }, []);
   const { query, exhibit } = useExhibit(slug ?? roomSlug, exhibitId);
 
   const loading = query.data === undefined && query.isFetching;
@@ -36,6 +48,7 @@ export default function ExhibitDetailScreen() {
         exhibit={exhibit}
         room={query.data}
         canVisit3d={isFeatureEnabled('scene3d')}
+        active={focused && foreground}
         loading={loading}
         errorMessage={errorMessage}
         onRetry={() => void query.refetch()}

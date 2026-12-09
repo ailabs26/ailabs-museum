@@ -21,6 +21,7 @@ export function ExhibitDetailView({
   exhibit,
   room,
   canVisit3d = false,
+  active = true,
   loading,
   errorMessage,
   onRetry,
@@ -29,6 +30,7 @@ export function ExhibitDetailView({
   exhibit: PublicRoomExhibitPayload | undefined;
   room?: PublicRoomPayload;
   canVisit3d?: boolean;
+  active?: boolean;
   loading: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
@@ -82,14 +84,17 @@ export function ExhibitDetailView({
         ) : null}
       </View>
 
-      <ExhibitDetailMedia exhibit={exhibit} />
+      <ExhibitDetailMedia exhibit={exhibit} active={active} />
 
       {context && canVisit3d ? (
         <CatalogueAction label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')} variant="outline"
           href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
       ) : null}
 
-      {exhibit.audio ? <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} /> : null}
+      {exhibit.audio ? (
+        <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
+          sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
+      ) : null}
 
       <ExhibitStorySection exhibit={exhibit} />
 

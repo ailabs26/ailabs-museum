@@ -20,10 +20,14 @@ jest.mock('expo-router', () => {
     Link: ({ children, href }: { children: React.ReactElement; href: unknown }) =>
       cloneElement(children, { onPress: () => mockPush(href) }),
     useRouter: () => ({ push: mockPush }),
+    useFocusEffect: jest.requireActual('react').useEffect,
     useLocalSearchParams: () => ({ slug: 'room', exhibitId: 'item' }),
   };
 });
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/AppState/AppState', () => ({
+  currentState: 'active', addEventListener: () => ({ remove: jest.fn() }),
+}));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/features/offline/OfflineRoomButton', () => {
   const { Text } = jest.requireActual('react-native');
