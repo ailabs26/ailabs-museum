@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { detail, firstRoom, image, rooms } from './homeFixtures';
@@ -42,4 +42,28 @@ it('always links to rooms and omits unrelated actions without a poster or 3D fla
   expect(screen.getAllByRole('link')).toHaveLength(1);
   rerender(<HomeHero firstRoom={firstRoom} canVisit3d={false} />);
   expect(screen.getAllByRole('link')).toHaveLength(1);
+});
+
+it('preserves the failed frame and link until media identity changes', () => {
+  const current = hero!;
+  const { rerender } = render(<HomeHero hero={current} firstRoom={firstRoom} canVisit3d />);
+  const original = screen.getByTestId('home-hero-image');
+  const oldError = original.props.onError;
+  fireEvent(original, 'error');
+  expect(StyleSheet.flatten(screen.getByTestId('home-hero-frame').props.style).aspectRatio).toBe(4 / 3);
+  expect(screen.getByText('Chưa có ảnh hiện vật')).toBeOnTheScreen();
+  expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen();
+  rerender(<HomeHero hero={{ ...current, exhibit: { ...current.exhibit, name: 'Vase' } }} canVisit3d />);
+  expect(screen.queryByTestId('home-hero-image')).toBeNull();
+  expect(screen.getByRole('link', { name: /Xem chi tiết.*Vase/ })).toBeOnTheScreen();
+
+  const url = 'https://example.test/replaced.jpg';
+  rerender(<HomeHero hero={{ ...current, exhibit: { ...current.exhibit, image: { ...image, url } } }} canVisit3d />);
+  act(() => oldError());
+  expect(screen.getByTestId('home-hero-image').props.recyclingKey).toBe(`${firstRoom.slug}:c:${url}`);
+  rerender(<HomeHero hero={{ ...current, roomSlug: 'another-room' }} canVisit3d />);
+  expect(screen.getByTestId('home-hero-image').props.recyclingKey).toBe(`another-room:c:${image.url}`);
+  rerender(<HomeHero hero={{ ...current, exhibit: { ...current.exhibit, image: null } }} canVisit3d />);
+  expect(screen.queryByTestId('home-hero-frame')).toBeNull();
+  expect(screen.queryByRole('link', { name: /Xem chi tiết/ })).toBeNull();
 });
