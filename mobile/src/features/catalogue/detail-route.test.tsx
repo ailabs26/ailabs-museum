@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -128,4 +128,50 @@ it.each(revisionCases)('validates the optional report revision %p', (value, expe
   render(<ToastProvider><ReportScreen /></ToastProvider>);
   expect(screen.UNSAFE_getByType(ContentReportForm).props.reportedRevisionId).toBe(expected);
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('does not show not-found while restoring the cache', () => {
+  const { wrap } = setup(false);
+  render(wrap(<IsRestoringProvider value={true}><ExhibitDetailScreen /></IsRestoringProvider>));
+  expect(screen.getByRole('progressbar', { name: 'Đang tải hiện vật…' })).toBeOnTheScreen();
+  expect(screen.queryByText('Không tìm thấy hiện vật')).toBeNull();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('offers no retry for an uncached offline detail', () => {
+  onlineManager.setOnline(false);
+  try {
+    const { wrap } = setup(false);
+    render(wrap(<ExhibitDetailScreen />));
+    expect(screen.getByText(/Bạn đang offline/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(publicRoomApi.detail).not.toHaveBeenCalled();
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+it('does not query for an invalid route and offers a way back to Rooms', () => {
+  mockParams = { exhibitId: ['item', 'other'], slug: 'gom' };
+  const { wrap } = setup(false);
+  render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('link', { name: 'Danh sách phòng' }));
+  expect(mockPush).toHaveBeenCalledWith('/rooms');
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('retries the matching room after a generic failure and keeps content when refreshing fails later', async () => {
+  const { client, wrap } = setup(false);
+  const detail = jest.mocked(publicRoomApi.detail);
+  detail.mockRejectedValueOnce(new Error('Private API error')).mockResolvedValueOnce(room);
+  render(wrap(<ExhibitDetailScreen />));
+  expect(await screen.findByRole('alert', { name: 'Không tải được hiện vật' })).toBeOnTheScreen();
+  expect(screen.queryByText('Private API error')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(detail.mock.calls.map(([slug]) => slug)).toEqual(['gom', 'gom']);
+  detail.mockRejectedValueOnce(new Error('Background refresh failed'));
+  await act(async () => { await client.invalidateQueries({ queryKey: roomKeys.detail('gom') }); });
+  expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
 });
