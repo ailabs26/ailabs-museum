@@ -6,6 +6,7 @@ import { useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { useIsOnline } from '@/core/network/online-status';
 import { LOCALES, type AppLocale } from '@/core/i18n/locales';
+import { toBcp47 } from '@/core/i18n/format';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
 import { useCatalogueTheme } from './catalogueTheme';
@@ -81,7 +82,7 @@ export function AudioGuidePlayer({
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 accessibilityLabel={label}
-                accessibilityLanguage={code}
+                accessibilityLanguage={toBcp47(code)}
                 onPress={() => setOverride({ exhibitId, appLocale, trackLocale: code })}
                 style={[styles.track, {
                   borderColor: theme.action,
@@ -124,8 +125,10 @@ export function AudioGuidePlayer({
 
       {/* Thanh tiến độ hiển thị (không kéo) — tua bằng nút ±10s cho đơn giản, không cần slider. */}
       <View
+        accessible
         accessibilityRole="progressbar"
-        accessibilityValue={{ now: Math.round(progress * 100), min: 0, max: 100 }}
+        accessibilityLabel={t('ui.mobile.detail.audio-progress', 'Tiến độ thuyết minh')}
+        accessibilityValue={durationMillis > 0 ? { now: Math.round(progress * 100), min: 0, max: 100 } : undefined}
         style={{ height: 4, borderRadius: 2, backgroundColor: theme.border }}
       >
         <View

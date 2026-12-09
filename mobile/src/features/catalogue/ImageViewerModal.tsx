@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   PanResponder,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -72,6 +73,18 @@ function ImageViewerContent({ uri, alt, onClose }: Omit<ViewerProps, 'visible'>)
   const offsetRef = useRef(offset);
   scaleRef.current = scale;
   offsetRef.current = offset;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape, true);
+    return () => window.removeEventListener('keydown', closeOnEscape, true);
+  }, [onClose]);
 
   const applyScale = (next: number) => {
     setScale(next);

@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.detail.audio-progress",
+    context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
+    values: {
+      vi: "Tiến độ thuyết minh",
+      en: "Narration progress",
+      fr: "Progression du commentaire audio",
+      zh: "语音讲解播放进度",
+      ko: "오디오 해설 재생 진행률",
+      ja: "音声解説の再生進行状況",
+    },
+  },
+  {
     namespace: "ui.mobile.audio.offline",
     context: "Thông báo khi bản thuyết minh Mobile cần kết nối mạng",
     values: {

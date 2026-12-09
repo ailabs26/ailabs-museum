@@ -187,6 +187,8 @@ describe('AudioGuidePlayer', () => {
       { uri: 'vi.mp3' }, { shouldPlay: false }, expect.any(Function),
     );
     expect(screen.getByText('—')).toBeOnTheScreen();
+    const progress = screen.getByRole('progressbar', { name: 'Tiến độ thuyết minh' });
+    expect(progress.props.accessibilityValue).toBeUndefined();
     expect(mockSound.playAsync).not.toHaveBeenCalled();
   });
 
