@@ -98,6 +98,9 @@ jobs:
       - run: npm run lint
       - run: npm test -- --ci
       - run: npm run perf:bundle
+        env:
+          # Expo cần URL hợp lệ khi tạo bundle, runner không chạy API.
+          EXPO_PUBLIC_API_URL: http://localhost:3001/api
 
   # Playwright với API giả, không cần back-end hay secret. Các spec 3D, tour, audio chưa đưa vào
   # vì còn lỗi trên runner; toàn bộ bộ test chạy tuần tự mất khoảng 26 phút.
