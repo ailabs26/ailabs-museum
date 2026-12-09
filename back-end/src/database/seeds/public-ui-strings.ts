@@ -10,6 +10,30 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.home.badge",
+    context: "Nhãn bộ sưu tập trên Trang chủ Mobile",
+    values: {
+      vi: "Bộ sưu tập di sản số",
+      en: "Digital heritage collection",
+      fr: "Collection du patrimoine numérique",
+      zh: "数字文化遗产馆藏",
+      ko: "디지털 문화유산 소장품",
+      ja: "デジタル文化遺産コレクション",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.intro",
+    context: "Lời giới thiệu dành riêng cho Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.",
+      en: "Explore published exhibits and choose how you want to experience them.",
+      fr: "Découvrez les objets présentés et choisissez votre façon de les explorer.",
+      zh: "探索已公开的展品，选择适合您的参观方式。",
+      ko: "공개된 전시품을 둘러보고 나에게 맞는 관람 방식을 선택하세요.",
+      ja: "公開された展示品を見ながら、自分に合った見学方法を選べます。",
+    },
+  },
+  {
     namespace: "ui.mobile.home.story-title",
     context: "Tiêu đề trải nghiệm Trang chủ Mobile khi tắt tham quan 3D",
     values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Découvrir le patrimoine", zh: "探索文化遗产", ko: "문화유산 둘러보기", ja: "文化遺産を探る" },

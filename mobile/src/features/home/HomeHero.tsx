@@ -45,7 +45,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   const theme = useCatalogueTheme();
   const first = t('ui.home.title.first', 'Chạm vào di sản.');
   const second = t('ui.home.title.second', 'Khám phá theo cách của bạn.');
-  const badge = t('ui.home.badge', 'Bộ sưu tập di sản số');
+  const badge = t('ui.mobile.home.badge', 'Bộ sưu tập di sản số');
   const openDetail = t('ui.mobile.catalogue.open-detail', 'Xem chi tiết');
   const uri = hero?.exhibit.image?.url.trim();
   const exhibit = hero && localizeExhibit(hero.exhibit, locale);
@@ -55,7 +55,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   return (
     <CatalogueHero title={`${first}\n${second}`} eyebrow={`AURA MUSEUM · ${badge}`}>
       <Text style={[styles.intro, { color: theme.onCharcoal }]}>
-        {t('ui.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
+        {t('ui.mobile.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
       </Text>
       {hero && exhibit && uri && identity ? (
         <View style={styles.poster}>

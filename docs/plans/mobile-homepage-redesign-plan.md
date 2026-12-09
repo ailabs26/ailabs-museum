@@ -131,10 +131,10 @@ Dùng literal `t('key', 'fallback')` để seed guard đọc được. Đối ch
 
 | Key | VI fallback |
 |---|---|
-| `ui.home.badge` | Bộ sưu tập di sản số |
+| `ui.mobile.home.badge` | Bộ sưu tập di sản số |
 | `ui.home.title.first` | Chạm vào di sản. |
 | `ui.home.title.second` | Khám phá theo cách của bạn. |
-| `ui.home.intro` | Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn. |
+| `ui.mobile.home.intro` | Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn. |
 | `ui.mobile.home.explore` | Khám phá bộ sưu tập |
 | `ui.mobile.catalogue.open-3d` | Tham quan 3D |
 | `ui.mobile.catalogue.open-detail` | Xem chi tiết |
@@ -160,6 +160,8 @@ Dùng literal `t('key', 'fallback')` để seed guard đọc được. Đối ch
 | `ui.mobile.home.audio-cta` | Xem hiện vật có thuyết minh |
 
 `AURA MUSEUM` là brand, không dịch. Nếu flag 3D tắt thì dùng tiêu đề mới `ui.mobile.home.story-title` / “Khám phá di sản” thay cho “Hai cách…” và ẩn toàn bộ lời mời 3D. Không thêm quảng cáo WebXR/không cần cài đặt vào app native. Seed guard `MOBILE_VISITOR_FILES` chỉ thêm các file thật có literal key; không làm yếu assert nonempty hoặc bỏ test Web.
+
+Nhãn và lời dẫn dùng key riêng cho Mobile vì CMS đang ghi đè key web bằng nội dung nhắc WebXR và trình duyệt. Hai dòng tiêu đề tiếp tục dùng key chung.
 
 ## 4. File map và quyền sở hữu
 

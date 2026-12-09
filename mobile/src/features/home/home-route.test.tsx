@@ -115,6 +115,19 @@ const languageCopy = {
   ja: ['文化遺産に触れる。', 'コレクションを見る', '陶磁器展示室', '陶磁器の花瓶'],
 } as const;
 
+it('uses the mobile CMS copy when web overrides describe the browser experience', async () => {
+  jest.mocked(fetchUiStrings).mockResolvedValue({
+    'ui.home.badge': 'WebXR dành cho trình duyệt',
+    'ui.home.intro': 'Mở WebXR ngay trên trình duyệt.',
+    'ui.mobile.home.badge': 'Di sản trên Mobile',
+    'ui.mobile.home.intro': 'Chọn cách tham quan bạn thích.',
+  });
+  renderHome(true);
+  expect(await screen.findByText('AURA MUSEUM · Di sản trên Mobile')).toBeOnTheScreen();
+  expect(screen.getByText('Chọn cách tham quan bạn thích.')).toBeOnTheScreen();
+  expect(screen.queryByText(/WebXR|trình duyệt/)).toBeNull();
+});
+
 function LocalePicker() {
   const { setLocale } = useI18n();
   return <>{LOCALES.map(({ code }) => <Text key={code} onPress={() => setLocale(code)}>{code}</Text>)}</>;
