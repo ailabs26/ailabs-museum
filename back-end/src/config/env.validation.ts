@@ -43,6 +43,10 @@ class Environment {
   @IsUrl({ require_tld: false })
   FRONTEND_ORIGIN: string = 'http://localhost:5173';
 
+  @ValidateIf((env: Environment) => Boolean(env.MOBILE_WEB_ORIGIN?.trim()))
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  MOBILE_WEB_ORIGIN?: string;
+
   @IsString()
   DATABASE_URL: string = '';
 

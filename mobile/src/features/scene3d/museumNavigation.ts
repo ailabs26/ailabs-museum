@@ -51,6 +51,8 @@ export interface NavigationInput {
   look: NavigationVector;
   dolly: number;
   sprint: boolean;
+  /** Identifies manual activity that can supersede a focus before the Canvas receives it. */
+  manualInputVersion: number;
   wake: () => void;
   stop: () => void;
 }
@@ -58,14 +60,17 @@ export interface NavigationInput {
 export type CameraAction = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' | 'reset';
 
 export function createNavigationInput(): NavigationInput {
-  return {
+  const markManualInput = () => { input.manualInputVersion += 1; };
+  const input: NavigationInput = {
     joystick: { x: 0, y: 0 },
     look: { x: 0, y: 0 },
     dolly: 0,
     sprint: false,
-    wake: () => {},
-    stop: () => {},
+    manualInputVersion: 0,
+    wake: markManualInput,
+    stop: markManualInput,
   };
+  return input;
 }
 
 /** Giữ nguyên góc nhìn kiến trúc trên màn hình dọc mobile (portrait FOV mở rộng tối đa 82°). */

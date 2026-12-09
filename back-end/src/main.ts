@@ -34,8 +34,10 @@ async function bootstrap() {
   // Đọc refresh token từ httpOnly cookie (AuthController).
   app.use(cookieParser());
 
+  const frontendOrigin = config.getOrThrow<string>('app.frontendOrigin');
+  const mobileWebOrigin = config.get<string>('MOBILE_WEB_ORIGIN')?.trim();
   app.enableCors({
-    origin: config.getOrThrow<string>('app.frontendOrigin'),
+    origin: mobileWebOrigin ? [frontendOrigin, mobileWebOrigin] : frontendOrigin,
     credentials: true,
     // Không thuộc header CORS mặc định nên phải mở: Retry-After để FE báo đúng số giây chờ khi bị 429,
     // Content-Disposition để FE lấy tên file khi tải xuống (xuất CSV nhật ký).

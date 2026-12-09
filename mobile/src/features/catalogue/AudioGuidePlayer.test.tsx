@@ -1,0 +1,171 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { ThemeProvider } from '@/theme/ThemeProvider';
+import { AudioGuidePlayer } from './AudioGuidePlayer';
+import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
+
+import type { AppLocale } from '@/core/i18n/locales';
+import type { Translator } from '@/core/i18n/I18nProvider';
+
+let mockLocale: AppLocale = 'vi';
+let mockTranslations: Record<string, string> = {};
+
+jest.mock('@/core/i18n/I18nProvider', () => ({
+  useI18n: () => {
+    const t: Translator = (key, fallback, params) => {
+      const { fillParams } = jest.requireActual('@/core/i18n/locales');
+      return fillParams(mockTranslations[key] ?? fallback, params);
+    };
+    return { locale: mockLocale, t };
+  },
+}));
+
+const mockSound = {
+  setOnPlaybackStatusUpdate: jest.fn(),
+  playAsync: jest.fn(async () => undefined),
+  pauseAsync: jest.fn(async () => undefined),
+  setPositionAsync: jest.fn(async () => undefined),
+  replayAsync: jest.fn(async () => undefined),
+  unloadAsync: jest.fn(async () => undefined),
+};
+
+jest.mock('expo-av', () => ({
+  Audio: {
+    setAudioModeAsync: jest.fn(async () => undefined),
+    Sound: {
+      createAsync: jest.fn(async (_source, _opts, onStatus) => {
+        onStatus({ isLoaded: true, isPlaying: false, positionMillis: 0, durationMillis: 60_000 });
+        return { sound: mockSound };
+      }),
+    },
+  },
+}));
+
+const { Audio } = require('expo-av');
+
+const track = (url: string): PublicExhibitAudioTrack => ({
+  audio: { url, mimeType: 'audio/mpeg' },
+  subtitle: null,
+  transcript: null,
+});
+
+const wrap = (node: React.ReactNode) => <ThemeProvider>{node}</ThemeProvider>;
+
+describe('AudioGuidePlayer', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLocale = 'vi';
+    mockTranslations = {};
+  });
+
+  it('nạp track đầu, play/pause gọi expo-av', async () => {
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    await act(async () => undefined);
+
+    expect(Audio.Sound.createAsync).toHaveBeenCalledWith(
+      { uri: 'vi.mp3' },
+      expect.any(Object),
+      expect.any(Function),
+    );
+    fireEvent.press(screen.getByLabelText('Phát audio'));
+    await act(async () => undefined);
+    expect(mockSound.playAsync).toHaveBeenCalled();
+  });
+
+  it('đổi ngôn ngữ nạp lại track tương ứng', async () => {
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: track('en.mp3') }} />));
+    await act(async () => undefined);
+
+    fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+    await act(async () => undefined);
+    expect(Audio.Sound.createAsync).toHaveBeenCalledWith(
+      { uri: 'en.mp3' },
+      expect.any(Object),
+      expect.any(Function),
+    );
+  });
+
+  it('không render gì khi không có track nào', () => {
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: null, en: null }} />));
+    expect(screen.queryByText('Thuyết minh audio')).toBeNull();
+  });
+
+  it('starts with the app language and resets a manual choice on locale or exhibit changes', async () => {
+    const audio = { vi: track('vi.mp3'), en: track('en.mp3') };
+    mockLocale = 'en';
+    const { rerender } = render(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    await act(async () => undefined);
+    expect(screen.getByRole('radio', { name: 'English', selected: true })).toBeTruthy();
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'en.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+    fireEvent.press(screen.getByRole('radio', { name: 'Tiếng Việt' }));
+    await act(async () => undefined);
+    expect(screen.getByText('Ngôn ngữ bản thu: Tiếng Việt')).toBeTruthy();
+
+    mockLocale = 'ja';
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    await act(async () => undefined);
+    expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(2);
+
+    mockLocale = 'en';
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    await act(async () => undefined);
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'en.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+    fireEvent.press(screen.getByRole('radio', { name: 'Tiếng Việt' }));
+    await act(async () => undefined);
+    rerender(wrap(<AudioGuidePlayer exhibitId="second" audio={audio} />));
+    await act(async () => undefined);
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'en.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+  });
+
+  it('loads EN-only audio with a notice and never restores a vanished manual track', async () => {
+    const audio = { vi: track('vi.mp3'), en: track('en.mp3') };
+    const { rerender } = render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: null, en: audio.en }} />));
+    await act(async () => undefined);
+    expect(screen.getByText('Ngôn ngữ bản thu: English')).toBeTruthy();
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'en.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    await act(async () => undefined);
+    fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+    await act(async () => undefined);
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: audio.vi, en: null }} />));
+    await act(async () => undefined);
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    await act(async () => undefined);
+    expect(screen.getByRole('radio', { name: 'Tiếng Việt', selected: true })).toBeTruthy();
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'vi.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+  });
+
+  it('updates translated controls without reloading audio or discarding manual selection', async () => {
+    const audio = { vi: track('vi.mp3'), en: track('en.mp3') };
+    const node = wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />);
+    const { rerender } = render(node);
+    await act(async () => undefined);
+    fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+    await act(async () => undefined);
+
+    mockTranslations = {
+      'ui.audio.default-label': 'Audio narration',
+      'ui.mobile.audio.play-a11y': 'Play audio',
+      'ui.mobile.audio.seek-back': 'Go back 10 seconds',
+      'ui.mobile.audio.seek-forward': 'Go forward 10 seconds',
+      'ui.mobile.audio.language-fallback': 'Audio language: {language}',
+    };
+    rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
+    expect(screen.getByText('Audio narration')).toBeTruthy();
+    expect(screen.getByLabelText('Play audio')).toBeTruthy();
+    expect(screen.getByLabelText('Go back 10 seconds')).toBeTruthy();
+    expect(screen.getByLabelText('Go forward 10 seconds')).toBeTruthy();
+    expect(screen.getByText('Audio language: English')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'English', selected: true })).toBeTruthy();
+    expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(2);
+  });
+});

@@ -10,3 +10,19 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('@react-native-community/netinfo', () =>
   jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );
+
+// expo-haptics gọi native module: mock để mọi test chạm hotspot không phụ thuộc thiết bị.
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+}));
+
+afterEach(() => {
+  const haptics = jest.requireMock('expo-haptics') as {
+    selectionAsync?: jest.Mock;
+    impactAsync?: jest.Mock;
+  };
+  haptics.selectionAsync?.mockReset().mockImplementation(() => Promise.resolve());
+  haptics.impactAsync?.mockReset().mockImplementation(() => Promise.resolve());
+});

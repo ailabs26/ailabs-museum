@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, EntityManager, In, Repository, WhereExpressionBuilder } from 'typeorm';
 import { BaseRepository } from '../../../common/repository/base.repository';
+import { countRows } from '../../../common/repository/count-rows';
 import { Paginated } from '../../../common/types/paginated.type';
 import { REVISION_MEDIA_SLOTS } from '../../exhibits/constants/revision-media-slots';
 import { Exhibit, ExhibitVisibility } from '../../exhibits/entities/exhibit.entity';
@@ -69,13 +70,12 @@ export class MediaRepository extends BaseRepository<Media> {
       );
     }
 
-    const [items, total] = await qb
-      // Thùng rác: mới xóa trước.
-      .orderBy(query.deleted ? 'media.deletedAt' : 'media.createdAt', 'DESC')
-      .addOrderBy('media.id', 'DESC')
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
-      .getManyAndCount();
+    // Thùng rác: mới xóa trước. Index một phần `(created_at, id)` / `(deleted_at, id)` phục vụ cả trang lẫn phép đếm.
+    qb.orderBy(query.deleted ? 'media.deletedAt' : 'media.createdAt', 'DESC').addOrderBy('media.id', 'DESC');
+    const [items, total] = await Promise.all([
+      qb.clone().offset((page - 1) * pageSize).limit(pageSize).getMany(),
+      countRows(qb),
+    ]);
     return { items, total, page, pageSize };
   }
 
@@ -183,16 +183,18 @@ export class MediaRepository extends BaseRepository<Media> {
 
   /**
    * Xóa hẳn tối đa `limit` media đã xóa mềm trước `cutoff` và không còn revision nào tham chiếu; điều kiện kiểm lại ngay
-   * trong câu DELETE nên revision vừa gắn lại media không bị ảnh hưởng. Trả id + storage key để xóa file sau đó.
+   * trong câu DELETE nên revision vừa gắn lại media không bị ảnh hưởng. Trả id + storage key + ảnh thu nhỏ để xóa file sau đó.
    */
-  async deletePurgeable(cutoff: Date, limit: number, manager: EntityManager): Promise<{ id: string; storageKey: string }[]> {
-    const [rows]: [{ id: string; storage_key: string }[], number] = await manager.query(
+  async deletePurgeable(
+    cutoff: Date, limit: number, manager: EntityManager,
+  ): Promise<{ id: string; storageKey: string; variants: Record<string, number> }[]> {
+    const [rows]: [{ id: string; storage_key: string; variants: Record<string, number> | null }[], number] = await manager.query(
       `DELETE FROM media WHERE id IN (
          SELECT m.id FROM media m WHERE ${PURGEABLE} ORDER BY m.deleted_at LIMIT $2 FOR UPDATE SKIP LOCKED
-       ) RETURNING id, storage_key`,
+       ) RETURNING id, storage_key, variants`,
       [cutoff, limit],
     );
-    return rows.map((row) => ({ id: row.id, storageKey: row.storage_key }));
+    return rows.map((row) => ({ id: row.id, storageKey: row.storage_key, variants: row.variants ?? {} }));
   }
 
   /** Trong các key đưa vào, những key đang có bản ghi media (kể cả đã xóa mềm). */

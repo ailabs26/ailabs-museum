@@ -14,6 +14,8 @@ import {
   TextInput,
 } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
+// Chỉ trang này dùng @mantine/dates: style đi theo chunk lazy của trang, không nằm trong CSS chung của mọi trang.
+import '@mantine/dates/styles.css';
 import { IconDownload, IconLayoutList, IconSearch, IconTable } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Column, DataTable } from '@/shared/components/data';

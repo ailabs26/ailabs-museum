@@ -32,6 +32,8 @@ function createSampleRoom(overrides?: Partial<Room>): Room {
   room.createdAt = overrides?.createdAt ?? new Date('2026-10-10T10:00:00Z');
   room.updatedAt = overrides?.updatedAt ?? new Date('2026-10-10T12:00:00Z');
   room.exhibits = overrides?.exhibits ?? [];
+  // Mô phỏng loadRelationCountAndMap ở repository: chỉ đếm hiện vật chưa xóa mềm.
+  room.liveExhibitsCount = overrides?.liveExhibitsCount ?? room.exhibits.filter((e) => !e.isDeleted).length;
   return room;
 }
 
@@ -70,9 +72,9 @@ class MockRoomsRepository {
   };
   searchRoomsError?: Error;
 
-  findWithExhibitsCalls: string[] = [];
-  findWithExhibitsResult: Room | null = null;
-  findWithExhibitsError?: Error;
+  findWithExhibitsCountCalls: string[] = [];
+  findWithExhibitsCountResult: Room | null = null;
+  findWithExhibitsCountError?: Error;
 
   findPublicRoomsCallsCount = 0;
   findPublicRoomsResult: Room[] = [];
@@ -100,12 +102,12 @@ class MockRoomsRepository {
     return this.searchRoomsResult;
   }
 
-  async findWithExhibits(id: string): Promise<Room | null> {
-    this.findWithExhibitsCalls.push(id);
-    if (this.findWithExhibitsError) {
-      throw this.findWithExhibitsError;
+  async findWithExhibitsCount(id: string): Promise<Room | null> {
+    this.findWithExhibitsCountCalls.push(id);
+    if (this.findWithExhibitsCountError) {
+      throw this.findWithExhibitsCountError;
     }
-    return this.findWithExhibitsResult;
+    return this.findWithExhibitsCountResult;
   }
 
   async findPublicRooms(): Promise<Room[]> {
@@ -355,26 +357,26 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
   describe('Suite 2: getById (15 Test Cases)', () => {
     it('TC-S016: Trả về RoomResponse khi tìm thấy phòng theo ID', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ id: 'uuid-016' });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ id: 'uuid-016' });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('uuid-016');
       assert.strictEqual(res.id, 'uuid-016');
     });
 
-    it('TC-S017: Gọi roomsRepo.findWithExhibits với đúng id được truyền vào', async () => {
+    it('TC-S017: Gọi roomsRepo.findWithExhibitsCount với đúng id được truyền vào', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ id: 'target-room-id' });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ id: 'target-room-id' });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.getById('target-room-id');
-      assert.strictEqual(mockRepo.findWithExhibitsCalls.length, 1);
-      assert.strictEqual(mockRepo.findWithExhibitsCalls[0], 'target-room-id');
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls.length, 1);
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls[0], 'target-room-id');
     });
 
     it('TC-S018: Ném NotFoundException khi không tìm thấy phòng (repo trả về null)', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -390,7 +392,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S019: Thông điệp ngoại lệ là "Không tìm thấy phòng trưng bày" khi không tìm thấy phòng', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -406,7 +408,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S020: Ngoại lệ NotFoundException ném ra có HTTP status 404', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -424,7 +426,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       const mockRepo = new MockRoomsRepository();
       const ex1 = createSampleExhibit();
       const ex2 = createSampleExhibit({ id: 'ex-2' });
-      mockRepo.findWithExhibitsResult = createSampleRoom({ exhibits: [ex1, ex2] });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ exhibits: [ex1, ex2] });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -433,7 +435,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S022: Chuyển đổi chính xác exhibitsCount = 0 khi phòng không có hiện vật', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ exhibits: [] });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ exhibits: [] });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -442,7 +444,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S023: Bảo toàn trường description khi phòng có mô tả', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ description: 'Mô tả chi tiết phòng' });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ description: 'Mô tả chi tiết phòng' });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -451,7 +453,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S024: Bảo toàn trường description là null khi phòng không có mô tả', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ description: null });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ description: null });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -460,7 +462,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S025: Bảo toàn trường slug đúng nguyên bản', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ slug: 'phong-co-vat-thoi-ly' });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ slug: 'phong-co-vat-thoi-ly' });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -469,7 +471,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S026: Bảo toàn trường status ACTIVE', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ status: RoomStatus.ACTIVE });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ status: RoomStatus.ACTIVE });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -478,7 +480,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S027: Bảo toàn trường status ARCHIVED', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ status: RoomStatus.ARCHIVED });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ status: RoomStatus.ARCHIVED });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
@@ -488,16 +490,16 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S028: Cập nhật slug với độ dài lớn (100 ký tự)', async () => {
       const mockRepo = new MockRoomsRepository();
       const longSlug = 'p'.repeat(100);
-      mockRepo.findWithExhibitsResult = createSampleRoom({ slug: longSlug });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ slug: longSlug });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById('room-id');
       assert.strictEqual(res.slug, longSlug);
     });
 
-    it('TC-S029: Chuyển tiếp ngoại lệ khi roomsRepo.findWithExhibits gặp lỗi', async () => {
+    it('TC-S029: Chuyển tiếp ngoại lệ khi roomsRepo.findWithExhibitsCount gặp lỗi', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsError = new Error('Query error');
+      mockRepo.findWithExhibitsCountError = new Error('Query error');
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -514,7 +516,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S030: Chấp nhận mọi chuỗi UUID hợp lệ làm ID phòng', async () => {
       const mockRepo = new MockRoomsRepository();
       const uuid = '123e4567-e89b-12d3-a456-426614174000';
-      mockRepo.findWithExhibitsResult = createSampleRoom({ id: uuid });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ id: uuid });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.getById(uuid);
@@ -1096,7 +1098,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S076: Cập nhật phòng thành công khi ID hợp lệ và phòng tồn tại', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ id: 'room-076', name: 'Tên Cũ' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.update('room-076', { name: 'Tên Mới' });
@@ -1104,19 +1106,19 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       assert.strictEqual(existing.name, 'Tên Mới');
     });
 
-    it('TC-S077: Gọi roomsRepo.findWithExhibits(id) để tìm phòng trước khi cập nhật', async () => {
+    it('TC-S077: Gọi roomsRepo.findWithExhibitsCount(id) để tìm phòng trước khi cập nhật', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ id: 'room-077' });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ id: 'room-077' });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-077', { name: 'Đổi Tên' });
-      assert.strictEqual(mockRepo.findWithExhibitsCalls.length, 1);
-      assert.strictEqual(mockRepo.findWithExhibitsCalls[0], 'room-077');
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls.length, 1);
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls[0], 'room-077');
     });
 
     it('TC-S078: Ném NotFoundException khi phòng cần cập nhật không tồn tại', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1132,7 +1134,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S079: Thông điệp ngoại lệ là "Không tìm thấy phòng trưng bày" khi phòng không tồn tại', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1149,7 +1151,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S080: Cập nhật trường name khi dto.name được cung cấp', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ name: 'Tên Ban Đầu' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { name: 'Tên Đã Sửa' });
@@ -1159,7 +1161,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S081: Giữ nguyên trường name cũ khi dto.name là undefined', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ name: 'Tên Ban Đầu' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { description: 'Chỉ cập nhật mô tả' });
@@ -1169,7 +1171,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S082: Cập nhật trường description thành chuỗi mới khi dto.description có giá trị', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ description: 'Mô tả cũ' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { description: 'Mô tả mới toanh' });
@@ -1179,7 +1181,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S083: Cập nhật trường description thành chuỗi rỗng khi dto.description là ""', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ description: 'Mô tả cũ' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { description: '' });
@@ -1189,7 +1191,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S084: Giữ nguyên trường description cũ khi dto.description là undefined', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ description: 'Mô tả cũ không đổi' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { name: 'Tên Mới' });
@@ -1199,7 +1201,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S085: Cập nhật trường status sang ARCHIVED khi dto.status được truyền', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ status: RoomStatus.ACTIVE });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { status: RoomStatus.ARCHIVED });
@@ -1209,7 +1211,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S086: Cập nhật trường status sang ACTIVE khi dto.status được truyền', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ status: RoomStatus.ARCHIVED });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-id', { status: RoomStatus.ACTIVE });
@@ -1219,7 +1221,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S087: Bất biến slug: không cho phép thay đổi slug dù DTO có cố tình chứa', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ slug: 'slug-bat-bien' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       // Cast DTO để kiểm tra tính bất biến nếu có ai đó inject trường slug
@@ -1231,7 +1233,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S088: Gọi roomsRepo.save với entity phòng sau khi đã áp dụng các thay đổi', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ id: 'room-088' });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.update('room-088', { name: 'Tên Cập Nhật' });
@@ -1246,7 +1248,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
         name: 'Tên Cũ',
         status: RoomStatus.ACTIVE,
       });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.update('room-089', {
@@ -1259,7 +1261,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S090: Chuyển tiếp ngoại lệ khi roomsRepo.save ném lỗi', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom();
+      mockRepo.findWithExhibitsCountResult = createSampleRoom();
       mockRepo.saveError = new Error('Save update failed');
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
@@ -1282,7 +1284,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S091: Xóa mềm phòng thành công khi phòng tồn tại và không chứa hiện vật (exhibits: [])', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('room-id');
@@ -1290,19 +1292,19 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       assert.ok(existing.deletedAt instanceof Date);
     });
 
-    it('TC-S092: Gọi roomsRepo.findWithExhibits(id) để tải phòng cùng quan hệ exhibits', async () => {
+    it('TC-S092: Gọi roomsRepo.findWithExhibitsCount(id) để tải phòng cùng quan hệ exhibits', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ exhibits: [] });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ exhibits: [] });
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('target-remove-id');
-      assert.strictEqual(mockRepo.findWithExhibitsCalls.length, 1);
-      assert.strictEqual(mockRepo.findWithExhibitsCalls[0], 'target-remove-id');
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls.length, 1);
+      assert.strictEqual(mockRepo.findWithExhibitsCountCalls[0], 'target-remove-id');
     });
 
     it('TC-S093: Ném NotFoundException khi phòng cần xóa không tồn tại', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1318,7 +1320,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S094: Thông báo lỗi NotFoundException là "Không tìm thấy phòng trưng bày"', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = null;
+      mockRepo.findWithExhibitsCountResult = null;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1336,7 +1338,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       const mockRepo = new MockRoomsRepository();
       const ex1 = createSampleExhibit();
       const existing = createSampleRoom({ exhibits: [ex1] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1356,7 +1358,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       const ex2 = createSampleExhibit({ id: 'ex-2' });
       const ex3 = createSampleExhibit({ id: 'ex-3' });
       const existing = createSampleRoom({ exhibits: [ex1, ex2, ex3] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1374,7 +1376,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       const mockRepo = new MockRoomsRepository();
       const ex1 = createSampleExhibit();
       const existing = createSampleRoom({ exhibits: [ex1] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1396,7 +1398,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom();
       (existing as unknown as Record<string, unknown>).exhibits = null;
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('room-no-exhibits-property');
@@ -1407,7 +1409,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S099: Khi xóa mềm thành công, đặt room.isDeleted = true', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [], isDeleted: false });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('room-id');
@@ -1417,7 +1419,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S100: Khi xóa mềm thành công, gán room.deletedAt là một đối tượng Date hiện tại', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [], deletedAt: null });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       const before = new Date();
@@ -1432,7 +1434,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S101: Gọi roomsRepo.save để lưu trạng thái xóa mềm của phòng', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('room-id');
@@ -1443,7 +1445,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S102: Không bao giờ gọi roomsRepo.save khi vi phạm quy tắc BR-20', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [createSampleExhibit()] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       try {
@@ -1457,7 +1459,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
     it('TC-S103: Không xóa vật lý bản ghi khỏi database (chỉ đánh dấu isDeleted = true)', async () => {
       const mockRepo = new MockRoomsRepository();
       const existing = createSampleRoom({ exhibits: [] });
-      mockRepo.findWithExhibitsResult = existing;
+      mockRepo.findWithExhibitsCountResult = existing;
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await service.remove('room-id');
@@ -1465,9 +1467,9 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
       assert.notStrictEqual(existing.deletedAt, null);
     });
 
-    it('TC-S104: Chuyển tiếp ngoại lệ khi roomsRepo.findWithExhibits ném lỗi', async () => {
+    it('TC-S104: Chuyển tiếp ngoại lệ khi roomsRepo.findWithExhibitsCount ném lỗi', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsError = new Error('Find with exhibits failed');
+      mockRepo.findWithExhibitsCountError = new Error('Find with exhibits failed');
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 
       await assert.rejects(
@@ -1483,7 +1485,7 @@ describe('Task 6.3 — RoomsService Comprehensive Unit Test Suite (105 Test Case
 
     it('TC-S105: Chuyển tiếp ngoại lệ khi roomsRepo.save ném lỗi trong quá trình xóa mềm', async () => {
       const mockRepo = new MockRoomsRepository();
-      mockRepo.findWithExhibitsResult = createSampleRoom({ exhibits: [] });
+      mockRepo.findWithExhibitsCountResult = createSampleRoom({ exhibits: [] });
       mockRepo.saveError = new Error('Save soft delete failed');
       const service = new RoomsService(mockRepo as unknown as RoomsRepository, NO_TX);
 

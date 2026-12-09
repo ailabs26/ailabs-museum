@@ -3,6 +3,7 @@ import { Screen } from '@/components/layout/Screen';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { appConfig } from '@/config/env';
+import { LanguageSettings } from '@/features/settings/LanguageSettings';
 import { StorageSettings } from '@/features/settings/StorageSettings';
 
 /** Màn Cài đặt (placeholder) — hiển thị trạng thái môi trường và reduce motion. */
@@ -24,6 +25,7 @@ export default function SettingsScreen() {
         <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>
           Môi trường: {appConfig.appEnv}
         </Text>
+        <LanguageSettings />
         <StorageSettings />
       </ScrollView>
     </Screen>

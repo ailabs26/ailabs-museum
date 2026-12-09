@@ -2,6 +2,12 @@
 export const SUPPORTED_LOCALES = ['vi', 'en', 'fr', 'zh', 'ko', 'ja'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
+/** Ngôn ngữ đích của bản dịch (mọi ngôn ngữ trừ nguồn `vi`). */
+export const TARGET_LOCALES = SUPPORTED_LOCALES.filter(
+  (locale): locale is Exclude<SupportedLocale, 'vi'> => locale !== 'vi',
+);
+export type TargetLocale = (typeof TARGET_LOCALES)[number];
+
 /** Ngôn ngữ không bắt buộc khi gửi duyệt nội dung hiện vật: thiếu thì tự về tiếng Việt. */
 export const OPTIONAL_CONTENT_LOCALES = ['fr', 'zh', 'ko', 'ja'] as const;
 

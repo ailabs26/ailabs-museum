@@ -34,7 +34,7 @@ const appEnv: AppEnv = extra.appEnv ?? 'development';
 
 export const appConfig: AppConfig = {
   appEnv,
-  apiUrl: extra.apiUrl ?? 'http://localhost:3000/api',
+  apiUrl: extra.apiUrl ?? '',
   isProduction: appEnv === 'production',
   sentryDsn: extra.sentryDsn?.trim() || null,
   featureFlags: resolveFeatureFlags(appEnv, extra.featureFlagOverrides),

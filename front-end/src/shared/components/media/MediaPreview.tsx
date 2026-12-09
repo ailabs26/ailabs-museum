@@ -57,6 +57,8 @@ export function MediaPreview({ kind, url, altText, subtitleUrl, subtitleLang = '
       return (
         <Image
           src={url}
+          loading="lazy"
+          decoding="async"
           alt={altText || 'Ảnh hiện vật (chưa có mô tả thay thế)'}
           mah={height}
           fit="contain"

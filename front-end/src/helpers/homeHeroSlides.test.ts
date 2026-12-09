@@ -92,4 +92,14 @@ describe('selectHomeHeroSlides', () => {
     expect(selectHomeHeroSlides([first], 'vi')).toEqual([]);
     expect(selectHomeHeroSlides([], 'vi')).toEqual([]);
   });
+
+  it('carries thumbnail info only when the API generated variants', () => {
+    const room = makeRoom('hall', [{ id: exhibitId(1), displayOrder: 1, image: true }, { id: exhibitId(2), displayOrder: 2, image: true }]);
+    Object.assign(room.exhibits[0].image!, { width: 1600, height: 1000, variantWidths: [320, 640, 1280] });
+    Object.assign(room.exhibits[1].image!, { width: 300, height: 200, variantWidths: [] });
+
+    const [withVariants, withoutVariants] = selectHomeHeroSlides([room], 'vi');
+    expect(withVariants.imageResponsive).toEqual({ width: 1600, variantWidths: [320, 640, 1280] });
+    expect(withoutVariants).not.toHaveProperty('imageResponsive');
+  });
 });

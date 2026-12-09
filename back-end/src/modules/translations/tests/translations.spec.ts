@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import {
+  BadRequestException,
   ConflictException,
   INestApplication,
   NotFoundException,
@@ -18,7 +19,9 @@ import { PermissionsGuard } from '../../../common/guards/permissions.guard';
 import { ResponseInterceptor } from '../../../common/interceptors/response.interceptor';
 import { appConfig, jwtConfig } from '../../../config';
 import { TranslationsController } from '../controllers/translations.controller';
-import { Translation } from '../entities/translation.entity';
+import { ListTranslationsQueryDto } from '../dto/list-translations-query.dto';
+import { Translation, type TranslationCategory } from '../entities/translation.entity';
+import type { ListTranslationsPageOptions } from '../repositories/translations.repository';
 import { TranslationsRepository } from '../repositories/translations.repository';
 import { TranslationsService } from '../services/translations.service';
 
@@ -31,8 +34,26 @@ function createInMemoryTranslationsRepo() {
   const store = new Map<string, Translation>();
   return {
     store,
-    listAll: async () =>
-      [...store.values()].sort((a, b) => a.namespace.localeCompare(b.namespace)),
+    // Mô phỏng truy vấn keyset của repository thật: lọc → namespace > after → sắp xếp → LIMIT.
+    listPage: async ({ limit, after, category, q, missing }: ListTranslationsPageOptions) => {
+      const keyword = q?.trim().toLowerCase();
+      return [...store.values()]
+        .filter((item) => !category || item.category === category)
+        .filter((item) => !missing || !(item.values[missing] ?? '').trim())
+        .filter((item) => !keyword
+          || `${item.namespace} ${item.context} ${item.values.vi ?? ''}`.toLowerCase().includes(keyword))
+        .filter((item) => after === undefined || item.namespace > after)
+        .sort((a, b) => (a.namespace < b.namespace ? -1 : a.namespace > b.namespace ? 1 : 0))
+        .slice(0, limit);
+    },
+    stats: async () => {
+      const items = [...store.values()];
+      const translated: Record<string, number> = {};
+      for (const locale of ['en', 'fr', 'zh', 'ko', 'ja']) {
+        translated[locale] = items.filter((item) => (item.values[locale] ?? '').trim()).length;
+      }
+      return { total: items.length, translated };
+    },
     findById: async (id: string) => store.get(id) ?? null,
     findByNamespace: async (namespace: string) =>
       [...store.values()].find((item) => item.namespace === namespace) ?? null,
@@ -51,6 +72,23 @@ function createInMemoryTranslationsRepo() {
       store.delete(entity.id);
     },
   };
+}
+
+
+function listQuery(overrides: Partial<ListTranslationsQueryDto> = {}): ListTranslationsQueryDto {
+  return Object.assign(new ListTranslationsQueryDto(), overrides);
+}
+
+/** Nạp sẵn các chuỗi vào kho in-memory (mỗi chuỗi có id riêng). */
+function seed(
+  repo: ReturnType<typeof createInMemoryTranslationsRepo>,
+  rows: { namespace: string; category: TranslationCategory; values: Record<string, string> }[],
+) {
+  rows.forEach((row, index) => {
+    repo.store.set(`id-${index}`, Object.assign(new Translation(), {
+      id: `id-${index}`, context: '', updatedAt: new Date('2026-10-25T10:00:00.000Z'), ...row,
+    }));
+  });
 }
 
 describe('TranslationsService — nghiệp vụ & làm sạch dữ liệu (#113)', () => {
@@ -147,12 +185,95 @@ describe('TranslationsService — nghiệp vụ & làm sạch dữ liệu (#113)
     });
 
     await service.remove(ENTRY_ID);
-    assert.equal((await service.list()).length, 0);
+    assert.equal((await service.list(listQuery())).items.length, 0);
 
     await assert.rejects(
       () => service.remove(ENTRY_ID),
       (err: unknown) => err instanceof NotFoundException,
     );
+  });
+
+  it('list() phân trang keyset theo namespace: nextCursor dẫn tới trang sau, trang cuối trả null', async () => {
+    const repo = createInMemoryTranslationsRepo();
+    const service = new TranslationsService(repo as unknown as TranslationsRepository);
+    seed(repo, ['ui.e', 'ui.a', 'ui.d', 'ui.b', 'ui.c'].map((namespace) => ({
+      namespace, category: 'ui' as const, values: { vi: namespace },
+    })));
+
+    const first = await service.list(listQuery({ limit: 2 }));
+    assert.deepEqual(first.items.map((item) => item.namespace), ['ui.a', 'ui.b']);
+    assert.ok(first.nextCursor);
+
+    const second = await service.list(listQuery({ limit: 2, cursor: first.nextCursor! }));
+    assert.deepEqual(second.items.map((item) => item.namespace), ['ui.c', 'ui.d']);
+
+    const last = await service.list(listQuery({ limit: 2, cursor: second.nextCursor! }));
+    assert.deepEqual(last.items.map((item) => item.namespace), ['ui.e']);
+    assert.equal(last.nextCursor, null);
+
+    // Vừa đủ `limit` bản ghi ở trang cuối cũng không trả cursor thừa.
+    const exact = await service.list(listQuery({ limit: 5 }));
+    assert.equal(exact.items.length, 5);
+    assert.equal(exact.nextCursor, null);
+  });
+
+  it('list() lọc theo category và từ khóa, ném 400 với cursor rác', async () => {
+    const repo = createInMemoryTranslationsRepo();
+    const service = new TranslationsService(repo as unknown as TranslationsRepository);
+    seed(repo, [
+      { namespace: 'exhibit.trong-dong.name', category: 'exhibit', values: { vi: 'Trống đồng' } },
+      { namespace: 'room.a.name', category: 'room', values: { vi: 'Phòng trống đồng' } },
+      { namespace: 'ui.cta', category: 'ui', values: { vi: 'Khám phá' } },
+    ]);
+
+    const rooms = await service.list(listQuery({ category: 'room' }));
+    assert.deepEqual(rooms.items.map((item) => item.namespace), ['room.a.name']);
+
+    const found = await service.list(listQuery({ q: 'trống đồng' }));
+    assert.deepEqual(found.items.map((item) => item.namespace), ['exhibit.trong-dong.name', 'room.a.name']);
+
+    await assert.rejects(
+      () => service.list(listQuery({ cursor: '!!!not-base64url' })),
+      (err: unknown) => err instanceof BadRequestException,
+    );
+  });
+
+  it('list() lọc chuỗi còn thiếu bản dịch (rỗng hoặc toàn khoảng trắng) cho ngôn ngữ đích, kết hợp được với phân trang', async () => {
+    const repo = createInMemoryTranslationsRepo();
+    const service = new TranslationsService(repo as unknown as TranslationsRepository);
+    seed(repo, [
+      { namespace: 'ui.a', category: 'ui', values: { vi: 'A', en: 'A' } },
+      { namespace: 'ui.b', category: 'ui', values: { vi: 'B' } },
+      { namespace: 'ui.c', category: 'ui', values: { vi: 'C', en: '   ' } },
+      { namespace: 'ui.d', category: 'ui', values: { vi: 'D', fr: 'D' } },
+    ]);
+
+    const missingEn = await service.list(listQuery({ missing: 'en' }));
+    assert.deepEqual(missingEn.items.map((item) => item.namespace), ['ui.b', 'ui.c', 'ui.d']);
+
+    const first = await service.list(listQuery({ missing: 'en', limit: 2 }));
+    assert.deepEqual(first.items.map((item) => item.namespace), ['ui.b', 'ui.c']);
+    const second = await service.list(listQuery({ missing: 'en', limit: 2, cursor: first.nextCursor! }));
+    assert.deepEqual(second.items.map((item) => item.namespace), ['ui.d']);
+    assert.equal(second.nextCursor, null);
+
+    const missingFr = await service.list(listQuery({ missing: 'fr' }));
+    assert.deepEqual(missingFr.items.map((item) => item.namespace), ['ui.a', 'ui.b', 'ui.c']);
+  });
+
+  it('stats() trả tổng số chuỗi và số chuỗi đã dịch theo ngôn ngữ đích', async () => {
+    const repo = createInMemoryTranslationsRepo();
+    const service = new TranslationsService(repo as unknown as TranslationsRepository);
+    seed(repo, [
+      { namespace: 'ui.a', category: 'ui', values: { vi: 'A', en: 'A' } },
+      { namespace: 'ui.b', category: 'ui', values: { vi: 'B', en: 'B', fr: 'B' } },
+    ]);
+
+    const stats = await service.stats();
+    assert.equal(stats.total, 2);
+    assert.equal(stats.translated.en, 2);
+    assert.equal(stats.translated.fr, 1);
+    assert.equal(stats.translated.ja, 0);
   });
 });
 
@@ -269,6 +390,35 @@ describe('TranslationsController — HTTP RBAC & DTO Validation (#111, #113)', (
       .delete(`/translations/${ENTRY_ID}`)
       .set('Authorization', `Bearer ${readOnlyToken}`)
       .expect(403);
+  });
+
+  it('GET /translations kiểm tra query (limit > 100, category lạ → 400) và GET /translations/stats cần translation:read', async () => {
+    const server = app.getHttpServer();
+    const readOnlyToken = await signToken([PERMISSIONS.TRANSLATION_READ]);
+    const exhibitOnlyToken = await signToken([PERMISSIONS.EXHIBIT_READ]);
+
+    await request(server).get('/translations?limit=101')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
+    await request(server).get('/translations?category=unknown')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
+    // `missing` chỉ nhận ngôn ngữ đích: nguồn `vi` hay mã lạ đều 400.
+    for (const missing of ['vi', 'de', "en' OR '1'='1"]) {
+      await request(server).get('/translations').query({ missing })
+        .set('Authorization', `Bearer ${readOnlyToken}`).expect(400);
+    }
+    await request(server).get('/translations?missing=ja')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(200);
+
+    const page = await request(server).get('/translations?limit=5&category=ui&q=abc')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(200);
+    assert.ok(Array.isArray(page.body.data.items));
+    assert.equal(page.body.data.nextCursor, null);
+
+    await request(server).get('/translations/stats')
+      .set('Authorization', `Bearer ${exhibitOnlyToken}`).expect(403);
+    const stats = await request(server).get('/translations/stats')
+      .set('Authorization', `Bearer ${readOnlyToken}`).expect(200);
+    assert.equal(typeof stats.body.data.total, 'number');
   });
 
   it('kiểm tra DTO validation (namespace sai định dạng, category không hợp lệ) và luồng CRUD với translation:manage', async () => {

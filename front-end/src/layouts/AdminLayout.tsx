@@ -6,11 +6,11 @@ import {
 import { IconMoonStars, IconSun } from '@tabler/icons-react';
 import { useDisclosure } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink as RouterNavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/auth/use-auth';
 import { ApiException } from '@/core/api/api-error';
-import { notify } from '@/shared/components/feedback';
+import { notify, PageLoader } from '@/shared/components/feedback';
 import { ADMIN_NAV, type NavItem } from '@/layouts/adminNav';
 import { CommandPalette } from '@/components/cms/CommandPalette';
 import { NotificationCenter } from '@/components/cms/NotificationCenter';
@@ -147,7 +147,10 @@ export function AdminLayout() {
       </AppShell.Navbar>
 
       <AppShell.Main>
-        <Outlet />
+        {/* Trang con là chunk lazy: chỉ vùng nội dung hiện loader, khung điều hướng giữ nguyên. */}
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </AppShell.Main>
 
       <CommandPalette items={visibleItems} opened={palette} onOpen={() => setPalette(true)} onClose={() => setPalette(false)} />
