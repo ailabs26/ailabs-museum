@@ -17,6 +17,7 @@
     "seed:translations": "ts-node src/database/seeds/seed-translations.ts",
     "seed:demo": "ts-node src/database/seeds/seed-demo-content.ts",
     "media:upload-supabase": "ts-node src/database/scripts/upload-media-to-supabase.ts",
+    "media:variants": "ts-node src/database/scripts/generate-image-variants.ts",
     "seed:models": "ts-node src/database/seeds/seed-storage-models.ts",
     "test:models": "node -r reflect-metadata -r ts-node/register --test src/modules/exhibits/tests/public-models.spec.ts src/database/seeds/seed-storage-models.spec.ts",
     "test:seed": "node -r reflect-metadata -r ts-node/register --test src/database/seeds/seed-demo-content.spec.ts src/database/seeds/seed-rbac-preservation.spec.ts src/database/seeds/public-ui-strings.spec.ts",
