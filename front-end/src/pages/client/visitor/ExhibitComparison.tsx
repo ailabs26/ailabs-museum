@@ -6,6 +6,7 @@ import { collectMediaCredits } from '@/helpers/mediaCredits';
 import { useResolvedVisitorExhibits } from '@/hooks/useResolvedVisitorExhibits';
 import type { RoomSummary } from '@/validations/roomSchema';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES, responsiveFields } from '@/shared/components/media/responsive-image';
 import { MediaCreditList } from '@/components/museum/MediaCreditList';
 import classes from './ExhibitComparison.module.css';
 import { usePublicLocale } from '@/core/i18n/public-locale';
@@ -45,7 +46,9 @@ export function ExhibitComparison({ selection, rooms, message, onRemove, onClear
               {available.map(({ room, exhibit }) => <article className={classes.column} key={exhibitRefKey({ roomId: room.id, exhibitId: exhibit.id })}>
                 <Title order={3} className={classes.name}>{exhibit.name}</Title>
                 <Text size="sm" c="dimmed" my="sm">{room.name}</Text>
-                <ExhibitImage image={exhibit.image ? { url: exhibit.image.url, alt: exhibit.image.altText.vi || exhibit.name } : null}
+                <ExhibitImage image={exhibit.image
+                  ? { url: exhibit.image.url, alt: exhibit.image.altText.vi || exhibit.name, ...responsiveFields(exhibit.image) }
+                  : null} sizes={IMAGE_SIZES.panel}
                   shape={exhibit.placeholderShape} color={exhibit.placeholderColor} className={classes.preview} />
                 <Title order={4} mt="md" size="h5">{t('ui.compare.description', 'Mô tả')}</Title>
                 <Text className={classes.description}>{exhibit.description || t('ui.common.no-description', 'Chưa có mô tả.')}</Text>

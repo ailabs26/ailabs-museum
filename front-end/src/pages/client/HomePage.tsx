@@ -7,6 +7,7 @@ import { useHomeHeroSlides } from '@/hooks/useHomeHeroSlides';
 import { usePageTitle, useSocialMeta } from '@/hooks/usePageTitle';
 import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES, imageSrcSet } from '@/shared/components/media/responsive-image';
 import { HomeFeaturedExhibits } from './HomeFeaturedExhibits';
 import classes from './HomePage.module.css';
 
@@ -32,6 +33,8 @@ export function HomePage() {
   const slideKeys = heroSlides.map((slide) => slide.key).join('|');
   const nextSlide = heroSlides.length > 1 ? heroSlides[(activeIndex + 1) % heroSlides.length] : undefined;
   const nextSlideImageUrl = nextSlide?.imageUrl;
+  // Tải trước đúng ứng viên mà <img> của slide sau sẽ chọn (cùng srcset/sizes), không tải thêm ảnh gốc.
+  const nextSlideSrcSet = nextSlide?.imageResponsive ? imageSrcSet(nextSlide.imageUrl, nextSlide.imageResponsive) : undefined;
   const heroSlidesRef = useRef(heroSlides);
   const activeSlideKeyRef = useRef(activeSlideKey);
   const heroSlideRef = useRef<typeof heroSlide>(heroSlide);
@@ -127,13 +130,17 @@ export function HomePage() {
     if (!nextSlideImageUrl || outgoingSlide) return;
     const image = new Image();
     image.fetchPriority = 'low';
+    if (nextSlideSrcSet) {
+      image.sizes = IMAGE_SIZES.hero;
+      image.srcset = nextSlideSrcSet;
+    }
     image.src = nextSlideImageUrl;
     return () => {
       image.onload = null;
       image.onerror = null;
       image.removeAttribute('src');
     };
-  }, [nextSlideImageUrl, outgoingSlide]);
+  }, [nextSlideImageUrl, nextSlideSrcSet, outgoingSlide]);
 
   useEffect(() => () => {
     if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
@@ -189,11 +196,13 @@ export function HomePage() {
             {heroSlide ? (
               <>
                 {outgoingSlide && <div aria-hidden={readySlideKey === heroSlide.key} className={`${classes.heroPosterLayer} ${readySlideKey === heroSlide.key ? classes.heroPosterLeaving : classes.heroPosterVisible}`}>
-                  <ExhibitImage image={{ url: outgoingSlide.imageUrl, alt: outgoingSlide.imageAlt }}
+                  <ExhibitImage image={{ url: outgoingSlide.imageUrl, alt: outgoingSlide.imageAlt, ...outgoingSlide.imageResponsive }}
+                    sizes={IMAGE_SIZES.hero}
                     shape={outgoingSlide.shape} color={outgoingSlide.color} className={classes.heroImage} />
                 </div>}
                 <div aria-hidden={!!outgoingSlide && readySlideKey !== heroSlide.key} className={`${classes.heroPosterLayer} ${readySlideKey === heroSlide.key || !outgoingSlide ? classes.heroPosterVisible : classes.heroPosterWaiting}`}>
-                  <ExhibitImage image={{ url: heroSlide.imageUrl, alt: heroSlide.imageAlt }}
+                  <ExhibitImage image={{ url: heroSlide.imageUrl, alt: heroSlide.imageAlt, ...heroSlide.imageResponsive }}
+                    sizes={IMAGE_SIZES.hero}
                     loading="eager" fetchPriority="high" onLoad={() => finishSlideLoad(heroSlide.key)}
                     onError={() => finishSlideLoad(heroSlide.key)} shape={heroSlide.shape} color={heroSlide.color}
                     className={classes.heroImage} />

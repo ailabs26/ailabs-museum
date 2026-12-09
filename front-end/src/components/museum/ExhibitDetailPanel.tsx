@@ -3,6 +3,7 @@ import { Badge, Button, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES } from '@/shared/components/media/responsive-image';
 import { AudioPlayer } from '@/shared/components/media/AudioPlayer';
 import { MediaCreditList } from './MediaCreditList';
 import { HotspotStory } from './HotspotStory';
@@ -41,7 +42,7 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
           onSelect={id => onSelectHotspot(display.id, id)} onClose={onCloseStory} />}
         {detail2dHref && <Link to={detail2dHref} onClick={onRead2d}>{t('ui.panel.read-2d', 'Đọc chi tiết 2D')}</Link>}
         {onReport && <Button variant="default" onClick={onReport}>{t('ui.common.report-content', 'Báo nội dung')}</Button>}
-        <ExhibitImage image={display.image} shape={display.shape} color={display.color} className={classes.preview} />
+        <ExhibitImage image={display.image} sizes={IMAGE_SIZES.panel} shape={display.shape} color={display.color} className={classes.preview} />
         {display.model && <Text size="sm" c="teal.9">{t('ui.panel.model-hint', 'Khám phá mô hình hiện vật trong phòng 3D.')}</Text>}
         <AudioPlayer key={`${display.roomId}:${display.id}:${display.audioLocale ?? 'vi'}`} src={display.audio?.audio.url}
           subtitleUrl={display.audio?.subtitle?.url} locale={display.audioLocale} />

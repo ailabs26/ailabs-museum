@@ -22,6 +22,11 @@ export interface MediaItem {
   license: string | null;
   createdById: string | null;
   createdAt: string;
+  /** Kích thước ảnh gốc; `null` với media không phải ảnh hoặc chưa xử lý ảnh thu nhỏ. */
+  width?: number | null;
+  height?: number | null;
+  /** Độ rộng các ảnh thu nhỏ WebP có sẵn (tăng dần, xem `mediaVariantUrl`). */
+  variantWidths?: number[];
   /** Chỉ có khi xem mục Đã xóa. */
   deletedAt?: string | null;
 }
