@@ -8,7 +8,7 @@ import { LOCALES } from '@/core/i18n/locales';
 import { fetchUiStrings, translationsQueryKey } from '@/core/i18n/translations-api';
 import { roomKeys } from '@/features/catalogue/room-queries';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
-import { detail, firstRoom, rooms } from './homeFixtures';
+import { detail, exhibit, firstRoom, image, rooms, track } from './homeFixtures';
 
 const mockNavigate = jest.fn();
 let mockScene = true;
@@ -163,4 +163,29 @@ it('updates all six locales from the cache without refetching rooms or resetting
   expect(publicRoomApi.list).not.toHaveBeenCalled();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
   expect(fetchUiStrings).not.toHaveBeenCalled();
+});
+
+it('keeps the request and render budgets with nine rooms of 150 exhibits each', async () => {
+  const largeRooms = rooms.map((room) => ({
+    ...room,
+    exhibits: Array.from({ length: 150 }, (_, index) => exhibit(`item-${index}`, index, {
+      roomId: room.id,
+      image: index === 0 ? image : undefined,
+      audio: index === 1 ? { vi: track, en: null } : undefined,
+    })),
+  }));
+  jest.mocked(publicRoomApi.detail).mockImplementation(async (slug) => {
+    const room = largeRooms.find((entry) => entry.slug === slug);
+    if (!room) throw new Error('Unknown room fixture');
+    return room;
+  });
+  renderHome();
+  expect(await screen.findByRole('button', { name: 'Hiện vật item-2' })).toBeOnTheScreen();
+  expect(screen.getAllByTestId(/^room-card-/)).toHaveLength(2);
+  expect(screen.getAllByRole('button')).toHaveLength(3);
+  expect(screen.getAllByTestId('home-hero-frame')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Hiện vật item-3' })).toBeNull();
+  expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
+  expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
+  expect(publicRoomApi.detail).toHaveBeenLastCalledWith(firstRoom.slug, expect.anything());
 });
