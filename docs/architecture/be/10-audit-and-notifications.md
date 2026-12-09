@@ -17,7 +17,8 @@
    - Dùng cho các sự kiện đặc thù không qua decorator như đăng nhập/đăng xuất, phát hiện reuse refresh token, hay cron dọn media (`media.purge` với `actor_id = null`).
 
 ### Entity `AuditLog` (`audit_logs`) & Endpoint (`AuditController` — `/api/audit`)
-- **Cột chính**: `actor_id` (UUID, nullable), `action` (`varchar(100)`), `resource_type` (`varchar(40)`), `resource_id` (UUID, nullable), `revision_id` (UUID, nullable), `reason` (`text`), `request_id` (`varchar(100)` khớp `X-Request-Id`), `ip` (`varchar(64)`), `user_agent` (`varchar(512)`), `created_at`. Index `IDX_audit_logs_resource_time`.
+- **Cột chính**: `actor_id` (UUID, nullable), `action` (`varchar(100)`), `resource_type` (`varchar(40)`), `resource_id` (UUID, nullable), `revision_id` (UUID, nullable), `reason` (`text`), `request_id` (`varchar(100)` khớp `X-Request-Id`), `ip` (`varchar(64)`), `user_agent` (`varchar(512)`), `occurred_at`.
+- **Index tối ưu danh sách & truy vấn (`AuditRepository`)**: ngoài `IDX_audit_logs_resource_time`, Migration #15 bổ sung 3 index cho CMS (`IDX_audit_logs_time (occurred_at, id)`, partial `IDX_audit_logs_actor_time (actor_id, occurred_at, id) WHERE actor_id IS NOT NULL`, và `IDX_audit_logs_action_time (action, occurred_at, id)`). `listPaginated()` chạy song song truy vấn lấy trang (`offset`/`limit`, chỉ chọn `actor.{id, email, displayName}` để không nạp `passwordHash`) và `countRows()` không join `users`.
 - **Endpoint** (đều yêu cầu quyền `audit:read`):
   - `GET /api/audit`: lọc theo `actorId`, `action`, `resourceType`, `resourceId`, khoảng thời gian và phân trang.
   - `GET /api/audit/export`: xuất tệp CSV (`audit-csv.util.ts` + `csv.util.ts` chống formula injection), trả kèm header `Content-Disposition` (đã mở trong CORS `exposedHeaders`).
