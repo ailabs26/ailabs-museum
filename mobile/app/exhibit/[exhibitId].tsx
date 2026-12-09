@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Screen } from '@/components/layout/Screen';
+import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
 import { isWaitingForNetwork } from '@/features/catalogue/room-queries';
@@ -30,7 +30,7 @@ export default function ExhibitDetailScreen() {
           : null;
 
   return (
-    <Screen>
+    <CatalogueSurface edges={['bottom', 'left', 'right']}>
       <ExhibitDetailView
         exhibit={exhibit}
         loading={loading}
@@ -42,6 +42,6 @@ export default function ExhibitDetailScreen() {
             : undefined
         }
       />
-    </Screen>
+    </CatalogueSurface>
   );
 }

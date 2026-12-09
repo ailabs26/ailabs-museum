@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/feedback/Loading';
@@ -10,6 +10,7 @@ import { useI18n } from '@/core/i18n/I18nProvider';
 import { toBcp47 } from '@/core/i18n/format';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { ImageViewerModal } from './ImageViewerModal';
+import { useCatalogueTheme } from './catalogueTheme';
 import { resolveAltText } from './exhibit-detail';
 import { hasExhibitTranslation, localizeExhibit, resolveTranscript } from './localizeContent';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
@@ -33,6 +34,7 @@ export function ExhibitDetailView({
   onReport?: () => void;
 }) {
   const theme = useTheme();
+  const editorial = useCatalogueTheme();
   const { locale, t } = useI18n();
   const [viewerExhibitId, setViewerExhibitId] = useState<string | null>(null);
 
@@ -63,8 +65,10 @@ export function ExhibitDetailView({
   const transcript = resolveTranscript(exhibit, locale);
 
   return (
-    <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-      <AppText variant="title">{name}</AppText>
+    <ScrollView contentContainerStyle={styles.content}>
+      <Text accessibilityRole="header" style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
+        {name}
+      </Text>
       {!hasExhibitTranslation(exhibit, locale) ? (
         <AppText variant="caption" color="textMuted">
           {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
@@ -130,3 +134,8 @@ export function ExhibitDetailView({
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { gap: 24, padding: 16 },
+  title: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
+});
