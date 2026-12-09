@@ -89,7 +89,8 @@ function KindIcon({ kind }: { kind: MediaKind }) {
 
 function Thumbnail({ media }: { media: MediaItem }) {
   if (media.kind === 'image' && media.url) {
-    return <Image src={media.url} alt="" w={48} h={48} fit="cover" radius="xs" />;
+    // Lazy + async decode: bảng 20–100 dòng không tải/giải mã mọi ảnh ngay khi mở trang.
+    return <Image src={media.url} alt="" w={48} h={48} fit="cover" radius="xs" loading="lazy" decoding="async" />;
   }
   return (
     <Center w={48} h={48} bg="gray.1" c="gray.7" style={{ borderRadius: 4 }} aria-hidden>
