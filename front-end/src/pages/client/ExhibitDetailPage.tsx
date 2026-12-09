@@ -17,6 +17,7 @@ import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { useGuidedTour2D } from '@/hooks/useGuidedTour2D';
 import { ExhibitGrid } from '@/shared/components/data/ExhibitGrid';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES, responsiveFields } from '@/shared/components/media/responsive-image';
 import { AudioPlayer } from '@/shared/components/media/AudioPlayer';
 import { PublicReportModal } from '@/shared/components/feedback/PublicReportModal';
 import { favoritesStore, readingStore, recentStore, rememberExhibit } from '@/helpers/visitorState';
@@ -163,7 +164,9 @@ export function ExhibitDetailPage() {
           </div>
           <div className={classes.poster}>
             <ExhibitImage key={`${detail.id}:${exhibit.id}`}
-              image={exhibit.image ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name) } : null}
+              image={exhibit.image
+                ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }
+                : null} sizes={IMAGE_SIZES.detail}
               shape={exhibit.placeholderShape} color={exhibit.placeholderColor} className={classes.preview} loading="eager" fetchPriority="high" />
           </div>
           <div className={classes.actions}>

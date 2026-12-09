@@ -20,9 +20,18 @@ const KIND_DIRECTORIES: Record<string, string> = {
 };
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+/** Hậu tố key ảnh thu nhỏ: `<key ảnh gốc>.w<độ rộng>.webp`. */
+const VARIANT_SUFFIX = /\.w([0-9]{2,4})\.webp$/;
 const MANAGED_KEY = new RegExp(
-  `^(?:uploads/(?:${Object.values(KIND_DIRECTORIES).join('|')})/${UUID}\\.[a-z0-9]{1,8}|quarantine/${UUID}\\.bin)$`,
+  `^(?:uploads/(?:${Object.values(KIND_DIRECTORIES).join('|')})/${UUID}\\.[a-z0-9]{1,8}`
+  + `|uploads/images/${UUID}\\.(?:jpg|png|webp)${VARIANT_SUFFIX.source.slice(0, -1)}`
+  + `|quarantine/${UUID}\\.bin)$`,
 );
+
+/** Key file ảnh thu nhỏ (WebP) của ảnh gốc `storageKey` ở độ rộng `width`. */
+export function imageVariantKey(storageKey: string, width: number): string {
+  return `${storageKey}.w${width}.webp`;
+}
 
 /**
  * Lưu file media qua driver (đĩa cục bộ hoặc Supabase Storage). Storage key do server sinh
@@ -48,6 +57,11 @@ export class MediaStorageService {
     return MANAGED_KEY.test(key);
   }
 
+  /** Key của bản ghi media sở hữu file: ảnh thu nhỏ → key ảnh gốc, file khác → chính nó. */
+  ownerKey(key: string): string {
+    return key.replace(VARIANT_SUFFIX, '');
+  }
+
   /** Mọi object do media quản lý đang có trong storage (`uploads/` và `quarantine/`). */
   async *listManaged(): AsyncIterable<StoredObject> {
     for (const prefix of ['uploads/', 'quarantine/'] as const) {
@@ -65,6 +79,22 @@ export class MediaStorageService {
   async save(key: string, data: Buffer): Promise<void> {
     assertSafeKey(key);
     await this.driver.put(key, data);
+  }
+
+  /**
+   * Ghi file dẫn xuất (ảnh thu nhỏ), thay bản cũ nếu đã có. Chỉ dùng cho file sinh lại được từ file gốc —
+   * file gốc luôn đi qua `save` và không bao giờ bị ghi đè (BR-21).
+   */
+  async saveDerived(key: string, data: Buffer): Promise<void> {
+    assertSafeKey(key);
+    if (!VARIANT_SUFFIX.test(key)) throw new Error(`Không phải key file dẫn xuất: ${key}`);
+    try {
+      await this.driver.put(key, data);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      await this.driver.delete(key);
+      await this.driver.put(key, data);
+    }
   }
 
   /** Xóa file; bỏ qua nếu file không còn tồn tại. */

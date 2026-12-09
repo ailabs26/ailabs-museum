@@ -265,6 +265,7 @@ describe('MediaDeliveryController — client ngắt kết nối khi đang chờ 
         media: { id: 'm1', kind: MediaKind.IMAGE, mimeType: 'image/png', sizeBytes: '10', checksumSha256: 'a'.repeat(64) },
         viaSignature: false,
       }),
+      files: () => [{ storageKey: 'k', sizeBytes: 10, contentType: 'image/png', etag: `"${'a'.repeat(64)}"`, variantWidth: null }],
       open: async () => source,
     } as unknown as MediaDeliveryService;
     const controller = new MediaDeliveryController(delivery);
@@ -272,7 +273,7 @@ describe('MediaDeliveryController — client ngắt kết nối khi đang chờ 
     // Trình duyệt đã hủy request (đóng modal / StrictMode) trong lúc API chờ Supabase.
     const res = { destroyed: true, writableEnded: false } as unknown as Response;
 
-    await controller.serve('images', `${randomUUID()}.png`, undefined, undefined, req, res);
+    await controller.serve('images', `${randomUUID()}.png`, undefined, undefined, undefined, req, res);
 
     assert.equal(source.destroyed, true);
     // Lỗi đến muộn từ upstream (HTTP/2 reset) bị bỏ qua vì stream đã hủy, không ném ra ngoài.

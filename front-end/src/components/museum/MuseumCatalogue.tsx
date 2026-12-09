@@ -2,6 +2,7 @@ import { Badge, Button, Card, SimpleGrid, Stack, Text, Title } from '@mantine/co
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { EmptyState } from '@/shared/components/data/EmptyState';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES } from '@/shared/components/media/responsive-image';
 import classes from './MuseumCatalogue.module.css';
 import { usePublicT } from '@/core/i18n/public-locale';
 
@@ -21,7 +22,7 @@ export function MuseumCatalogue({ displays, selectedId, onSelect }: {
         <SimpleGrid component="ul" aria-label={t('ui.catalogue.list-aria', 'Các hiện vật')} cols={{ base: 1, sm: 2, lg: 3 }} p={0} m={0} style={{ listStyle: 'none' }}>
           {displays.map((display, index) => (
             <Card component="li" key={display.id} withBorder padding="lg" className={classes.card} data-selected={selectedId === display.id}>
-              <ExhibitImage image={display.image} shape={display.shape} color={display.color} className={classes.preview} />
+              <ExhibitImage image={display.image} sizes={IMAGE_SIZES.panel} shape={display.shape} color={display.color} className={classes.preview} />
               <Badge variant="light" color="gray" mb="md">{t('ui.collection.badge', 'Hiện vật {number}', { number: String(index + 1).padStart(2, '0') })}</Badge>
               <Title order={3} size="h4" mb="xs">{display.title}</Title>
               <Text size="sm" c="dimmed" mb="md">{display.description}</Text>

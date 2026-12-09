@@ -6,6 +6,7 @@ import { usePublicLocale } from '@/core/i18n/public-locale';
 import type { RoomDetail } from '@/validations/roomSchema';
 import { localizedAltText } from '@/helpers/localizeExhibit';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
+import { IMAGE_SIZES, responsiveFields } from '@/shared/components/media/responsive-image';
 import classes from './ExhibitCard.module.css';
 
 type Exhibit = RoomDetail['exhibits'][number];
@@ -21,7 +22,9 @@ export function ExhibitCard({ exhibit, roomSlug, index, onReport, renderActions 
   return (
     <li className={classes.card}>
       <div className={classes.media}>
-        <ExhibitImage image={exhibit.image ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name) } : null}
+        <ExhibitImage image={exhibit.image
+          ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }
+          : null} sizes={IMAGE_SIZES.card}
           shape={exhibit.placeholderShape} color={exhibit.placeholderColor} className={classes.preview} />
         <span className={classes.mediaOverlay} aria-hidden="true" />
         <span className={classes.badge}>{t('ui.collection.badge', 'Hiện vật {number}', { number: String(index + 1).padStart(2, '0') })}</span>

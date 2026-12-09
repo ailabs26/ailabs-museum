@@ -8,6 +8,7 @@ import { Media } from './entities/media.entity';
 import { MediaUploadJob } from './entities/media-upload-job.entity';
 import { MediaRepository } from './repositories/media.repository';
 import { MediaUploadJobRepository } from './repositories/media-upload-job.repository';
+import { ImageVariantService } from './services/image-variant.service';
 import { MediaInspectionService } from './services/media-inspection.service';
 import { MediaStorageService } from './services/media-storage.service';
 import { MediaService } from './services/media.service';
@@ -32,6 +33,7 @@ import { SupabaseStorageDriver } from './storage/supabase-storage.driver';
     MediaUploadJobService,
     MediaInspectionService,
     MediaStorageService,
+    ImageVariantService,
     MediaUrlService,
     MediaReferenceValidator,
     MediaDeliveryService,

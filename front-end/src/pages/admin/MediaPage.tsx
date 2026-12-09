@@ -47,6 +47,7 @@ import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { confirmAction, notify } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { MediaPreview } from '@/shared/components/media/MediaPreview';
+import { mediaVariantUrl } from '@/shared/components/media/responsive-image';
 import { UploadDropzone } from '@/components/cms/UploadDropzone';
 import { StorageQuotaBar } from '@/components/cms/StorageQuotaBar';
 
@@ -89,8 +90,10 @@ function KindIcon({ kind }: { kind: MediaKind }) {
 
 function Thumbnail({ media }: { media: MediaItem }) {
   if (media.kind === 'image' && media.url) {
-    // Lazy + async decode: bảng 20–100 dòng không tải/giải mã mọi ảnh ngay khi mở trang.
-    return <Image src={media.url} alt="" w={48} h={48} fit="cover" radius="xs" loading="lazy" decoding="async" />;
+    // Bản thu nhỏ nhỏ nhất (≥ 48 px × mật độ màn hình) thay vì ảnh gốc; lazy + async decode: bảng 20–100 dòng không
+    // tải/giải mã mọi ảnh ngay khi mở trang.
+    const thumbnail = media.variantWidths?.length ? mediaVariantUrl(media.url, media.variantWidths[0]) : media.url;
+    return <Image loading="lazy" decoding="async" src={thumbnail} alt="" w={48} h={48} fit="cover" radius="xs" />;
   }
   return (
     <Center w={48} h={48} bg="gray.1" c="gray.7" style={{ borderRadius: 4 }} aria-hidden>
