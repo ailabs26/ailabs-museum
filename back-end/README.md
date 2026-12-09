@@ -17,6 +17,7 @@ Kiến trúc & chi tiết 14 module: [../docs/architecture/be/README.md](../docs
 |---|---|
 | `PORT` | Cổng API (mặc định 3001) |
 | `FRONTEND_ORIGIN` | Origin của FE cho CORS (mặc định `http://localhost:5173`) |
+| `MOBILE_WEB_ORIGIN` | Origin tùy chọn cho Expo web (CORS, đầy đủ protocol, không kèm path hay `/` cuối) |
 | `DATABASE_URL` | Chuỗi kết nối PostgreSQL |
 | `NODE_ENV` | `development` / `test` / `production` |
 | `JWT_ACCESS_SECRET` | Khóa ký access token (≥16 ký tự; khi `production` **bắt buộc tự đặt**, ≥32 ký tự, khác khóa mẫu) |
@@ -35,7 +36,7 @@ Kiến trúc & chi tiết 14 module: [../docs/architecture/be/README.md](../docs
 cd back-end
 cp .env.example .env     # rồi điền DATABASE_URL, JWT_ACCESS_SECRET, SEED_ADMIN_*
 npm install
-npm run migration:run    # tạo extension + 13 bảng
+npm run migration:run    # tạo extension + toàn bộ lược đồ (17 migrations)
 npm run seed             # tạo quyền + 3 vai trò + admin đầu tiên (idempotent)
 npm run dev              # chạy watch mode (tương đương npm run start)
 ```
@@ -141,7 +142,7 @@ src/
 │   ├── repository/ (BaseRepository)  database/ (TransactionManager)  security/ (PasswordService)
 ├── config/        # app.config / database.config / jwt.config (registerAs) + env.validation + data-source + index
 ├── database/      # migrations/ + seeds/ + database.module.ts
-└── modules/       # 14 feature module theo domain (18 entities, 13 migrations — xem ../docs/architecture/be/README.md)
+└── modules/       # 14 feature module theo domain (18 entities, 17 migrations — xem ../docs/architecture/be/README.md)
     ├── auth/ (refresh_session, user_recovery_code)   users/ (user, user_role)   roles/ (role, permission, role_permission)
     ├── audit/ (audit_log + interceptor/filter)   notifications/ (notification)
     ├── rooms/ (room)   exhibits/ (exhibit, exhibit_revision, hotspot)   media/ (media, media_upload_job)
@@ -182,4 +183,4 @@ và `tools/db/backup-restore-drill.sh` (diễn tập backup/restore, đo RPO/RTO
 Kết quả: [báo cáo coverage](../docs/plans/reports/core-backend-test-coverage-report.md),
 [biên bản kiểm thử DB](../docs/plans/reports/db-backup-restore-safety-report.md).
 
-Toàn bộ 14 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n, cổng đối tác, thống kê và health) đã triển khai kèm 104 file kiểm thử `*.spec.ts`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
+Toàn bộ 14 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/ảnh thu nhỏ WebP/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n phân trang keyset, cổng đối tác, thống kê và health) đã triển khai kèm 105 file kiểm thử `*.spec.ts` và tiện ích `npm run media:variants`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
