@@ -67,3 +67,14 @@ it('preserves the failed frame and link until media identity changes', () => {
   expect(screen.queryByTestId('home-hero-frame')).toBeNull();
   expect(screen.queryByRole('link', { name: /Xem chi tiết/ })).toBeNull();
 });
+
+it('uses the caption as the accessible name when the photo has no distinct alt text', () => {
+  const current = hero!;
+  render(<HomeHero hero={{ ...current, exhibit: { ...current.exhibit, image: { ...image, altText: {} } } }} canVisit3d={false} />);
+  const poster = screen.getByTestId('home-hero-image', { includeHiddenElements: true });
+  expect(poster.props.alt).toBe('');
+  expect(poster.props.accessible).toBe(false);
+  expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: /Khám phá theo cách của bạn/ }).props.numberOfLines).toBeUndefined();
+  expect(screen.queryByTestId('catalogue-hero-motif')).toBeNull();
+});

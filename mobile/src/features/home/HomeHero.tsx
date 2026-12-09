@@ -24,6 +24,7 @@ function HomePoster({ uri, alt, identity }: { uri: string; alt: string; identity
           testID="home-hero-image"
           source={uri}
           alt={alt}
+          accessible={Boolean(alt)}
           contentFit="contain"
           recyclingKey={identity}
           cachePolicy="disk"
@@ -48,6 +49,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   const openDetail = t('ui.mobile.catalogue.open-detail', 'Xem chi tiết');
   const uri = hero?.exhibit.image?.url.trim();
   const exhibit = hero && localizeExhibit(hero.exhibit, locale);
+  const alt = resolveAltText(exhibit?.image, locale).trim();
   const identity = hero && exhibit && uri ? `${hero.roomSlug}:${exhibit.id}:${uri}` : undefined;
 
   return (
@@ -59,7 +61,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
         <View style={styles.poster}>
           <HomePoster
             key={identity} identity={identity} uri={uri}
-            alt={resolveAltText(exhibit.image, locale, exhibit.name)}
+            alt={alt === exhibit.name.trim() ? '' : alt}
           />
           <CatalogueAction
             label={`${exhibit.name} · ${openDetail}`}
