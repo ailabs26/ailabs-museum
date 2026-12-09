@@ -7,15 +7,17 @@
 Quản lý toàn bộ chuỗi giao diện đa ngôn ngữ cho trang khách và CMS, đồng bộ 6 mã ngôn ngữ với front-end (`translations/constants/locales.ts`):
 
 - **`SUPPORTED_LOCALES`**: `vi` (ngôn ngữ gốc), `en`, `fr`, `zh`, `ko`, `ja`.
+- **`TARGET_LOCALES`**: 5 ngôn ngữ đích `en`, `fr`, `zh`, `ko`, `ja` (dùng cho thống kê tiến độ và lọc thiếu bản dịch).
 - **`OPTIONAL_CONTENT_LOCALES`**: `fr`, `zh`, `ko`, `ja` (khi xuất bản hiện vật, thiếu các ngôn ngữ này sẽ tự động fallback về `vi`).
 - **`sanitizeValues()`**: lọc map JSONB từ client để chỉ giữ các khóa nằm trong `SUPPORTED_LOCALES`, ép kiểu chuỗi và `trim()` khoảng trắng thừa trước khi lưu DB.
 
 ### Entity `Translation` (`translations`) & Endpoint
-- Bảng `translations` lưu khóa chuỗi (`key` duy nhất, có phân nhóm namespace) cùng cột JSONB `values` chứa bản dịch theo từng locale.
+- Bảng `translations` lưu `namespace` (unique `UQ_translations_namespace`, tối đa 160 ký tự), `context`, `category` (`exhibit` | `room` | `ui` | `audio`) và cột JSONB `values` chứa bản dịch theo từng locale. Migration #14 tạo thêm `IDX_translations_category_namespace (category, namespace)` và index GIN trigram `IDX_translations_search_trgm` (extension `pg_trgm`) trên biểu thức `namespace || ' ' || context || ' ' || coalesce(values->>'vi', '')` để tìm `ILIKE` nhanh mà không quét toàn bảng.
 - **Public (`PublicTranslationsController`)**:
   - `GET /api/public/translations` (`@Public()`, `PublicRateLimitGuard`): trả từ điển chuỗi giao diện công khai cho Web/Mobile visitor.
 - **Admin (`TranslationsController` — `/api/translations`)**:
-  - `GET /api/translations` (`translation:read`): liệt kê, tìm kiếm và lọc chuỗi dịch.
+  - `GET /api/translations` (`translation:read`): phân trang **keyset theo `namespace`** (`ListTranslationsQueryDto`: `limit` 1..100 mặc định 20, `cursor` mã hóa `base64url` của `namespace` cuối trang trước — trả `400` nếu cursor sai định dạng, `category`, `q` tìm trong namespace/context/tiếng Việt, `missing` lọc chuỗi chưa có bản dịch cho một `TargetLocale`). Trả `CursorPage<TranslationResponse>` (`{ items, nextCursor }`).
+  - `GET /api/translations/stats` (`translation:read`): trả `{ total, translated: Record<TargetLocale, number> }` đo tiến độ dịch toàn bảng trong một câu `COUNT(*) FILTER (...)`.
   - `POST /api/translations`, `PATCH /api/translations/:id`, `DELETE /api/translations/:id` (`translation:manage`, gắn `@Audit(...)`): tạo, sửa hoặc xóa bản dịch từ giao diện CMS i18n.
 
 ## 2. Module API Key & Cổng Đối tác (`PartnerApiKeysModule`)
