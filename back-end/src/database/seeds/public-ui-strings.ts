@@ -10,6 +10,93 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.home.badge",
+    context: "Nhãn bộ sưu tập trên Trang chủ Mobile",
+    values: {
+      vi: "Bộ sưu tập di sản số",
+      en: "Digital heritage collection",
+      fr: "Collection du patrimoine numérique",
+      zh: "数字文化遗产馆藏",
+      ko: "디지털 문화유산 소장품",
+      ja: "デジタル文化遺産コレクション",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.intro",
+    context: "Lời giới thiệu dành riêng cho Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.",
+      en: "Explore published exhibits and choose how you want to experience them.",
+      fr: "Découvrez les objets présentés et choisissez votre façon de les explorer.",
+      zh: "探索已公开的展品，选择适合您的参观方式。",
+      ko: "공개된 전시품을 둘러보고 나에게 맞는 관람 방식을 선택하세요.",
+      ja: "公開された展示品を見ながら、自分に合った見学方法を選べます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.story-title",
+    context: "Tiêu đề trải nghiệm Trang chủ Mobile khi tắt tham quan 3D",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Découvrir le patrimoine", zh: "探索文化遗产", ko: "문화유산 둘러보기", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.home.story-3d",
+    context: "Lời giới thiệu không gian trưng bày 3D trên Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các phòng trưng bày trong không gian 3D.",
+      en: "Explore the exhibition rooms in 3D.",
+      fr: "Découvrez les salles d’exposition en 3D.",
+      zh: "以 3D 方式探索各个展厅。",
+      ko: "전시실을 3D로 둘러보세요.",
+      ja: "展示室を3Dで見学できます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.audio-cta",
+    context: "Nút mở trang hiện vật có thuyết minh trên Trang chủ Mobile",
+    values: {
+      vi: "Xem hiện vật có thuyết minh",
+      en: "View the exhibit with narration",
+      fr: "Voir l’objet avec commentaire audio",
+      zh: "查看带语音讲解的展品",
+      ko: "오디오 해설이 있는 전시품 보기",
+      ja: "音声解説付きの展示品を見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.featured-room",
+    context: "Mở bộ sưu tập của phòng được giới thiệu trên Trang chủ Mobile",
+    values: {
+      vi: "Xem bộ sưu tập của phòng",
+      en: "View the room’s collection",
+      fr: "Voir la collection de cette salle",
+      zh: "查看该展厅的藏品",
+      ko: "전시실 소장품 보기",
+      ja: "この展示室のコレクションを見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.rooms-title",
+    context: "Tiêu đề xem trước phòng trên Trang chủ Mobile",
+    values: { vi: "Phòng trưng bày", en: "Exhibition rooms", fr: "Salles d’exposition", zh: "展厅", ko: "전시실", ja: "展示室" },
+  },
+  {
+    namespace: "ui.mobile.home.all-rooms",
+    context: "Liên kết mở toàn bộ danh sách phòng trên Trang chủ Mobile",
+    values: { vi: "Xem tất cả phòng", en: "View all rooms", fr: "Voir toutes les salles", zh: "查看所有展厅", ko: "모든 전시실 보기", ja: "すべての展示室を見る" },
+  },
+  {
+    namespace: "ui.mobile.home.explore",
+    context: "Nút chính mở danh sách phòng từ Trang chủ Mobile",
+    values: {
+      vi: "Khám phá bộ sưu tập",
+      en: "Explore the collection",
+      fr: "Explorer la collection",
+      zh: "探索馆藏",
+      ko: "소장품 둘러보기",
+      ja: "コレクションを見る",
+    },
+  },
+  {
     namespace: "ui.mobile.rooms.intro",
     context: "Lời dẫn danh sách phòng trên Mobile",
     values: {

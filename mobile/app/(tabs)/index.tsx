@@ -1,26 +1,34 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { Screen } from '@/components/layout/Screen';
-import { AppHeader } from '@/components/layout/AppHeader';
-import { useTheme } from '@/theme/ThemeProvider';
-import { appConfig } from '@/config/env';
+import { useRouter } from 'expo-router';
+import { ScrollView } from 'react-native';
+import { isFeatureEnabled } from '@/config/env';
+import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
+import { HomeExperienceSection } from '@/features/home/HomeExperienceSection';
+import { HomeFeaturedSection } from '@/features/home/HomeFeaturedSection';
+import { HomeHero } from '@/features/home/HomeHero';
+import { HomeRoomsSection } from '@/features/home/HomeRoomsSection';
+import { useHomeContent } from '@/features/home/useHomeContent';
 
-/** Màn Trang chủ (placeholder nền tảng) — nội dung thực do TV3 triển khai. */
 export default function HomeScreen() {
-  const theme = useTheme();
+  const router = useRouter();
+  const home = useHomeContent();
+  const canVisit3d = isFeatureEnabled('scene3d');
+
   return (
-    <Screen style={styles.noPad}>
-      <AppHeader title="Aura Museum" subtitle="Bảo tàng WebXR tương tác" />
-      <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
-        <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.md }}>
-          Khung ứng dụng mobile đã sẵn sàng. Môi trường: {appConfig.appEnv}.
-        </Text>
-        <Link href="/rooms" style={{ color: theme.colors.primary, fontSize: theme.fontSize.md }}>
-          → Xem danh sách phòng
-        </Link>
-      </View>
-    </Screen>
+    <CatalogueSurface edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={{ gap: 24, padding: 16 }}>
+        <HomeHero hero={home.hero} firstRoom={home.firstRoom} canVisit3d={canVisit3d} />
+        <HomeRoomsSection rooms={home.rooms} state={home.roomsState} onRetry={home.retryRooms} canVisit3d={canVisit3d} />
+        {home.firstRoom ? (
+          <HomeFeaturedSection
+            items={home.featured} firstRoom={home.firstRoom} state={home.featuredState}
+            onRetry={home.retryFeatured}
+            onSelect={({ exhibit, roomSlug }) => router.push({
+              pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibit.id, slug: roomSlug },
+            })}
+          />
+        ) : null}
+        <HomeExperienceSection firstRoom={home.firstRoom} audio={home.audio} canVisit3d={canVisit3d} />
+      </ScrollView>
+    </CatalogueSurface>
   );
 }
-
-const styles = StyleSheet.create({ noPad: { padding: 0 } });
