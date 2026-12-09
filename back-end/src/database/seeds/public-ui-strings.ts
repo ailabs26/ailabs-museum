@@ -10,6 +10,45 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.rooms.intro",
+    context: "Lời dẫn danh sách phòng trên Mobile",
+    values: {
+      vi: "Chọn một phòng để bắt đầu hành trình khám phá.",
+      en: "Choose a room to start exploring.",
+      fr: "Choisissez une salle pour commencer votre visite.",
+      zh: "选择一个展厅，开启探索之旅。",
+      ko: "전시실을 선택해 관람을 시작하세요.",
+      ja: "展示室を選んで見学を始めましょう。",
+    },
+  },
+  {
+    namespace: "ui.mobile.catalogue.open-3d",
+    context: "Nút mở phòng 3D trên Mobile",
+    values: { vi: "Tham quan 3D", en: "Visit in 3D", fr: "Visiter en 3D", zh: "3D 参观", ko: "3D로 관람", ja: "3Dで見学" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.count",
+    context: "Số hiện vật đã công bố trong một phòng trên Mobile",
+    values: { vi: "{count} hiện vật", en: "Exhibits: {count}", fr: "Objets : {count}", zh: "{count} 件展品", ko: "전시품 {count}점", ja: "展示品 {count} 件" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.open-detail",
+    context: "Nút và mô tả trợ năng để mở chi tiết hiện vật trên Mobile",
+    values: { vi: "Xem chi tiết", en: "View details", fr: "Voir les détails", zh: "查看详情", ko: "자세히 보기", ja: "詳細を見る" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.image-missing",
+    context: "Thông báo khi thiếu ảnh hoặc khi ảnh hiện vật không tải được trên Mobile",
+    values: {
+      vi: "Chưa có ảnh hiện vật",
+      en: "Exhibit image unavailable",
+      fr: "Image de l’objet indisponible",
+      zh: "暂无展品图片",
+      ko: "전시품 이미지 없음",
+      ja: "展示品の画像はありません",
+    },
+  },
+  {
     namespace: "ui.guided2d.progress",
     context: "Bước hiện tại và tổng số bước của tham quan 2D trên web",
     values: {

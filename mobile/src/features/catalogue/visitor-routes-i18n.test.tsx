@@ -1,4 +1,4 @@
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
@@ -13,16 +13,27 @@ import { roomKeys } from './room-queries';
 import type { PublicRoomExhibitPayload } from '../scene3d/museumTypes';
 
 const mockPush = jest.fn();
+const mockOfflineMount = jest.fn();
 jest.mock('expo-router', () => {
-  const { Text } = jest.requireActual('react-native');
+  const { cloneElement } = jest.requireActual('react');
   return {
-    Link: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
+    Link: ({ children, href }: { children: React.ReactElement; href: unknown }) =>
+      cloneElement(children, { onPress: () => mockPush(href) }),
     useRouter: () => ({ push: mockPush }),
     useLocalSearchParams: () => ({ slug: 'room', exhibitId: 'item' }),
   };
 });
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/features/offline/OfflineRoomButton', () => ({ OfflineRoomButton: () => null }));
+jest.mock('@/features/offline/OfflineRoomButton', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    OfflineRoomButton: ({ name }: { name: string }) => {
+      jest.requireActual('react').useEffect(() => { mockOfflineMount(); }, []);
+      return <Text>{`Offline: ${name}`}</Text>;
+    },
+  };
+});
 jest.mock('../scene3d/publicRoomApi', () => ({ publicRoomApi: { list: jest.fn(), detail: jest.fn() } }));
 jest.mock('@/core/i18n/translations-api', () => ({
   ...jest.requireActual('@/core/i18n/translations-api'),
@@ -53,15 +64,18 @@ function PickLocale() {
 it('updates the mounted rooms, catalogue and detail in all six locales using cached content', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } } });
   const room = {
-    id: 'r1', slug: 'room', name: 'Gốm', description: null, exhibits: [exhibit],
-    i18n: { fr: { name: 'Céramique', description: null } },
+    id: 'r1', slug: 'room', name: 'Gốm', description: 'Đồ gốm', exhibits: [exhibit],
+    i18n: { fr: { name: 'Céramique', description: 'Objets en céramique' } },
   };
-  client.setQueryData(roomKeys.list(), [room]);
+  client.setQueryData(roomKeys.list(), [
+    room, { id: 'r2', slug: 'other-room', name: 'Tranh', description: null },
+  ]);
   client.setQueryData(roomKeys.detail('room'), room);
   LOCALES.forEach(({ code: locale }) => {
     const [rooms, imageHint, report] = strings[locale as keyof typeof strings];
     client.setQueryData(translationsQueryKey(locale), {
       'ui.mobile.rooms.heading': rooms,
+      'ui.mobile.catalogue.count': locale === 'fr' ? 'Objets : {count}' : '{count} hiện vật',
       'ui.mobile.exhibit.image-hint': imageHint,
       'ui.mobile.exhibit.report': report,
     });
@@ -80,7 +94,12 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     fireEvent.press(screen.getByText(locale));
     const [roomsTitle, imageHint, report] = strings[locale as keyof typeof strings];
     expect(rooms.getByRole('header', { name: roomsTitle })).toBeOnTheScreen();
-    expect(rooms.getByText(locale === 'fr' ? 'Céramique' : 'Gốm')).toBeOnTheScreen();
+    expect(rooms.getAllByRole('header').map((header) => header.props.children)).toEqual([
+      roomsTitle, locale === 'fr' ? 'Céramique' : 'Gốm', 'Tranh',
+    ]);
+    expect(rooms.getByText(locale === 'fr' ? 'Objets en céramique' : 'Đồ gốm')).toBeOnTheScreen();
+    expect(catalogue.getByRole('header', { name: locale === 'fr' ? 'Céramique' : 'Gốm' })).toBeOnTheScreen();
+    expect(catalogue.getByText(locale === 'fr' ? 'Objets : 1' : '1 hiện vật')).toBeOnTheScreen();
     expect(catalogue.getByRole('button', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByRole('header', { name: locale === 'fr' ? 'Vase' : 'Bình gốm' })).toBeOnTheScreen();
     expect(detail.getByA11yHint(imageHint)).toBeOnTheScreen();
@@ -88,6 +107,13 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     expect(detail.getByText(locale === 'fr' ? 'Texte audio' : 'Bản gốc')).toBeOnTheScreen();
     expect(detail.getByRole('imagebutton', { name: locale === 'en' ? 'Vase photograph' : 'Bình' })).toBeOnTheScreen();
   });
+  fireEvent.press(rooms.getByRole('link', { name: 'Xem danh sách hiện vật · Gốm' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: 'room' } });
+  fireEvent.press(rooms.getByRole('link', { name: 'Tham quan 3D · Tranh' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'other-room' } });
+  expect(mockOfflineMount).toHaveBeenCalledTimes(2);
+  fireEvent.press(catalogue.getByRole('link', { name: 'Tham quan 3D' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'room' } });
   fireEvent.press(catalogue.getByRole('button', { name: 'Bình gốm' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'item', slug: 'room' } });
   fireEvent.press(detail.getByRole('imagebutton', { name: 'Bình' }));
@@ -123,6 +149,7 @@ it('uses localized catalogue feedback and retries without exposing server detail
       <RoomCatalogueScreen />
     </ThemeProvider></I18nProvider></QueryClientProvider>);
     expect(screen.getByText('Offline and not downloaded')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     await act(async () => { onlineManager.setOnline(true); });
     expect(await screen.findByRole('progressbar', { name: 'Loading the exhibit…' })).toBeOnTheScreen();
     reject(new Error('Private server error'));
@@ -130,8 +157,41 @@ it('uses localized catalogue feedback and retries without exposing server detail
     expect(screen.queryByText('Private server error')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No published exhibits')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Tham quan 3D' })).toBeOnTheScreen();
     expect(request).toHaveBeenCalledTimes(2);
   } finally {
     onlineManager.setOnline(true);
   }
+});
+
+it('keeps the room header and cached exhibits visible when refreshing fails', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const key = roomKeys.detail('room');
+  client.setQueryData(key, { id: 'r1', slug: 'room', name: 'Gốm', description: null, exhibits: [exhibit] });
+  jest.mocked(publicRoomApi.detail).mockReset().mockRejectedValue(new Error('Private server error'));
+  render(<QueryClientProvider client={client}><ThemeProvider><RoomCatalogueScreen /></ThemeProvider></QueryClientProvider>);
+  await act(async () => { await client.invalidateQueries({ queryKey: key }); });
+  expect(client.getQueryState(key)?.status).toBe('error');
+  expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('shows loading instead of empty content until the persisted room cache is restored', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  render(
+    <QueryClientProvider client={client}>
+      <IsRestoringProvider value={true}>
+        <ThemeProvider>
+          <RoomsScreen />
+          <RoomCatalogueScreen />
+        </ThemeProvider>
+      </IsRestoringProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('progressbar', { name: 'Đang tải danh sách phòng…' })).toBeOnTheScreen();
+  expect(screen.getByRole('progressbar', { name: 'Đang tải hiện vật…' })).toBeOnTheScreen();
+  expect(screen.queryByText('Chưa có phòng trưng bày công khai.')).toBeNull();
+  expect(screen.queryByText('Phòng này chưa có hiện vật được xuất bản.')).toBeNull();
 });

@@ -1,58 +1,64 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Screen } from '@/components/layout/Screen';
-import { Loading } from '@/components/feedback/Loading';
-import { EmptyState } from '@/components/feedback/EmptyState';
+import { Text } from 'react-native';
+import { formatNumber } from '@/core/i18n/format';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
+import { CatalogueAction, CatalogueHero, CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { ExhibitCatalogueList } from '@/features/catalogue/ExhibitCatalogueList';
-import { useT } from '@/core/i18n/I18nProvider';
-import {
-  isWaitingForNetwork,
-  useRoomQuery,
-} from '@/features/catalogue/room-queries';
+import { localizeRoom } from '@/features/catalogue/localizeContent';
+import { isWaitingForNetwork, useRoomQuery } from '@/features/catalogue/room-queries';
 
-/**
- * Route catalogue hiện vật của một phòng (MOB-E4-03): list 2D → chạm mở chi tiết (MOB-E5-01).
- * Dùng chung query phòng đã cache nên xem lại được khi offline.
- */
 export default function RoomCatalogueScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
-  const t = useT();
+  const { locale, t } = useI18n();
+  const theme = useCatalogueTheme();
   const query = useRoomQuery(slug);
+  const room = query.data;
+  const context = room && localizeRoom(room, locale);
+  let feedback;
+  if (isWaitingForNetwork(query)) {
+    feedback = <CatalogueFeedback kind="offline"
+      title={t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')}
+    />;
+  } else if (slug && query.isPending) {
+    feedback = <CatalogueFeedback kind="loading" title={t('ui.exhibit.loading', 'Đang tải hiện vật…')} />;
+  } else if (room === undefined && query.isError) {
+    feedback = <CatalogueFeedback kind="error"
+      title={t('ui.mobile.exhibit.load-error', 'Không tải được hiện vật')}
+      description={t('ui.common.load-failed-detail', 'Vui lòng kiểm tra kết nối rồi thử lại.')}
+      onRetry={() => void query.refetch()}
+    />;
+  } else if (!room?.exhibits.length) {
+    feedback = <CatalogueFeedback kind="empty"
+      title={t('ui.rooms.no-exhibits', 'Phòng này chưa có hiện vật được xuất bản.')}
+    />;
+  }
 
-  const loading = query.data === undefined && query.isFetching;
-  const errorMessage =
-    query.data || loading
-      ? null
-      : isWaitingForNetwork(query)
-        ? t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')
-        : query.isError
-          ? t('ui.common.load-failed-detail', 'Vui lòng kiểm tra kết nối rồi thử lại.')
-          : null;
-
-  const exhibits = query.data?.exhibits ?? [];
+  const header = room && context ? (
+    <CatalogueHero title={context.name} description={context.description}>
+      <Text style={{ color: theme.onCharcoal, fontSize: 16, lineHeight: 24 }}>
+        {t('ui.mobile.catalogue.count', '{count} hiện vật', { count: formatNumber(room.exhibits.length, locale) })}
+      </Text>
+      <CatalogueAction
+        label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
+        href={{ pathname: '/room/[slug]', params: { slug: room.slug } }}
+        variant="on-hero"
+      />
+    </CatalogueHero>
+  ) : undefined;
 
   return (
-    <Screen>
-      {loading ? <Loading fullscreen message={t('ui.exhibit.loading', 'Đang tải hiện vật…')} /> : null}
-      {!loading && errorMessage ? (
-        <EmptyState
-          title={t('ui.mobile.exhibit.load-error', 'Không tải được hiện vật')}
-          description={errorMessage}
-          actionLabel={t('ui.common.retry', 'Thử lại')}
-          onAction={() => void query.refetch()}
-        />
-      ) : null}
-      {!loading && !errorMessage && exhibits.length === 0 ? (
-        <EmptyState title={t('ui.rooms.no-exhibits', 'Phòng này chưa có hiện vật được xuất bản.')} />
-      ) : null}
-      {!loading && !errorMessage && exhibits.length > 0 ? (
-        <ExhibitCatalogueList
-          exhibits={exhibits}
-          onSelect={(exhibitId) =>
-            router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId, slug } })
-          }
-        />
-      ) : null}
-    </Screen>
+    <CatalogueSurface edges={['bottom', 'left', 'right']}>
+      <ExhibitCatalogueList
+        exhibits={room?.exhibits}
+        header={header}
+        empty={feedback}
+        onSelect={(exhibitId) =>
+          router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId, slug } })
+        }
+      />
+    </CatalogueSurface>
   );
 }
