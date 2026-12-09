@@ -24,6 +24,7 @@ const MOBILE_VISITOR_FILES = [
   'src/features/catalogue/ExhibitCatalogueCard.tsx',
   'src/features/catalogue/RoomCard.tsx',
   'app/exhibit/[exhibitId].tsx',
+  'app/report/[exhibitId].tsx',
   'src/features/catalogue/ExhibitDetailView.tsx',
   'src/features/catalogue/ExhibitDetailMedia.tsx',
   'src/features/catalogue/ExhibitStorySection.tsx',

@@ -2,10 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { ToastProvider } from '@/components/feedback/ToastProvider';
 import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
+import ReportScreen from '../../../app/report/[exhibitId]';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { CatalogueSurface } from './CatalogueSurface';
+import { ContentReportForm } from './ContentReportForm';
 import { roomKeys } from './room-queries';
 
 const mockPush = jest.fn();
@@ -103,4 +106,26 @@ it('closes the viewer when the app goes to background and does not reopen it', (
   } finally {
     listen.mockRestore();
   }
+});
+
+const revisionId = '03123456-692b-4ab0-a257-ee69aac44880';
+
+it('opens report with the published revision the visitor saw', () => {
+  const { client, wrap } = setup();
+  client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [{ ...exhibit, revisionId }] });
+  render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('button', { name: 'Báo cáo nội dung sai' }));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: '/report/[exhibitId]', params: { exhibitId: 'item', reportedRevisionId: revisionId },
+  });
+});
+
+const revisionCases: Array<[string | string[] | undefined, string | undefined]> = [
+  [revisionId, revisionId], [undefined, undefined], ['invalid', undefined], [[revisionId], undefined],
+];
+it.each(revisionCases)('validates the optional report revision %p', (value, expected) => {
+  mockParams = { exhibitId: 'item', reportedRevisionId: value };
+  render(<ToastProvider><ReportScreen /></ToastProvider>);
+  expect(screen.UNSAFE_getByType(ContentReportForm).props.reportedRevisionId).toBe(expected);
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });

@@ -54,7 +54,13 @@ export default function ExhibitDetailScreen() {
         onRetry={() => void query.refetch()}
         onReport={
           exhibit
-            ? () => router.push({ pathname: '/report/[exhibitId]', params: { exhibitId } })
+            ? () => router.push({
+                pathname: '/report/[exhibitId]',
+                params: {
+                  exhibitId,
+                  ...(exhibit.revisionId ? { reportedRevisionId: exhibit.revisionId } : {}),
+                },
+              })
             : undefined
         }
       />
