@@ -29,7 +29,7 @@ async function disposeSound(sound: Audio.Sound) {
  * Tự nạp/giải phóng Sound khi `uri` đổi (đổi ngôn ngữ), cập nhật vị trí phát,
  * và dọn tài nguyên khi unmount để tránh rò rỉ bộ nhớ.
  */
-export function useAudioGuide(uri: string | undefined) {
+export function useAudioGuide(uri: string | undefined, { retryKey = 0 }: { retryKey?: number } = {}) {
   const soundRef = useRef<Audio.Sound | null>(null);
   const [state, setState] = useState<AudioGuideState>(IDLE);
 
@@ -79,7 +79,7 @@ export function useAudioGuide(uri: string | undefined) {
       soundRef.current = null;
       if (ownedSound) void disposeSound(ownedSound);
     };
-  }, [uri]);
+  }, [uri, retryKey]);
 
   const togglePlay = useCallback(async () => {
     const sound = soundRef.current;

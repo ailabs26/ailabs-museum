@@ -168,4 +168,23 @@ describe('AudioGuidePlayer', () => {
     expect(screen.getByRole('radio', { name: 'English', selected: true })).toBeTruthy();
     expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(2);
   });
+
+  it('retries a failed load without playing and uses a dash for unknown duration', async () => {
+    Audio.Sound.createAsync.mockRejectedValueOnce(new Error('Private load failure'))
+      .mockImplementationOnce(async (_source: unknown, _opts: unknown, onStatus: (status: unknown) => void) => {
+        onStatus({ isLoaded: true, isPlaying: false, positionMillis: 0 });
+        return { sound: mockSound };
+      });
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+    expect(screen.queryByText('Private load failure')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    await act(async () => undefined);
+    expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(2);
+    expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+      { uri: 'vi.mp3' }, { shouldPlay: false }, expect.any(Function),
+    );
+    expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(mockSound.playAsync).not.toHaveBeenCalled();
+  });
 });

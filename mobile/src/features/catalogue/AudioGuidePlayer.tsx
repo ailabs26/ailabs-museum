@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { AppText } from '@/components/ui/AppText';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { useTheme } from '@/theme/ThemeProvider';
 import { formatDuration } from '@/shared/format-duration';
 import { useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { LOCALES, type AppLocale } from '@/core/i18n/locales';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
+import { useCatalogueTheme } from './catalogueTheme';
 
 const SKIP_MS = 10_000;
 
@@ -23,7 +22,8 @@ export function AudioGuidePlayer({
   exhibitId: string;
   audio: NonNullable<PublicRoomExhibitPayload['audio']>;
 }) {
-  const theme = useTheme();
+  const theme = useCatalogueTheme();
+  const [retryKey, setRetryKey] = useState(0);
   const { locale: appLocale, t } = useI18n();
   const available = LOCALES.flatMap(({ code, label }) =>
     (code === 'vi' || code === 'en') && audio[code] ? [{ code, label }] : [],
@@ -41,20 +41,23 @@ export function AudioGuidePlayer({
   const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(audio, appLocale);
   const track = locale ? audio[locale] : null;
   const { isLoaded, isPlaying, positionMillis, durationMillis, error, togglePlay, seekBy } =
-    useAudioGuide(track?.audio.url);
+    useAudioGuide(track?.audio.url, { retryKey });
 
   if (!locale) return null;
 
-  const progress = durationMillis > 0 ? Math.min(positionMillis / durationMillis, 1) : 0;
+  const progress = durationMillis > 0 ? Math.max(0, Math.min(positionMillis / durationMillis, 1)) : 0;
+  const canControl = isLoaded && !error;
 
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="heading">{t('ui.audio.default-label', 'Thuyết minh audio')}</AppText>
+    <View style={[styles.panel, { backgroundColor: theme.paper, borderColor: theme.border }]}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink, fontFamily: theme.headingFont }]}>
+        {t('ui.audio.default-label', 'Thuyết minh audio')}
+      </Text>
 
       {available.length > 1 ? (
         <View
           accessibilityRole="radiogroup"
-          style={{ flexDirection: 'row', gap: theme.spacing.sm }}
+          style={styles.controls}
         >
           {available.map(({ code, label }) => {
             const selected = code === locale;
@@ -66,19 +69,14 @@ export function AudioGuidePlayer({
                 accessibilityLabel={label}
                 accessibilityLanguage={code}
                 onPress={() => setOverride({ exhibitId, appLocale, trackLocale: code })}
-                style={{
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: theme.radius.pill,
-                  borderWidth: 1,
-                  borderColor: selected ? theme.colors.primary : theme.colors.border,
-                  backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
-                }}
+                style={[styles.track, {
+                  borderColor: theme.action,
+                  backgroundColor: selected ? theme.action : theme.paper,
+                }]}
               >
-                <AppText variant="label" color={selected ? 'primaryText' : 'text'}>
+                <Text style={[styles.trackText, { color: selected ? theme.onAction : theme.action }]}>
                   {label}
-                </AppText>
+                </Text>
               </Pressable>
             );
           })}
@@ -86,49 +84,56 @@ export function AudioGuidePlayer({
       ) : null}
 
       {locale !== appLocale ? (
-        <AppText variant="caption" color="textMuted">
+        <Text style={[styles.caption, { color: theme.muted }]}>
           {t('ui.mobile.audio.language-fallback', 'Ngôn ngữ bản thu: {language}', {
             language: available.find(({ code }) => code === locale)?.label ?? locale,
           })}
-        </AppText>
+        </Text>
       ) : null}
 
       {error ? (
-        <AppText variant="label" color="danger" accessibilityRole="alert">
-          {t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')}
-        </AppText>
+        <View style={styles.feedback}>
+          <Text style={[styles.caption, { color: theme.error }]} accessibilityRole="alert">
+            {t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')}
+          </Text>
+          <Button label={t('ui.common.retry', 'Thử lại')} onPress={() => setRetryKey((value) => value + 1)} variant="secondary" />
+        </View>
+      ) : !isLoaded ? (
+        <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
+          {t('ui.audio.status.loading', 'Đang mở audio…')}
+        </Text>
       ) : null}
 
       {/* Thanh tiến độ hiển thị (không kéo) — tua bằng nút ±10s cho đơn giản, không cần slider. */}
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ now: Math.round(progress * 100), min: 0, max: 100 }}
-        style={{ height: 4, borderRadius: 2, backgroundColor: theme.colors.border }}
+        style={{ height: 4, borderRadius: 2, backgroundColor: theme.border }}
       >
         <View
           style={{
             width: `${progress * 100}%`,
             height: 4,
             borderRadius: 2,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.action,
           }}
         />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <AppText variant="caption" color="textMuted">
+        <Text style={[styles.caption, { color: theme.muted }]}>
           {formatDuration(positionMillis)}
-        </AppText>
-        <AppText variant="caption" color="textMuted">
-          {formatDuration(durationMillis)}
-        </AppText>
+        </Text>
+        <Text style={[styles.caption, { color: theme.muted }]}>
+          {durationMillis > 0 ? formatDuration(durationMillis) : '—'}
+        </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+      <View style={styles.controls}>
         <Button
           label={t('ui.mobile.audio.seek-back', 'Lùi 10 giây')}
           variant="secondary"
           onPress={() => void seekBy(-SKIP_MS)}
-          disabled={!isLoaded}
+          disabled={!canControl}
         />
         <Button
           label={isPlaying ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
@@ -138,15 +143,25 @@ export function AudioGuidePlayer({
               : t('ui.mobile.audio.play-a11y', 'Phát audio')
           }
           onPress={() => void togglePlay()}
-          disabled={!isLoaded}
+          disabled={!canControl}
         />
         <Button
           label={t('ui.mobile.audio.seek-forward', 'Tiến 10 giây')}
           variant="secondary"
           onPress={() => void seekBy(SKIP_MS)}
-          disabled={!isLoaded}
+          disabled={!canControl}
         />
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
+  controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  track: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
+  trackText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  caption: { fontSize: 14, lineHeight: 20 },
+  feedback: { gap: 8 },
+});
