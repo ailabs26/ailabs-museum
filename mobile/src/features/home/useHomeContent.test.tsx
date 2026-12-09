@@ -86,3 +86,15 @@ it('ignores a delayed previous detail and flags a settled identity mismatch', as
   await waitFor(() => expect(result.current.featuredState).toBe('error'));
   expect(result.current.featured).toEqual([]);
 });
+
+it('shows offline when refreshing unusable cached detail is paused', async () => {
+  const { client, wrapper } = setup();
+  client.setQueryData(roomKeys.list(), rooms);
+  client.setQueryData(roomKeys.detail(firstRoom.slug), { ...detail, id: secondRoom.id });
+  const { result } = renderHook(useHomeContent, { wrapper });
+  expect(result.current.featuredState).toBe('error');
+  onlineManager.setOnline(false);
+  await act(async () => { result.current.retryFeatured(); });
+  await waitFor(() => expect(result.current.featuredState).toBe('offline'));
+  expect(result.current.hero).toBeUndefined();
+});

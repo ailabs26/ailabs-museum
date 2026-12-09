@@ -10,8 +10,8 @@ export type HomeContent = HomeSelection & {
   retryFeatured: () => void;
 };
 
-function unavailableState(query: { data: unknown; fetchStatus: string; isError: boolean }): HomeLoadState {
-  if (isWaitingForNetwork(query)) return 'offline';
+function unavailableState(query: { fetchStatus: string; isError: boolean }): HomeLoadState {
+  if (isWaitingForNetwork({ data: undefined, fetchStatus: query.fetchStatus })) return 'offline';
   return query.isError && query.fetchStatus === 'idle' ? 'error' : 'loading';
 }
 

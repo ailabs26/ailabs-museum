@@ -1,9 +1,11 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { Text } from 'react-native';
 import HomeScreen from '../../../app/(tabs)/index';
-import { I18nProvider } from '@/core/i18n/I18nProvider';
-import { fetchUiStrings } from '@/core/i18n/translations-api';
+import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
+import { LOCALES } from '@/core/i18n/locales';
+import { fetchUiStrings, translationsQueryKey } from '@/core/i18n/translations-api';
 import { roomKeys } from '@/features/catalogue/room-queries';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
 import { detail, firstRoom, rooms } from './homeFixtures';
@@ -102,4 +104,63 @@ it('retries the failed room detail on its own and opens an item without an image
   });
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenCalledTimes(2);
+});
+
+const languageCopy = {
+  vi: ['Chạm vào di sản.', 'Khám phá bộ sưu tập', 'Phòng gốm', 'Hiện vật c'],
+  en: ['Touch heritage.', 'Explore the collection', 'Ceramics room', 'Vase'],
+  fr: ['Touchez le patrimoine.', 'Explorer la collection', 'Salle des céramiques', 'Vase en céramique'],
+  zh: ['触摸文化遗产。', '探索馆藏', '陶瓷展厅', '陶瓷花瓶'],
+  ko: ['문화유산을 만나보세요.', '소장품 둘러보기', '도자기 전시실', '도자기 꽃병'],
+  ja: ['文化遺産に触れる。', 'コレクションを見る', '陶磁器展示室', '陶磁器の花瓶'],
+} as const;
+
+function LocalePicker() {
+  const { setLocale } = useI18n();
+  return <>{LOCALES.map(({ code }) => <Text key={code} onPress={() => setLocale(code)}>{code}</Text>)}</>;
+}
+
+it('updates all six locales from the cache without refetching rooms or resetting the failed poster', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } } });
+  const exhibitCopy = Object.fromEntries(LOCALES.map(({ code }) => [code, {
+    name: languageCopy[code][3], description: null,
+  }]));
+  const roomCopy = Object.fromEntries(LOCALES.map(({ code }) => [code, {
+    name: languageCopy[code][2], description: null,
+  }]));
+  client.setQueryData(roomKeys.list(), [{ ...firstRoom, i18n: roomCopy }, ...rooms.slice(1)]);
+  client.setQueryData(roomKeys.detail(firstRoom.slug), {
+    ...detail, exhibits: detail.exhibits.map((item) => item.id === 'c' ? { ...item, i18n: exhibitCopy } : item),
+  });
+  for (const { code } of LOCALES) {
+    const [heading, browse] = languageCopy[code];
+    client.setQueryData(translationsQueryKey(code), {
+      'ui.home.title.first': heading,
+      'ui.home.title.second': '   ',
+      'ui.mobile.home.explore': browse,
+    });
+  }
+  onlineManager.setOnline(false);
+  render(<QueryClientProvider client={client}><I18nProvider initialLocale="vi">
+    <LocalePicker /><HomeScreen />
+  </I18nProvider></QueryClientProvider>);
+  fireEvent(screen.getByTestId('home-hero-image'), 'error', { nativeEvent: { error: '404' } });
+
+  for (const { code } of LOCALES) {
+    const [heading, browse, roomName, exhibitName] = languageCopy[code];
+    fireEvent.press(screen.getByText(code, { exact: true }));
+    expect(screen.getByRole('header', { name: `${heading} Khám phá theo cách của bạn.` })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: browse })).toBeOnTheScreen();
+    const roomCard = within(screen.getByTestId(`room-card-${firstRoom.id}`));
+    expect(roomCard.getByRole('header', { name: roomName })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: exhibitName })).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-hero-image')).toBeNull();
+    fireEvent.press(screen.getByRole('link', { name: `Xem chi tiết · ${exhibitName}` }));
+    expect(mockNavigate).toHaveBeenLastCalledWith({
+      pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'c', slug: firstRoom.slug },
+    });
+  }
+  expect(publicRoomApi.list).not.toHaveBeenCalled();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+  expect(fetchUiStrings).not.toHaveBeenCalled();
 });
