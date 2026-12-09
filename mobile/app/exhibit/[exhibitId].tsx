@@ -33,6 +33,7 @@ export default function ExhibitDetailScreen() {
     <CatalogueSurface edges={['bottom', 'left', 'right']}>
       <ExhibitDetailView
         exhibit={exhibit}
+        room={query.data}
         loading={loading}
         errorMessage={errorMessage}
         onRetry={() => void query.refetch()}

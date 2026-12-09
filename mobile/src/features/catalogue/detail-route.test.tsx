@@ -53,3 +53,12 @@ it('uses the scoped detail surface without reserving space for the existing Stac
   expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });
+
+it('uses the cached room context for the legacy roomSlug parameter', () => {
+  mockParams = { exhibitId: 'item', roomSlug: 'gom' };
+  const { wrap } = setup();
+  render(wrap(<ExhibitDetailScreen />));
+  expect(screen.getByText('Phòng gốm')).toBeOnTheScreen();
+  expect(screen.getByText('Mô tả').props.numberOfLines).toBeUndefined();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});

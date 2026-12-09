@@ -12,8 +12,8 @@ import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { ImageViewerModal } from './ImageViewerModal';
 import { useCatalogueTheme } from './catalogueTheme';
 import { resolveAltText } from './exhibit-detail';
-import { hasExhibitTranslation, localizeExhibit, resolveTranscript } from './localizeContent';
-import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
+import { hasExhibitTranslation, localizeExhibit, localizeRoom, resolveTranscript } from './localizeContent';
+import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/scene3d/museumTypes';
 
 /**
  * Màn chi tiết hiện vật 2D (MOB-E5-01): tiêu đề, ảnh (kèm alt text), mô tả và transcript.
@@ -22,12 +22,14 @@ import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
  */
 export function ExhibitDetailView({
   exhibit,
+  room,
   loading,
   errorMessage,
   onRetry,
   onReport,
 }: {
   exhibit: PublicRoomExhibitPayload | undefined;
+  room?: PublicRoomPayload;
   loading: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
@@ -66,14 +68,19 @@ export function ExhibitDetailView({
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
-        {name}
-      </Text>
-      {!hasExhibitTranslation(exhibit, locale) ? (
-        <AppText variant="caption" color="textMuted">
-          {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
-        </AppText>
-      ) : null}
+      <View style={styles.heading}>
+        {room ? (
+          <Text style={[styles.context, { color: editorial.muted }]}>{localizeRoom(room, locale).name}</Text>
+        ) : null}
+        <Text accessibilityRole="header" style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
+          {name}
+        </Text>
+        {!hasExhibitTranslation(exhibit, locale) ? (
+          <Text style={[styles.context, { color: editorial.muted }]}>
+            {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
+          </Text>
+        ) : null}
+      </View>
 
       {exhibit.image ? (
         <>
@@ -105,9 +112,9 @@ export function ExhibitDetailView({
         </>
       ) : null}
 
-      {description ? <AppText variant="body">{description}</AppText> : null}
-
       {exhibit.audio ? <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} /> : null}
+
+      {description.trim() ? <Text style={[styles.story, { color: editorial.ink }]}>{description}</Text> : null}
 
       {transcript.text && transcript.locale ? (
         <View style={{ gap: theme.spacing.xs }}>
@@ -137,5 +144,8 @@ export function ExhibitDetailView({
 
 const styles = StyleSheet.create({
   content: { gap: 24, padding: 16 },
+  heading: { gap: 8 },
+  context: { fontSize: 14, lineHeight: 20 },
+  story: { fontSize: 16, lineHeight: 26 },
   title: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
 });
