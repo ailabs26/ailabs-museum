@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Modal,
   PanResponder,
@@ -13,7 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useTheme } from '@/theme/ThemeProvider';
+import { CatalogueAction } from './CatalogueSurface';
+import { useCatalogueTheme } from './catalogueTheme';
 import {
   clampPan,
   DOUBLE_TAP_MS,
@@ -47,35 +48,30 @@ interface GestureState {
  * phóng/thu, nút +/− và accessibility action cho VoiceOver/TalkBack; alt text vừa là nhãn đọc
  * vừa hiển thị thành chú thích.
  */
-export function ImageViewerModal({
-  visible,
-  uri,
-  alt,
-  onClose,
-}: {
+type ViewerProps = {
   visible: boolean;
   uri: string;
   alt: string;
   onClose: () => void;
-}) {
-  const theme = useTheme();
+};
+
+export function ImageViewerModal({ visible, ...props }: ViewerProps) {
+  return visible ? <ImageViewerContent key={props.uri} {...props} /> : null;
+}
+
+function ImageViewerContent({ uri, alt, onClose }: Omit<ViewerProps, 'visible'>) {
+  const theme = useCatalogueTheme();
   const { t, locale } = useI18n();
   const reducedMotion = useReducedMotion();
   const [scale, setScale] = useState(MIN_ZOOM);
   const [offset, setOffset] = useState<Point>(ZERO);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const frame = useRef<Size>({ width: 0, height: 0 });
   const scaleRef = useRef(scale);
   const offsetRef = useRef(offset);
   scaleRef.current = scale;
   offsetRef.current = offset;
-
-  // Mở lại luôn bắt đầu ở trạng thái vừa khung.
-  useEffect(() => {
-    if (!visible) {
-      setScale(MIN_ZOOM);
-      setOffset(ZERO);
-    }
-  }, [visible]);
 
   const applyScale = (next: number) => {
     setScale(next);
@@ -100,6 +96,7 @@ export function ImageViewerModal({
         gesture.pinched = false;
         gesture.panOrigin = { offset: offsetRef.current, dx: 0, dy: 0 };
       },
+      onPanResponderTerminate: () => { gesture.lastTapAt = 0; },
       onPanResponderMove: (event, state) => {
         const touches = event.nativeEvent.touches;
         if (touches.length >= 2 && touches[0] && touches[1]) {
@@ -135,7 +132,10 @@ export function ImageViewerModal({
           !gesture.pinched && Math.abs(state.dx) < TAP_SLOP && Math.abs(state.dy) < TAP_SLOP;
         gesture.startDistance = 0;
         gesture.panOrigin = null;
-        if (!isTap) return;
+        if (!isTap) {
+          gesture.lastTapAt = 0;
+          return;
+        }
         const now = Date.now();
         if (now - gesture.lastTapAt <= DOUBLE_TAP_MS) {
           gesture.lastTapAt = 0;
@@ -150,6 +150,7 @@ export function ImageViewerModal({
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     frame.current = { width, height };
+    setOffset((current) => clampPan(current, scaleRef.current, frame.current));
   };
 
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
@@ -166,23 +167,23 @@ export function ImageViewerModal({
 
   return (
     <Modal
-      visible={visible}
+      visible
       animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={onClose}
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
     >
-      <SafeAreaView style={styles.root} testID="image-viewer">
-        <View style={[styles.toolbar, { padding: theme.spacing.sm, gap: theme.spacing.sm }]}>
+      <SafeAreaView style={[styles.root, { backgroundColor: theme.charcoal }]} testID="image-viewer">
+        <View style={styles.toolbar}>
           <Button
             label="−"
             variant="secondary"
             accessibilityLabel={zoomOut}
-            disabled={scale <= MIN_ZOOM}
+            disabled={failed || scale <= MIN_ZOOM}
             onPress={() => applyScale(stepZoom(scale, -1))}
           />
           <Text
-            style={styles.zoomText}
+            style={[styles.zoomText, { color: theme.onCharcoal }]}
             accessibilityLanguage={toBcp47(locale)}
             accessibilityLiveRegion="polite"
             testID="image-viewer-zoom"
@@ -193,7 +194,7 @@ export function ImageViewerModal({
             label="+"
             variant="secondary"
             accessibilityLabel={zoomIn}
-            disabled={scale >= MAX_ZOOM}
+            disabled={failed || scale >= MAX_ZOOM}
             onPress={() => applyScale(stepZoom(scale, 1))}
           />
           <View style={styles.spacer} />
@@ -204,7 +205,17 @@ export function ImageViewerModal({
           />
         </View>
 
-        <View
+        {failed ? (
+          <View style={[styles.stage, styles.fallback]}>
+            <Text accessibilityRole="alert" style={[styles.zoomText, { color: theme.onCharcoal }]}>
+              {t('ui.mobile.catalogue.image-missing', 'Chưa có ảnh hiện vật')}
+            </Text>
+            <CatalogueAction label={t('ui.common.retry', 'Thử lại')} variant="on-hero" onPress={() => {
+              setAttempt((value) => value + 1);
+              setFailed(false);
+            }} />
+          </View>
+        ) : <View
           style={styles.stage}
           onLayout={onLayout}
           testID="image-viewer-stage"
@@ -224,19 +235,24 @@ export function ImageViewerModal({
           {...responder.panHandlers}
         >
           <Image
+            key={attempt}
             source={{ uri }}
             contentFit="contain"
             accessible={false}
+            onError={() => {
+              applyScale(MIN_ZOOM);
+              setFailed(true);
+            }}
             style={[
               styles.image,
               { transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }] },
             ]}
           />
-        </View>
+        </View>}
 
         {alt ? (
           <Text
-            style={[styles.caption, { padding: theme.spacing.md }]}
+            style={[styles.caption, { color: theme.onCharcoal }]}
             testID="image-viewer-caption"
           >
             {alt}
@@ -247,13 +263,13 @@ export function ImageViewerModal({
   );
 }
 
-// Trình xem luôn nền tối bất kể theme để ảnh nổi bật và chữ trắng đủ tương phản (WCAG AA).
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000' },
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  root: { flex: 1 },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 8, gap: 8 },
   spacer: { flex: 1 },
-  zoomText: { color: '#FFFFFF', fontSize: 16, minWidth: 56, textAlign: 'center' },
+  zoomText: { fontSize: 16, minWidth: 56, textAlign: 'center' },
   stage: { flex: 1, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
-  caption: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
+  fallback: { justifyContent: 'center', padding: 16, gap: 12 },
+  caption: { padding: 16, fontSize: 16, lineHeight: 24 },
 });

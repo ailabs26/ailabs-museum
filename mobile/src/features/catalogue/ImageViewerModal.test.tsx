@@ -120,3 +120,23 @@ it('keeps 200% zoom when viewer controls and the supplied alt change locale', as
     expect(screen.getByTestId('image-viewer-caption')).toHaveTextContent(alt);
   }
 });
+
+it('resets zoom for a different image and lets the visitor retry a viewer image failure', async () => {
+  const onClose = jest.fn();
+  const viewer = (uri: string, visible = true) => <ImageViewerModal visible={visible} uri={uri} alt="Ảnh" onClose={onClose} />;
+  const { rerender } = render(viewer('https://cdn/a.jpg'));
+  await act(async () => {});
+  fireEvent.press(screen.getByRole('button', { name: 'Phóng to ảnh' }));
+  expect(zoomText()).toHaveTextContent('150%');
+  rerender(viewer('https://cdn/b.jpg'));
+  expect(zoomText()).toHaveTextContent('100%');
+  fireEvent(screen.getByTestId('mock-image'), 'error');
+  expect(screen.getByText('Chưa có ảnh hiện vật')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Phóng to ảnh' })).toBeDisabled();
+  fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(screen.getByTestId('mock-image')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Phóng to ảnh' }));
+  rerender(viewer('https://cdn/b.jpg', false));
+  rerender(viewer('https://cdn/b.jpg'));
+  expect(zoomText()).toHaveTextContent('100%');
+});
