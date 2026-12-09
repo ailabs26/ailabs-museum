@@ -15,6 +15,7 @@
 | `translations` | `jsonb` (`default {}`) | Bản dịch `{ name?: Partial<Record<SupportedLocale, string>>, description?: ... }` |
 | `status` | `varchar(12)` | `active` \| `archived` (`CHK_rooms_status`) |
 | `is_deleted` / `deleted_at` | `boolean` / `timestamptz` | Khớp ràng buộc `CHK_rooms_deleted`: `is_deleted = (deleted_at IS NOT NULL)` |
+| `liveExhibitsCount` *(ảo)* | `number` | Không phải cột DB — nạp bởi `RoomsRepository.withLiveExhibitsCount()` qua `loadRelationCountAndMap` (`exhibit.isDeleted = false`) thay vì tải toàn bộ bản ghi `exhibits` chỉ để đếm |
 
 ## 2. Danh mục Endpoint
 
@@ -43,8 +44,10 @@
   - Tiếng Việt (`vi`) luôn lưu trực tiếp ở hai cột gốc `name` và `description`.
   - Các ngôn ngữ bổ sung (`en`, `fr`, `zh`, `ko`, `ja` theo `SUPPORTED_LOCALES`) lưu trong cột JSONB `translations`.
   - Khi client gọi endpoint công khai với `?lang=en` (hoặc ngôn ngữ khác), `RoomsService.getPublicList` / `getPublicBySlug` tự động chọn bản dịch tương ứng; nếu chuỗi trống hoặc chưa có bản dịch thì **tự động rơi về tiếng Việt (`vi`)** để không bao giờ hiển thị tiêu đề rỗng.
+- **Tối ưu truy vấn đếm hiện vật (`RoomsRepository`)**:
+  - Các truy vấn danh sách (`findPublicRooms`, `searchRooms`) và chi tiết (`findWithExhibitsCount`, dùng trong `getById`, `update`, `remove`) gắn số lượng hiện vật còn sống qua `loadRelationCountAndMap('room.liveExhibitsCount', ...)` với điều kiện `exhibit.isDeleted = false` thay vì `leftJoinAndSelect('room.exhibits')`, giảm đáng kể tải dữ liệu khi phòng có nhiều hiện vật.
 - **Bảo vệ toàn vẹn khi xóa (`remove` / `removeMany`)**:
-  - Trước khi xóa mềm, repository kiểm tra xem phòng còn chứa hiện vật hoạt động hay không; nếu bị ràng buộc sẽ ném `DeletionBlockedException` (`409`) kèm danh sách lý do thay vì để lại hiện vật mồ côi.
+  - Trước khi xóa mềm 1 phòng (`remove`), service kiểm tra `room.liveExhibitsCount` theo quy tắc BR-20; khi xóa hàng loạt (`removeMany`), repository khóa các dòng phòng trong `TransactionManager` để chặn thêm hiện vật đồng thời qua FK `exhibits → rooms`. Nếu phòng còn hiện vật hoạt động, hệ thống từ chối bằng `409 ConflictException` / `DeletionBlockedException` thay vì để lại hiện vật mồ côi.
   - `removeMany` và `restoreMany` thực thi trong `TransactionManager` để bảo đảm tính toàn vẹn nguyên tử.
 
 ## 4. Luồng xử lý đa ngôn ngữ khi truy vấn phòng công khai
