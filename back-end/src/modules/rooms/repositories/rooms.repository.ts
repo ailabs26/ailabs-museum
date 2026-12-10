@@ -24,15 +24,6 @@ export class RoomsRepository extends BaseRepository<Room> {
     return this.repo.findOne({ where: { slug } });
   }
 
-  /** Tìm phòng đang hoạt động (active) theo slug cho khách tham quan. */
-  async findActiveBySlug(slug: string): Promise<Room | null> {
-    return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
-      .where('room.slug = :slug', { slug })
-      .andWhere('room.status = :status', { status: RoomStatus.ACTIVE })
-      .andWhere('room.isDeleted = false')
-      .getOne();
-  }
-
   /** Tìm phòng chưa xóa kèm số hiện vật còn sống (`liveExhibitsCount`) — dùng cho chi tiết và BR-20. */
   async findWithExhibitsCount(id: string): Promise<Room | null> {
     return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
@@ -46,9 +37,12 @@ export class RoomsRepository extends BaseRepository<Room> {
     return this.exists({ slug, isDeleted: false });
   }
 
-  /** Lấy danh sách tất cả phòng công khai đang active cho 3D Canvas. */
+  /**
+   * Danh sách phòng công khai đang active (`GET /rooms`, sitemap). Không đếm hiện vật: các nơi gọi chỉ cần
+   * id/slug/tên/mô tả, nên bỏ câu đếm theo phòng.
+   */
   async findPublicRooms(): Promise<Room[]> {
-    return this.withLiveExhibitsCount(this.repo.createQueryBuilder('room'))
+    return this.repo.createQueryBuilder('room')
       .where('room.status = :status', { status: RoomStatus.ACTIVE })
       .andWhere('room.isDeleted = false')
       .orderBy('room.createdAt', 'ASC')

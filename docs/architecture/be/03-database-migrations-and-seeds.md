@@ -70,7 +70,9 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file 
 | Lệnh npm | File nguồn | Chức năng & Tính an toàn (Idempotency) |
 |---|---|---|
 | `npm run seed` | `seeds/seed.ts` | Tạo đủ 31 quyền, 3 vai trò mặc định (`admin`, `moderator`, `editor`) và tài khoản admin đầu tiên từ `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`. Bảo toàn cấu hình RBAC hiện có (kiểm chứng bởi `seed-rbac-preservation.spec.ts`). |
-| `npm run seed:translations` | `seeds/seed-translations.ts` | Nạp bộ chuỗi UI công khai từ `public-ui-strings.ts` vào bảng `translations` cho 6 ngôn ngữ. |
+| `npm run seed:translations` | `seeds/seed-translations.ts` | Nạp bộ chuỗi UI công khai từ `public-ui-strings.ts` vào bảng `translations` cho 6 ngôn ngữ. Chỉ thêm key/ngôn ngữ còn thiếu, không ghi đè bản Admin đã sửa. |
+| `npm run check:translations` | `seeds/seed-translations.ts --check` | Không ghi; thoát mã 1 nếu DB thiếu key hoặc ngôn ngữ so với seed. |
+| `npm run db:deploy` | — | `migration:run` rồi `seed:translations`; chạy mỗi lần deploy để chuỗi giao diện mới có đủ bản dịch. |
 | `npm run seed:demo` | `seeds/seed-demo-content.ts` | Thêm 5 hiện vật `[Mẫu]` đã xuất bản vào phòng `phong-lich-su-quan-su-viet-nam` trong 1 transaction có khóa phòng; bỏ qua bản ghi đã tồn tại, không ghi đè chỉnh sửa của admin. |
 | `npm run seed:models` | `seeds/seed-storage-models.ts` | Tải và kiểm SHA-256 đủ 5 model GLB từ Supabase Storage trước khi tạo phòng `bo-suu-tap-glb`, 5 bản ghi `media` và 5 cặp `exhibit`/`exhibit_revision`. |
 | `npm run media:upload-supabase` | `scripts/upload-media-to-supabase.ts` | Tiện ích tải các file media mẫu/cục bộ lên bucket private `SUPABASE_STORAGE_BUCKET` của Supabase Storage. |

@@ -42,6 +42,9 @@ npm run dev              # chạy watch mode (tương đương npm run start)
 ```
 
 - Bản production: `npm run build` rồi `npm run start:prod` với `NODE_ENV=production` (sinh khóa: `openssl rand -hex 32`).
+- Mỗi lần deploy, chạy `npm run db:deploy` (= `migration:run` rồi `seed:translations`) trước khi khởi động: chuỗi
+  giao diện mới thêm ở FE chỉ hiện đúng ngôn ngữ khi đã có trong bảng `translations`, thiếu thì khách thấy tiếng Việt.
+  Kiểm tra không ghi: `npm run check:translations` (thoát mã 1 nếu DB thiếu chuỗi so với seed).
 - Health check: `GET /api/health` (liveness, không chạm DB), `GET /api/health/ready` (readiness: 200 khi DB trả lời, 503 khi không).
 - Lùi migration cuối: `npm run migration:revert`.
 

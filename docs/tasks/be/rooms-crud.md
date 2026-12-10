@@ -18,7 +18,7 @@ Nhánh: `feat/be-rooms-crud` (từ `dev`). PR [#31](https://github.com/ailabs26/
   | `PATCH` | `/:id` — sửa `name`, `description`, `status`; **slug bất biến** | `room:update` | `room.update` |
   | `DELETE` | `/:id` — xóa mềm | `room:delete` | `room.delete` |
 
-- **API công khai** `/api/public/rooms` (`@Public()`): danh sách phòng `active` chưa xóa, chi tiết theo slug.
+- **API công khai** `/api/public/rooms` (`@Public()`): danh sách phòng `active` chưa xóa, chi tiết theo slug. *Đã gỡ ngày 10/12/2026, xem [remove-public-rooms-endpoint](remove-public-rooms-endpoint.md).*
 - **DTO** (`dto/`): `CreateRoomDto` (slug kebab-case ≤ 120 ký tự, tự trim + lowercase; name 1–200 ký tự; description tùy chọn), `UpdateRoomDto` (không có `slug`), `ListRoomsQueryDto` (kế thừa `PaginationQueryDto`, lọc `status`), `RoomResponse` (`exhibitsCount` thay cho mảng exhibits — không trả entity thô). `pageSize` bị kẹp trong 1–100.
 - **Luật nghiệp vụ** (`services/rooms.service.ts`):
   - Slug trùng với phòng chưa xóa → 409.
@@ -40,6 +40,6 @@ Nhánh: `feat/be-rooms-crud` (từ `dev`). PR [#31](https://github.com/ailabs26/
 ## Giới hạn & việc sau
 
 - **Dùng lại slug của phòng đã xóa mềm:** service chỉ kiểm tra trùng với phòng *chưa xóa*, nhưng cột `slug` có `UNIQUE` toàn bảng → DB ném lỗi unique và `AllExceptionsFilter` chưa map lỗi này (dự kiến trả 500 thay vì 409). Suy ra từ code, chưa chạy trên DB thật.
-- **`exhibitsCount` và kiểm tra BR-20 đếm mọi hiện vật** trong quan hệ, kể cả hiện vật hidden. API công khai vì vậy lộ số lượng hiện vật chưa công khai.
-- **Hai endpoint phòng công khai trùng chức năng:** `/api/public/rooms` (task này) và `/api/rooms` (module exhibits, trả nội dung Published + media — FE tour đang dùng route này). Nên gộp về một.
+- **`exhibitsCount` và kiểm tra BR-20 đếm mọi hiện vật** trong quan hệ, kể cả hiện vật hidden. ~~API công khai vì vậy lộ số lượng hiện vật chưa công khai.~~ Hết lộ sau khi gỡ `/api/public/rooms` (10/12/2026); `exhibitsCount` chỉ còn ở API admin.
+- ~~**Hai endpoint phòng công khai trùng chức năng:** `/api/public/rooms` (task này) và `/api/rooms`. Nên gộp về một.~~ Đã gộp: gỡ `/api/public/rooms` ngày 10/12/2026.
 - Chưa có reorder phòng; thứ tự theo `createdAt`.

@@ -30,22 +30,21 @@
 | `POST /api/admin/rooms/bulk-delete` | `room:delete` | `room.delete` | Xóa mềm hàng loạt trong transaction |
 | `POST /api/admin/rooms/bulk-restore` | `room:delete` | `room.restore` | Khôi phục hàng loạt phòng từ thùng rác |
 
-### Public Read-only (`PublicRoomsController` — `/api/public/rooms`)
-| Method & Route | Guard | Mô tả |
-|---|---|---|
-| `GET /api/public/rooms?lang=...` | `@Public()`, `PublicRateLimitGuard` | Danh sách phòng `status = active` & `is_deleted = false` kèm text đã giải ngôn ngữ |
-| `GET /api/public/rooms/:slug?lang=...` | `@Public()`, `PublicRateLimitGuard` | Chi tiết phòng công khai theo `slug` (trả `404` nếu `archived` hoặc đã xóa) |
+### Đọc công khai
 
-*(Lưu ý: API lấy phòng **kèm danh sách hiện vật đã xuất bản** cho Web/Mobile Tour nằm ở `GET /api/rooms` và `GET /api/rooms/:slug` trong `ExhibitsController` — xem tài liệu 07.)*
+Module rooms không có controller công khai. Khách tham quan (Web/Mobile) đọc phòng qua `GET /api/rooms` và
+`GET /api/rooms/:slug` trong `ExhibitsController` (kèm hiện vật đã xuất bản, xem tài liệu 07); hai route này dùng
+`RoomsRepository.findPublicRooms` / `findBySlug`. `/api/public/rooms*` cũ (trùng chức năng, front-end không gọi) đã gỡ ngày
+10/12/2026.
 
 ## 3. Bản dịch đa ngôn ngữ JSONB và Luật xóa mềm
 
 - **Cấu trúc `RoomTranslations` (Migration #13 `1793900000000-AddRoomTranslations`)**:
   - Tiếng Việt (`vi`) luôn lưu trực tiếp ở hai cột gốc `name` và `description`.
   - Các ngôn ngữ bổ sung (`en`, `fr`, `zh`, `ko`, `ja` theo `SUPPORTED_LOCALES`) lưu trong cột JSONB `translations`.
-  - Khi client gọi endpoint công khai với `?lang=en` (hoặc ngôn ngữ khác), `RoomsService.getPublicList` / `getPublicBySlug` tự động chọn bản dịch tương ứng; nếu chuỗi trống hoặc chưa có bản dịch thì **tự động rơi về tiếng Việt (`vi`)** để không bao giờ hiển thị tiêu đề rỗng.
+  - Khi client gọi endpoint công khai với `?lang=en` (hoặc ngôn ngữ khác), `toPublicRoomText` (dùng trong `ExhibitsService.roomsList` / `roomWithExhibits`) tự động chọn bản dịch tương ứng; nếu chuỗi trống hoặc chưa có bản dịch thì **tự động rơi về tiếng Việt (`vi`)** để không bao giờ hiển thị tiêu đề rỗng.
 - **Tối ưu truy vấn đếm hiện vật (`RoomsRepository`)**:
-  - Các truy vấn danh sách (`findPublicRooms`, `searchRooms`) và chi tiết (`findWithExhibitsCount`, dùng trong `getById`, `update`, `remove`) gắn số lượng hiện vật còn sống qua `loadRelationCountAndMap('room.liveExhibitsCount', ...)` với điều kiện `exhibit.isDeleted = false` thay vì `leftJoinAndSelect('room.exhibits')`, giảm đáng kể tải dữ liệu khi phòng có nhiều hiện vật.
+  - `findPublicRooms` không đếm hiện vật (nơi gọi chỉ cần thông tin phòng). Truy vấn danh sách admin (`searchRooms`) và chi tiết (`findWithExhibitsCount`, dùng trong `getById`, `update`, `remove`) gắn số lượng hiện vật còn sống qua `loadRelationCountAndMap('room.liveExhibitsCount', ...)` với điều kiện `exhibit.isDeleted = false` thay vì `leftJoinAndSelect('room.exhibits')`, giảm đáng kể tải dữ liệu khi phòng có nhiều hiện vật.
 - **Bảo vệ toàn vẹn khi xóa (`remove` / `removeMany`)**:
   - Trước khi xóa mềm 1 phòng (`remove`), service kiểm tra `room.liveExhibitsCount` theo quy tắc BR-20; khi xóa hàng loạt (`removeMany`), repository khóa các dòng phòng trong `TransactionManager` để chặn thêm hiện vật đồng thời qua FK `exhibits → rooms`. Nếu phòng còn hiện vật hoạt động, hệ thống từ chối bằng `409 ConflictException` / `DeletionBlockedException` thay vì để lại hiện vật mồ côi.
   - `removeMany` và `restoreMany` thực thi trong `TransactionManager` để bảo đảm tính toàn vẹn nguyên tử.
@@ -54,8 +53,8 @@
 
 ```mermaid
 flowchart LR
-    Req["GET /api/public/rooms/:slug?lang=en"] --> Guard["@Public() + PublicRateLimitGuard (bucket: api)"]
-    Guard --> Repo["RoomsRepository<br/>status = 'active' AND is_deleted = false"]
+    Req["GET /api/rooms/:slug?lang=en"] --> Guard["@Public() + PublicRateLimitGuard (bucket: api)"]
+    Guard --> Repo["RoomsRepository.findBySlug<br/>status = 'active' AND is_deleted = false"]
     Repo -->|Không thấy| E404["404 NotFoundException"]
     Repo -->|Tìm thấy| Resolve["Giải ngôn ngữ cho name & description"]
     Resolve --> Check{"translations[lang]<br/>có giá trị khác rỗng?"}

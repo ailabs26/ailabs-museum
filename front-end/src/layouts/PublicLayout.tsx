@@ -1,6 +1,7 @@
 import { Burger, Container, Drawer, NativeSelect, type NativeSelectProps, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconCube, IconShieldLock } from '@tabler/icons-react';
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import auraMark from '@/assets/aura-mark.svg';
 import { PublicLocaleProvider, usePublicLocale } from '@/core/i18n/public-locale';
@@ -9,6 +10,7 @@ import { useGuidedTour } from '@/hooks/useGuidedTour';
 import { guidedTour3dPath } from '@/helpers/guidedTour2dNavigation';
 import { useScrolled } from '@/hooks/useScrolled';
 import { LOCALES } from '@/services/translations.service';
+import { PageLoader } from '@/shared/components/feedback/PageLoader';
 import { ThemeToggle } from '@/shared/components/layout/ThemeToggle';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
@@ -101,7 +103,10 @@ function PublicLayoutContent() {
       </Drawer>
 
       <main id="public-content" tabIndex={-1} className={classes.main}>
-        <Outlet />
+        {/* Trang khách lazy: chỉ vùng nội dung chờ chunk, header/footer giữ nguyên. */}
+        <Suspense fallback={<PageLoader label={t('ui.page.loading', 'Đang tải trang')} />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className={classes.footer}>

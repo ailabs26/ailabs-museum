@@ -13,6 +13,7 @@ import { Exhibit } from './exhibit.entity';
 import { Hotspot } from './hotspot.entity';
 import { Media } from '../../media/entities/media.entity';
 import { User } from '../../users/entities/user.entity';
+import { SUPPORTED_LOCALES } from '../../translations/constants/locales';
 
 export enum RevisionState {
   DRAFT = 'draft',
@@ -20,6 +21,22 @@ export enum RevisionState {
   APPROVED = 'approved',
   REJECTED = 'rejected',
 }
+
+/**
+ * Văn bản tìm kiếm công khai (chữ thường) của revision đã duyệt: tên + mô tả mọi ngôn ngữ (object đa ngôn ngữ)
+ * và dạng chuỗi thường (seed/dữ liệu cũ), nối bằng U+001F để `LIKE '%q%'` không khớp vắt qua hai trường.
+ * Revision chưa duyệt → NULL (không tìm công khai, không tốn chỗ). Dùng `||` + `coalesce` vì `concat_ws` không IMMUTABLE.
+ *
+ * Biểu thức của cột generated `public_search_text`: PHẢI trùng migration AddExhibitPublicSearchText (test
+ * `public-search-sql.spec` kiểm tra). Thêm ngôn ngữ vào `SUPPORTED_LOCALES` → cần migration tạo lại cột.
+ */
+export const PUBLIC_SEARCH_TEXT_EXPRESSION = (() => {
+  const parts = (['name', 'description'] as const).flatMap((field) => [
+    ...SUPPORTED_LOCALES.map((lang) => `coalesce("content"->'${field}'->>'${lang}', '')`),
+    `coalesce(CASE WHEN jsonb_typeof("content"->'${field}') = 'string' THEN "content"->>'${field}' END, '')`,
+  ]);
+  return `CASE WHEN "state" = 'approved' THEN lower(${parts.join(` || E'\\x1f' || `)}) END`;
+})();
 
 export interface ExhibitRevisionContent {
   name: string;
@@ -50,6 +67,8 @@ export interface ExhibitRevisionContent {
 })
 // Hàng chờ kiểm duyệt: revision in_review, cũ nhất trước.
 @Index('IDX_exhibit_revisions_review_queue', ['createdAt', 'id'], { where: '"state" = \'in_review\'' })
+// GIN trigram (`gin_trgm_ops`) trên `public_search_text`: TypeORM không mô tả được opclass nên migration quản lý.
+@Index('IDX_exhibit_revisions_public_search_trgm', { synchronize: false })
 @Check('CHK_exhibit_revisions_no', '"revision_no" >= 1')
 @Check(
   'CHK_exhibit_revisions_state',
@@ -76,6 +95,19 @@ export class ExhibitRevision {
 
   @Column({ type: 'jsonb' })
   content!: ExhibitRevisionContent;
+
+  /** Chỉ để tìm kiếm công khai (Postgres tự tính); không đọc/ghi từ ứng dụng. */
+  @Column({
+    name: 'public_search_text',
+    type: 'text',
+    nullable: true,
+    select: false,
+    insert: false,
+    update: false,
+    generatedType: 'STORED',
+    asExpression: PUBLIC_SEARCH_TEXT_EXPRESSION,
+  })
+  publicSearchText?: string | null;
 
   @Column({ name: 'model_media_id', type: 'uuid', nullable: true })
   modelMediaId!: string | null;

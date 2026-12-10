@@ -285,54 +285,6 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
     });
   });
 
-  // ===========================================================================
-  // SUITE 2: findActiveBySlug — QueryBuilder + đếm hiện vật còn sống
-  // ===========================================================================
-  describe('Suite 2: findActiveBySlug', () => {
-    it('TC-R016: Lọc theo slug, status ACTIVE và chưa xóa', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong-kham-pha');
-
-      assert.deepEqual(mockRepo.mockQb.conditions(), [
-        'room.slug = :slug', 'room.status = :status', 'room.isDeleted = false',
-      ]);
-      assert.deepEqual(mockRepo.mockQb.params(), { slug: 'phong-kham-pha', status: RoomStatus.ACTIVE });
-    });
-
-    it('TC-R017: Đếm hiện vật bằng loadRelationCountAndMap, chỉ hiện vật chưa xóa (không nạp danh sách)', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong');
-
-      assert.deepEqual(mockRepo.mockQb.countMappings, [{
-        mapTo: 'room.liveExhibitsCount', relation: 'room.exhibits', alias: 'exhibit',
-        conditions: ['exhibit.isDeleted = false'],
-      }]);
-      assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
-    });
-
-    it('TC-R018: Trả về phòng (kèm liveExhibitsCount) khi tìm thấy', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockQb.mockOne = Object.assign(createSampleRoom({ slug: 'phong-active' }), { liveExhibitsCount: 3 });
-      const room = await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('phong-active');
-
-      assert.equal(room?.slug, 'phong-active');
-      assert.equal(room?.liveExhibitsCount, 3);
-    });
-
-    it('TC-R019: Trả về null khi không tìm thấy', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      assert.equal(await new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('chua-co'), null);
-    });
-
-    it('TC-R020: Chuyển tiếp lỗi kết nối DB', async () => {
-      const mockRepo = new MockTypeOrmRepository();
-      mockRepo.mockQb.error = new Error('Connection lost');
-      await assert.rejects(
-        () => new RoomsRepository(mockRepo as unknown as Repository<Room>).findActiveBySlug('test'),
-        /Connection lost/,
-      );
-    });
-  });
 
   // ===========================================================================
   // SUITE 3: findWithExhibitsCount — chi tiết phòng + BR-20
@@ -476,7 +428,7 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
   });
 
   // ===========================================================================
-  // SUITE 5: findPublicRooms — phòng active, cũ trước, kèm số hiện vật còn sống
+  // SUITE 5: findPublicRooms — phòng active, cũ trước, không đếm hiện vật
   // ===========================================================================
   describe('Suite 5: findPublicRooms', () => {
     it('TC-R056: Lọc status ACTIVE, chưa xóa; sắp theo createdAt tăng dần', async () => {
@@ -489,13 +441,11 @@ describe('Task 6.2 — RoomsRepository Comprehensive Test Suite (100 Test Cases)
       assert.equal(mockRepo.mockQb.orderDir, 'ASC');
     });
 
-    it('TC-R057: Đếm hiện vật còn sống, không nạp danh sách hiện vật', async () => {
+    it('TC-R057: Không đếm và không nạp hiện vật (nơi gọi chỉ cần thông tin phòng)', async () => {
       const mockRepo = new MockTypeOrmRepository();
       await new RoomsRepository(mockRepo as unknown as Repository<Room>).findPublicRooms();
 
-      assert.deepEqual(mockRepo.mockQb.countMappings.map((m) => [m.mapTo, m.conditions]), [
-        ['room.liveExhibitsCount', ['exhibit.isDeleted = false']],
-      ]);
+      assert.deepEqual(mockRepo.mockQb.countMappings, []);
       assert.deepEqual(mockRepo.mockQb.joinedRelations, []);
     });
 

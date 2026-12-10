@@ -4,7 +4,7 @@ import { IconAlertTriangle, IconServer } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { StatCard } from '@/shared/components/data';
-import { ChartCard, categorical, reportStatusColor } from '@/shared/components/charts';
+import { BarChart, ChartCard, ComboChart, DonutChart, categorical, reportStatusColor } from '@/shared/components/charts';
 import { useAuth } from '@/core/auth/use-auth';
 import { statsService } from '@/services/stats.service';
 
@@ -168,77 +168,63 @@ export function DashboardPage() {
         <ChartCard
           title="Báo cáo theo trạng thái"
           description="Phân bố báo cáo vi phạm hiện tại"
-          type="donut"
           loading={chartsLoading}
           empty={reportsByStatus.length === 0}
-          series={reportsByStatus.map((r) => r.count)}
-          options={{
-            labels: reportsByStatus.map((r) => REPORT_STATUS_VI[r.label] ?? r.label),
-            colors: reportsByStatus.map((r) => reportStatusColor(r.label, scheme)),
-            legend: { position: 'bottom' },
-            plotOptions: { pie: { donut: { size: '62%' } } },
-            dataLabels: { enabled: true, formatter: (v: number) => `${Math.round(v)}%` },
-          }}
-        />
+        >
+          <DonutChart
+            ariaLabel="Báo cáo theo trạng thái"
+            slices={reportsByStatus.map((r) => ({
+              label: REPORT_STATUS_VI[r.label] ?? r.label,
+              value: r.count,
+              color: reportStatusColor(r.label, scheme),
+            }))}
+          />
+        </ChartCard>
 
         <ChartCard
           title="Hiện vật theo phòng"
           description="Số hiện vật đang có ở mỗi phòng trưng bày"
-          type="bar"
           loading={chartsLoading}
           empty={exhibitsByRoom.length === 0}
-          series={[{ name: 'Hiện vật', data: exhibitsByRoom.map((e) => e.count) }]}
-          options={{
-            colors: [ramp[0]],
-            plotOptions: {
-              bar: { horizontal: true, borderRadius: 4, borderRadiusApplication: 'end', barHeight: '60%' },
-            },
-            dataLabels: { enabled: true },
-            xaxis: { categories: exhibitsByRoom.map((e) => e.label) },
-            legend: { show: false },
-          }}
-        />
+        >
+          <BarChart
+            ariaLabel="Hiện vật theo phòng"
+            orientation="horizontal"
+            data={exhibitsByRoom.map((e) => ({ label: e.label, value: e.count, color: ramp[0] ?? '' }))}
+          />
+        </ChartCard>
       </SimpleGrid>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} mt="lg">
         <ChartCard
           title="Revision theo trạng thái"
           description="Phân bố phiên bản nội dung theo trạng thái duyệt"
-          type="bar"
           loading={chartsLoading}
           empty={revisionsByState.length === 0}
-          series={[{ name: 'Revision', data: revisionsByState.map((r) => r.count) }]}
-          options={{
-            colors: revisionsByState.map((_, i) => ramp[i % ramp.length]),
-            plotOptions: {
-              bar: { columnWidth: '50%', borderRadius: 4, borderRadiusApplication: 'end', distributed: true },
-            },
-            dataLabels: { enabled: true },
-            xaxis: { categories: revisionsByState.map((r) => REVISION_STATE_VI[r.label] ?? r.label) },
-            legend: { show: false },
-          }}
-        />
+        >
+          <BarChart
+            ariaLabel="Revision theo trạng thái"
+            data={revisionsByState.map((r, i) => ({
+              label: REVISION_STATE_VI[r.label] ?? r.label,
+              value: r.count,
+              color: ramp[i % ramp.length] ?? '',
+            }))}
+          />
+        </ChartCard>
 
         <ChartCard
           title="Hoạt động 14 ngày"
           description="Revision tạo mới và báo cáo gửi về mỗi ngày"
-          type="line"
           loading={chartsLoading}
           empty={activity.every((a) => a.revisions === 0 && a.reports === 0)}
-          series={[
-            { name: 'Revision', type: 'column', data: activity.map((a) => a.revisions) },
-            { name: 'Báo cáo', type: 'line', data: activity.map((a) => a.reports) },
-          ]}
-          options={{
-            colors: [ramp[0], ramp[1]],
-            stroke: { width: [0, 3], curve: 'smooth', lineCap: 'round' },
-            plotOptions: { bar: { columnWidth: '55%', borderRadius: 3, borderRadiusApplication: 'end' } },
-            markers: { size: [0, 4] },
-            xaxis: { categories: activity.map((a) => a.date.slice(5).replace('-', '/')) },
-            yaxis: { labels: { formatter: (v: number) => `${Math.round(v)}` } },
-            legend: { position: 'bottom' },
-          }}
-        />
+        >
+          <ComboChart
+            ariaLabel="Hoạt động 14 ngày"
+            categories={activity.map((a) => a.date.slice(5).replace('-', '/'))}
+            columns={{ name: 'Revision', color: ramp[0] ?? '', data: activity.map((a) => a.revisions) }}
+            line={{ name: 'Báo cáo', color: ramp[1] ?? '', data: activity.map((a) => a.reports) }}
+          />
+        </ChartCard>
       </SimpleGrid>
     </>
   );

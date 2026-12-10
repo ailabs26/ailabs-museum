@@ -2,6 +2,7 @@ import {
   Check,
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -9,6 +10,8 @@ import {
 import { ExhibitRevision } from './exhibit-revision.entity';
 
 @Entity('hotspots')
+// Nạp/xóa hotspot theo revision (FK `revision_id` trước đây không có index → quét cả bảng).
+@Index('IDX_hotspots_revision_order', ['revisionId', 'displayOrder'])
 @Check('CHK_hotspots_display_order', '"display_order" >= 0')
 export class Hotspot {
   @PrimaryGeneratedColumn('uuid')
