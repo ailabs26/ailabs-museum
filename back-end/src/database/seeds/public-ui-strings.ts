@@ -10,6 +10,31 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.search.all-rooms",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tất cả phòng", en: "All rooms", fr: "Toutes les salles", zh: "所有展厅", ko: "모든 전시실", ja: "すべての展示室" },
+  },
+  {
+    namespace: "ui.mobile.search.room-filter",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Lọc theo phòng", en: "Filter by room", fr: "Filtrer par salle", zh: "按展厅筛选", ko: "전시실별로 필터링", ja: "展示室で絞り込む" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải danh sách phòng…", en: "Loading rooms…", fr: "Chargement des salles…", zh: "正在加载展厅…", ko: "전시실을 불러오는 중…", ja: "展示室を読み込み中…" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được danh sách phòng", en: "Could not load rooms", fr: "Impossible de charger les salles", zh: "无法加载展厅", ko: "전시실을 불러올 수 없습니다", ja: "展示室を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-retry",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải lại danh sách phòng", en: "Reload rooms", fr: "Recharger les salles", zh: "重新加载展厅", ko: "전시실 다시 불러오기", ja: "展示室を再読み込み" },
+  },
+  {
     namespace: "ui.mobile.search.title",
     context: "Tìm kiếm hiện vật trên Mobile",
     values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Explorez le patrimoine", zh: "探索文化遗产", ko: "문화유산 탐방", ja: "文化遺産を探る" },

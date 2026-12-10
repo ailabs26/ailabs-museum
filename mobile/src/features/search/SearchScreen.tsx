@@ -1,14 +1,18 @@
 
+import { useIsRestoring } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useI18n } from '@/core/i18n/I18nProvider';
+import { useIsOnline } from '@/core/network/online-status';
 import { formatNumber } from '@/core/i18n/format';
 import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
 import { CatalogueAction, CatalogueHero, CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { localizeRoom } from '@/features/catalogue/localizeContent';
 import { useRoomsQuery } from '@/features/catalogue/room-queries';
+import { SearchRoomFilter } from './SearchRoomFilter';
 import { MAX_SEARCH_LENGTH, useExhibitSearch } from './useExhibitSearch';
 
 export function SearchScreen() {
@@ -19,8 +23,19 @@ export function SearchScreen() {
   const [inputFocused, setInputFocused] = useState(false);
   const [destinationError, setDestinationError] = useState(false);
   const rooms = useRoomsQuery();
-  const roomMap = useMemo(() => new Map(rooms.data?.map((room) => [room.id, room])), [rooms.data]);
-  const search = useExhibitSearch({ locale, roomId: null, focused });
+  const isRestoring = useIsRestoring();
+  const online = useIsOnline();
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const roomOptions = useMemo(() => (rooms.data ?? []).map((room) => localizeRoom(room, locale)), [rooms.data, locale]);
+  const roomMap = useMemo(() => new Map(roomOptions.map((room) => [room.id, room])), [roomOptions]);
+  useEffect(() => {
+    if (roomId && online && !isRestoring && rooms.isSuccess && !rooms.isFetching && !roomMap.has(roomId)) {
+      setRoomId(null);
+      setDestinationError(false);
+    }
+  }, [roomId, online, isRestoring, rooms.isSuccess, rooms.isFetching, roomMap]);
+
+  const search = useExhibitSearch({ locale, roomId, focused });
   const { raw, items, query } = search;
   const label = t('ui.mobile.search.input', 'Tìm kiếm hiện vật');
   const total = raw.trim() && raw.trim() === search.committed ? query.data?.pages[0]?.total : undefined;
@@ -52,6 +67,13 @@ export function SearchScreen() {
           }} />
         ) : null}
       </View>
+      <SearchRoomFilter
+        rooms={roomOptions}
+        selectedRoomId={roomId}
+        onSelect={(id) => { setDestinationError(false); setRoomId(id); }}
+        status={rooms.isError ? 'error' : rooms.isPending ? 'loading' : 'ready'}
+        onRetry={online ? () => { void rooms.refetch(); } : undefined}
+      />
       {!raw.trim() ? (
         <View style={styles.header}>
           <Text style={{ color: theme.muted, fontSize: 16 }}>
