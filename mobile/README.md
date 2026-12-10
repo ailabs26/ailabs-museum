@@ -91,14 +91,14 @@ npx eas update --channel preview --environment preview --message "..."  # OTA (M
 | MOB-E1-01 | Scaffold Expo app + chốt monorepo | ✅ Code xong (cần `npm install` để chạy) |
 | MOB-E1-02 | ESLint + Prettier | ✅ |
 | MOB-E1-03 | expo-router skeleton (tabs + stack) | ✅ |
-| MOB-E1-04 | app.config env + icon/splash | ✅ Config xong · ⚠️ cần asset icon/splash thật |
+| MOB-E1-04 | app.config env + icon/splash | ✅ Config + asset tạm theo brand · ⚠️ chờ designer duyệt asset |
 | MOB-E2-01 | Theme tokens | ✅ |
 | MOB-E2-04 | Layout (SafeArea/Header) | ✅ |
 | MOB-E2-05 | Dark mode + reduced motion tokens | ✅ |
 | MOB-E11-04 | Reduced motion toàn app | ✅ (hook sẵn sàng) |
 | MOB-E14-01 | Jest + RNTL + test mẫu | ✅ |
 | MOB-E1-05/06/07 | EAS Build/Submit/OTA | ⚙️ Config `eas.json` xong · ⏳ cần tài khoản để chạy |
-| MOB-E15-01..04 | Release & store | ⏳ cần tài khoản + build thật |
+| MOB-E15-01..04 | Release & store | ⚙️ Privacy manifest, quyền, submit profile xong · ⏳ cần tài khoản + build thật — checklist: `docs/tasks/mobile-release-internal-distribution.md` |
 | MOB-E6-07 | 2D fallback | ⏳ chờ 3D engine (TV4, MOB-E6) |
 | MOB-E9-04 | Thoát AR | ⏳ chờ AR (TV4, MOB-E9) |
 
