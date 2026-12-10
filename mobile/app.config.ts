@@ -71,6 +71,24 @@ function sentryPlugin(): [string, { organization: string; project: string }][] {
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim();
 const EAS_OWNER = process.env.EAS_OWNER?.trim();
 
+/**
+ * EAS Update (MOB-E1-07). Runtime theo `version` (policy appVersion): bản OTA chỉ đến build cùng version,
+ * đổi native (thêm module, nâng SDK) thì PHẢI tăng `version` để update JS cũ không chạy trên native mới.
+ * Kênh do build profile trong eas.json quyết định (preview/production). Chỉ bật khi có EAS project.
+ */
+function updatesConfig(): Pick<ExpoConfig, 'runtimeVersion' | 'updates'> {
+  if (!EAS_PROJECT_ID) return { updates: { enabled: false } };
+  return {
+    runtimeVersion: { policy: 'appVersion' },
+    updates: {
+      url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+      checkAutomatically: 'ON_LOAD',
+      // Không chặn khởi động chờ mạng: update tải nền, áp dụng ở lần mở sau.
+      fallbackToCacheTimeout: 0,
+    },
+  };
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `Aura Museum${NAME_SUFFIX[APP_ENV]}`,
@@ -78,6 +96,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(EAS_OWNER ? { owner: EAS_OWNER } : {}),
   scheme: 'auramuseum',
   version: '0.1.0',
+  ...updatesConfig(),
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
