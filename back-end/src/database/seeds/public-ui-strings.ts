@@ -10,6 +10,36 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.search.title",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Explorez le patrimoine", zh: "探索文化遗产", ko: "문화유산 탐방", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.search.input",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm hiện vật", en: "Search exhibits", fr: "Rechercher des objets", zh: "搜索展品", ko: "전시품 검색", ja: "展示品を検索" },
+  },
+  {
+    namespace: "ui.mobile.search.clear",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Xóa từ khóa", en: "Clear search", fr: "Effacer la recherche", zh: "清除搜索词", ko: "검색어 지우기", ja: "検索語を消去" },
+  },
+  {
+    namespace: "ui.mobile.search.hint",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Nhập tên hoặc mô tả để tìm hiện vật.", en: "Enter a name or description to find exhibits.", fr: "Saisissez un nom ou une description pour trouver des objets.", zh: "输入名称或描述以查找展品。", ko: "이름이나 설명을 입력해 전시품을 찾아보세요.", ja: "名前や説明を入力して展示品を探せます。" },
+  },
+  {
+    namespace: "ui.mobile.search.error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được kết quả tìm kiếm", en: "Could not load search results", fr: "Impossible de charger les résultats", zh: "无法加载搜索结果", ko: "검색 결과를 불러올 수 없습니다", ja: "検索結果を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.destination-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không mở được hiện vật này", en: "Could not open this exhibit", fr: "Impossible d’ouvrir cet objet", zh: "无法打开此展品", ko: "이 전시품을 열 수 없습니다", ja: "この展示品を開けませんでした" },
+  },
+  {
     namespace: "ui.mobile.detail.audio-progress",
     context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
     values: {
