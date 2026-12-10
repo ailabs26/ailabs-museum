@@ -1,19 +1,38 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Container, Text, Title, Stack } from '@mantine/core';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { RequireAuth } from '@/core/auth/RequireAuth';
 import { HomePage } from '@/pages/client/HomePage';
-import { CollectionPage } from '@/pages/client/CollectionPage';
-import { ExhibitDetailPage } from '@/pages/client/ExhibitDetailPage';
 import { RequirePermission } from '@/core/auth/RequirePermission';
 import { PERMISSIONS } from '@/core/auth/permissions';
 import { PublicLocaleProvider } from '@/core/i18n/public-locale';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ExhibitShortLinkPage } from '@/pages/client/ExhibitShortLinkPage';
-import { MuseumPage } from '@/pages/MuseumPage';
 import { PageLoader } from '@/shared/components/feedback/PageLoader';
 import { lazyPage } from './lazy-page';
+
+// Trang khách ngoài trang chủ: tách chunk để khách vào trang chủ (đa số) không phải tải code Bộ sưu tập, Chi tiết, Tour.
+// Trang chủ và trang link ngắn QR (rất nhỏ, chỉ chuyển hướng) giữ trong bundle chính để không thêm một lượt chờ chunk.
+const CollectionPage = lazyPage(() => import('@/pages/client/CollectionPage'), 'CollectionPage');
+const ExhibitDetailPage = lazyPage(() => import('@/pages/client/ExhibitDetailPage'), 'ExhibitDetailPage');
+const MuseumPage = lazyPage(() => import('@/pages/MuseumPage'), 'MuseumPage');
+
+/**
+ * Sau khi trang đầu vẽ xong, tải trước chunk Bộ sưu tập và Chi tiết lúc trình duyệt rảnh: đây là hai bước đi tiếp phổ biến
+ * nhất, nên chuyển trang vẫn tức thì. Không tải trước Tour (nặng hơn, chỉ cần khi khách chủ động mở 3D).
+ */
+function usePreloadPublicPages() {
+  useEffect(() => {
+    const preload = () => { CollectionPage.preload(); ExhibitDetailPage.preload(); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+}
 
 // Toàn bộ khu vực CMS tách khỏi bundle chính: khách tham quan không phải tải code quản trị.
 const AdminLayout = lazyPage(() => import('@/layouts/AdminLayout'), 'AdminLayout');
@@ -49,6 +68,7 @@ function NoAccess() {
 
 /** Bảng định tuyến toàn ứng dụng (public + admin). */
 export function AppRouter() {
+  usePreloadPublicPages();
   return (
     <Routes>
       {/* Client công khai */}
