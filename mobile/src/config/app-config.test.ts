@@ -51,3 +51,17 @@ describe('app.config EAS', () => {
     expect(config.owner).toBeUndefined();
   });
 });
+
+describe('app.config EAS Update', () => {
+  it('bật OTA theo EAS project với runtime appVersion, không chặn khởi động', () => {
+    const config = loadConfig({ EXPO_PUBLIC_API_URL: 'http://localhost:3001/api', EAS_PROJECT_ID: 'abc-123' });
+    expect(config.runtimeVersion).toEqual({ policy: 'appVersion' });
+    expect(config.updates).toMatchObject({ url: 'https://u.expo.dev/abc-123', fallbackToCacheTimeout: 0 });
+  });
+
+  it('tắt OTA khi chưa có EAS project', () => {
+    const config = loadConfig({ EXPO_PUBLIC_API_URL: 'http://localhost:3001/api' });
+    expect(config.updates).toEqual({ enabled: false });
+    expect(config.runtimeVersion).toBeUndefined();
+  });
+});

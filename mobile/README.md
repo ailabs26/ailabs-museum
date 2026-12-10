@@ -87,7 +87,7 @@ npx eas build --profile preview --platform all       # internal test
 npx eas build --profile production --platform all    # store build
 npx eas submit --profile production --platform ios    # TestFlight (MOB-E1-06)
 npx eas submit --profile production --platform android# Play internal (MOB-E1-06)
-npx eas update --channel preview                      # OTA (MOB-E1-07)
+npx eas update --channel preview --environment preview --message "..."  # OTA (MOB-E1-07), rollback: docs/tasks/mobile-eas-ota-updates.md
 ```
 
 ## Trạng thái task TV1
