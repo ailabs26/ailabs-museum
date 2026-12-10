@@ -24,7 +24,7 @@ function robotsSitemap(apiBaseUrl: string | undefined): Plugin {
 
 /**
  * Tách thư viện nền (ít đổi) khỏi code app (đổi mỗi lần deploy) để trình duyệt giữ cache vendor qua các lần deploy.
- * Chỉ gom các gói mà entry `main` vốn đã tải ngay: gói chỉ trang lazy dùng (three, apexcharts, @mantine/dates…)
+ * Chỉ gom các gói mà entry `main` vốn đã tải ngay: gói chỉ trang lazy dùng (three, @mantine/dates…)
  * KHÔNG được liệt kê ở đây, nếu không chúng bị kéo lên tải từ đầu. Mantine cũng không gom: gom cả gói thì component chỉ
  * trang quản trị dùng bị kéo vào vendor (đo được: +47 kB gzip tải ban đầu), nên để Rollup tách theo nơi dùng.
  */

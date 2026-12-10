@@ -73,7 +73,7 @@ export class StatsService {
     return { rooms, exhibits, revisions, reports, system };
   }
 
-  /** Dữ liệu cho các biểu đồ ApexCharts trên Dashboard. */
+  /** Dữ liệu cho các biểu đồ SVG trên Dashboard. */
   async charts(): Promise<StatsChartsDto> {
     const [reportsByStatus, exhibitsByRoom, revisionsByState, activityLast14Days] =
       await Promise.all([

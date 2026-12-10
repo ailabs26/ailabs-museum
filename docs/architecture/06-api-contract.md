@@ -162,7 +162,7 @@ body `{ ids }` (1–100), **tất cả hoặc không**, quyền như xóa, audit
 }
 ```
 
-`GET /admin/stats/charts` → `StatsChartsDto` (dữ liệu đã GROUP BY để FE vẽ ApexCharts):
+`GET /admin/stats/charts` → `StatsChartsDto` (dữ liệu đã GROUP BY để FE vẽ biểu đồ SVG):
 ```json
 {
   "reportsByStatus":    [ { "label": "open", "count": 4 } ],
