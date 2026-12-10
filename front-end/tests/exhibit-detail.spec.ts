@@ -226,6 +226,8 @@ test('[D06] background refresh does not steal focus from the back link', async (
   await page.goto(`/collection/sculpture/exhibits/${item.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
   await page.getByRole('link', { name: /Quay lại bộ sưu tập của phòng này/ }).click();
+  // Bộ sưu tập là chunk lazy: đợi trang tải xong (nút Làm mới bật lại) rồi mới chặn API, để chỉ chặn lần làm mới.
+  await expect(page.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/rooms/sculpture', async (route) => {
