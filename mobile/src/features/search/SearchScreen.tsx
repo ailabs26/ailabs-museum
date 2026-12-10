@@ -1,7 +1,6 @@
 
 import { useIsRestoring } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useI18n } from '@/core/i18n/I18nProvider';
@@ -13,16 +12,15 @@ import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { localizeRoom } from '@/features/catalogue/localizeContent';
 import { useRoomsQuery } from '@/features/catalogue/room-queries';
 import { SearchResultCard } from './SearchResultCard';
+import { useSearchNavigation } from './useSearchNavigation';
 import { SearchRoomFilter } from './SearchRoomFilter';
 import { MAX_SEARCH_LENGTH, useExhibitSearch } from './useExhibitSearch';
 
 export function SearchScreen() {
   const focused = useIsFocused();
-  const router = useRouter();
   const theme = useCatalogueTheme();
   const { locale, t } = useI18n();
   const [inputFocused, setInputFocused] = useState(false);
-  const [destinationError, setDestinationError] = useState(false);
   const rooms = useRoomsQuery();
   const isRestoring = useIsRestoring();
   const online = useIsOnline();
@@ -32,12 +30,14 @@ export function SearchScreen() {
   useEffect(() => {
     if (roomId && online && !isRestoring && rooms.isSuccess && !rooms.isFetching && !roomMap.has(roomId)) {
       setRoomId(null);
-      setDestinationError(false);
     }
   }, [roomId, online, isRestoring, rooms.isSuccess, rooms.isFetching, roomMap]);
 
   const search = useExhibitSearch({ locale, roomId, focused });
   const { raw, items, query } = search;
+  const navigation = useSearchNavigation({
+    rooms: roomMap, identity: JSON.stringify([locale, roomId, raw.trim()]), focused, online,
+  });
   const label = t('ui.mobile.search.input', 'Tìm kiếm hiện vật');
   const total = raw.trim() && raw.trim() === search.committed ? query.data?.pages[0]?.total : undefined;
 
@@ -50,7 +50,7 @@ export function SearchScreen() {
           placeholder={label}
           placeholderTextColor={theme.muted}
           value={raw}
-          onChangeText={(value) => { setDestinationError(false); search.setRaw(value); }}
+          onChangeText={search.setRaw}
           onSubmitEditing={search.commit}
           onFocus={() => setInputFocused(true)}
           onBlur={() => setInputFocused(false)}
@@ -62,16 +62,13 @@ export function SearchScreen() {
           }]}
         />
         {raw.length ? (
-          <CatalogueAction variant="outline" label={t('ui.mobile.search.clear', 'Xóa từ khóa')} onPress={() => {
-            setDestinationError(false);
-            search.clear();
-          }} />
+          <CatalogueAction variant="outline" label={t('ui.mobile.search.clear', 'Xóa từ khóa')} onPress={search.clear} />
         ) : null}
       </View>
       <SearchRoomFilter
         rooms={roomOptions}
         selectedRoomId={roomId}
-        onSelect={(id) => { setDestinationError(false); setRoomId(id); }}
+        onSelect={setRoomId}
         status={rooms.isError ? 'error' : rooms.isPending ? 'loading' : 'ready'}
         onRetry={online ? () => { void rooms.refetch(); } : undefined}
       />
@@ -93,8 +90,9 @@ export function SearchScreen() {
         <CatalogueFeedback kind="error" title={t('ui.mobile.search.error', 'Không tải được kết quả tìm kiếm')}
           onRetry={() => { void query.refetch(); }} />
       ) : null}
-      {destinationError ? (
-        <CatalogueFeedback kind="error" title={t('ui.mobile.search.destination-error', 'Không mở được hiện vật này')} />
+      {navigation.failedItem ? (
+        <CatalogueFeedback kind="error" title={t('ui.mobile.search.destination-error', 'Không mở được hiện vật này')}
+          onRetry={online ? navigation.retry : undefined} />
       ) : null}
     </View>
   );
@@ -105,14 +103,20 @@ export function SearchScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
+        ListFooterComponent={total !== undefined && query.hasNextPage ? (
+          query.isFetchingNextPage ? (
+            <CatalogueFeedback kind="loading" title={t('ui.mobile.search.loading-more', 'Đang tải thêm hiện vật…')} />
+          ) : (
+            <CatalogueAction variant="outline"
+              label={t('ui.mobile.search.load-more', 'Tải thêm hiện vật')}
+              onPress={() => { void search.loadMore(); }} />
+          )
+        ) : null}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         renderItem={({ item }) => (
-          <SearchResultCard item={item} roomName={roomMap.get(item.roomId)?.name} onSelect={() => {
-            const room = roomMap.get(item.roomId);
-            if (!room) { setDestinationError(true); return; }
-            router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: item.id, slug: room.slug } });
-          }} />
+          <SearchResultCard item={item} roomName={roomMap.get(item.roomId)?.name}
+            disabled={navigation.opening} onSelect={() => { void navigation.openExhibit(item); }} />
         )}
       />
     </CatalogueSurface>

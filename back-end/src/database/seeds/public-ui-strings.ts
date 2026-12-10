@@ -10,6 +10,16 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.search.load-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải thêm hiện vật", en: "Load more exhibits", fr: "Charger plus d’objets", zh: "加载更多展品", ko: "전시품 더 보기", ja: "展示品をもっと見る" },
+  },
+  {
+    namespace: "ui.mobile.search.loading-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải thêm hiện vật…", en: "Loading more exhibits…", fr: "Chargement d’autres objets…", zh: "正在加载更多展品…", ko: "전시품을 더 불러오는 중…", ja: "展示品を追加で読み込み中…" },
+  },
+  {
     namespace: "ui.mobile.search.all-rooms",
     context: "Tìm kiếm hiện vật trên Mobile",
     values: { vi: "Tất cả phòng", en: "All rooms", fr: "Toutes les salles", zh: "所有展厅", ko: "모든 전시실", ja: "すべての展示室" },
