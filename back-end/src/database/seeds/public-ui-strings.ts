@@ -10,6 +10,198 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    "namespace": "ui.mobile.settings.storage.models",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Mô hình 3D",
+      "en": "3D models",
+      "fr": "Modèles 3D",
+      "zh": "3D 模型",
+      "ko": "3D 모델",
+      "ja": "3Dモデル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.audio",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Thuyết minh âm thanh",
+      "en": "Audio guides",
+      "fr": "Audioguides",
+      "zh": "语音导览",
+      "ko": "오디오 가이드",
+      "ja": "音声ガイド"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.images",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hình ảnh",
+      "en": "Images",
+      "fr": "Images",
+      "zh": "图片",
+      "ko": "이미지",
+      "ja": "画像"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.catalogue",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Nội dung xem offline",
+      "en": "Offline content",
+      "fr": "Contenu hors ligne",
+      "zh": "离线内容",
+      "ko": "오프라인 콘텐츠",
+      "ja": "オフラインコンテンツ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.all",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "tất cả",
+      "en": "all cache entries",
+      "fr": "tout le cache",
+      "zh": "全部缓存",
+      "ko": "모든 캐시",
+      "ja": "すべてのキャッシュ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.unmeasured",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không đo được",
+      "en": "Size unavailable",
+      "fr": "Taille indisponible",
+      "zh": "无法测量大小",
+      "ko": "용량 확인 불가",
+      "ja": "容量を計測できません"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.count",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "{count} mục",
+      "en": "Items: {count}",
+      "fr": "Éléments : {count}",
+      "zh": "{count} 项",
+      "ko": "{count}개 항목",
+      "ja": "{count}件"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.prompt",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bạn muốn xóa {target}?",
+      "en": "Clear {target}?",
+      "fr": "Effacer : {target} ?",
+      "zh": "要清除{target}吗？",
+      "ko": "{target} 항목을 지울까요?",
+      "ja": "{target}を削除しますか？"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.cancel-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hủy xóa {target}",
+      "en": "Cancel clearing {target}",
+      "fr": "Annuler l’effacement de {target}",
+      "zh": "取消清除{target}",
+      "ko": "{target} 지우기 취소",
+      "ja": "{target}の削除をキャンセル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận",
+      "en": "Confirm",
+      "fr": "Confirmer",
+      "zh": "确认",
+      "ko": "확인",
+      "ja": "確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận xóa {target}",
+      "en": "Confirm clearing {target}",
+      "fr": "Confirmer l’effacement de {target}",
+      "zh": "确认清除{target}",
+      "ko": "{target} 지우기 확인",
+      "ja": "{target}の削除を確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa {target}",
+      "en": "Clear {target}",
+      "fr": "Effacer : {target}",
+      "zh": "清除{target}",
+      "ko": "{target} 지우기",
+      "ja": "{target}を削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa",
+      "en": "Clear",
+      "fr": "Effacer",
+      "zh": "清除",
+      "ko": "지우기",
+      "ja": "削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clearing",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đang xóa bộ nhớ đệm…",
+      "en": "Clearing cache…",
+      "fr": "Effacement du cache…",
+      "zh": "正在清除缓存…",
+      "ko": "캐시 지우는 중…",
+      "ja": "キャッシュを削除しています…"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.failure",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xóa được: {groups}.",
+      "en": "Could not clear: {groups}.",
+      "fr": "Impossible d’effacer : {groups}.",
+      "zh": "无法清除：{groups}。",
+      "ko": "지우지 못한 항목: {groups}.",
+      "ja": "削除できませんでした：{groups}。"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.success",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đã xóa {target}.",
+      "en": "Cleared {target}.",
+      "fr": "Effacement terminé : {target}.",
+      "zh": "已清除{target}。",
+      "ko": "{target} 지우기를 완료했습니다.",
+      "ja": "{target}を削除しました。"
+    }
+  },
+  {
     "namespace": "ui.mobile.settings.language",
     "context": "Cài đặt ứng dụng Mobile",
     "values": {
