@@ -16,6 +16,8 @@
 
 **Baseline khảo sát:** [`e9d23dcfce030c23dff599caf1939d0534b3af6f`](https://github.com/ailabs26/ailabs-museum/tree/e9d23dcfce030c23dff599caf1939d0534b3af6f), merge #260 ngày 10/12/2026. Khi khảo sát, Backend, Frontend và Mobile CI thành công; Frontend E2E còn chạy. Fetch lại trước khi tạo nhánh; ghi SHA thực và CI mới, không mặc định baseline không đổi. Đây là tài liệu triển khai, chưa phải kết quả kiểm thử tính năng.
 
+Kết quả triển khai local, mapping commit, quality gates và các mục còn chờ nằm trong [task ledger](../tasks/mobile-visitor-shell-redesign.md).
+
 ## 1. Hiện trạng và phạm vi
 
 | Thành phần | Hiện trạng tại baseline | Hướng xử lý |
@@ -149,9 +151,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Kiểm `git status`, diff và baseline typecheck/lint/Jest/seed; ghi fail/skip thật.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Fetch origin/dev, nếu khác SHA khảo sát thì đối chiếu source và cập nhật contract trước khi branch. Dùng worktree/branch sạch; không xóa thay đổi người dùng. Xác minh lockfile Ionicons và API, lập danh sách key hiện có. Đối chiếu scope TV1/TV2, ghi trạng thái review.
-- [ ] Chạy lại gate: `git fetch origin dev; git rev-parse origin/dev; git status --short; mobile npm run typecheck, npm run lint, npm test -- --runInBand; BE npm run test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "docs(mob): plan visitor shell redesign"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Fetch origin/dev, nếu khác SHA khảo sát thì đối chiếu source và cập nhật contract trước khi branch. Dùng worktree/branch sạch; không xóa thay đổi người dùng. Xác minh lockfile Ionicons và API, lập danh sách key hiện có. Đối chiếu scope TV1/TV2, ghi trạng thái review.
+- [x] Chạy lại gate: `git fetch origin dev; git rev-parse origin/dev; git status --short; mobile npm run typecheck, npm run lint, npm test -- --runInBand; BE npm run test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "docs(mob): plan visitor shell redesign"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-02 — Shared Icons
 
@@ -163,9 +165,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Font chưa load/reject → không tofu, label của parent vẫn hiển thị; load đúng một lần, decorative icon không tạo accessible target; mapping 4 tab đúng outline/filled.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Kiểm `npm ls @expo/vector-icons`, `npx expo install @expo/vector-icons` từ mobile; kiểm package/lock chỉ thay đổi cần thiết. Tạo wrapper Ionicons, dùng local loadFont một lần có guard late resolve, fallback giữ kích thước, không fetch font remote. Giới hạn glyph được dùng; không thêm dep khác. Test mock lỗi font.
+- [x] Triển khai: Kiểm `npm ls @expo/vector-icons`, `npx expo install @expo/vector-icons` từ mobile; kiểm package/lock chỉ thay đổi cần thiết. Tạo wrapper Ionicons, dùng local loadFont một lần có guard late resolve, fallback giữ kích thước, không fetch font remote. Giới hạn glyph được dùng; không thêm dep khác. Test mock lỗi font.
 - [ ] Chạy lại gate: `src/components/ui/VisitorIcon.test.tsx; npx expo install --check; npm ls @expo/vector-icons`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): introduce shared visitor icons with local font fallback"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): introduce shared visitor icons with local font fallback"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-03 — Bottom Tab Redesign
 
@@ -177,9 +179,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: 4 screen names đúng thứ tự, label theo locale, selected icon đổi theo focused, theme dark/light đúng; chuyển locale không remount; font fallback vẫn bấm được. Kiểm safe-area/keyboard và label dài trên Web.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Dùng tabBarIcon callback nhận focused/color/size; active pill sand và icon filled, inactive outline, bar paper/border, label weight/focus. Không override tab press hoặc stack behavior; min target 48, không fixed total bar height; fontScale cao cho phép wrap/tăng height. Không vẽ home indicator giả, không thay root Stack. TV1 review navigation presentation.
+- [x] Triển khai: Dùng tabBarIcon callback nhận focused/color/size; active pill sand và icon filled, inactive outline, bar paper/border, label weight/focus. Không override tab press hoặc stack behavior; min target 48, không fixed total bar height; fontScale cao cho phép wrap/tăng height. Không vẽ home indicator giả, không thay root Stack. TV1 review navigation presentation.
 - [ ] Chạy lại gate: `src/features/navigation/VisitorTabs.test.tsx; kiểm Web 320/390/768dp, keyboard Tab/Enter và back`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): style visitor bottom tabs with accessible icons"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): style visitor bottom tabs with accessible icons"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-04 — Search API và DTO validation
 
@@ -191,9 +193,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Request q tiếng Việt, %/_ và CJK được encode, lang/roomId/page/pageSize đúng; no roomId khi null; signal truyền nguyên. Reject envelope sai/UUID/meta/page sai/room mismatch; strip model/audio, image lỗi→null, name/description giữ server locale.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Tạo Zod projection §4.1, chỉ parse data cần dùng; GET qua http.raw, page size 12, không sort. Lỗi schema ApiException 502 an toàn; không tự tạo roomSlug. Kiểm server contract bằng fixture và đọc API dev được phép; không đổi BE runtime.
-- [ ] Chạy lại gate: `src/features/search/search-api.test.ts; đối chiếu public-search.contract.spec.ts`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): consume validated public exhibit search API"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Tạo Zod projection §4.1, chỉ parse data cần dùng; GET qua http.raw, page size 12, không sort. Lỗi schema ApiException 502 an toàn; không tự tạo roomSlug. Kiểm server contract bằng fixture và đọc API dev được phép; không đổi BE runtime.
+- [x] Chạy lại gate: `src/features/search/search-api.test.ts; đối chiếu public-search.contract.spec.ts`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): consume validated public exhibit search API"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-05 — Search Query & Debounce
 
@@ -205,9 +207,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Fake timers 299ms=0 request, 300ms=1; blank=0; 1 ký tự CJK hợp lệ; clear/submit/blur đúng; A→B deferred trả ngược không hiện A; đổi lang/filter key mới, no keepPreviousData; meta.persist=false, gcTime 120000; restore chặn fetch.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Tách normalizeKeyword và searchKey. useInfiniteQuery như §4.2, guard raw vs committed, focus + restore, timer cleanup và hủy đúng key khi rời; không xóa room cache. Giữ raw/filter trên tab, không persist từ khóa. Retry tạm thời tối đa 1, tôn trọng retry-after; không retry canceled/4xx. Test cancel thực signal, không chỉ mock state.
-- [ ] Chạy lại gate: `src/features/search/useExhibitSearch.test.tsx`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): manage debounced search queries without persistent history"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Tách normalizeKeyword và searchKey. useInfiniteQuery như §4.2, guard raw vs committed, focus + restore, timer cleanup và hủy đúng key khi rời; không xóa room cache. Giữ raw/filter trên tab, không persist từ khóa. Retry tạm thời tối đa 1, tôn trọng retry-after; không retry canceled/4xx. Test cancel thực signal, không chỉ mock state.
+- [x] Chạy lại gate: `src/features/search/useExhibitSearch.test.tsx`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): manage debounced search queries without persistent history"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-06 — Search Screen Layout và vertical slice
 
@@ -219,9 +221,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Nhập q → đúng kết quả, count từ meta; clear về idle; tap result có room đúng → push Detail; blank không request; input label/clear và keyboard submit; 320dp không cắt chữ.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Route mỏng gọi SearchScreen, dùng CatalogueSurface edges phù hợp tab safe area và FlatList (header chứa hero/input), keyboardShouldPersistTaps handled. Tích hợp keyword/search thật; kết quả tối thiểu tên/description và navigation có slug từ rooms list; chưa resolve thì thông báo, không fake CTA. Seed literal keys cùng commit. Không mount GLB/audio.
-- [ ] Chạy lại gate: `src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): replace search placeholder with functional editorial search"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Route mỏng gọi SearchScreen, dùng CatalogueSurface edges phù hợp tab safe area và FlatList (header chứa hero/input), keyboardShouldPersistTaps handled. Tích hợp keyword/search thật; kết quả tối thiểu tên/description và navigation có slug từ rooms list; chưa resolve thì thông báo, không fake CTA. Seed literal keys cùng commit. Không mount GLB/audio.
+- [x] Chạy lại gate: `src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): replace search placeholder with functional editorial search"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-07 — Room Filter
 
@@ -233,9 +235,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: All→room UUID gọi API filter, không fetch room detail; chọn cùng filter không refetch vô ích; đổi locale giữ filter/raw; list pending/error không reset; authoritative list thiếu room đã chọn→all; không giả tên phòng.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Tạo filter wrap/select tối giản, radio/selected accessible, all là null. Dữ liệu room summary giữ cache và localization; retry list riêng, vẫn dùng global search nếu list lỗi. Áp dụng filter ngay khi keyword đã commit; khi đang debounce không gửi query cũ. Guard roomId đã xác nhận hợp lệ.
-- [ ] Chạy lại gate: `src/features/search/SearchRoomFilter.test.tsx; src/features/search/useExhibitSearch.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): add published room filters to exhibit search"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Tạo filter wrap/select tối giản, radio/selected accessible, all là null. Dữ liệu room summary giữ cache và localization; retry list riêng, vẫn dùng global search nếu list lỗi. Áp dụng filter ngay khi keyword đã commit; khi đang debounce không gửi query cũ. Guard roomId đã xác nhận hợp lệ.
+- [x] Chạy lại gate: `src/features/search/SearchRoomFilter.test.tsx; src/features/search/useExhibitSearch.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): add published room filters to exhibit search"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-08 — Search Result Card
 
@@ -247,9 +249,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Card giữ ảnh 4:3 contain, ảnh null/404 placeholder không đổi kích thước; đổi id/url reset lỗi, recyclingKey đúng; không đọc trùng ảnh/label; tên dài 2× vẫn đọc; không room name giả.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Dùng card paper 16 radius, text serif, ảnh contain từ published URL, memory-disk policy theo project; fallback decoration. Tách state theo image identity để tránh stale error. Một Pressable với label tên và hint mở detail; room name optional, CTA không lồng Pressable. Không ép SearchItem thành full exhibit DTO hoặc tạo giả model.
-- [ ] Chạy lại gate: `src/features/search/SearchResultCard.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): present published exhibit search results with editorial cards"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Dùng card paper 16 radius, text serif, ảnh contain từ published URL, memory-disk policy theo project; fallback decoration. Tách state theo image identity để tránh stale error. Một Pressable với label tên và hint mở detail; room name optional, CTA không lồng Pressable. Không ép SearchItem thành full exhibit DTO hoặc tạo giả model.
+- [x] Chạy lại gate: `src/features/search/SearchResultCard.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): present published exhibit search results with editorial cards"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-09 — Pagination và Navigation
 
@@ -261,9 +263,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Page 1/2/3, duplicate ID và empty mapped page có total: next theo meta, dedupe giữ thứ tự, double tap 1 request, page N lỗi giữ list/retry N. Room known push đúng slug/id; missing room lookup click-only; mismatch/404/offline không push; late lookup sau clear/blur không push.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Thêm getNextPageParam và manual load more button; isFetchingNextPage + ref guard; không auto onEndReached, không reorder. Location schema UUID và roomSlug nonblank; encode id, signal, status handling. Known room dùng map; unknown room fallback online lookup đúng 1 request, guard identity/unmount. Không sửa deep-link framework, không nạp room detail trước khi mở.
-- [ ] Chạy lại gate: `src/features/search/useExhibitSearch.test.tsx; src/features/search/useSearchNavigation.test.tsx; src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): paginate search and resolve exhibit destinations safely"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Thêm getNextPageParam và manual load more button; isFetchingNextPage + ref guard; không auto onEndReached, không reorder. Location schema UUID và roomSlug nonblank; encode id, signal, status handling. Known room dùng map; unknown room fallback online lookup đúng 1 request, guard identity/unmount. Không sửa deep-link framework, không nạp room detail trước khi mở.
+- [x] Chạy lại gate: `src/features/search/useExhibitSearch.test.tsx; src/features/search/useSearchNavigation.test.tsx; src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): paginate search and resolve exhibit destinations safely"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-10 — Search Feedback States
 
@@ -275,9 +277,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Blank/restore/offline/pending/error/empty/ready; stale exact-key data giữ khi refresh lỗi, keyword mới không render stale; next-page error giữ cards; 429 không retry spam; offline cache RAM exact-key đọc được, miss không fetch; retry list/search tách.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Cài thứ tự state §4.2, helper thuần và localized feedback; count chỉ khi meta hợp lệ. Offline/stale banner với data; CTA retry theo query gặp lỗi; 429 respect Retry-After. Không hứa search offline sau restart. Không hiện empty lúc đang debounce/restoring.
-- [ ] Chạy lại gate: `src/features/search/searchStatus.test.ts; src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "fix(mob): isolate search loading errors and offline results"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Cài thứ tự state §4.2, helper thuần và localized feedback; count chỉ khi meta hợp lệ. Offline/stale banner với data; CTA retry theo query gặp lỗi; 429 respect Retry-After. Không hứa search offline sau restart. Không hiện empty lúc đang debounce/restoring.
+- [x] Chạy lại gate: `src/features/search/searchStatus.test.ts; src/features/search/SearchScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "fix(mob): isolate search loading errors and offline results"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-11 — Settings Layout
 
@@ -289,9 +291,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Màn Settings có 2 nhóm chức năng cũ, tiêu đề dịch, scroll/safe area; không thay provider/clearStorage; bỏ text debug production; không placeholder controls.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Dùng hero nhỏ, ScrollView maxWidth từ CatalogueSurface, nhóm card paper và header icon. Mount LanguageSettings/StorageSettings hiện có một lần, không bọc card lồng card vô ích. Các nhóm appearance/about chỉ đưa vào khi MP-14/15 có dữ liệu thật; không fake toggle. Seed heading cùng commit.
-- [ ] Chạy lại gate: `src/features/settings/SettingsScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): organize settings with heritage editorial sections"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Dùng hero nhỏ, ScrollView maxWidth từ CatalogueSurface, nhóm card paper và header icon. Mount LanguageSettings/StorageSettings hiện có một lần, không bọc card lồng card vô ích. Các nhóm appearance/about chỉ đưa vào khi MP-14/15 có dữ liệu thật; không fake toggle. Seed heading cùng commit.
+- [x] Chạy lại gate: `src/features/settings/SettingsScreen.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): organize settings with heritage editorial sections"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-12 — Language Settings Redesign
 
@@ -303,9 +305,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: 6 radio, đúng 1 checked, chọn English lưu en vào locale storage, runtime labels đổi, không reset search raw/filter/tab; selected no-op; focus 48dp.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Thay border/padding và check icon bằng catalogueTheme; tự danh các ngôn ngữ giữ nguyên, accessibilityLanguage toBcp47, radio checked. Chỉ gọi setLocale khi khác; không thêm AsyncStorage key. Kiểm regression LanguageSettings cũ, cache CMS override giữ nguyên.
-- [ ] Chạy lại gate: `src/features/settings/LanguageSettings.test.tsx; src/features/settings/SettingsScreen.test.tsx; BE test:seed nếu đổi key`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): refine language selection with accessible editorial radios"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Thay border/padding và check icon bằng catalogueTheme; tự danh các ngôn ngữ giữ nguyên, accessibilityLanguage toBcp47, radio checked. Chỉ gọi setLocale khi khác; không thêm AsyncStorage key. Kiểm regression LanguageSettings cũ, cache CMS override giữ nguyên.
+- [x] Chạy lại gate: `src/features/settings/LanguageSettings.test.tsx; src/features/settings/SettingsScreen.test.tsx; BE test:seed nếu đổi key`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): refine language selection with accessible editorial radios"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-13 — Storage Settings Redesign
 
@@ -317,9 +319,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Confirm/Hủy từng loại, clear all offline không treo, 4 nhóm, session và persist:false giữ; ảnh/null usage không 0 B; one group reject báo đúng group, nhóm khác tiếp tục; double confirm 1 batch; locale đổi giữ target/result dịch mới; refresh stale/unmount guard; search không tính vào catalogue.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Tổ chức row label/usage + clear; confirm inline wrap và error tone; không fake dung lượng. Giữ allSettled, useSyncExternalStore subscribe, focus refresh. Guard pending ref; structured result dịch khi render, latest locale; cập nhật usage theo generation; không xóa toàn client, không sửa resetQueries/LRU. Format 1024 B/KB/MB bằng formatNumber, giữ shared formatter. TV2 review trước merge, nếu chưa có review ghi pending, không tuyên bố cache nghiệm thu.
+- [x] Triển khai: Tổ chức row label/usage + clear; confirm inline wrap và error tone; không fake dung lượng. Giữ allSettled, useSyncExternalStore subscribe, focus refresh. Guard pending ref; structured result dịch khi render, latest locale; cập nhật usage theo generation; không xóa toàn client, không sửa resetQueries/LRU. Format 1024 B/KB/MB bằng formatNumber, giữ shared formatter. TV2 review trước merge, nếu chưa có review ghi pending, không tuyên bố cache nghiệm thu.
 - [ ] Chạy lại gate: `src/features/settings/StorageSettings.test.tsx; src/features/settings/formatStorageBytes.test.ts; BE test:seed; review TV2`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): localize cache management while preserving storage operations"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): localize cache management while preserving storage operations"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-14 — Appearance và Accessibility Settings
 
@@ -331,9 +333,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Light/dark và reduced motion true/false đúng; khi native hook đổi thì text đổi; không switch/onPress giả; không ghi storage hoặc đổi global theme.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Hai nhóm Giao diện và Trợ năng, icon moon/sun/accessibility, text “Theo hệ thống” và status localized. Giữ provider hiện có, không mở hệ thống setting giả hoặc cài đặt theme thủ công. Seed 6 locale.
-- [ ] Chạy lại gate: `src/features/settings/AppearanceSettings.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): display system appearance and reduced motion settings"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Hai nhóm Giao diện và Trợ năng, icon moon/sun/accessibility, text “Theo hệ thống” và status localized. Giữ provider hiện có, không mở hệ thống setting giả hoặc cài đặt theme thủ công. Seed 6 locale.
+- [x] Chạy lại gate: `src/features/settings/AppearanceSettings.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): display system appearance and reduced motion settings"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-15 — About Application
 
@@ -345,9 +347,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Version thật 0.1.0 khi config trả giá trị đó; version null→unknown; dev có env, staging/production không có debug; không render API URL/DSN/token; không link giả.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Hiển thị branding, version localized, nhãn development chỉ ở appEnv development. Không hardcode build/version, không thêm contact/privacy links nếu không có nguồn chính thức. Không yêu cầu permission mới.
-- [ ] Chạy lại gate: `src/features/settings/AboutSettings.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "feat(mob): present truthful application information in settings"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Hiển thị branding, version localized, nhãn development chỉ ở appEnv development. Không hardcode build/version, không thêm contact/privacy links nếu không có nguồn chính thức. Không yêu cầu permission mới.
+- [x] Chạy lại gate: `src/features/settings/AboutSettings.test.tsx; BE test:seed`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "feat(mob): present truthful application information in settings"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-16 — Localization, Dark Mode và Accessibility
 
@@ -359,9 +361,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: 6 locale mounted với CMS override/fallback, placeholder params khớp; locale change search lang đúng, giữ raw/filter; tab label dài 320dp/2× không clip; dark contrast; storage result đổi locale; keyboard focus; icon load error không che label.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Audit literal strings và seed key; không thêm key trùng. Chạy guard scan mobile; dùng localized plural/count/formatBytes. Đảm bảo semantics roles/checked/selected và icon decorative, touch 48dp, font scaling. Nếu native chưa có device chỉ ghi Web/test evidence. Không tắt allowFontScaling để pass layout.
+- [x] Triển khai: Audit literal strings và seed key; không thêm key trùng. Chạy guard scan mobile; dùng localized plural/count/formatBytes. Đảm bảo semantics roles/checked/selected và icon decorative, touch 48dp, font scaling. Nếu native chưa có device chỉ ghi Web/test evidence. Không tắt allowFontScaling để pass layout.
 - [ ] Chạy lại gate: `src/features/search/SearchScreen.test.tsx; src/features/navigation/VisitorTabs.test.tsx; src/features/settings/SettingsScreen.test.tsx; BE test:seed; Web QA`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "fix(mob): harden visitor shell localization and accessibility"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Review diff scoped; commit `git commit -m "fix(mob): harden visitor shell localization and accessibility"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-17 — Regression và Performance
 
@@ -373,9 +375,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Home→Rooms→Search→Detail→Back giữ query/filter/scroll hợp lý; Settings đổi locale rồi về Search; 150 items phân trang 12, 0 detail fan-out; no GLB/audio trước Detail; cache persist:false; 4 tab vẫn route đúng; clear cache không xóa session; bundle <=4 MiB mỗi platform.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Dùng mocked public API fixture, deferred response và fake timer; test page 12/24/150, không tự tải tất cả. Chạy regression Home/Catalogue/Detail/audio/i18n/offline, typecheck lint full Jest, BE seed, FE translation regression. Đo Hermes Android/iOS export và tổng font asset riêng; không suy FPS từ test. Nếu vượt budget, không tự nâng, ghi số và tìm nguyên nhân.
-- [ ] Chạy lại gate: `src/features/search/visitor-shell-regression.test.tsx; full quality gates §9`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "test(mob): verify visitor shell navigation query and cache budgets"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Triển khai: Dùng mocked public API fixture, deferred response và fake timer; test page 12/24/150, không tự tải tất cả. Chạy regression Home/Catalogue/Detail/audio/i18n/offline, typecheck lint full Jest, BE seed, FE translation regression. Đo Hermes Android/iOS export và tổng font asset riêng; không suy FPS từ test. Nếu vượt budget, không tự nâng, ghi số và tìm nguyên nhân.
+- [x] Chạy lại gate: `src/features/search/visitor-shell-regression.test.tsx; full quality gates §9`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
+- [x] Review diff scoped; commit `git commit -m "test(mob): verify visitor shell navigation query and cache budgets"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ### MP-18 — Visual QA và Handoff
 
@@ -387,9 +389,9 @@ Lệnh test tập trung chạy từ `mobile/`: `npm test -- --runInBand --runTes
 
 - [ ] Viết ca kiểm thử/đối chiếu: Kiểm AC-01–18, ảnh/trace thật, review diff, không đánh dấu native/seed/TV2 pass khi thiếu evidence.
 - [ ] Chạy ca kiểm thử tập trung hoặc kiểm baseline, lưu lỗi đúng kỳ vọng; không chấp nhận fail do mock/fixture sai.
-- [ ] Triển khai: Fetch dev lại, review file ownership, kiểm Git diff/status; chạy Expo Web light/dark 6 locale và viewport matrix, actual public API read-only + fixture riêng. Native Android/iOS, font 2×, TalkBack/VoiceOver, keyboard/safe area, cache clear chỉ trên môi trường test. Ghi SHA/lệnh/exit code/pass fail skip, đường dẫn evidence, reviewer. Không tự push/merge.
+- [x] Triển khai: Fetch dev lại, review file ownership, kiểm Git diff/status; chạy Expo Web light/dark 6 locale và viewport matrix, actual public API read-only + fixture riêng. Native Android/iOS, font 2×, TalkBack/VoiceOver, keyboard/safe area, cache clear chỉ trên môi trường test. Ghi SHA/lệnh/exit code/pass fail skip, đường dẫn evidence, reviewer. Không tự push/merge.
 - [ ] Chạy lại gate: `git diff origin/dev...HEAD --stat; git diff --check; git status --short; quality gates §9, QA matrix`. Với chuỗi file test, dùng `npm test -- --runInBand --runTestsByPath` theo hướng dẫn đầu mục; lệnh shell chạy theo thư mục tương ứng. Yêu cầu pass hoặc ghi blocker, không bỏ test cũ để xanh.
-- [ ] Review diff scoped; commit `git commit -m "docs(mob): record visitor shell redesign verification evidence"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
+- [x] Review diff scoped; commit `git commit -m "docs(mob): record visitor shell redesign verification evidence"` sau khi stage đúng file của slice. Cập nhật ledger SHA/lệnh thực, không tạo commit rỗng.
 
 ## 9. Quality gates và nghiệm thu
 
