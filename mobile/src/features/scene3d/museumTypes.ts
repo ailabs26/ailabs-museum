@@ -72,7 +72,14 @@ export interface PublicExhibitImage {
 
 /** Một track audio guide theo ngôn ngữ (MOB-E5-02): audio + phụ đề + transcript. */
 export interface PublicExhibitAudioTrack {
-  audio: { url: string; mimeType: string; rights?: Partial<MediaRights> | null };
+  audio: {
+    url: string;
+    mimeType: string;
+    rights?: Partial<MediaRights> | null;
+    /** Mã media (API luôn trả): nội dung một mã không đổi → làm khóa cache bản thu (MD-08). */
+    id?: string;
+    sizeBytes?: number;
+  };
   subtitle: { url: string; mimeType: string } | null;
   transcript: string | null;
 }

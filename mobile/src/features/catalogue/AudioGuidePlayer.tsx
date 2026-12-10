@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { formatBytes } from '@/shared/format-bytes';
 import { formatDuration } from '@/shared/format-duration';
 import { useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
@@ -9,7 +10,10 @@ import { LOCALES, type AppLocale } from '@/core/i18n/locales';
 import { toBcp47 } from '@/core/i18n/format';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
+import type { AudioDownloadError } from './audioOfflineCache';
 import { useCatalogueTheme } from './catalogueTheme';
+import { useOfflineAudio } from './useOfflineAudio';
+import type { Translator } from '@/core/i18n/I18nProvider';
 
 const SKIP_MS = 10_000;
 
@@ -51,9 +55,22 @@ export function AudioGuidePlayer({
   if (override && !hasOverride) setOverride(null);
   const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale);
   const track = locale ? tracks[locale] : null;
+  const offline = useOfflineAudio(track);
+  const remote = track?.audio.url.trim() || undefined;
+  // Có file trên máy thì phát từ file; chờ kiểm cache xong để không mở nhầm bản stream.
+  const candidate = offline.checked ? (offline.cachedUri ?? (online ? remote : undefined)) : undefined;
+  // Giữ nguyên nguồn trong một phiên nghe: tải xong giữa chừng không làm bài đang phát mở lại từ đầu.
+  // Chỉ đổi sang file khi đang stream mà mất mạng (stream không phát tiếp được nữa).
+  const sourceIdentity = `${sessionKey}:${locale ?? ''}:${retryKey}`;
+  const [pinned, setPinned] = useState<{ identity: string; uri: string } | null>(null);
+  const pinValid = pinned?.identity === sourceIdentity;
+  const repin = Boolean(candidate) && (!pinValid || (!online && candidate === offline.cachedUri && pinned.uri !== candidate));
+  if (repin && candidate) setPinned({ identity: sourceIdentity, uri: candidate });
+  const source = repin ? candidate : pinValid ? pinned.uri : candidate;
+  const playsLocalFile = Boolean(source && source === offline.cachedUri);
   const { isLoaded, playRequested, positionMillis, durationMillis, error, togglePlay, seekBy } =
-    useAudioGuide(track?.audio.url.trim() || undefined, {
-      active: active && online,
+    useAudioGuide(source, {
+      active: active && (online || playsLocalFile),
       sessionKey: `${sessionKey}:${locale ?? ''}`,
       retryKey,
     });
@@ -106,9 +123,11 @@ export function AudioGuidePlayer({
         </Text>
       ) : null}
 
-      {!online ? (
+      {!online && !playsLocalFile ? (
         <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
-          {t('ui.mobile.audio.offline', 'Cần kết nối mạng để nghe thuyết minh.')}
+          {offline.canDownload
+            ? t('ui.mobile.audio.not-downloaded', 'Bản thu này chưa được tải về máy. Kết nối mạng để nghe hoặc tải về.')
+            : t('ui.mobile.audio.offline', 'Cần kết nối mạng để nghe thuyết minh.')}
         </Text>
       ) : error ? (
         <View style={styles.feedback}>
@@ -173,8 +192,55 @@ export function AudioGuidePlayer({
           disabled={!canControl}
         />
       </View>
+
+      {offline.canDownload ? (
+        <View style={styles.feedback}>
+          {offline.cachedUri ? (
+            <Text style={[styles.caption, { color: theme.muted }]}>
+              {t('ui.mobile.audio.downloaded', 'Đã tải bản thu về máy, nghe được khi offline.')}
+            </Text>
+          ) : offline.progress !== null ? (
+            <Button
+              label={t('ui.mobile.audio.downloading', 'Đang tải bản thu {percent}% — Hủy', {
+                percent: Math.round(offline.progress * 100),
+              })}
+              accessibilityLabel={t('ui.mobile.audio.download-cancel-a11y', 'Hủy tải bản thu')}
+              variant="secondary"
+              onPress={offline.cancel}
+            />
+          ) : online ? (
+            <Button
+              label={t('ui.mobile.audio.download', 'Tải bản thu ({size}) để nghe offline', {
+                size: formatBytes(offline.sizeBytes),
+              })}
+              variant="secondary"
+              onPress={offline.start}
+            />
+          ) : null}
+          {offline.error ? (
+            <Text style={[styles.caption, { color: theme.error }]} accessibilityRole="alert">
+              {downloadErrorText(t, offline.error)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
+}
+
+function downloadErrorText(t: Translator, code: AudioDownloadError): string {
+  switch (code) {
+    case 'network':
+      return t('ui.mobile.audio.download-error.network', 'Mất kết nối khi tải bản thu. Thử lại khi có mạng.');
+    case 'too-large':
+      return t('ui.mobile.audio.download-error.too-large', 'Bản thu lớn hơn bộ nhớ đệm audio của ứng dụng.');
+    case 'server':
+      return t('ui.mobile.audio.download-error.server', 'Máy chủ không trả được bản thu. Vui lòng thử lại sau.');
+    case 'invalid':
+      return t('ui.mobile.audio.download-error.invalid', 'Tệp bản thu tải về không đúng. Vui lòng tải lại.');
+    default:
+      return t('ui.mobile.audio.download-error.storage', 'Không lưu được bản thu xuống máy. Kiểm tra dung lượng trống rồi thử lại.');
+  }
 }
 
 const styles = StyleSheet.create({

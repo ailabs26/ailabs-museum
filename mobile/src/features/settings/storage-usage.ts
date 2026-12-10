@@ -2,6 +2,7 @@ import type { Query, QueryClient } from '@tanstack/react-query';
 import { clearImageCache } from '@/core/cache/cache-policy';
 import { fileCache } from '@/core/cache/file-cache';
 import { translationsQueryKey } from '@/core/i18n/translations-api';
+import { notifyAudioCacheChanged } from '@/features/catalogue/audioOfflineCache';
 import { OFFLINE_STATUS_KEY } from '@/features/offline/room-prefetch';
 import { ExpoFileSystemGlbCache } from '@/features/scene3d/glbCache';
 
@@ -47,7 +48,10 @@ export async function clearStorage(group: StorageGroup, client: QueryClient): Pr
       void client.invalidateQueries({ queryKey: OFFLINE_STATUS_KEY });
       return;
     case 'audio':
-      return fileCache.clear('audio');
+      await fileCache.clear('audio');
+      // Player đang mở kiểm lại file: không còn báo "đã tải" cho bản thu vừa xóa.
+      notifyAudioCacheChanged();
+      return;
     case 'images':
       return clearImageCache();
     case 'catalogue':
