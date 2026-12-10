@@ -33,8 +33,9 @@ Không commit `.env`. Các biến (tạo file `.env` cục bộ hoặc đặt qu
 
 | Biến | Giá trị | Ý nghĩa |
 | --- | --- | --- |
-| `APP_ENV` | `development` \| `staging` \| `production` | Chọn môi trường; quyết định API mặc định |
-| `EXPO_PUBLIC_API_URL` | URL | API base URL. **Bắt buộc ở `development`** (staging/production có mặc định). Xem `.env.example` |
+| `APP_ENV` | `development` \| `staging` \| `production` | Chọn tên ứng dụng và feature flags |
+| `EXPO_PUBLIC_API_URL` | URL | URL API được duyệt cho từng môi trường. Staging và production dùng HTTPS |
+| `EAS_PROJECT_ID` | UUID | ID project Expo của nhóm, cần có khi chạy EAS CLI và trên EAS Build |
 | `RCT_METRO_PORT` | số | Cổng Metro dev server (mặc định 8081) |
 | `EXPO_PUBLIC_SENTRY_DSN` | DSN | Bật Sentry (đặt qua EAS secret); rỗng thì không khởi tạo |
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | chuỗi | Chỉ khi build EAS: tải sourcemap lên Sentry. Thiếu org/project thì bỏ qua bước này |
@@ -71,7 +72,8 @@ mobile/
 
 ```bash
 npx eas login
-npx eas build:configure              # gắn projectId vào app.config extra.eas
+# Đặt EAS_PROJECT_ID và EXPO_PUBLIC_API_URL từ project của nhóm trước khi chạy CLI.
+# Trên EAS, đặt cùng hai biến trong development, preview và production theo từng profile.
 npx eas build --profile development --platform all   # dev client (MOB-E1-05)
 npx eas build --profile preview --platform all       # internal test
 npx eas build --profile production --platform all    # store build
@@ -87,7 +89,7 @@ npx eas update --channel preview                      # OTA (MOB-E1-07)
 | MOB-E1-01 | Scaffold Expo app + chốt monorepo | ✅ Code xong (cần `npm install` để chạy) |
 | MOB-E1-02 | ESLint + Prettier | ✅ |
 | MOB-E1-03 | expo-router skeleton (tabs + stack) | ✅ |
-| MOB-E1-04 | app.config env + icon/splash | ✅ Config xong · ⚠️ cần asset icon/splash thật |
+| MOB-E1-04 | app.config env + icon/splash | Đã có icon/splash từ logo Aura · chờ kiểm tra hiển thị trên thiết bị |
 | MOB-E2-01 | Theme tokens | ✅ |
 | MOB-E2-04 | Layout (SafeArea/Header) | ✅ |
 | MOB-E2-05 | Dark mode + reduced motion tokens | ✅ |

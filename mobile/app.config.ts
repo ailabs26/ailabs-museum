@@ -1,29 +1,25 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config';
 
-/**
- * App config động theo môi trường (E1-04).
- * Chọn env qua biến `APP_ENV` (development | staging | production).
- * API base URL đọc từ `EXPO_PUBLIC_API_URL` (file `.env`, xem `.env.example`).
- * `staging`/`production` có URL mặc định; `development` bắt buộc đặt biến (cổng không cố định trong code).
- */
 type AppEnv = 'development' | 'staging' | 'production';
 
-const APP_ENV = (process.env.APP_ENV as AppEnv) ?? 'development';
+function resolveAppEnv(value = 'development'): AppEnv {
+  if (value === 'development' || value === 'staging' || value === 'production') return value;
+  throw new Error('APP_ENV phải là development, staging hoặc production.');
+}
 
-const API_URL_BY_ENV: Record<AppEnv, string | undefined> = {
-  development: undefined,
-  staging: 'https://staging.aura-museum.example/api',
-  production: 'https://api.aura-museum.example/api',
-};
+const APP_ENV = resolveAppEnv(process.env.APP_ENV);
 
 function resolveApiUrl(): string {
-  const url = process.env.EXPO_PUBLIC_API_URL ?? API_URL_BY_ENV[APP_ENV];
-  if (!url) {
-    throw new Error(
-      'Thiếu EXPO_PUBLIC_API_URL cho APP_ENV=development. Sao chép .env.example thành .env rồi điền URL API.',
-    );
+  const value = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (!value) throw new Error(`Thiếu EXPO_PUBLIC_API_URL cho APP_ENV=${APP_ENV}.`);
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && !(APP_ENV === 'development' && url.protocol === 'http:')) {
+    throw new Error('API cần HTTPS. Môi trường development cũng hỗ trợ HTTP.');
   }
-  return url;
+  if (url.username || url.password || url.search || url.hash || url.hostname.endsWith('.example')) {
+    throw new Error('EXPO_PUBLIC_API_URL phải là URL gốc của API đã cấu hình.');
+  }
+  return value;
 }
 
 const NAME_SUFFIX: Record<AppEnv, string> = {
@@ -105,6 +101,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // DSN Sentry đặt qua EAS secret; rỗng thì không khởi tạo Sentry (MOB-E13-01).
     sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
     featureFlagOverrides: featureFlagOverrides(),
-    // eas: { projectId: '<điền sau khi tạo EAS project>' },
+    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
   },
 });

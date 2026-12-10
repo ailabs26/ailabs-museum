@@ -1,11 +1,4 @@
-# Assets
+# Nhận diện Aura Museum
 
-Cần bổ sung các asset thật trước khi build (MOB-E1-04):
-
-| File | Kích thước | Mục đích |
-| --- | --- | --- |
-| `icon.png` | 1024×1024 | App icon |
-| `adaptive-icon.png` | 1024×1024 (foreground) | Android adaptive icon |
-| `splash.png` | ~1284×2778 | Splash screen |
-
-Tạo nhanh bằng `npx expo-asset` hoặc thiết kế theo brand (teal `#0F766E`). `app.config.ts` đã tham chiếu các đường dẫn này.
+Ba ảnh PNG dùng chung biểu tượng với [website Aura Museum](../../front-end/src/assets/aura-mark.svg).
+Icon 1024×1024 và splash 1284×2778 dùng nền teal `#0F766E`. Foreground 1024×1024 của Android có nền trong suốt và biểu tượng nằm giữa vùng an toàn cho adaptive icon.
