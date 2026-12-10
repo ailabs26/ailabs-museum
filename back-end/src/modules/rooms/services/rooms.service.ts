@@ -6,8 +6,7 @@ import { Paginated } from '../../../common/types/paginated.type';
 import { CreateRoomDto } from '../dto/create-room.dto';
 import { ListRoomsQueryDto } from '../dto/list-rooms-query.dto';
 import { RoomResponse, toRoomResponse } from '../dto/room-response.dto';
-import { PublicRoomText, sanitizeRoomTranslations, toPublicRoomText } from '../utils/room-translations';
-import type { SupportedLocale } from '../../translations/constants/locales';
+import { sanitizeRoomTranslations } from '../utils/room-translations';
 import { UpdateRoomDto } from '../dto/update-room.dto';
 import { Room } from '../entities/room.entity';
 import { RoomsRepository } from '../repositories/rooms.repository';
@@ -35,21 +34,6 @@ export class RoomsService {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
     return toRoomResponse(room);
-  }
-
-  /** Lấy danh sách phòng công khai (status: active, isDeleted: false) cho khách tham quan. */
-  async getPublicList(lang?: SupportedLocale): Promise<(RoomResponse & PublicRoomText)[]> {
-    const rooms = await this.roomsRepo.findPublicRooms();
-    return rooms.map((room) => ({ ...toRoomResponse(room), ...toPublicRoomText(room, lang) }));
-  }
-
-  /** Lấy chi tiết phòng công khai theo slug cho khách tham quan 3D. */
-  async getPublicBySlug(slug: string, lang?: SupportedLocale): Promise<RoomResponse & PublicRoomText> {
-    const room = await this.roomsRepo.findActiveBySlug(slug);
-    if (!room) {
-      throw new NotFoundException('Không tìm thấy phòng trưng bày');
-    }
-    return { ...toRoomResponse(room), ...toPublicRoomText(room, lang) };
   }
 
   /** Tạo phòng trưng bày mới, kiểm tra tính duy nhất của slug (unique toàn bảng, kể cả phòng đã xóa). */

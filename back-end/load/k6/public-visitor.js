@@ -25,11 +25,9 @@ const SEARCH_TERMS = ['', '', 'mũ', 'ba lô', 'bản 1', 'bản 27', 'hành qu�
 
 /** Trọng số hành vi (tổng 100). */
 const ACTIONS = [
-  { weight: 20, endpoint: 'rooms_list', run: (d) => get('rooms_list', `/rooms?lang=${locale()}`) },
-  { weight: 25, endpoint: 'room_detail', run: (d) => get('room_detail', `/rooms/${pick(d.slugs)}?lang=${locale()}`) },
+  { weight: 28, endpoint: 'rooms_list', run: (d) => get('rooms_list', `/rooms?lang=${locale()}`) },
+  { weight: 32, endpoint: 'room_detail', run: (d) => get('room_detail', `/rooms/${pick(d.slugs)}?lang=${locale()}`) },
   { weight: 20, endpoint: 'search', run: () => get('search', searchPath()) },
-  { weight: 8, endpoint: 'public_rooms_list', run: () => get('public_rooms_list', `/public/rooms?lang=${locale()}`) },
-  { weight: 7, endpoint: 'public_room_detail', run: (d) => get('public_room_detail', `/public/rooms/${pick(d.slugs)}?lang=${locale()}`) },
   { weight: 12, endpoint: 'ui_translations', run: () => get('ui_translations', `/public/translations?locale=${locale()}`) },
   { weight: 8, endpoint: 'exhibit_location', run: (d) => get('exhibit_location', `/public/exhibits/${pick(d.exhibitIds)}/location`) },
 ];

@@ -67,8 +67,6 @@ class InMemoryMockRoomsRepository {
   private idSeq = 0;
   searchRoomsCalls: ListRoomsQueryDto[] = [];
   findWithExhibitsCountCalls: string[] = [];
-  findPublicRoomsCallsCount = 0;
-  findActiveBySlugCalls: string[] = [];
   findBySlugCalls: string[] = [];
   createCalls: Array<DeepPartial<Room>> = [];
   saveCalls: Array<Room | Room[]> = [];
@@ -118,24 +116,6 @@ class InMemoryMockRoomsRepository {
     const room = this.rooms.get(id);
     if (!room || room.isDeleted) return null;
     return this.withCount(room);
-  }
-
-  async findPublicRooms(): Promise<Room[]> {
-    this.findPublicRoomsCallsCount++;
-    if (this.errorToThrow) throw this.errorToThrow;
-    return Array.from(this.rooms.values())
-      .filter((r) => !r.isDeleted && r.status === RoomStatus.ACTIVE)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-      .map((r) => this.withCount(r));
-  }
-
-  async findActiveBySlug(slug: string): Promise<Room | null> {
-    this.findActiveBySlugCalls.push(slug);
-    if (this.errorToThrow) throw this.errorToThrow;
-    const room = Array.from(this.rooms.values()).find(
-      (r) => r.slug === slug && !r.isDeleted && r.status === RoomStatus.ACTIVE,
-    );
-    return this.withCount(room ?? null);
   }
 
   async findBySlug(slug: string): Promise<Room | null> {
@@ -257,31 +237,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       assert.strictEqual(finalResult.status, RoomStatus.ARCHIVED);
     });
 
-    it('TC-E005: Luồng tra cứu công khai: Phòng ACTIVE xuất hiện trong getPublicList, khi ARCHIVED thì biến mất', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const room = await service.create({ slug: 'phong-cong-khai', name: 'Phòng Công Khai' });
-      let publicList = await service.getPublicList();
-      assert.strictEqual(publicList.some((r) => r.id === room.id), true);
-
-      await service.update(room.id, { status: RoomStatus.ARCHIVED });
-      publicList = await service.getPublicList();
-      assert.strictEqual(publicList.some((r) => r.id === room.id), false);
-    });
-
-    it('TC-E006: Luồng slug công khai: getPublicBySlug thành công khi ACTIVE, ném 404 khi chuyển sang ARCHIVED', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const room = await service.create({ slug: 'slug-cong-khai-1', name: 'Phòng 1' });
-      const pub = await service.getPublicBySlug('slug-cong-khai-1');
-      assert.strictEqual(pub.id, room.id);
-
-      await service.update(room.id, { status: RoomStatus.ARCHIVED });
-      await assert.rejects(async () => service.getPublicBySlug('slug-cong-khai-1'), NotFoundException);
-    });
-
     it('TC-E007: Luồng chặn tạo trùng slug với phòng đang tồn tại', async () => {
       const repo = new InMemoryMockRoomsRepository();
       const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
@@ -291,15 +246,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
         async () => service.create({ slug: 'slug-duy-nhat', name: 'Phòng Duy Nhất 2' }),
         ConflictException,
       );
-    });
-
-    it('TC-E008: Luồng kiểm tra sau xóa mềm: Phòng không còn xuất hiện trong getPublicBySlug', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const room = await service.create({ slug: 'phong-sap-xoa', name: 'Phòng Sắp Xóa' });
-      await service.remove(room.id);
-      await assert.rejects(async () => service.getPublicBySlug('phong-sap-xoa'), NotFoundException);
     });
 
     it('TC-E009: Luồng tạo không mô tả (null) -> Cập nhật mô tả -> Cập nhật thành chuỗi rỗng', async () => {
@@ -644,18 +590,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       assert.strictEqual(room.name, 'Gốc');
     });
 
-    it('TC-E039: Hàm getPublicList trả về mảng mới tách biệt', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const room = createSampleRoom({ id: 'r-pub-check', name: 'Công Khai Gốc' });
-      repo.seed([room]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const list1 = await service.getPublicList();
-      const list2 = await service.getPublicList();
-      assert.notStrictEqual(list1, list2);
-      assert.deepStrictEqual(list1, list2);
-    });
-
     it('TC-E040: Gọi getById nhiều lần trả về kết quả nhất quán mà không làm thay đổi entity', async () => {
       const repo = new InMemoryMockRoomsRepository();
       const room = createSampleRoom({ id: 'r-repeat-get' });
@@ -930,19 +864,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       );
     });
 
-    it('TC-E062: NotFoundException từ getPublicBySlug có HTTP status code là 404', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      await assert.rejects(
-        async () => service.getPublicBySlug('non-existent-slug'),
-        (err: NotFoundException) => {
-          assert.strictEqual(err.getStatus(), 404);
-          return true;
-        },
-      );
-    });
-
     it('TC-E063: NotFoundException từ update có HTTP status code là 404', async () => {
       const repo = new InMemoryMockRoomsRepository();
       const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
@@ -1083,38 +1004,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       results.forEach((res, i) => assert.strictEqual(res.id, `par-id-${i}`));
     });
 
-    it('TC-E072: Chạy song song 5 lời gọi getPublicBySlug với các slug khác nhau đồng thời', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const rooms = Array.from({ length: 5 }, (_, i) =>
-        createSampleRoom({ id: `par-id-${i}`, slug: `par-slug-${i}`, status: RoomStatus.ACTIVE }),
-      );
-      repo.seed(rooms);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const promises = rooms.map((r) => service.getPublicBySlug(r.slug));
-      const results = await Promise.all(promises);
-
-      assert.strictEqual(results.length, 5);
-      results.forEach((res, i) => assert.strictEqual(res.slug, `par-slug-${i}`));
-    });
-
-    it('TC-E073: Chạy song song 5 lời gọi getPublicList độc lập không xung đột state', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([createSampleRoom({ id: 'r1', status: RoomStatus.ACTIVE })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const results = await Promise.all([
-        service.getPublicList(),
-        service.getPublicList(),
-        service.getPublicList(),
-        service.getPublicList(),
-        service.getPublicList(),
-      ]);
-
-      assert.strictEqual(results.length, 5);
-      results.forEach((list) => assert.strictEqual(list.length, 1));
-    });
-
     it('TC-E074: Chạy song song 3 lời gọi list với các filter khác nhau không làm lẫn lộn kết quả', async () => {
       const repo = new InMemoryMockRoomsRepository();
       repo.seed([
@@ -1235,122 +1124,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
   });
 
   // =========================================================================
-  // SUITE 9: Public Endpoints Filtering & Visibility Contracts (TC-E081 -> TC-E090)
-  // =========================================================================
-  describe('Suite 9: Public Endpoints Filtering & Visibility Contracts (10 Test Cases)', () => {
-    it('TC-E081: getPublicList không bao giờ trả về phòng có isDeleted = true', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([
-        createSampleRoom({ id: 'p1', isDeleted: true, status: RoomStatus.ACTIVE }),
-        createSampleRoom({ id: 'p2', isDeleted: false, status: RoomStatus.ACTIVE }),
-      ]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.strictEqual(res.length, 1);
-      assert.strictEqual(res[0].id, 'p2');
-    });
-
-    it('TC-E082: getPublicList không bao giờ trả về phòng có status ARCHIVED', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([
-        createSampleRoom({ id: 'p1', status: RoomStatus.ARCHIVED, isDeleted: false }),
-        createSampleRoom({ id: 'p2', status: RoomStatus.ACTIVE, isDeleted: false }),
-      ]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.strictEqual(res.length, 1);
-      assert.strictEqual(res[0].id, 'p2');
-    });
-
-    it('TC-E083: getPublicBySlug từ chối phòng có isDeleted = true (ném NotFoundException)', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([createSampleRoom({ id: 'del-slug', slug: 'da-xoa', isDeleted: true, status: RoomStatus.ACTIVE })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      await assert.rejects(async () => service.getPublicBySlug('da-xoa'), NotFoundException);
-    });
-
-    it('TC-E084: getPublicBySlug từ chối phòng có status ARCHIVED (ném NotFoundException)', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([createSampleRoom({ id: 'arch-slug', slug: 'da-luu-tru', status: RoomStatus.ARCHIVED })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      await assert.rejects(async () => service.getPublicBySlug('da-luu-tru'), NotFoundException);
-    });
-
-    it('TC-E085: getPublicList trả về danh sách rỗng khi tất cả phòng trong DB đều ARCHIVED', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([
-        createSampleRoom({ id: 'a1', status: RoomStatus.ARCHIVED }),
-        createSampleRoom({ id: 'a2', status: RoomStatus.ARCHIVED }),
-      ]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.deepStrictEqual(res, []);
-    });
-
-    it('TC-E086: getPublicList trả về danh sách rỗng khi tất cả phòng trong DB đều bị soft-deleted', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([
-        createSampleRoom({ id: 'd1', isDeleted: true }),
-        createSampleRoom({ id: 'd2', isDeleted: true }),
-      ]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.deepStrictEqual(res, []);
-    });
-
-    it('TC-E087: getPublicList tính đúng exhibitsCount cho từng phòng công khai độc lập', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([
-        createSampleRoom({ id: 'p1', exhibits: [], status: RoomStatus.ACTIVE }),
-        createSampleRoom({ id: 'p2', exhibits: [createSampleExhibit()], status: RoomStatus.ACTIVE }),
-        createSampleRoom({ id: 'p3', exhibits: [createSampleExhibit(), createSampleExhibit({ id: 'ex2' })], status: RoomStatus.ACTIVE }),
-      ]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.strictEqual(res.find((r) => r.id === 'p1')?.exhibitsCount, 0);
-      assert.strictEqual(res.find((r) => r.id === 'p2')?.exhibitsCount, 1);
-      assert.strictEqual(res.find((r) => r.id === 'p3')?.exhibitsCount, 2);
-    });
-
-    it('TC-E088: getPublicBySlug ném 404 khi truyền chuỗi slug không khớp', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([createSampleRoom({ slug: 'phong-ton-tai', status: RoomStatus.ACTIVE })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      await assert.rejects(async () => service.getPublicBySlug('phong-khac'), NotFoundException);
-    });
-
-    it('TC-E089: getPublicBySlug bảo toàn chính xác description tiếng Việt khi hiển thị cho khách 3D', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const desc = 'Không gian 3D tương tác trải nghiệm thực tế ảo VR dành cho khách tham quan trực tuyến';
-      repo.seed([createSampleRoom({ slug: 'vr-space', description: desc, status: RoomStatus.ACTIVE })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicBySlug('vr-space');
-      assert.strictEqual(res.description, desc);
-    });
-
-    it('TC-E090: getPublicList trả về chính xác số lượng 10 phòng active', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      const activeRooms = Array.from({ length: 10 }, (_, i) =>
-        createSampleRoom({ id: `active-${i}`, slug: `active-slug-${i}`, status: RoomStatus.ACTIVE }),
-      );
-      repo.seed(activeRooms);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicList();
-      assert.strictEqual(res.length, 10);
-    });
-  });
-
-  // =========================================================================
   // SUITE 10: Response Mapping & DTO Contract Compliance (TC-E091 -> TC-E100)
   // =========================================================================
   describe('Suite 10: Response Mapping & DTO Contract Compliance (10 Test Cases)', () => {
@@ -1391,22 +1164,6 @@ describe('Task 6.3 — Extended Scenario & Edge Case Test Suite (100 Test Cases)
       const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
 
       const res = await service.update('r-contract-update', { name: 'New Name' });
-      assert.ok('id' in res);
-      assert.ok('slug' in res);
-      assert.ok('name' in res);
-      assert.ok('description' in res);
-      assert.ok('status' in res);
-      assert.ok('exhibitsCount' in res);
-      assert.ok('createdAt' in res);
-      assert.ok('updatedAt' in res);
-    });
-
-    it('TC-E094: RoomResponse từ getPublicBySlug chứa đầy đủ các key theo chuẩn DTO', async () => {
-      const repo = new InMemoryMockRoomsRepository();
-      repo.seed([createSampleRoom({ slug: 'r-contract-pub', status: RoomStatus.ACTIVE })]);
-      const service = new RoomsService(repo as unknown as RoomsRepository, NO_TX);
-
-      const res = await service.getPublicBySlug('r-contract-pub');
       assert.ok('id' in res);
       assert.ok('slug' in res);
       assert.ok('name' in res);
