@@ -87,7 +87,11 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
    * `MediaRepository.isPubliclyReferenced` (phân phối file media).
    */
   async findByRoom(roomId: string): Promise<Exhibit[]> {
-    return this.repo.find({
+    // Media (many-to-one) join chung không nhân dòng; hotspots (one-to-many) nạp bằng MỘT truy vấn riêng.
+    // Join luôn hotspots sẽ lặp cả content JSONB + 6 bản ghi media cho từng hotspot (300 hiện vật × 6 hotspot
+    // ≈ 1 800 dòng ~10 MB), làm phần truyền + dựng entity chậm hơn chính truy vấn nhiều lần.
+    // `relationLoadStrategy: 'query'` của TypeORM còn chậm hơn (ghép kết quả các truy vấn ở JS rất tốn).
+    const exhibits = await this.repo.find({
       where: {
         roomId,
         visibility: ExhibitVisibility.VISIBLE,
@@ -96,14 +100,24 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
         publishedRevisionId: Not(IsNull()),
         publishedRevision: { state: RevisionState.APPROVED },
       },
-      relations: {
-        publishedRevision: {
-          ...REVISION_MEDIA_RELATIONS,
-          hotspots: true,
-        },
-      },
+      relations: { publishedRevision: REVISION_MEDIA_RELATIONS },
       order: { displayOrder: 'ASC', id: 'ASC' },
     });
+    await this.attachHotspots(exhibits.flatMap((exhibit) => exhibit.publishedRevision ?? []));
+    return exhibits;
+  }
+
+  /** Gắn `hotspots` cho các revision bằng một truy vấn `IN`; revision không có hotspot nhận mảng rỗng. */
+  private async attachHotspots(revisions: ExhibitRevision[]): Promise<void> {
+    if (!revisions.length) return;
+    const hotspots = await this.hotspotRepo.find({ where: { revisionId: In(revisions.map((revision) => revision.id)) } });
+    const byRevision = new Map<string, Hotspot[]>();
+    for (const hotspot of hotspots) {
+      const list = byRevision.get(hotspot.revisionId);
+      if (list) list.push(hotspot);
+      else byRevision.set(hotspot.revisionId, [hotspot]);
+    }
+    for (const revision of revisions) revision.hotspots = byRevision.get(revision.id) ?? [];
   }
 
   /**
