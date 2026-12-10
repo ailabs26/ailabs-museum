@@ -3,7 +3,7 @@ import { useIsRestoring } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { useIsOnline } from '@/core/network/online-status';
 import { formatNumber } from '@/core/i18n/format';
@@ -12,6 +12,7 @@ import { CatalogueAction, CatalogueHero, CatalogueSurface } from '@/features/cat
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { localizeRoom } from '@/features/catalogue/localizeContent';
 import { useRoomsQuery } from '@/features/catalogue/room-queries';
+import { SearchResultCard } from './SearchResultCard';
 import { SearchRoomFilter } from './SearchRoomFilter';
 import { MAX_SEARCH_LENGTH, useExhibitSearch } from './useExhibitSearch';
 
@@ -107,14 +108,11 @@ export function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         renderItem={({ item }) => (
-          <Pressable accessibilityRole="button" onPress={() => {
+          <SearchResultCard item={item} roomName={roomMap.get(item.roomId)?.name} onSelect={() => {
             const room = roomMap.get(item.roomId);
             if (!room) { setDestinationError(true); return; }
             router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: item.id, slug: room.slug } });
-          }} style={[styles.result, { backgroundColor: theme.paper, borderColor: theme.border }]}>
-            <Text style={{ color: theme.ink, fontSize: 20, fontFamily: theme.headingFont }}>{item.name}</Text>
-            {item.description ? <Text style={{ color: theme.muted }}>{item.description}</Text> : null}
-          </Pressable>
+          }} />
         )}
       />
     </CatalogueSurface>
@@ -126,5 +124,4 @@ const styles = StyleSheet.create({
   header: { gap: 16 },
   inputRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   input: { flexGrow: 1, flexBasis: 150, minWidth: 0, minHeight: 48, borderWidth: 2, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
-  result: { borderWidth: 1, borderRadius: 16, padding: 16, minHeight: 48, gap: 6 },
 });
