@@ -1,6 +1,6 @@
 
 import { Tabs } from 'expo-router';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
@@ -33,7 +33,8 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs screenOptions={{
+    // Visited-tab history avoids a browser Back to a Home route that was never visited.
+    <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined} screenOptions={{
       headerShown: false,
       tabBarLabelPosition: 'below-icon',
       tabBarActiveTintColor: theme.action,

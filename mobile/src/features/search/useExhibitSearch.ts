@@ -12,7 +12,7 @@ function toSearchText(text: string) {
   return text.slice(0, MAX_SEARCH_LENGTH).replace(/[\uD800-\uDBFF]$/, '');
 }
 
-function canAutomaticallyFetch(error: Error | null, errorUpdatedAt: number) {
+function canAutomaticallyFetch(error: unknown, errorUpdatedAt: number) {
   if (!(error instanceof ApiException)) return true;
   if ([400, 401, 404, 429].includes(error.status)) return false;
   return error.retryAfterMs === null || Date.now() >= errorUpdatedAt + error.retryAfterMs;
@@ -68,9 +68,11 @@ export function useExhibitSearch({ locale, roomId, focused }: {
     return [...seen.values()];
   }, [query.data, trimmed, committed]);
 
+  const retryAt = query.error instanceof ApiException && query.error.retryAfterMs !== null
+    ? query.errorUpdatedAt + query.error.retryAfterMs : 0;
   const nextInFlight = useRef<readonly unknown[]>();
   const loadMore = async () => {
-    if (!enabled || !query.hasNextPage || query.isFetching || nextInFlight.current === key) return;
+    if (!enabled || !query.hasNextPage || query.isFetching || nextInFlight.current === key || retryAt > Date.now()) return;
     nextInFlight.current = key;
     try {
       await query.fetchNextPage({ cancelRefetch: false });
@@ -89,5 +91,5 @@ export function useExhibitSearch({ locale, roomId, focused }: {
     if (focused) setCommitted(trimmed);
   };
 
-  return { raw, setRaw, commit, clear, committed, isDebouncing, query, items, loadMore };
+  return { raw, setRaw, commit, clear, committed, isDebouncing, query, items, loadMore, retryAt };
 }

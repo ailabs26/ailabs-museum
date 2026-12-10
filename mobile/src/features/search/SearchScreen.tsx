@@ -35,10 +35,8 @@ export function SearchScreen() {
   }, [roomId, online, isRestoring, rooms.isSuccess, rooms.isFetching, roomMap]);
 
   const search = useExhibitSearch({ locale, roomId, focused });
-  const { raw, items, query } = search;
+  const { raw, items, query, retryAt } = search;
   const status = getSearchStatus({ raw, committed: search.committed, isRestoring, online, query });
-  const retryAt = query.error instanceof ApiException && query.error.retryAfterMs !== null
-    ? query.errorUpdatedAt + query.error.retryAfterMs : 0;
   const [, setRetryClock] = useState(0);
   useEffect(() => {
     const remaining = retryAt - Date.now();
@@ -153,7 +151,7 @@ export function SearchScreen() {
             <CatalogueFeedback kind="error"
               title={rateLimited ? errorTitle : t('ui.mobile.search.page-error', 'Không tải được thêm hiện vật.')}
               onRetry={mayRetry ? () => { if (retryAt <= Date.now()) void search.loadMore(); } : undefined} />
-          ) : (
+          ) : !mayRetry ? null : (
             <CatalogueAction variant="outline"
               label={t('ui.mobile.search.load-more', 'Tải thêm hiện vật')}
               onPress={() => { void search.loadMore(); }} />
