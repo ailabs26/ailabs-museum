@@ -110,6 +110,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.auramuseum.mobile',
+    infoPlist: {
+      // Chỉ dùng HTTPS/mã hóa chuẩn của hệ điều hành → miễn khai báo xuất khẩu, TestFlight không hỏi mỗi lần upload.
+      ITSAppUsesNonExemptEncryption: false,
+    },
   },
   android: {
     package: 'com.auramuseum.mobile',
@@ -117,6 +121,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0F766E',
     },
+    // expo-av tự merge RECORD_AUDIO vào manifest; app chỉ phát audio nên chặn để khớp khai báo Data safety.
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },
   plugins: [
     'expo-router',
