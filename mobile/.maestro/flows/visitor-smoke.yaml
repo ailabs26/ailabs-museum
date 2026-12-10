@@ -1,0 +1,31 @@
+appId: com.auramuseum.mobile
+name: Visitor tabs and room catalogue
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: screen-home
+- tapOn:
+    id: tab-search
+- assertVisible:
+    id: screen-search
+- tapOn:
+    id: tab-settings
+- assertVisible:
+    id: screen-settings
+- tapOn:
+    id: tab-home
+- assertVisible:
+    id: screen-home
+- tapOn:
+    id: tab-rooms
+- scrollUntilVisible:
+    element:
+      id: catalogue-link-smoke-gallery
+- tapOn:
+    id: catalogue-link-smoke-gallery
+- scrollUntilVisible:
+    element:
+      id: catalogue-exhibit-20000000-0000-4000-8000-000000000002
+- assertVisible:
+    id: catalogue-exhibit-20000000-0000-4000-8000-000000000002

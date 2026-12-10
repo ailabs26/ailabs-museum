@@ -26,3 +26,6 @@ expo-env.d.ts
 *.log
 .DS_Store
 coverage/
+
+# Native smoke screenshots and execution logs
+.maestro-output/

@@ -1,0 +1,90 @@
+name: Mobile Maestro smoke
+on:
+  workflow_call:
+    inputs:
+      build_run_id:
+        description: Actions run containing QA builds for this commit
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Actions run containing QA builds for this commit
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke on ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify build SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          build_sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" --jq .head_sha)
+          test "$build_sha" = "$(git rev-parse HEAD)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: maestro-${{ matrix.platform }}
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: qa-build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.0.10/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          echo "dbdcfbe2b673e1a6f40c65664f1ed5becad0b0a40e35d0e203dff511d05032f6  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
+          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+      - name: Enable Android emulator acceleration
+        if: matrix.platform == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.platform == 'android'
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            adb install -r qa-build/app.apk
+            adb reverse tcp:4319 tcp:4319
+            bash mobile/.maestro/run-smoke.sh
+      - name: Install and run on iOS Simulator
+        if: matrix.platform == 'ios'
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          if ! xcrun simctl list devices booted | grep -Fq "$device"; then xcrun simctl boot "$device"; fi
+          xcrun simctl bootstatus "$device" -b
+          tar -xzf qa-build/app.tar.gz -C qa-build
+          xcrun simctl install "$device" qa-build/AuraMuseum.app
+          bash mobile/.maestro/run-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results-${{ matrix.platform }}-${{ github.sha }}
+          path: mobile/.maestro-output/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

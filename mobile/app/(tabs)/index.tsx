@@ -15,7 +15,7 @@ export default function HomeScreen() {
 
   return (
     <CatalogueSurface edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ gap: 24, padding: 16 }}>
+      <ScrollView testID="screen-home" contentContainerStyle={{ gap: 24, padding: 16 }}>
         <HomeHero hero={home.hero} firstRoom={home.firstRoom} canVisit3d={canVisit3d} />
         <HomeRoomsSection rooms={home.rooms} state={home.roomsState} onRetry={home.retryRooms} canVisit3d={canVisit3d} />
         {home.firstRoom ? (

@@ -21,10 +21,10 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('ui.mobile.tabs.home', 'Trang chủ') }} />
-      <Tabs.Screen name="rooms" options={{ title: t('ui.mobile.tabs.rooms', 'Phòng') }} />
-      <Tabs.Screen name="search" options={{ title: t('ui.mobile.tabs.search', 'Tìm kiếm') }} />
-      <Tabs.Screen name="settings" options={{ title: t('ui.mobile.tabs.settings', 'Cài đặt') }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tab-home', title: t('ui.mobile.tabs.home', 'Trang chủ') }} />
+      <Tabs.Screen name="rooms" options={{ tabBarButtonTestID: 'tab-rooms', title: t('ui.mobile.tabs.rooms', 'Phòng') }} />
+      <Tabs.Screen name="search" options={{ tabBarButtonTestID: 'tab-search', title: t('ui.mobile.tabs.search', 'Tìm kiếm') }} />
+      <Tabs.Screen name="settings" options={{ tabBarButtonTestID: 'tab-settings', title: t('ui.mobile.tabs.settings', 'Cài đặt') }} />
     </Tabs>
   );
 }

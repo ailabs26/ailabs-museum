@@ -121,3 +121,24 @@ Engine 3D/AR đã có trên `dev`, nên MOB-E6-07 và MOB-E9-04 của TV1 có th
 
 Môi trường hiện tại **chưa chạy `npm install`/build/device** nên chưa xác minh được app khởi động trên iOS/Android. Người làm cần:
 `npm install` → `npx expo install --fix` (đồng bộ version theo SDK) → `npm run typecheck && npm run lint && npm test` → `npm run ios/android`.
+
+## Smoke test native bằng Maestro
+
+Smoke mở bốn tab, chọn phòng cố định `smoke-gallery` và kiểm tra hiện vật trong catalogue. Dữ liệu đến từ HTTP fixture trong `.maestro/fixture.mjs`. Dùng emulator hoặc simulator riêng cho QA vì flow xóa dữ liệu của app trước khi chạy.
+
+Cài Maestro CLI, Node và một build QA của `com.auramuseum.mobile` đã bundle JavaScript, với `APP_ENV=development` và `EXPO_PUBLIC_API_URL=http://127.0.0.1:4319/api`. Build QA cần cho phép HTTP loopback. Bản dành cho emulator Android cần hỗ trợ x86_64, bản iOS phải build cho Simulator.
+
+Từ thư mục `mobile/`, chạy lệnh tương ứng trên một thiết bị ảo đang mở.
+
+```bash
+# Android Emulator
+adb install -r /path/to/app.apk
+adb reverse tcp:4319 tcp:4319
+bash .maestro/run-smoke.sh
+
+# iOS Simulator
+xcrun simctl install booted /path/to/AuraMuseum.app
+bash .maestro/run-smoke.sh
+```
+
+Workflow `Mobile Maestro smoke` nhận `build_run_id` qua `workflow_call` hoặc `workflow_dispatch`. Run cung cấp build cần tải lên hai artifact của cùng commit, `maestro-android` chứa `app.apk`, `maestro-ios` chứa `app.tar.gz` với `AuraMuseum.app` ở gốc. CI kiểm tra SHA, cài build, chạy flow trên cả hai hệ và lưu log, ảnh do Maestro tạo trong artifact `maestro-results-*`. Log cục bộ nằm trong `mobile/.maestro-output/`.

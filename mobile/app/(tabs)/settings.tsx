@@ -12,7 +12,7 @@ export default function SettingsScreen() {
   const reducedMotion = useReducedMotion();
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.sm }}>
+      <ScrollView testID="screen-settings" contentContainerStyle={{ gap: theme.spacing.sm }}>
         <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700' }}>
           Cài đặt
         </Text>

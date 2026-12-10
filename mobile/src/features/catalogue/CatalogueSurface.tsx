@@ -54,13 +54,14 @@ export function CatalogueHero({ title, description, eyebrow, children }: {
 }
 
 type CatalogueActionProps = {
+  testID?: string;
   label: string;
   accessibilityLabel?: string;
   variant?: 'primary' | 'outline' | 'on-hero';
 } & ({ href: Href; onPress?: never } | { href?: never; onPress: () => void });
 
 export function CatalogueAction({
-  label, accessibilityLabel, variant = 'primary', href, onPress,
+  label, accessibilityLabel, testID, variant = 'primary', href, onPress,
 }: CatalogueActionProps) {
   const theme = useCatalogueTheme();
   const [focused, setFocused] = useState(false);
@@ -72,6 +73,7 @@ export function CatalogueAction({
   const focusColor = onHero ? theme.onCharcoal : theme.focus;
   const button = (
     <Pressable
+      testID={testID}
       accessibilityRole={href ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}

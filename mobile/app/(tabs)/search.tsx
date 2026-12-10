@@ -7,7 +7,7 @@ export default function SearchScreen() {
   const theme = useTheme();
   return (
     <Screen>
-      <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700' }}>
+      <Text testID="screen-search" style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700' }}>
         Tìm kiếm hiện vật
       </Text>
     </Screen>
