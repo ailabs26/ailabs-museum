@@ -10,6 +10,54 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    "namespace": "ui.mobile.settings.about",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giới thiệu",
+      "en": "About",
+      "fr": "À propos",
+      "zh": "关于",
+      "ko": "앱 정보",
+      "ja": "アプリについて"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.unknown",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xác định",
+      "en": "Unknown",
+      "fr": "Inconnue",
+      "zh": "未知",
+      "ko": "알 수 없음",
+      "ja": "不明"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.version",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Phiên bản {version}",
+      "en": "Version {version}",
+      "fr": "Version {version}",
+      "zh": "版本 {version}",
+      "ko": "버전 {version}",
+      "ja": "バージョン {version}"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.development",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Môi trường phát triển",
+      "en": "Development environment",
+      "fr": "Environnement de développement",
+      "zh": "开发环境",
+      "ko": "개발 환경",
+      "ja": "開発環境"
+    }
+  },
+  {
     "namespace": "ui.mobile.settings.appearance",
     "context": "Cài đặt ứng dụng Mobile",
     "values": {
