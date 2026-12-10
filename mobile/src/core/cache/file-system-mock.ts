@@ -44,5 +44,29 @@ export function fileSystemMock() {
       files.set(uri, reply.body ?? '');
       return { uri, status: reply.status, headers: {}, mimeType: null };
     }),
+    /** Tải có tiến độ: báo nửa chừng rồi xong; `cancelAsync` làm `downloadAsync` trả undefined như thật. */
+    createDownloadResumable: jest.fn(
+      (url: string, uri: string, _options: unknown, callback?: (p: { totalBytesWritten: number; totalBytesExpectedToWrite: number }) => void) => {
+        let cancelled = false;
+        return {
+          cancelAsync: jest.fn(async () => void (cancelled = true)),
+          downloadAsync: jest.fn(async () => {
+            downloads.push(url);
+            const reply = responder(url);
+            if (reply instanceof Error) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+              throw reply;
+            }
+            const size = (reply.body ?? '').length;
+            callback?.({ totalBytesWritten: Math.floor(size / 2), totalBytesExpectedToWrite: size });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (cancelled) return undefined;
+            callback?.({ totalBytesWritten: size, totalBytesExpectedToWrite: size });
+            files.set(uri, reply.body ?? '');
+            return { uri, status: reply.status, headers: {}, mimeType: null };
+          }),
+        };
+      },
+    ),
   };
 }

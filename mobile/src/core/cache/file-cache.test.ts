@@ -120,4 +120,42 @@ describe('FileCache', () => {
     expect(web.enabled).toBe(false);
     expect(fs.__downloads).toEqual([]);
   });
+
+  describe('tải có tiến độ / hủy', () => {
+    const AUDIO_URL = 'https://cdn.example/audio/guide.mp3';
+
+    it('báo tiến độ theo byte rồi lưu như tải thường', async () => {
+      fs.__setDownload(() => ({ status: 200, body: 'audio-bytes' }));
+      const onProgress = jest.fn();
+      const file = await cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress });
+      expect(onProgress.mock.calls).toEqual([[5, 11], [11, 11]]);
+      expect(file).toMatchObject({ fromCache: false, sizeBytes: 11, uri: 'file:///cache/aura-file-cache/audio/media-1.mp3' });
+      // Đã có trong cache: không tải lại, không báo tiến độ.
+      onProgress.mockClear();
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress })).resolves.toMatchObject({ fromCache: true });
+      expect(onProgress).not.toHaveBeenCalled();
+    });
+
+    it('hủy giữa chừng -> AbortError, không để lại file hay mục index', async () => {
+      const controller = new AbortController();
+      const run = cache.getOrDownload(AUDIO_URL, {
+        kind: 'audio', key: 'media-1', signal: controller.signal, onProgress: () => controller.abort(),
+      });
+      await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+      expect([...fs.__files.keys()].filter((k) => k.includes('/audio/'))).toEqual([]);
+      expect(await cache.get('audio', 'media-1')).toBeNull();
+    });
+
+    it('đã hủy trước khi tải -> không gọi mạng', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+      expect(fs.__downloads).toEqual([]);
+    });
+
+    it('mất mạng -> ApiException status 0', async () => {
+      fs.__setDownload(() => new Error('offline'));
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress: jest.fn() })).rejects.toMatchObject({ status: 0 });
+    });
+  });
 });
