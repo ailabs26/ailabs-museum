@@ -141,6 +141,12 @@ describe('seedPublicUiStrings', () => {
     assert.equal(saved.find((item) => item.namespace === 'ui.b')?.category, 'ui');
   });
 
+  it('dryRun đếm chuỗi thiếu nhưng không ghi', async () => {
+    const { repo, saved } = repoWith([{ namespace: 'ui.a', values: { vi: 'Xin chào' } }]);
+    assert.deepEqual(await seedPublicUiStrings(repo, strings, { dryRun: true }), { created: 1, updated: 1 });
+    assert.equal(saved.length, 0);
+  });
+
   it('chạy lại khi đã đủ thì không ghi gì', async () => {
     const { repo, saved } = repoWith(strings.map(({ namespace }) => ({ namespace, values })));
     assert.deepEqual(await seedPublicUiStrings(repo, strings), { created: 0, updated: 0 });
