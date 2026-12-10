@@ -47,7 +47,7 @@ export default function TabsLayout() {
       },
     }}>
       <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home')} />
-      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'business')} />
+      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'easel')} />
       <Tabs.Screen name="search" options={tabOptions(t('ui.mobile.tabs.search', 'Tìm kiếm'), 'search')} />
       <Tabs.Screen name="settings" options={tabOptions(t('ui.mobile.tabs.settings', 'Cài đặt'), 'settings')} />
     </Tabs>

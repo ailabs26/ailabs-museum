@@ -28,7 +28,7 @@ it('keeps the four translated tab routes and passes selected state to their icon
     .toEqual(['index', 'rooms', 'search', 'settings']);
   expect(screen.getByTestId('rooms')).toHaveTextContent(/Phòng/);
   expect(screen.getByText('home:true')).toBeTruthy();
-  expect(screen.getByText('business:false')).toBeTruthy();
+  expect(screen.getByText('easel:false')).toBeTruthy();
   expect(screen.getByText('search:false')).toBeTruthy();
   expect(screen.getByText('settings:false')).toBeTruthy();
 });

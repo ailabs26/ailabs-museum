@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 const tabGlyphs = {
   home: 'home-outline',
-  business: 'business-outline',
+  easel: 'easel-outline',
   search: 'search-outline',
   settings: 'settings-outline',
 } as const;
