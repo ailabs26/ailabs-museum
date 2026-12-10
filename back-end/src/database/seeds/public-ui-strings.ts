@@ -10,6 +10,102 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    "namespace": "ui.mobile.settings.appearance",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giao diện",
+      "en": "Appearance",
+      "fr": "Apparence",
+      "zh": "外观",
+      "ko": "화면 모드",
+      "ja": "外観"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.accessibility",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Trợ năng",
+      "en": "Accessibility",
+      "fr": "Accessibilité",
+      "zh": "无障碍",
+      "ko": "접근성",
+      "ja": "アクセシビリティ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.system",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Theo hệ thống",
+      "en": "Follows system settings",
+      "fr": "Selon les réglages système",
+      "zh": "跟随系统",
+      "ko": "시스템 설정 따름",
+      "ja": "システム設定に従う"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.dark",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tối",
+      "en": "Dark",
+      "fr": "Sombre",
+      "zh": "深色",
+      "ko": "어둡게",
+      "ja": "ダーク"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.light",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Sáng",
+      "en": "Light",
+      "fr": "Clair",
+      "zh": "浅色",
+      "ko": "밝게",
+      "ja": "ライト"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giảm chuyển động",
+      "en": "Reduce motion",
+      "fr": "Réduire les animations",
+      "zh": "减少动态效果",
+      "ko": "동작 줄이기",
+      "ja": "視差効果を減らす"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.on",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bật",
+      "en": "On",
+      "fr": "Activé",
+      "zh": "已开启",
+      "ko": "켜짐",
+      "ja": "オン"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.off",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tắt",
+      "en": "Off",
+      "fr": "Désactivé",
+      "zh": "已关闭",
+      "ko": "꺼짐",
+      "ja": "オフ"
+    }
+  },
+  {
     "namespace": "ui.mobile.settings.storage.models",
     "context": "Cài đặt ứng dụng Mobile",
     "values": {
