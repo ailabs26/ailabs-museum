@@ -1,118 +1,188 @@
+
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { formatBytes } from '@/shared/format-bytes';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { formatNumber } from '@/core/i18n/format';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { formatStorageBytes } from './formatStorageBytes';
 import {
-  STORAGE_GROUPS,
-  clearStorage,
-  countCatalogue,
-  getMediaUsage,
-  type MediaUsage,
-  type StorageGroup,
+  STORAGE_GROUPS, clearStorage, countCatalogue, getMediaUsage, type MediaUsage, type StorageGroup,
 } from './storage-usage';
 
 type Target = StorageGroup | 'all';
+type ClearResult = { target: Target; failedGroups: StorageGroup[] };
 
-const LABELS: Record<Target, string> = {
-  models: 'Mô hình 3D',
-  audio: 'Thuyết minh âm thanh',
-  images: 'Hình ảnh',
-  catalogue: 'Nội dung xem offline',
-  all: 'tất cả',
-};
+function StorageAction({ label, accessibilityLabel, destructive = false, disabled, onPress }: {
+  label: string;
+  accessibilityLabel?: string;
+  destructive?: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useCatalogueTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={{
+        minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 10,
+        paddingVertical: 8, borderRadius: 10, borderWidth: 2,
+        borderColor: focused ? theme.focus : 'transparent', opacity: disabled ? 0.55 : 1,
+      }}
+    >
+      <Text style={{ color: destructive ? theme.error : theme.action, fontSize: 16, fontWeight: '600' }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 
-/** Mục "Bộ nhớ đệm" trong Cài đặt (MOB-E12-04): xem dung lượng, xóa từng loại hoặc tất cả (có xác nhận). */
 export function StorageSettings() {
-  const theme = useTheme();
+  const theme = useCatalogueTheme();
+  const { locale, t } = useI18n();
   const client = useQueryClient();
   const [media, setMedia] = useState<MediaUsage | null>(null);
-  // Theo dõi trực tiếp: cache khôi phục từ đĩa có thể xong sau khi màn này đã mở.
   const catalogue = useSyncExternalStore(
     useCallback((onChange) => client.getQueryCache().subscribe(onChange), [client]),
     () => countCatalogue(client),
   );
   const [confirming, setConfirming] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [result, setResult] = useState<ClearResult | null>(null);
+  const focused = useRef(false);
+  const mounted = useRef(true);
+  const pending = useRef(false);
+  const generation = useRef(0);
 
-  const refresh = useCallback(async () => {
-    setMedia(await getMediaUsage().catch(() => null));
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
   }, []);
 
-  // Tab giữ nguyên khi chuyển màn: đo lại mỗi lần quay về.
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-      return () => setConfirming(null);
-    }, [refresh]),
-  );
+  const refresh = useCallback(async () => {
+    const request = ++generation.current;
+    const usage = await getMediaUsage().catch(() => null);
+    if (focused.current && request === generation.current) setMedia(usage);
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    void refresh();
+    return () => {
+      focused.current = false;
+      generation.current++;
+      setConfirming(null);
+    };
+  }, [refresh]));
 
   const clear = async (target: Target) => {
+    if (!focused.current || pending.current) return;
+    pending.current = true;
+    generation.current++;
     setBusy(true);
-    setMessage(null);
-    const groups = target === 'all' ? STORAGE_GROUPS : [target];
-    // Một loại lỗi vẫn xóa tiếp các loại còn lại.
-    const results = await Promise.allSettled(groups.map((group) => clearStorage(group, client)));
-    const failed = groups.filter((_, i) => results[i]?.status === 'rejected').map((group) => LABELS[group]);
-    await refresh();
-    setMessage(failed.length ? `Không xóa được: ${failed.join(', ')}.` : `Đã xóa ${LABELS[target].toLowerCase()}.`);
     setConfirming(null);
+    setResult(null);
+
+    const groups = target === 'all' ? STORAGE_GROUPS : [target];
+    const settled = await Promise.allSettled(groups.map((group) => clearStorage(group, client)));
+    const failedGroups = groups.filter((_, index) => settled[index]?.status === 'rejected');
+    pending.current = false;
+    if (!mounted.current) return;
+    setResult({ target, failedGroups });
     setBusy(false);
+    if (focused.current) void refresh();
   };
 
-  const detail: Record<StorageGroup, string> = {
-    models: media ? formatBytes(media.models) : 'Không đo được',
-    audio: media ? formatBytes(media.audio) : 'Không đo được',
-    images: 'Không đo được',
-    catalogue: `${catalogue} mục`,
+  const labels: Record<Target, string> = {
+    models: t('ui.mobile.settings.storage.models', 'Mô hình 3D'),
+    audio: t('ui.mobile.settings.storage.audio', 'Thuyết minh âm thanh'),
+    images: t('ui.mobile.settings.storage.images', 'Hình ảnh'),
+    catalogue: t('ui.mobile.settings.storage.catalogue', 'Nội dung xem offline'),
+    all: t('ui.mobile.settings.storage.all', 'tất cả'),
+  };
+  const unmeasured = t('ui.mobile.settings.storage.unmeasured', 'Không đo được');
+  const details: Record<StorageGroup, string> = {
+    models: media ? formatStorageBytes(media.models, locale) : unmeasured,
+    audio: media ? formatStorageBytes(media.audio, locale) : unmeasured,
+    images: unmeasured,
+    catalogue: t('ui.mobile.settings.storage.count', '{count} mục', { count: formatNumber(catalogue, locale) }),
   };
 
-  const button = (label: string, a11yLabel: string, color: string, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11yLabel}
-      accessibilityState={{ disabled: busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.sm }}
-    >
-      <Text style={{ color, fontSize: theme.fontSize.sm, fontWeight: theme.fontWeight.semibold }}>{label}</Text>
-    </Pressable>
-  );
-
-  const actions = (target: Target) =>
-    confirming === target ? (
-      <View style={{ flexDirection: 'row' }}>
-        {button('Hủy', `Hủy xóa ${LABELS[target]}`, theme.colors.textMuted, () => setConfirming(null))}
-        {button('Xác nhận', `Xác nhận xóa ${LABELS[target]}`, theme.colors.danger, () => void clear(target))}
-      </View>
-    ) : (
-      button(target === 'all' ? 'Xóa tất cả' : 'Xóa', `Xóa ${LABELS[target]}`, theme.colors.danger, () => setConfirming(target))
+  function actions(target: Target) {
+    const params = { target: labels[target] };
+    if (confirming === target) {
+      return (
+        <View style={{ alignItems: 'flex-start' }}>
+          <Text style={{ color: theme.ink, fontSize: 16 }}>
+            {t('ui.mobile.settings.storage.prompt', 'Bạn muốn xóa {target}?', params)}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            <StorageAction
+              label={t('ui.common.cancel', 'Hủy')}
+              accessibilityLabel={t('ui.mobile.settings.storage.cancel-target', 'Hủy xóa {target}', params)}
+              disabled={busy}
+              onPress={() => setConfirming(null)}
+            />
+            <StorageAction
+              label={t('ui.mobile.settings.storage.confirm', 'Xác nhận')}
+              accessibilityLabel={t('ui.mobile.settings.storage.confirm-target', 'Xác nhận xóa {target}', params)}
+              disabled={busy}
+              destructive
+              onPress={() => void clear(target)}
+            />
+          </View>
+        </View>
+      );
+    }
+    const name = t('ui.mobile.settings.storage.clear-target', 'Xóa {target}', params);
+    return (
+      <StorageAction
+        label={target === 'all' ? name : t('ui.mobile.settings.storage.clear', 'Xóa')}
+        accessibilityLabel={name}
+        destructive
+        disabled={busy}
+        onPress={() => setConfirming(target)}
+      />
     );
+  }
 
   return (
-    <View>
-      <Text
-        accessibilityRole="header"
-        style={{ color: theme.colors.text, fontSize: theme.fontSize.md, fontWeight: theme.fontWeight.bold }}
-      >
-        Bộ nhớ đệm
-      </Text>
+    <View style={{ alignItems: 'flex-start', gap: 10 }}>
       {STORAGE_GROUPS.map((group) => (
-        <View key={group} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.sm }}>{LABELS[group]}</Text>
-            <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>{detail[group]}</Text>
+        <View key={group} style={{
+          alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap',
+          alignItems: 'center', justifyContent: 'space-between', gap: 4,
+          borderBottomColor: theme.border, borderBottomWidth: 1, paddingBottom: 8,
+        }}>
+          <View style={{ flexBasis: 160, flexGrow: 1, flexShrink: 1, gap: 4 }}>
+            <Text style={{ color: theme.ink, fontSize: 16 }}>{labels[group]}</Text>
+            <Text style={{ color: theme.muted, fontSize: 14 }}>{details[group]}</Text>
           </View>
           {actions(group)}
         </View>
       ))}
       {actions('all')}
-      {message ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.fontSize.sm }}>
-          {message}
+      {busy ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: theme.muted }}>
+          {t('ui.mobile.settings.storage.clearing', 'Đang xóa bộ nhớ đệm…')}
+        </Text>
+      ) : null}
+      {result ? (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+          style={{ color: result.failedGroups.length ? theme.error : theme.ink, fontSize: 16 }}>
+          {result.failedGroups.length
+            ? t('ui.mobile.settings.storage.failure', 'Không xóa được: {groups}.', {
+                groups: result.failedGroups.map((group) => labels[group]).join(', '),
+              })
+            : t('ui.mobile.settings.storage.success', 'Đã xóa {target}.', { target: labels[result.target] })}
         </Text>
       ) : null}
     </View>
