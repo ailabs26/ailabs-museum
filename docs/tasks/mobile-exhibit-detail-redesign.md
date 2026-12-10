@@ -21,7 +21,7 @@ Hoàn thiện Detail, ảnh fullscreen, Audio Guide, story/transcript và Conten
 | MD-05 | Context, CTA & story | `feat(mob): add exhibit context and preserve published storytelling` | PASS |
 | MD-06 | Fullscreen Image Viewer | `feat(mob): refine fullscreen exhibit image viewing controls` | PASS Web / PENDING_DEVICE |
 | MD-07 | Audio Guide UI | `feat(mob): redesign audio guide controls and playback feedback` | PASS Web |
-| MD-08 | Audio Offline Cache (TV2 review) | Chờ TV2 duyệt | PENDING_TV2 |
+| MD-08 | Audio Offline Cache (TV2 review) | `feat(mob): tải bản thu về máy và phát offline` (#274) | PASS Jest · PENDING_DEVICE · chờ TV3 review |
 | MD-09 | Audio & modal lifecycle | `fix(mob): isolate media sessions across detail focus and identity changes` | PASS local / PENDING_DEVICE |
 | MD-10 | Content Report Redesign | `feat(mob): refine content report form and retain published revision context` | PASS local |
 | MD-11 | Loading, Error, Offline & cache restore | `fix(mob): preserve cached exhibit detail across query state transitions` | PASS |
@@ -89,6 +89,20 @@ Thực hiện RED/GREEN và file map theo Plan §4–5. Chỉ tick khi có evide
 - [ ] Gate: `npm test -- --runInBand src/features/catalogue/audioCacheSource.test.ts src/features/catalogue/useAudioSource.test.tsx src/features/catalogue/AudioGuidePlayer.test.tsx src/features/scene3d/publicRoomApi.test.ts src/core/cache src/features/offline/room-prefetch.test.tsx` + seed; ghi kết quả và SHA.
 - [ ] Đạt AC: Không đổi LRU/Settings/room prefetch. Native offline đã tải mới được claim sau test thật.
 
+**Kết quả (#274, nhánh `feat/mob-offline-audio-cache`)** — TV2 làm theo hợp đồng đã chốt, khác đề xuất ở trên:
+
+- Khóa = mã media của bản thu (`audio.id`, API đã trả sẵn, schema passthrough) thay vì sha256. Mã media
+  không đổi nội dung → revision mới, VI/EN là khóa khác; không cần băm. File hợp lệ khi đúng `sizeBytes`.
+- Hạn mức: dùng hạn mức loại `audio` của `CACHE_LIMITS` (200 MB, LRU sẵn có) thay vì cap 50 MiB riêng;
+  bản thu lớn hơn hạn mức bị từ chối trước khi tải.
+- `FileCache` thêm `onProgress`/`signal` (createDownloadResumable) chỉ khi được truyền; GLB/room prefetch giữ
+  `downloadAsync`. Settings chỉ thêm báo player kiểm lại sau khi xóa audio, không đổi logic xóa.
+- Player: nút tải có tiến độ %/hủy thật/lỗi đã dịch; phát từ `file://` khi có; giữ nguồn trong một phiên
+  (tải xong không mở lại bài đang nghe), chỉ chuyển sang file khi đang stream mà mất mạng; offline chưa tải
+  thì báo rõ và không gọi mạng; payload thiếu `id`/`sizeBytes` thì giữ stream như cũ.
+- Gate: `audioOfflineCache.test.ts`, `AudioGuidePlayer.offline.test.tsx`, `src/core/cache` + toàn bộ Jest
+  (635 pass, 2 skip có sẵn) và `test:seed` 17/17. Native hit/miss/evicted, restart offline: **PENDING_DEVICE** (#268).
+
 ### MD-09 — Audio & modal lifecycle
 
 - [ ] Kiểm thử: Test blur khi play, app background, unmount, same URI khác exhibit, VI→EN→VI pending, stale callback, play/seek reject, fast tap, focus return không autoplay. Assert unload trước detach và một lần cho từng owner; modal đóng khi blur.
@@ -140,7 +154,7 @@ Thực hiện RED/GREEN và file map theo Plan §4–5. Chỉ tick khi có evide
 | AC-03 | Image Viewer | 1–4×, ±0.5, double tap 2.5, pinch/pan, clamp khi resize, close/back/reset | MD-06 | Chromium và test zoom/clamp. Pinch native PENDING_DEVICE. |
 | AC-04 | 3D/2D navigation | Đúng slug/id, flag false không CTA 3D; không GLB tại Detail | MD-05 | Test link đúng slug/id, ẩn 3D khi tắt flag, Detail không tải GLB. |
 | AC-05 | Audio selection/UI | VI/EN đúng, manual override/reset, no autoplay, progress thật, ±10s/retry | MD-07 | Test VI/EN, play/pause khi buffering, retry và thời lượng chưa biết. |
-| AC-06 | Cache contract | Key theo revision/media/track, size hợp lệ, native hit/miss, explicit download, web không giả cache | MD-08 | PENDING_TV2. |
+| AC-06 | Cache contract | Key theo revision/media/track, size hợp lệ, native hit/miss, explicit download, web không giả cache | MD-08 | Jest PASS (#274); native PENDING_DEVICE. |
 | AC-07 | Offline audio | File thật còn tồn tại nghe offline, miss báo rõ, không gọi remote khi offline, không auto tải | MD-08/09 | Không tạo Sound remote khi offline. Download/cache native PENDING_TV2 và PENDING_DEVICE. |
 | AC-08 | Media lifecycle | Blur/background/unmount unload, stale callback bỏ qua, không play lại tự động, 1 owner | MD-09 | Test blur/background, VI→EN→VI, stale callbacks, unload và nhấn nhanh. |
 | AC-09 | Report | 4 enum, max 2000, draft giữ khi đổi locale, 1 submit, optional revision đúng, toast mới nhất | MD-10 | Test 4 loại, 2000 ký tự, gửi một lần và revision tùy chọn hợp lệ. |

@@ -22,6 +22,466 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    "namespace": "ui.mobile.settings.about",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giới thiệu",
+      "en": "About",
+      "fr": "À propos",
+      "zh": "关于",
+      "ko": "앱 정보",
+      "ja": "アプリについて"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.unknown",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xác định",
+      "en": "Unknown",
+      "fr": "Inconnue",
+      "zh": "未知",
+      "ko": "알 수 없음",
+      "ja": "不明"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.version",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Phiên bản {version}",
+      "en": "Version {version}",
+      "fr": "Version {version}",
+      "zh": "版本 {version}",
+      "ko": "버전 {version}",
+      "ja": "バージョン {version}"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.development",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Môi trường phát triển",
+      "en": "Development environment",
+      "fr": "Environnement de développement",
+      "zh": "开发环境",
+      "ko": "개발 환경",
+      "ja": "開発環境"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.appearance",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giao diện",
+      "en": "Appearance",
+      "fr": "Apparence",
+      "zh": "外观",
+      "ko": "화면 모드",
+      "ja": "外観"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.accessibility",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Trợ năng",
+      "en": "Accessibility",
+      "fr": "Accessibilité",
+      "zh": "无障碍",
+      "ko": "접근성",
+      "ja": "アクセシビリティ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.system",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Theo hệ thống",
+      "en": "Follows system settings",
+      "fr": "Selon les réglages système",
+      "zh": "跟随系统",
+      "ko": "시스템 설정 따름",
+      "ja": "システム設定に従う"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.dark",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tối",
+      "en": "Dark",
+      "fr": "Sombre",
+      "zh": "深色",
+      "ko": "어둡게",
+      "ja": "ダーク"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.light",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Sáng",
+      "en": "Light",
+      "fr": "Clair",
+      "zh": "浅色",
+      "ko": "밝게",
+      "ja": "ライト"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giảm chuyển động",
+      "en": "Reduce motion",
+      "fr": "Réduire les animations",
+      "zh": "减少动态效果",
+      "ko": "동작 줄이기",
+      "ja": "視差効果を減らす"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.on",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bật",
+      "en": "On",
+      "fr": "Activé",
+      "zh": "已开启",
+      "ko": "켜짐",
+      "ja": "オン"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.off",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tắt",
+      "en": "Off",
+      "fr": "Désactivé",
+      "zh": "已关闭",
+      "ko": "꺼짐",
+      "ja": "オフ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.models",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Mô hình 3D",
+      "en": "3D models",
+      "fr": "Modèles 3D",
+      "zh": "3D 模型",
+      "ko": "3D 모델",
+      "ja": "3Dモデル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.audio",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Thuyết minh âm thanh",
+      "en": "Audio guides",
+      "fr": "Audioguides",
+      "zh": "语音导览",
+      "ko": "오디오 가이드",
+      "ja": "音声ガイド"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.images",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hình ảnh",
+      "en": "Images",
+      "fr": "Images",
+      "zh": "图片",
+      "ko": "이미지",
+      "ja": "画像"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.catalogue",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Nội dung xem offline",
+      "en": "Offline content",
+      "fr": "Contenu hors ligne",
+      "zh": "离线内容",
+      "ko": "오프라인 콘텐츠",
+      "ja": "オフラインコンテンツ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.all",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "tất cả",
+      "en": "all cache entries",
+      "fr": "tout le cache",
+      "zh": "全部缓存",
+      "ko": "모든 캐시",
+      "ja": "すべてのキャッシュ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.unmeasured",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không đo được",
+      "en": "Size unavailable",
+      "fr": "Taille indisponible",
+      "zh": "无法测量大小",
+      "ko": "용량 확인 불가",
+      "ja": "容量を計測できません"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.count",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "{count} mục",
+      "en": "Items: {count}",
+      "fr": "Éléments : {count}",
+      "zh": "{count} 项",
+      "ko": "{count}개 항목",
+      "ja": "{count}件"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.prompt",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bạn muốn xóa {target}?",
+      "en": "Clear {target}?",
+      "fr": "Effacer : {target} ?",
+      "zh": "要清除{target}吗？",
+      "ko": "{target} 항목을 지울까요?",
+      "ja": "{target}を削除しますか？"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.cancel-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hủy xóa {target}",
+      "en": "Cancel clearing {target}",
+      "fr": "Annuler l’effacement de {target}",
+      "zh": "取消清除{target}",
+      "ko": "{target} 지우기 취소",
+      "ja": "{target}の削除をキャンセル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận",
+      "en": "Confirm",
+      "fr": "Confirmer",
+      "zh": "确认",
+      "ko": "확인",
+      "ja": "確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận xóa {target}",
+      "en": "Confirm clearing {target}",
+      "fr": "Confirmer l’effacement de {target}",
+      "zh": "确认清除{target}",
+      "ko": "{target} 지우기 확인",
+      "ja": "{target}の削除を確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa {target}",
+      "en": "Clear {target}",
+      "fr": "Effacer : {target}",
+      "zh": "清除{target}",
+      "ko": "{target} 지우기",
+      "ja": "{target}を削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa",
+      "en": "Clear",
+      "fr": "Effacer",
+      "zh": "清除",
+      "ko": "지우기",
+      "ja": "削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clearing",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đang xóa bộ nhớ đệm…",
+      "en": "Clearing cache…",
+      "fr": "Effacement du cache…",
+      "zh": "正在清除缓存…",
+      "ko": "캐시 지우는 중…",
+      "ja": "キャッシュを削除しています…"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.failure",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xóa được: {groups}.",
+      "en": "Could not clear: {groups}.",
+      "fr": "Impossible d’effacer : {groups}.",
+      "zh": "无法清除：{groups}。",
+      "ko": "지우지 못한 항목: {groups}.",
+      "ja": "削除できませんでした：{groups}。"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.success",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đã xóa {target}.",
+      "en": "Cleared {target}.",
+      "fr": "Effacement terminé : {target}.",
+      "zh": "已清除{target}。",
+      "ko": "{target} 지우기를 완료했습니다.",
+      "ja": "{target}を削除しました。"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.language",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Ngôn ngữ",
+      "en": "Language",
+      "fr": "Langue",
+      "zh": "语言",
+      "ko": "언어",
+      "ja": "言語"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bộ nhớ đệm",
+      "en": "Cache",
+      "fr": "Cache",
+      "zh": "缓存",
+      "ko": "캐시",
+      "ja": "キャッシュ"
+    }
+  },
+  {
+    namespace: "ui.mobile.search.loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tìm hiện vật…", en: "Searching exhibits…", fr: "Recherche d’objets…", zh: "正在搜索展品…", ko: "전시품을 검색하는 중…", ja: "展示品を検索中…" },
+  },
+  {
+    namespace: "ui.mobile.search.offline",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Cần kết nối mạng để tìm hiện vật.", en: "Connect to the internet to search exhibits.", fr: "Connectez-vous à Internet pour rechercher des objets.", zh: "请连接网络以搜索展品。", ko: "전시품을 검색하려면 인터넷에 연결하세요.", ja: "展示品を検索するにはインターネットに接続してください。" },
+  },
+  {
+    namespace: "ui.mobile.search.empty",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không có kết quả cho “{query}”", en: "No results for “{query}”", fr: "Aucun résultat pour « {query} »", zh: "未找到“{query}”的结果", ko: "“{query}”에 대한 결과가 없습니다", ja: "「{query}」の検索結果はありません" },
+  },
+  {
+    namespace: "ui.mobile.search.offline-cached",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang xem kết quả đã tải trong phiên này.", en: "Showing results loaded during this session.", fr: "Résultats chargés pendant cette session.", zh: "正在显示本次会话已加载的结果。", ko: "이번 세션에 불러온 결과를 표시합니다.", ja: "このセッションで読み込んだ結果を表示しています。" },
+  },
+  {
+    namespace: "ui.mobile.search.refresh-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Chưa cập nhật được kết quả đã tải.", en: "Could not refresh the loaded results.", fr: "Impossible d’actualiser les résultats chargés.", zh: "无法刷新已加载的结果。", ko: "불러온 결과를 새로 고칠 수 없습니다.", ja: "読み込み済みの結果を更新できませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.page-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được thêm hiện vật.", en: "Could not load more exhibits.", fr: "Impossible de charger d’autres objets.", zh: "无法加载更多展品。", ko: "전시품을 더 불러올 수 없습니다.", ja: "展示品を追加で読み込めませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.rate-limit",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm quá nhanh. Vui lòng thử lại sau.", en: "Too many searches. Please try again later.", fr: "Trop de recherches. Réessayez plus tard.", zh: "搜索过于频繁，请稍后重试。", ko: "검색 요청이 너무 많습니다. 잠시 후 다시 시도하세요.", ja: "検索回数が多すぎます。しばらくしてから再試行してください。" },
+  },
+  {
+    namespace: "ui.mobile.search.load-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải thêm hiện vật", en: "Load more exhibits", fr: "Charger plus d’objets", zh: "加载更多展品", ko: "전시품 더 보기", ja: "展示品をもっと見る" },
+  },
+  {
+    namespace: "ui.mobile.search.loading-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải thêm hiện vật…", en: "Loading more exhibits…", fr: "Chargement d’autres objets…", zh: "正在加载更多展品…", ko: "전시품을 더 불러오는 중…", ja: "展示品を追加で読み込み中…" },
+  },
+  {
+    namespace: "ui.mobile.search.all-rooms",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tất cả phòng", en: "All rooms", fr: "Toutes les salles", zh: "所有展厅", ko: "모든 전시실", ja: "すべての展示室" },
+  },
+  {
+    namespace: "ui.mobile.search.room-filter",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Lọc theo phòng", en: "Filter by room", fr: "Filtrer par salle", zh: "按展厅筛选", ko: "전시실별로 필터링", ja: "展示室で絞り込む" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải danh sách phòng…", en: "Loading rooms…", fr: "Chargement des salles…", zh: "正在加载展厅…", ko: "전시실을 불러오는 중…", ja: "展示室を読み込み中…" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được danh sách phòng", en: "Could not load rooms", fr: "Impossible de charger les salles", zh: "无法加载展厅", ko: "전시실을 불러올 수 없습니다", ja: "展示室を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-retry",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải lại danh sách phòng", en: "Reload rooms", fr: "Recharger les salles", zh: "重新加载展厅", ko: "전시실 다시 불러오기", ja: "展示室を再読み込み" },
+  },
+  {
+    namespace: "ui.mobile.search.title",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Explorez le patrimoine", zh: "探索文化遗产", ko: "문화유산 탐방", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.search.input",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm hiện vật", en: "Search exhibits", fr: "Rechercher des objets", zh: "搜索展品", ko: "전시품 검색", ja: "展示品を検索" },
+  },
+  {
+    namespace: "ui.mobile.search.clear",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Xóa từ khóa", en: "Clear search", fr: "Effacer la recherche", zh: "清除搜索词", ko: "검색어 지우기", ja: "検索語を消去" },
+  },
+  {
+    namespace: "ui.mobile.search.hint",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Nhập tên hoặc mô tả để tìm hiện vật.", en: "Enter a name or description to find exhibits.", fr: "Saisissez un nom ou une description pour trouver des objets.", zh: "输入名称或描述以查找展品。", ko: "이름이나 설명을 입력해 전시품을 찾아보세요.", ja: "名前や説明を入力して展示品を探せます。" },
+  },
+  {
+    namespace: "ui.mobile.search.error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được kết quả tìm kiếm", en: "Could not load search results", fr: "Impossible de charger les résultats", zh: "无法加载搜索结果", ko: "검색 결과를 불러올 수 없습니다", ja: "検索結果を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.destination-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không mở được hiện vật này", en: "Could not open this exhibit", fr: "Impossible d’ouvrir cet objet", zh: "无法打开此展品", ko: "이 전시품을 열 수 없습니다", ja: "この展示品を開けませんでした" },
+  },
+  {
     namespace: "ui.mobile.detail.audio-progress",
     context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
     values: {
@@ -43,6 +503,126 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "请连接网络以收听语音讲解。",
       ko: "오디오 해설을 들으려면 인터넷에 연결하세요.",
       ja: "音声解説を聞くにはインターネットに接続してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Tải bản thu ({size}) để nghe offline",
+      en: "Download recording ({size}) for offline",
+      fr: "Télécharger l’enregistrement ({size}) pour hors ligne",
+      zh: "下载录音（{size}）以便离线收听",
+      ko: "오프라인 청취용 녹음 다운로드({size})",
+      ja: "録音（{size}）をオフライン用にダウンロード",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.downloading",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Đang tải bản thu {percent}% — Hủy",
+      en: "Downloading recording {percent}% — Cancel",
+      fr: "Téléchargement de l’enregistrement {percent} % — Annuler",
+      zh: "正在下载录音 {percent}% — 取消",
+      ko: "녹음 다운로드 중 {percent}% — 취소",
+      ja: "録音をダウンロード中 {percent}% — キャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-cancel-a11y",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Hủy tải bản thu",
+      en: "Cancel recording download",
+      fr: "Annuler le téléchargement de l’enregistrement",
+      zh: "取消下载录音",
+      ko: "녹음 다운로드 취소",
+      ja: "録音のダウンロードをキャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.downloaded",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Đã tải bản thu về máy, nghe được khi offline.",
+      en: "Recording downloaded — available offline.",
+      fr: "Enregistrement téléchargé — disponible hors ligne.",
+      zh: "录音已下载，可离线收听。",
+      ko: "녹음을 다운로드했습니다. 오프라인에서도 들을 수 있습니다.",
+      ja: "録音をダウンロードしました。オフラインでも聞けます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.not-downloaded",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Bản thu này chưa được tải về máy. Kết nối mạng để nghe hoặc tải về.",
+      en: "This recording isn’t downloaded. Connect to the internet to listen or download it.",
+      fr: "Cet enregistrement n’est pas téléchargé. Connectez-vous pour l’écouter ou le télécharger.",
+      zh: "此录音尚未下载。请联网后收听或下载。",
+      ko: "이 녹음은 아직 다운로드되지 않았습니다. 인터넷에 연결해 듣거나 다운로드하세요.",
+      ja: "この録音はまだダウンロードされていません。接続して再生またはダウンロードしてください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.network",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Mất kết nối khi tải bản thu. Thử lại khi có mạng.",
+      en: "The connection dropped while downloading. Try again when you’re online.",
+      fr: "La connexion a été perdue pendant le téléchargement. Réessayez une fois en ligne.",
+      zh: "下载录音时网络中断。请在联网后重试。",
+      ko: "다운로드 중 연결이 끊겼습니다. 온라인 상태에서 다시 시도하세요.",
+      ja: "ダウンロード中に接続が切れました。オンラインになってから再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.too-large",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Bản thu lớn hơn bộ nhớ đệm audio của ứng dụng.",
+      en: "This recording is larger than the app’s audio cache.",
+      fr: "Cet enregistrement dépasse la taille du cache audio de l’application.",
+      zh: "此录音超过应用的音频缓存容量。",
+      ko: "이 녹음은 앱의 오디오 캐시보다 큽니다.",
+      ja: "この録音はアプリの音声キャッシュより大きいです。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.server",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Máy chủ không trả được bản thu. Vui lòng thử lại sau.",
+      en: "The server couldn’t provide the recording. Please try again later.",
+      fr: "Le serveur n’a pas pu fournir l’enregistrement. Réessayez plus tard.",
+      zh: "服务器无法提供录音。请稍后重试。",
+      ko: "서버에서 녹음을 제공하지 못했습니다. 나중에 다시 시도하세요.",
+      ja: "サーバーが録音を提供できませんでした。後でもう一度お試しください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.invalid",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Tệp bản thu tải về không đúng. Vui lòng tải lại.",
+      en: "The downloaded recording file is incorrect. Please download it again.",
+      fr: "Le fichier téléchargé est incorrect. Veuillez le télécharger à nouveau.",
+      zh: "下载的录音文件不正确。请重新下载。",
+      ko: "다운로드한 녹음 파일이 올바르지 않습니다. 다시 다운로드하세요.",
+      ja: "ダウンロードした録音ファイルが正しくありません。もう一度ダウンロードしてください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.storage",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Không lưu được bản thu xuống máy. Kiểm tra dung lượng trống rồi thử lại.",
+      en: "Couldn’t save the recording on this device. Check free storage and try again.",
+      fr: "Impossible d’enregistrer l’audio sur l’appareil. Vérifiez l’espace libre puis réessayez.",
+      zh: "无法将录音保存到设备。请检查可用空间后重试。",
+      ko: "녹음을 기기에 저장할 수 없습니다. 여유 공간을 확인한 후 다시 시도하세요.",
+      ja: "録音を端末に保存できませんでした。空き容量を確認して再試行してください。",
     },
   },
   {
