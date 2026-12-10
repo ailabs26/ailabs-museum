@@ -55,6 +55,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      # Seed chuỗi giao diện khớp câu dự phòng t() ở FE/Mobile — thiếu key thì khách thấy tiếng Việt.
+      - run: npm run test:seed
       # Ngưỡng coverage lõi (common, config, auth, users, roles) >= 80%.
       - run: npm run test:coverage
 

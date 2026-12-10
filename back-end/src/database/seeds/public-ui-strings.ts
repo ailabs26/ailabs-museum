@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.page.loading",
+    context: "Nhãn trợ năng khi đang tải mã của trang Client (lazy load)",
+    values: {
+      vi: "Đang tải trang",
+      en: "Loading page",
+      fr: "Chargement de la page",
+      zh: "正在加载页面",
+      ko: "페이지를 불러오는 중",
+      ja: "ページを読み込み中",
+    },
+  },
+  {
     namespace: "ui.mobile.detail.audio-progress",
     context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
     values: {
