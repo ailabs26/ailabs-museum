@@ -15,6 +15,8 @@
     "check:mantine-css": "node scripts/check-mantine-css.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@mantine/core": "^7.15.2",
     "@mantine/dates": "^7.15.2",
     "@mantine/form": "^7.15.2",
