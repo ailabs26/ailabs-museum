@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "playwright test",
     "test:unit": "vitest run",
-    "test:e2e:cms": "node scripts/e2e-cms-workflow.mjs"
+    "test:e2e:cms": "node scripts/e2e-cms-workflow.mjs",
+    "check:mantine-css": "node scripts/check-mantine-css.mjs"
   },
   "dependencies": {
     "@mantine/core": "^7.15.2",
