@@ -3,7 +3,7 @@ import { clearImageCache } from '@/core/cache/cache-policy';
 import { fileCache } from '@/core/cache/file-cache';
 import { translationsQueryKey } from '@/core/i18n/translations-api';
 import { OFFLINE_STATUS_KEY } from '@/features/offline/room-prefetch';
-import { ExpoFileSystemGlbCache } from '@/features/scene3d/glbCache';
+import { sharedGlbCache as glbCache } from '@/features/scene3d/glbCache';
 
 /** Xem và xóa dữ liệu lưu trên máy (MOB-E12-04). */
 export const STORAGE_GROUPS = ['models', 'audio', 'images', 'catalogue'] as const;
@@ -13,10 +13,6 @@ export interface MediaUsage {
   models: number;
   audio: number;
 }
-
-// Cùng thư mục và index trên đĩa với cache mặc định của glbLoader/arModelSource.
-// TODO(MOB-E6-02): bỏ khi TV4 chuyển GlbCacheAdapter sang fileCache.
-const glbCache = new ExpoFileSystemGlbCache();
 
 /** null khi không có file system (web). */
 export async function getMediaUsage(): Promise<MediaUsage | null> {

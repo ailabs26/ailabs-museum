@@ -63,23 +63,16 @@ describe('glbSchema & resolvePublicModelUrl (MOB-E6-02)', () => {
   });
 });
 
-// File GLB thật bị gitignore: có trên máy thì kiểm, không có (CI, checkout mới) thì bỏ qua thay vì lỗi.
-const modelsDir = path.resolve(__dirname, '../../../../back-end/public/media/uploads/models');
-const itWithRealGlb =
-  fs.existsSync(modelsDir) && fs.readdirSync(modelsDir).some((file) => file.endsWith('.glb')) ? it : it.skip;
-
-describe('validateGlb trên tệp thật từ back-end/public/media/uploads/models và payload tấn công', () => {
-  itWithRealGlb('xác thực thành công toàn bộ tệp GLB thật đang lưu trong back-end', () => {
-    const glbFiles = fs.readdirSync(modelsDir).filter((file) => file.endsWith('.glb'));
-    expect(glbFiles.length).toBeGreaterThan(0);
-
-    for (const file of glbFiles) {
-      const nodeBuf = fs.readFileSync(path.join(modelsDir, file));
-      const arrayBuf = nodeBuf.buffer.slice(
-        nodeBuf.byteOffset,
-        nodeBuf.byteOffset + nodeBuf.byteLength,
-      );
-      expect(validateGlb(arrayBuf)).toEqual({ usesDraco: false });
+describe('validateGlb trên tệp thật và payload không hợp lệ', () => {
+  it('xác thực fixture và các tệp GLB của back-end nếu có', () => {
+    const uploads = path.resolve(__dirname, '../../../../back-end/public/media/uploads/models');
+    const files = [path.resolve(__dirname, '../../../test-fixtures/triangle.glb')];
+    if (fs.existsSync(uploads)) {
+      files.push(...fs.readdirSync(uploads).filter((name) => name.endsWith('.glb')).map((name) => path.join(uploads, name)));
+    }
+    for (const file of files) {
+      const bytes = Uint8Array.from(fs.readFileSync(file));
+      expect(validateGlb(bytes.buffer)).toEqual({ usesDraco: false });
     }
   });
 

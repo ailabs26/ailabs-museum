@@ -9,6 +9,7 @@ import {
   PerspectiveCamera,
   Scene,
   SphereGeometry,
+  Texture,
   Vector3,
 } from 'three';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -16,7 +17,8 @@ import { GALLERY_SLOTS, mapRoomDisplays } from './gallerySlots';
 import { GALLERY_PICK_TARGET } from './galleryPicking';
 import { GalleryRoomView } from './GalleryRoomView';
 import { ArtifactHotspot3D } from './ArtifactHotspot3D';
-import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { QUALITY_PROFILES, type QualityTier } from './performanceTier';
+import { MuseumRoomShell3D, GalleryRoomDisplays3D } from './GalleryRoomComponents';
 import { getArtifactHotspots } from './artifactHotspots';
 import { resolveHotspotStory } from './hotspotStory';
 import type { LoadedGlbAsset, LoadGlbOptions } from './glbLoader';
@@ -46,7 +48,7 @@ jest.mock('@react-three/fiber/native', () => {
       camera: mockCamera,
       scene: mockScene,
       size: viewport,
-      gl: { setPixelRatio: mockSetPixelRatio },
+      gl: { setPixelRatio: mockSetPixelRatio, capabilities: { getMaxAnisotropy: () => 4 } },
     }),
   };
 });
@@ -898,6 +900,30 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Men xanh/);
     expect(onSelectExhibit).toHaveBeenCalledTimes(1);
     expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates shadows and clamps model texture filtering to renderer capabilities when switching tiers', () => {
+    const [display] = mapRoomDisplays(room);
+    const asset = readyAsset();
+    const mesh = asset.scene.children[0] as Mesh<BoxGeometry, MeshBasicMaterial>;
+    const texture = new Texture();
+    mesh.material.map = texture;
+    const states = new Map<string, RoomModelState>([[display!.id, { status: 'ready', asset }]]);
+    const scene = (tier: QualityTier) => (
+      <>
+        <MuseumRoomShell3D quality={QUALITY_PROFILES[tier]} />
+        <GalleryRoomDisplays3D displays={[display!]} modelStates={states} selectedExhibitId={null}
+          quality={QUALITY_PROFILES[tier]} />
+      </>
+    );
+    const view = render(scene('high'));
+    expect(view.UNSAFE_root.findAllByType('directionalLight')[0]!.props).toMatchObject({
+      castShadow: true, 'shadow-mapSize-width': 2048, 'shadow-mapSize-height': 2048,
+    });
+    expect(texture.anisotropy).toBe(4);
+    view.rerender(scene('low'));
+    expect(view.UNSAFE_root.findByType('directionalLight').props.castShadow).toBe(false);
+    expect(texture.anisotropy).toBe(2);
   });
 
   it('dùng một normalization cho GLB và marker trong slot, giữ fallback khi tải, lỗi hoặc checksum cũ', () => {

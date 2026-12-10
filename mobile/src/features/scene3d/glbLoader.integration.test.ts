@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,56 +30,6 @@ it('passes a byte view to Expo Crypto when Web Crypto is unavailable', async () 
     else Reflect.deleteProperty(globalThis, 'crypto');
   }
 });
-
-/**
- * Tạo một tệp GLB 2.0 hợp lệ hoàn chỉnh (1 tam giác có scene, node, mesh, POSITION VEC3)
- * để GLTFLoader của Three.js giải mã thực tế qua HTTP thật.
- */
-function createValidTriangleGlb(): Buffer {
-  const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0.5, 1.5, 0.2]);
-  const binary = Buffer.from(positions.buffer);
-  const doc = {
-    asset: { version: '2.0', generator: 'aura-museum-test' },
-    scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0, name: 'bronze-artifact' }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
-    buffers: [{ byteLength: binary.length }],
-    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: binary.length }],
-    accessors: [
-      {
-        bufferView: 0,
-        componentType: 5126,
-        count: 3,
-        type: 'VEC3',
-        min: [0, 0, 0],
-        max: [1, 1.5, 0.2],
-      },
-    ],
-  };
-  const jsonBuf = Buffer.from(JSON.stringify(doc), 'utf8');
-  const paddedJsonLen = Math.ceil(jsonBuf.length / 4) * 4;
-  const paddedJson = Buffer.alloc(paddedJsonLen, 0x20);
-  jsonBuf.copy(paddedJson);
-
-  const paddedBinLen = Math.ceil(binary.length / 4) * 4;
-  const paddedBin = Buffer.alloc(paddedBinLen, 0);
-  binary.copy(paddedBin);
-
-  const totalLength = 12 + 8 + paddedJsonLen + 8 + paddedBinLen;
-  const header = Buffer.alloc(20);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(totalLength, 8);
-  header.writeUInt32LE(paddedJsonLen, 12);
-  header.writeUInt32LE(0x4e4f534a, 16);
-
-  const binHeader = Buffer.alloc(8);
-  binHeader.writeUInt32LE(paddedBinLen, 0);
-  binHeader.writeUInt32LE(0x004e4942, 4);
-
-  return Buffer.concat([header, paddedJson, binHeader, paddedBin]);
-}
 
 function sha256HexNode(buffer: ArrayBuffer): Promise<string> {
   return Promise.resolve(crypto.createHash('sha256').update(Buffer.from(buffer)).digest('hex'));
@@ -141,7 +92,7 @@ class NodeDiskGlbCache implements GlbCacheAdapter {
 }
 
 describe('loadGlbModel — Kiểm thử tích hợp HTTP thật + Disk Cache + Xử lý sự cố (MOB-E6-02)', () => {
-  const validGlb = createValidTriangleGlb();
+  const validGlb = readFileSync(path.join(__dirname, '../../../test-fixtures/triangle.glb'));
   const validSha = crypto.createHash('sha256').update(validGlb).digest('hex');
   const exhibitId = '20000000-0000-4000-8000-000000000002';
 

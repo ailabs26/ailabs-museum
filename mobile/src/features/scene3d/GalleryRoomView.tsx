@@ -20,6 +20,7 @@ import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
 import { FpsMeter, type FpsSnapshot } from './fpsMeter';
+import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D, MuseumRoomShell3D } from './GalleryRoomComponents';
 import { HotspotStoryPanel } from './HotspotStoryPanel';
@@ -169,6 +170,10 @@ function GalleryRoomContent({
     };
     return resolveHotspotStory(candidate, display) ? candidate : null;
   });
+  useEffect(() => {
+    if (sceneActive) sharedGlbCache.setMaxBytes(quality.profile.maxCacheBytes);
+  }, [sceneActive, quality.profile.maxCacheBytes]);
+
   const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
   const modelContext = useMemo<GalleryModelContext>(
     () => ({ roomId, displays, managerOptions, maxConcurrent }),
