@@ -31,6 +31,8 @@ const MOBILE_VISITOR_FILES = [
   'src/features/catalogue/ImageViewerModal.tsx',
   'src/features/catalogue/ContentReportForm.tsx',
   'src/features/tour/GuidedTourBar.tsx',
+  'src/features/offline/OfflineRoomButton.tsx',
+  'src/components/feedback/OfflineBanner.tsx',
 ];
 
 function sourceFiles(dir: string): string[] {
