@@ -27,11 +27,6 @@
   },
   "submit": {
     "production": {
-      "ios": {
-        "appleId": "<apple-id-email>",
-        "ascAppId": "<app-store-connect-app-id>",
-        "appleTeamId": "<apple-team-id>"
-      },
       "android": {
         "serviceAccountKeyPath": "./secrets/play-service-account.json",
         "track": "internal"

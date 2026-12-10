@@ -65,3 +65,16 @@ describe('app.config EAS Update', () => {
     expect(config.runtimeVersion).toBeUndefined();
   });
 });
+
+describe('app.config release', () => {
+  const config = () => loadConfig({ APP_ENV: 'production', EXPO_PUBLIC_API_URL: 'https://api.museum.test/api' });
+
+  it('khai báo privacy manifest không tracking và miễn mã hóa', () => {
+    expect(config().ios?.privacyManifests?.NSPrivacyTracking).toBe(false);
+    expect(config().ios?.infoPlist?.ITSAppUsesNonExemptEncryption).toBe(false);
+  });
+
+  it('chặn quyền ghi âm không dùng tới trên Android', () => {
+    expect(config().android?.blockedPermissions).toContain('android.permission.RECORD_AUDIO');
+  });
+});
