@@ -3,6 +3,7 @@ import {
   AppShell, Avatar, Badge, Box, Burger, Group, Indicator, Kbd, Menu, NavLink,
   ScrollArea, Text, Tooltip, UnstyledButton, useComputedColorScheme, useMantineColorScheme,
 } from '@mantine/core';
+import '@/app/mantine-styles-admin';
 import { IconMoonStars, IconSun } from '@tabler/icons-react';
 import { useDisclosure } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';

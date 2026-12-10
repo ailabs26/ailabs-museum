@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import '@/app/mantine-styles-admin';
 import { Alert, Anchor, Button, Center, Group, Loader, Paper, PinInput, Stack, Text, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
