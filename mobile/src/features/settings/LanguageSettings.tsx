@@ -9,15 +9,9 @@ import { useTheme } from '@/theme/ThemeProvider';
  */
 export function LanguageSettings() {
   const theme = useTheme();
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale } = useI18n();
   return (
     <View style={{ gap: theme.spacing.xs }} accessibilityRole="radiogroup">
-      <Text
-        accessibilityRole="header"
-        style={{ color: theme.colors.text, fontSize: theme.fontSize.md, fontWeight: '700' }}
-      >
-        {t('ui.mobile.settings.language', 'Ngôn ngữ')}
-      </Text>
       {LOCALES.map((item) => {
         const selected = item.code === locale;
         return (

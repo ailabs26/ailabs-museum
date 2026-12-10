@@ -10,6 +10,30 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    "namespace": "ui.mobile.settings.language",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Ngôn ngữ",
+      "en": "Language",
+      "fr": "Langue",
+      "zh": "语言",
+      "ko": "언어",
+      "ja": "言語"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bộ nhớ đệm",
+      "en": "Cache",
+      "fr": "Cache",
+      "zh": "缓存",
+      "ko": "캐시",
+      "ja": "キャッシュ"
+    }
+  },
+  {
     namespace: "ui.mobile.search.loading",
     context: "Tìm kiếm hiện vật trên Mobile",
     values: { vi: "Đang tìm hiện vật…", en: "Searching exhibits…", fr: "Recherche d’objets…", zh: "正在搜索展品…", ko: "전시품을 검색하는 중…", ja: "展示品を検索中…" },

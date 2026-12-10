@@ -94,12 +94,6 @@ export function StorageSettings() {
 
   return (
     <View>
-      <Text
-        accessibilityRole="header"
-        style={{ color: theme.colors.text, fontSize: theme.fontSize.md, fontWeight: theme.fontWeight.bold }}
-      >
-        Bộ nhớ đệm
-      </Text>
       {STORAGE_GROUPS.map((group) => (
         <View key={group} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexShrink: 1 }}>
