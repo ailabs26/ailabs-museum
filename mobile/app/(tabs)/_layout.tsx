@@ -42,6 +42,8 @@ export default function TabsLayout() {
     // Visited-tab history avoids a browser Back to a Home route that was never visited.
     <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined} screenOptions={{
       headerShown: false,
+      // Android: tránh tab bar bị đẩy lên trên bàn phím ở tab Tìm kiếm.
+      tabBarHideOnKeyboard: true,
       tabBarLabelPosition: 'below-icon',
       tabBarActiveTintColor: theme.action,
       tabBarInactiveTintColor: theme.muted,
