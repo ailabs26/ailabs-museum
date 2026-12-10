@@ -34,7 +34,8 @@ Không commit `.env`. Các biến (tạo file `.env` cục bộ hoặc đặt qu
 | Biến | Giá trị | Ý nghĩa |
 | --- | --- | --- |
 | `APP_ENV` | `development` \| `staging` \| `production` | Chọn môi trường; quyết định API mặc định |
-| `EXPO_PUBLIC_API_URL` | URL | API base URL. **Bắt buộc ở `development`** (staging/production có mặc định). Xem `.env.example` |
+| `EXPO_PUBLIC_API_URL` | URL | API base URL. **Bắt buộc ở mọi `APP_ENV`**, staging/production phải `https://`; build EAS đặt qua EAS environment variables. Xem `.env.example` |
+| `EAS_PROJECT_ID`, `EAS_OWNER` | chuỗi | Gắn `extra.eas.projectId`/`owner` cho EAS Build/Update; thiếu thì CLI hỏi khi build |
 | `RCT_METRO_PORT` | số | Cổng Metro dev server (mặc định 8081) |
 | `EXPO_PUBLIC_SENTRY_DSN` | DSN | Bật Sentry (đặt qua EAS secret); rỗng thì không khởi tạo |
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | chuỗi | Chỉ khi build EAS: tải sourcemap lên Sentry. Thiếu org/project thì bỏ qua bước này |
@@ -71,7 +72,10 @@ mobile/
 
 ```bash
 npx eas login
-npx eas build:configure              # gắn projectId vào app.config extra.eas
+npx eas init                         # tạo/gắn project → lấy projectId, đặt EAS_PROJECT_ID (không sửa app.config)
+# Đặt biến cho từng EAS environment (development/preview/production) — không ghi vào eas.json, không commit:
+npx eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://<staging-api>/api --visibility plaintext
+npx eas env:create --environment production --name EXPO_PUBLIC_API_URL --value https://<prod-api>/api --visibility plaintext
 npx eas build --profile development --platform all   # dev client (MOB-E1-05)
 npx eas build --profile preview --platform all       # internal test
 npx eas build --profile production --platform all    # store build
