@@ -12,6 +12,12 @@ function toSearchText(text: string) {
   return text.slice(0, MAX_SEARCH_LENGTH).replace(/[\uD800-\uDBFF]$/, '');
 }
 
+function canAutomaticallyFetch(error: Error | null, errorUpdatedAt: number) {
+  if (!(error instanceof ApiException)) return true;
+  if ([400, 401, 404, 429].includes(error.status)) return false;
+  return error.retryAfterMs === null || Date.now() >= errorUpdatedAt + error.retryAfterMs;
+}
+
 export function useExhibitSearch({ locale, roomId, focused }: {
   locale: AppLocale;
   roomId: string | null;
@@ -42,7 +48,9 @@ export function useExhibitSearch({ locale, roomId, focused }: {
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => searchExhibits({ q: committed, locale, roomId }, pageParam, signal),
     getNextPageParam: (last) => last.page * last.pageSize < last.total ? last.page + 1 : undefined,
-    enabled,
+    enabled: (entry) => enabled && canAutomaticallyFetch(entry.state.error, entry.state.errorUpdatedAt),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: 60000,
     gcTime: 120000,
     meta: { persist: false },

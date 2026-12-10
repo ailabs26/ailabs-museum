@@ -13,7 +13,7 @@ const tabGlyphs = {
 type TabIcon = keyof typeof tabGlyphs;
 export type VisitorIconName = TabIcon | 'language-outline' | 'moon-outline' | 'sunny-outline'
   | 'accessibility-outline' | 'archive-outline' | 'information-circle-outline'
-  | 'checkmark' | 'close' | 'arrow-forward' | 'image-outline';
+  | 'checkmark' | 'close' | 'arrow-forward' | 'image-outline' | 'chevron-down' | 'chevron-up';
 
 let loading: Promise<boolean> | undefined;
 let fontReady = false;

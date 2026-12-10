@@ -43,7 +43,7 @@ export function SearchScreen() {
   useEffect(() => {
     const remaining = retryAt - Date.now();
     if (remaining <= 0) return;
-    const timer = setTimeout(() => setRetryClock(Date.now()), remaining);
+    const timer = setTimeout(() => setRetryClock(Date.now()), Math.min(remaining, 2147483647));
     return () => clearTimeout(timer);
   }, [retryAt]);
 
@@ -89,7 +89,7 @@ export function SearchScreen() {
         rooms={roomOptions}
         selectedRoomId={roomId}
         onSelect={setRoomId}
-        status={rooms.isError ? 'error' : rooms.isPending ? 'loading' : 'ready'}
+        status={rooms.isError ? 'error' : rooms.isPending && online && rooms.fetchStatus !== 'paused' ? 'loading' : 'ready'}
         onRetry={online ? () => { void rooms.refetch(); } : undefined}
       />
       {status === 'idle' ? (

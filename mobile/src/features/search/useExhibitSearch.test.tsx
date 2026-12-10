@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider, IsRestoringProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
+import { ApiException } from '@/core/api/api-error';
 import { searchExhibits } from './search-api';
 import { useExhibitSearch } from './useExhibitSearch';
 
@@ -53,6 +54,19 @@ it('submits immediately and aborts a request when the tab blurs', async () => {
   const signal = search.mock.calls[0]?.[2];
   rerender({ focused: false });
   expect(signal?.aborted).toBe(true);
+});
+
+it('does not automatically retry a rate-limited query when returning to the tab', async () => {
+  search.mockRejectedValueOnce(new ApiException('Rate limited', 429, [], 60000));
+  const { result, rerender } = setup();
+  act(() => result.current.setRaw('Gốm'));
+  await act(async () => { result.current.commit(); });
+  await act(async () => { jest.advanceTimersByTime(10); });
+  expect(search).toHaveBeenCalledTimes(1);
+  rerender({ focused: false });
+  rerender({ focused: true });
+  await act(async () => { jest.advanceTimersByTime(10); });
+  expect(search).toHaveBeenCalledTimes(1);
 });
 
 it('keeps search disabled while restoring persisted cache', () => {

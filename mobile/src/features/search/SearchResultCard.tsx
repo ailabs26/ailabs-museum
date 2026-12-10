@@ -18,7 +18,7 @@ export function SearchResultCard({ item, roomName, onSelect, disabled }: {
   const [focused, setFocused] = useState(false);
   const open = t('ui.mobile.catalogue.open-detail', 'Xem chi tiết');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint={open}
+    <Pressable accessibilityRole="button" accessibilityLabel={roomName ? `${item.name}, ${roomName}` : item.name} accessibilityHint={open}
       accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onPress={onSelect}
       style={({ pressed }) => [styles.card, {
