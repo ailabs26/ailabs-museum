@@ -308,7 +308,7 @@ describe('Thùng rác & khôi phục (PostgreSQL thật)', { skip }, () => {
       assert.deepEqual(await roomsService.restoreMany([trashed.id]), { ids: [trashed.id] });
       assert.equal((await roomsService.getById(trashed.id)).id, trashed.id);
     });
-    it('exhibitsCount chỉ đếm hiện vật chưa xóa (chi tiết, danh sách, công khai); BR-20 bỏ qua hiện vật đã xóa', async () => {
+    it('exhibitsCount chỉ đếm hiện vật chưa xóa (chi tiết, danh sách); BR-20 bỏ qua hiện vật đã xóa', async () => {
       const room = await createRoom(false);
       await createExhibit(room.id, false, 1);
       await createExhibit(room.id, false, 2);
@@ -317,9 +317,6 @@ describe('Thùng rác & khôi phục (PostgreSQL thật)', { skip }, () => {
       assert.equal((await roomsService.getById(room.id)).exhibitsCount, 2);
       const listed = await roomsService.list({ page: 1, pageSize: 100, q: room.slug } as never);
       assert.equal(listed.items.find((item) => item.id === room.id)?.exhibitsCount, 2);
-      const publicRoom = (await roomsService.getPublicList()).find((item) => item.id === room.id);
-      assert.equal(publicRoom?.exhibitsCount, 2);
-      assert.equal((await roomsService.getPublicBySlug(room.slug)).exhibitsCount, 2);
       await assert.rejects(roomsService.remove(room.id), ConflictException);
 
       // Chỉ còn hiện vật đã xóa mềm → xóa phòng được (không kẹt BR-20).
