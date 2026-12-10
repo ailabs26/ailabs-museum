@@ -13,6 +13,7 @@ import { roomKeys } from './room-queries';
 import type { PublicRoomExhibitPayload } from '../scene3d/museumTypes';
 
 const mockPush = jest.fn();
+const mockExhibitId = '20000000-0000-4000-8000-000000000002';
 const mockOfflineMount = jest.fn();
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
@@ -21,7 +22,7 @@ jest.mock('expo-router', () => {
       cloneElement(children, { onPress: () => mockPush(href) }),
     useRouter: () => ({ push: mockPush }),
     useFocusEffect: jest.requireActual('react').useEffect,
-    useLocalSearchParams: () => ({ slug: 'room', exhibitId: 'item' }),
+    useLocalSearchParams: () => ({ slug: 'room', exhibitId: mockExhibitId }),
   };
 });
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -54,7 +55,7 @@ const strings = {
 } as const;
 
 const exhibit: PublicRoomExhibitPayload = {
-  id: 'item', roomId: 'r1', name: 'Bình gốm', description: 'Văn bản nguồn', displayOrder: 0,
+  id: mockExhibitId, roomId: 'r1', name: 'Bình gốm', description: 'Văn bản nguồn', displayOrder: 0,
   placeholderShape: 'box', placeholderColor: '#fff', transcript: 'Bản gốc',
   i18n: { fr: { name: 'Vase', description: 'Texte publié', transcript: 'Texte audio' } },
   image: { id: 'image', url: 'https://example.test/image.png', mimeType: 'image/png', altText: { vi: 'Bình', en: 'Vase photograph' } },
@@ -119,7 +120,7 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
   fireEvent.press(catalogue.getByRole('link', { name: 'Tham quan 3D' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'room' } });
   fireEvent.press(catalogue.getByRole('button', { name: 'Bình gốm' }));
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'item', slug: 'room' } });
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: mockExhibitId, slug: 'room' } });
   fireEvent.press(detail.getByRole('imagebutton', { name: 'Bình' }));
   await act(async () => {});
   expect(screen.getByTestId('image-viewer')).toBeOnTheScreen();
@@ -127,7 +128,7 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
   expect(screen.getByTestId('image-viewer')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Đóng ảnh phóng to' }));
   fireEvent.press(detail.getByRole('button', { name: 'Signaler une erreur' }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/report/[exhibitId]', params: { exhibitId: 'item' } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/report/[exhibitId]', params: { exhibitId: mockExhibitId } });
   expect(publicRoomApi.list).not.toHaveBeenCalled();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
   expect(fetchUiStrings).not.toHaveBeenCalled();

@@ -27,8 +27,8 @@ export function resolveAltText(
  * Chi tiết hiện vật lấy từ query phòng đã cache (MOB-E5-01) — không gọi API riêng,
  * tái dùng cache của `useRoomQuery` (MOB-E3-02) nên xem lại được khi offline.
  */
-export function useExhibit(slug: string | undefined, exhibitId: string | undefined) {
-  const query = useRoomQuery(slug);
+export function useExhibit(slug: string | undefined, exhibitId: string | undefined, options?: Parameters<typeof useRoomQuery>[1]) {
+  const query = useRoomQuery(slug, options);
   const exhibit = useMemo(
     () => findExhibit(query.data?.exhibits, exhibitId),
     [query.data, exhibitId],

@@ -21,11 +21,15 @@ export function useRoomsQuery() {
   });
 }
 
-export function useRoomQuery(slug: string | undefined) {
+export function useRoomQuery(slug: string | undefined, { enabled = true, refreshOnMount = false }: {
+  enabled?: boolean;
+  refreshOnMount?: boolean;
+} = {}) {
   return useQuery({
     queryKey: roomKeys.detail(slug ?? ''),
     queryFn: ({ signal }) => publicRoomApi.detail(slug as string, signal),
-    enabled: Boolean(slug),
+    enabled: Boolean(slug) && enabled,
+    ...(refreshOnMount ? { refetchOnMount: 'always' as const } : {}),
   });
 }
 

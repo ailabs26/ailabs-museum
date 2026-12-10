@@ -11,6 +11,7 @@ import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
 const MOBILE_VISITOR_FILES = [
+  'src/features/navigation/LinkFeedback.tsx',
   'app/(tabs)/_layout.tsx',
   'src/features/home/HomeHero.tsx',
   'src/features/home/HomeFeedback.tsx',
