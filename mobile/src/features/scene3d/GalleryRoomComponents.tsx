@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import type { Object3D } from 'three';
+import { useLayoutEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber/native';
+import { Mesh, Texture, type Object3D } from 'three';
 import {
   ARTIFACT_BASE_Y,
   EXHIBIT_PLINTH_SIZE,
@@ -39,6 +40,9 @@ export function MuseumRoomShell3D({
         color="#ffe8cc"
         intensity={1.25}
         position={[-3.5, 4.8, 4]}
+        key={quality.shadowMapSize}
+        shadow-mapSize-width={quality.shadowMapSize}
+        shadow-mapSize-height={quality.shadowMapSize}
         castShadow={enableShadows}
       />
       {quality.enableSecondaryLights ? (
@@ -181,9 +185,26 @@ export function ExhibitPlaceholder3D({
   );
 }
 
-function ClonedModelInstance({ scene }: { scene: Object3D }) {
+function ClonedModelInstance({ scene, quality }: { scene: Object3D; quality: QualityProfile }) {
+  const { gl } = useThree();
   // Clone nhẹ phân cấp để cùng một GLB (chung checksum) có thể hiển thị trên nhiều bục khác nhau.
   const instance = useMemo(() => scene.clone(true), [scene]);
+  useLayoutEffect(() => {
+    const limit = Math.max(1, Math.min(quality.anisotropy, gl.capabilities.getMaxAnisotropy()));
+    instance.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      object.castShadow = quality.enableShadows;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        for (const texture of Object.values(material)) {
+          if (texture instanceof Texture && texture.anisotropy !== limit) {
+            texture.anisotropy = limit;
+            texture.needsUpdate = true;
+          }
+        }
+      }
+    });
+  }, [gl, instance, quality]);
   return <primitive object={instance} />;
 }
 
@@ -222,7 +243,7 @@ export function GalleryRoomDisplays3D({
           <group position={[0, ARTIFACT_BASE_Y, 0]}>
             <group scale={[normalization.scale, normalization.scale, normalization.scale]}>
               <group position={normalization.offset}>
-                <ClonedModelInstance scene={asset.scene} />
+                <ClonedModelInstance scene={asset.scene} quality={quality} />
               </group>
             </group>
           </group>

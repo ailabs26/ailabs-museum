@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { roomKeys } from '@/features/catalogue/room-queries';
-import { ExpoFileSystemGlbCache, type GlbCacheAdapter } from '@/features/scene3d/glbCache';
+import { sharedGlbCache, type GlbCacheAdapter } from '@/features/scene3d/glbCache';
 import { GlbLoadError, loadGlbModel } from '@/features/scene3d/glbLoader';
 import type { PublicModel } from '@/features/scene3d/glbSchema';
 import { disposeModel } from '@/features/scene3d/glbValidation';
@@ -21,8 +21,7 @@ export interface OfflineModelCache extends GlbCacheAdapter {
   has(checksumSha256: string, sizeBytes: number): Promise<boolean>;
 }
 
-// Cùng thư mục với cache mặc định của glbLoader/arModelSource.
-export const offlineModelCache: OfflineModelCache = new ExpoFileSystemGlbCache();
+export const offlineModelCache: OfflineModelCache = sharedGlbCache;
 
 /** Model của phòng, mỗi checksum một lần. */
 export function roomModels(room: PublicRoomPayload): PublicModel[] {

@@ -1,6 +1,6 @@
 import { appConfig } from '@/config/env';
 import {
-  ExpoFileSystemGlbCache,
+  sharedGlbCache,
   type GlbCacheAdapter,
 } from '@/features/scene3d/glbCache';
 import {
@@ -44,12 +44,6 @@ async function inspectArModel(buffer: ArrayBuffer): Promise<ModelNormalization> 
   }
 }
 
-let sharedArCache: GlbCacheAdapter | null = null;
-function getDefaultArCache(): GlbCacheAdapter {
-  if (!sharedArCache) sharedArCache = new ExpoFileSystemGlbCache();
-  return sharedArCache;
-}
-
 /**
  * Chuẩn bị tệp GLB cục bộ (`file://...`) cho `Viro3DObject` bằng cách tái dùng lớp cache
  * và thẩm định nhị phân `validateGlb` + SHA-256 của `MOB-E6-02` (MOB-E9-02).
@@ -62,7 +56,7 @@ export async function prepareArGlbSource(
     throw new GlbLoadError('validate_meta', 'format', 'Thông tin mô hình AR không hợp lệ.');
   }
   const model = parsed.data;
-  const cache = options.cache ?? getDefaultArCache();
+  const cache = options.cache ?? sharedGlbCache;
   const sha256Impl = options.sha256Impl ?? computeSha256Hex;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const apiBaseUrl = options.apiBaseUrl ?? appConfig.apiUrl;
