@@ -1,8 +1,10 @@
-import { onlineManager } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { I18nProvider } from '@/core/i18n/I18nProvider';
+import { translationsQueryKey } from '@/core/i18n/translations-api';
 import { OFFLINE_MESSAGE, OfflineAware } from './OfflineBanner';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
@@ -35,5 +37,26 @@ describe('OfflineAware', () => {
     act(() => onlineManager.setOnline(true));
     expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
     expect(mounts).toBe(1);
+  });
+
+  it('hiện bản dịch theo locale đã persist khi mất mạng', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(translationsQueryKey('en'), {
+      'ui.mobile.offline.banner': 'No connection — showing previously downloaded content.',
+    });
+    act(() => onlineManager.setOnline(false));
+    render(
+      <QueryClientProvider client={client}>
+        <I18nProvider initialLocale="en">
+          <SafeAreaProvider initialMetrics={metrics}>
+            <OfflineAware>
+              <Text>child</Text>
+            </OfflineAware>
+          </SafeAreaProvider>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('No connection — showing previously downloaded content.');
+    client.clear();
   });
 });
