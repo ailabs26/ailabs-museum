@@ -10,6 +10,41 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.search.loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tìm hiện vật…", en: "Searching exhibits…", fr: "Recherche d’objets…", zh: "正在搜索展品…", ko: "전시품을 검색하는 중…", ja: "展示品を検索中…" },
+  },
+  {
+    namespace: "ui.mobile.search.offline",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Cần kết nối mạng để tìm hiện vật.", en: "Connect to the internet to search exhibits.", fr: "Connectez-vous à Internet pour rechercher des objets.", zh: "请连接网络以搜索展品。", ko: "전시품을 검색하려면 인터넷에 연결하세요.", ja: "展示品を検索するにはインターネットに接続してください。" },
+  },
+  {
+    namespace: "ui.mobile.search.empty",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không có kết quả cho “{query}”", en: "No results for “{query}”", fr: "Aucun résultat pour « {query} »", zh: "未找到“{query}”的结果", ko: "“{query}”에 대한 결과가 없습니다", ja: "「{query}」の検索結果はありません" },
+  },
+  {
+    namespace: "ui.mobile.search.offline-cached",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang xem kết quả đã tải trong phiên này.", en: "Showing results loaded during this session.", fr: "Résultats chargés pendant cette session.", zh: "正在显示本次会话已加载的结果。", ko: "이번 세션에 불러온 결과를 표시합니다.", ja: "このセッションで読み込んだ結果を表示しています。" },
+  },
+  {
+    namespace: "ui.mobile.search.refresh-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Chưa cập nhật được kết quả đã tải.", en: "Could not refresh the loaded results.", fr: "Impossible d’actualiser les résultats chargés.", zh: "无法刷新已加载的结果。", ko: "불러온 결과를 새로 고칠 수 없습니다.", ja: "読み込み済みの結果を更新できませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.page-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được thêm hiện vật.", en: "Could not load more exhibits.", fr: "Impossible de charger d’autres objets.", zh: "无法加载更多展品。", ko: "전시품을 더 불러올 수 없습니다.", ja: "展示品を追加で読み込めませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.rate-limit",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm quá nhanh. Vui lòng thử lại sau.", en: "Too many searches. Please try again later.", fr: "Trop de recherches. Réessayez plus tard.", zh: "搜索过于频繁，请稍后重试。", ko: "검색 요청이 너무 많습니다. 잠시 후 다시 시도하세요.", ja: "検索回数が多すぎます。しばらくしてから再試行してください。" },
+  },
+  {
     namespace: "ui.mobile.search.load-more",
     context: "Tìm kiếm hiện vật trên Mobile",
     values: { vi: "Tải thêm hiện vật", en: "Load more exhibits", fr: "Charger plus d’objets", zh: "加载更多展品", ko: "전시품 더 보기", ja: "展示品をもっと見る" },
