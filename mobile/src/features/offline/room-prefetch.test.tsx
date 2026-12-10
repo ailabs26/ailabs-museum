@@ -8,8 +8,9 @@ import { ExpoFileSystemGlbCache } from '@/features/scene3d/glbCache';
 import { GlbLoadError, loadGlbModel, type LoadGlbOptions } from '@/features/scene3d/glbLoader';
 import type { PublicRoomPayload } from '@/features/scene3d/museumTypes';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
-import { OfflineRoomControl } from './OfflineRoomButton';
-import { isRoomAvailableOffline, prefetchRoom, roomModels } from './room-prefetch';
+import { CANCEL_GUARD_MS, OfflineRoomControl } from './OfflineRoomButton';
+import * as prefetchModule from './room-prefetch';
+import { OfflinePrefetchError, failureReason, isRoomAvailableOffline, prefetchRoom, roomModels } from './room-prefetch';
 
 jest.mock('expo-file-system', () => {
   const mock = jest.requireActual('@/core/cache/file-system-mock').fileSystemMock();
@@ -60,6 +61,9 @@ const M2 = model(B, 2);
 // Hiện vật 3 dùng lại model 1; hiện vật 4 không có model.
 const ROOM = { id: uuid(9), slug: 'phong', name: 'Phòng', description: null, exhibits: [{ model: M1 }, { model: M2 }, { model: M1 }, {}] } as unknown as PublicRoomPayload;
 
+/** Phòng chỉ có nội dung: test component không phải tải GLB thật. */
+const TEXT_ROOM = { ...ROOM, exhibits: [{}] } as unknown as PublicRoomPayload;
+
 const bytes = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer;
 const sha256Impl = async (b: ArrayBuffer) => createHash('sha256').update(Buffer.from(b)).digest('hex');
 
@@ -79,6 +83,8 @@ const load = (options: LoadGlbOptions) =>
       return { ok: status < 400, status, headers: { get: () => null }, arrayBuffer: async () => bytes(body ?? A) };
     }) as unknown as typeof fetch,
   });
+/** Chờ qua khoảng chống double-tap thì nút Hủy mới có hiệu lực. */
+const pastCancelGuard = () => act(() => new Promise((resolve) => setTimeout(resolve, CANCEL_GUARD_MS + 10)));
 const run = (signal = new AbortController().signal, onProgress = jest.fn()) => prefetchRoom(client, 'phong', signal, onProgress, { cache, load });
 
 beforeEach(() => {
@@ -98,7 +104,7 @@ afterEach(() => {
 describe('prefetchRoom', () => {
   it('tải nội dung + mỗi model một lần; màn 3D đọc được từ cache khi mất mạng', async () => {
     const onProgress = jest.fn();
-    await expect(run(undefined, onProgress)).resolves.toEqual({ total: 2, failed: 0, message: null });
+    await expect(run(undefined, onProgress)).resolves.toEqual({ total: 2, failed: 0, reason: null });
     expect(onProgress.mock.calls).toEqual([[0, 2], [1, 2], [2, 2]]);
     expect(requests).toHaveLength(2);
     expect(client.getQueryData(roomKeys.detail('phong'))).toEqual(ROOM);
@@ -118,7 +124,7 @@ describe('prefetchRoom', () => {
 
   it('một model lỗi -> các model khác vẫn tải; lần sau chỉ tải phần thiếu', async () => {
     serve = (url) => (url.includes(M1.checksumSha256) ? { status: 503 } : { body: B });
-    await expect(run()).resolves.toMatchObject({ total: 2, failed: 1, message: 'Máy chủ gặp lỗi khi trả mô hình 3D.' });
+    await expect(run()).resolves.toMatchObject({ total: 2, failed: 1, reason: 'server' });
     expect(await isRoomAvailableOffline(ROOM, cache)).toBe(false);
     serve = () => ({ body: A });
     await expect(run()).resolves.toMatchObject({ failed: 0 });
@@ -129,13 +135,13 @@ describe('prefetchRoom', () => {
     const bad = Buffer.from(A);
     bad[bad.length - 1] = 7;
     serve = (url) => ({ body: url.includes(M1.checksumSha256) ? bad : B });
-    await expect(run()).resolves.toMatchObject({ failed: 1 });
+    await expect(run()).resolves.toMatchObject({ failed: 1, reason: 'invalid' });
     expect(await cache.has(M1.checksumSha256, M1.sizeBytes)).toBe(false);
   });
 
   it('đầy đĩa -> báo lỗi, không coi là đã tải', async () => {
     jest.spyOn(cache, 'putBuffer').mockRejectedValue(new Error('ENOSPC'));
-    await expect(run()).resolves.toMatchObject({ failed: 2, message: expect.stringContaining('dung lượng trống') });
+    await expect(run()).resolves.toMatchObject({ failed: 2, reason: 'storage' });
   });
 
   it('file ghi dở (sai kích thước) không được coi là đã có, và được tải lại', async () => {
@@ -151,7 +157,7 @@ describe('prefetchRoom', () => {
     cache = new ExpoFileSystemGlbCache({ maxBytes: 1024 });
     const big = { ...ROOM, exhibits: [{ model: { ...M1, sizeBytes: 5000 } }] } as unknown as PublicRoomPayload;
     (publicRoomApi.detail as jest.Mock).mockResolvedValue(big);
-    await expect(run()).rejects.toThrow(/vượt bộ nhớ đệm/);
+    await expect(run()).rejects.toMatchObject({ code: 'too-large', requiredBytes: 5000, maxBytes: 1024 });
     expect(requests).toEqual([]);
   });
 
@@ -169,7 +175,7 @@ describe('prefetchRoom', () => {
     };
     await expect(
       prefetchRoom(client, 'phong', new AbortController().signal, jest.fn(), { cache, load: failing }),
-    ).resolves.toMatchObject({ failed: 2 });
+    ).resolves.toMatchObject({ failed: 2, reason: 'network' });
   });
 
   it('roomModels bỏ trùng và bỏ hiện vật không có model', () => {
@@ -188,7 +194,7 @@ describe('OfflineRoomControl', () => {
   it('đã có đủ file -> hiện "Đã tải"; file bị dọn -> quay lại nút tải', async () => {
     await run();
     const view = open();
-    await waitFor(() => expect(screen.getByText('Đã tải để xem offline')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Đã tải phòng và mô hình 3D để xem offline')).toBeTruthy());
     view.unmount();
     for (const key of [...files.keys()]) if (key.endsWith('.glb')) files.delete(key);
     open();
@@ -202,17 +208,92 @@ describe('OfflineRoomControl', () => {
     expect(screen.getByRole('button', { name: 'Tải Phòng để xem offline' })).toBeDisabled();
   });
 
-  it('lỗi tải -> hiện lý do và cho thử lại; bấm tải có thể hủy', async () => {
-    (publicRoomApi.detail as jest.Mock).mockRejectedValueOnce(new Error('API trả lỗi 503.'));
+  it('lỗi tải -> hiện thông báo thân thiện (không lộ lỗi kỹ thuật) và cho thử lại; bấm tải có thể hủy', async () => {
+    (publicRoomApi.detail as jest.Mock).mockRejectedValueOnce(new Error('Request failed with status code 503'));
     open();
     fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('API trả lỗi 503.'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Không tải được thông tin phòng. Kiểm tra kết nối rồi thử lại.'),
+    );
+    expect(screen.queryByText(/503/)).toBeNull();
 
-    (publicRoomApi.detail as jest.Mock).mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(ROOM), 20)));
+    (publicRoomApi.detail as jest.Mock).mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(ROOM), CANCEL_GUARD_MS * 2)),
+    );
     fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Hủy tải Phòng' }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    const cancelButton = await screen.findByRole('button', { name: 'Hủy tải Phòng' });
+    await pastCancelGuard();
+    fireEvent.press(cancelButton);
+    expect(screen.getByText('Tải để xem offline')).toBeTruthy();
+    await act(() => new Promise((resolve) => setTimeout(resolve, CANCEL_GUARD_MS * 2)));
     expect(screen.getByText('Tải để xem offline')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('double-tap -> chỉ một lần tải, chạm thứ hai không hủy', async () => {
+    const detail = publicRoomApi.detail as jest.Mock;
+    detail.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(TEXT_ROOM), 20)));
+    open();
+    const button = screen.getByRole('button', { name: 'Tải Phòng để xem offline' });
+    fireEvent.press(button);
+    fireEvent.press(button);
+    await waitFor(() => expect(screen.getByText('Đã tải phòng và mô hình 3D để xem offline')).toBeTruthy());
+    expect(detail).toHaveBeenCalledTimes(1);
+  });
+
+  it('hủy rồi tải lại -> lỗi/tiến độ của lần cũ không ghi đè lần mới', async () => {
+    let failFirst: (error: Error) => void = () => undefined;
+    (publicRoomApi.detail as jest.Mock)
+      .mockImplementationOnce(() => new Promise((_, reject) => (failFirst = reject)))
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(TEXT_ROOM), 20)));
+    open();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
+    const cancelButton = await screen.findByRole('button', { name: 'Hủy tải Phòng' });
+    await pastCancelGuard();
+    fireEvent.press(cancelButton);
+    fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
+    // Lần cũ lỗi muộn, sau khi lần mới đã bắt đầu.
+    act(() => failFirst(new Error('stale')));
+    await waitFor(() => expect(screen.getByText('Đã tải phòng và mô hình 3D để xem offline')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('unmount giữa chừng -> hủy tải, không còn tải model', async () => {
+    (publicRoomApi.detail as jest.Mock).mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(ROOM), 20)));
+    const view = open();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
+    view.unmount();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    expect(requests).toEqual([]);
+  });
+
+  it('thiếu model -> nêu số lượng và lý do đã dịch', async () => {
+    jest.spyOn(prefetchModule, 'prefetchRoom').mockResolvedValue({ total: 2, failed: 1, reason: 'server' });
+    open();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Thiếu 1/2 mô hình. Máy chủ không trả được mô hình 3D.'),
+    );
+  });
+
+  it('phòng vượt hạn mức -> nêu dung lượng cần và dung lượng cache', async () => {
+    jest.spyOn(ExpoFileSystemGlbCache.prototype, 'getStats').mockResolvedValue({ maxBytes: 1024 } as never);
+    const big = { ...ROOM, exhibits: [{ model: { ...M1, sizeBytes: 5 * 1024 * 1024 } }] } as unknown as PublicRoomPayload;
+    (publicRoomApi.detail as jest.Mock).mockResolvedValue(big);
+    open();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải Phòng để xem offline' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Phòng cần 5.0 MB, vượt bộ nhớ đệm mô hình 3D (1 KB).'),
+    );
+  });
+});
+
+describe('failureReason', () => {
+  it('nhóm lỗi GLB thành lý do hiển thị được; lỗi lạ -> unknown', () => {
+    expect(failureReason(new GlbLoadError('download', 'timeout', 'x'))).toBe('network');
+    expect(failureReason(new GlbLoadError('download', 'missing', 'x'))).toBe('server');
+    expect(failureReason(new GlbLoadError('verify', 'checksum', 'x'))).toBe('invalid');
+    expect(failureReason(new Error('boom'))).toBe('unknown');
+    expect(new OfflinePrefetchError('too-large', 2, 1).code).toBe('too-large');
   });
 });

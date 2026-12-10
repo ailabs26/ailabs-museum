@@ -6,11 +6,11 @@ import type { PublicModel } from '@/features/scene3d/glbSchema';
 import { disposeModel } from '@/features/scene3d/glbValidation';
 import type { PublicRoomPayload } from '@/features/scene3d/museumTypes';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
-import { formatBytes } from '@/shared/format-bytes';
 
 /**
  * Tải trước một phòng để xem offline (MOB-E12-02): nội dung phòng (react-query, lưu đĩa) + model 3D.
- * Model phải vào `glbCache` vì màn 3D và AR chỉ đọc ở đó.
+ * Không tải ảnh hay audio. Model phải vào `glbCache` vì màn 3D và AR chỉ đọc ở đó.
+ * Lỗi trả về dạng mã (`PrefetchFailureReason`, `OfflinePrefetchError`) để UI dịch theo locale.
  */
 export const OFFLINE_STATUS_KEY = ['offline-status'] as const;
 
@@ -36,6 +36,49 @@ export async function isRoomAvailableOffline(room: PublicRoomPayload, cache = of
     if (!(await cache.has(model.checksumSha256, model.sizeBytes))) return false;
   }
   return true;
+}
+
+/** Nhóm lỗi của một model, đủ để báo khách cách xử lý mà không lộ chi tiết kỹ thuật. */
+export type PrefetchFailureReason = 'network' | 'storage' | 'server' | 'invalid' | 'unknown';
+
+/** Lỗi làm dừng cả lần tải phòng (không phải lỗi từng model). */
+export class OfflinePrefetchError extends Error {
+  constructor(
+    readonly code: 'too-large',
+    readonly requiredBytes: number,
+    readonly maxBytes: number,
+  ) {
+    super(`Room needs ${requiredBytes} bytes, model cache holds ${maxBytes}.`);
+    this.name = 'OfflinePrefetchError';
+  }
+}
+
+class ModelStoreError extends Error {
+  constructor() {
+    super('Model was not written to the device cache.');
+    this.name = 'ModelStoreError';
+  }
+}
+
+export function failureReason(error: unknown): PrefetchFailureReason {
+  if (error instanceof ModelStoreError) return 'storage';
+  if (!(error instanceof GlbLoadError)) return 'unknown';
+  switch (error.category) {
+    case 'network':
+    case 'timeout':
+    case 'rate_limit':
+      return 'network';
+    case 'server':
+    case 'permission':
+    case 'missing':
+      return 'server';
+    case 'format':
+    case 'checksum':
+    case 'mesh':
+      return 'invalid';
+    default:
+      return 'unknown';
+  }
 }
 
 /** Tải, kiểm SHA-256 và lưu một model; lỗi nếu không chắc chắn đã ghi xuống đĩa. */
@@ -73,15 +116,15 @@ async function storeModel(model: PublicModel, cache: OfflineModelCache, signal: 
     signal.removeEventListener('abort', onAbort);
   }
   if (writeError || !(await cache.has(model.checksumSha256, model.sizeBytes))) {
-    throw new Error('Không lưu được mô hình xuống máy. Kiểm tra dung lượng trống rồi thử lại.');
+    throw new ModelStoreError();
   }
 }
 
 export interface PrefetchResult {
   total: number;
   failed: number;
-  /** Lý do của lỗi đầu tiên. */
-  message: string | null;
+  /** Nhóm lỗi của model lỗi đầu tiên. */
+  reason: PrefetchFailureReason | null;
 }
 
 export interface PrefetchDeps {
@@ -110,7 +153,7 @@ async function runPrefetch(
   { cache = offlineModelCache, load = loadGlbModel }: PrefetchDeps = {},
 ): Promise<PrefetchResult> {
   const throwIfAborted = () => {
-    if (signal.aborted) throw Object.assign(new Error('Đã hủy tải.'), { name: 'AbortError' });
+    if (signal.aborted) throw Object.assign(new Error('Room download cancelled.'), { name: 'AbortError' });
   };
   throwIfAborted();
   const room = await client.fetchQuery({
@@ -125,11 +168,11 @@ async function runPrefetch(
   const { maxBytes } = await cache.getStats();
   // Vượt hạn mức thì LRU xóa chính các model vừa tải của phòng này.
   if (bytes > maxBytes) {
-    throw new Error(`Phòng cần ${formatBytes(bytes)}, vượt bộ nhớ đệm mô hình 3D (${formatBytes(maxBytes)}).`);
+    throw new OfflinePrefetchError('too-large', bytes, maxBytes);
   }
 
   let failed = 0;
-  let message: string | null = null;
+  let reason: PrefetchFailureReason | null = null;
   for (const [index, model] of models.entries()) {
     throwIfAborted();
     onProgress(index, models.length);
@@ -139,10 +182,10 @@ async function runPrefetch(
     } catch (error) {
       throwIfAborted();
       failed += 1;
-      message ??= error instanceof Error ? error.message : 'Không tải được mô hình 3D.';
+      reason ??= failureReason(error);
     }
   }
   throwIfAborted();
   onProgress(models.length, models.length);
-  return { total: models.length, failed, message };
+  return { total: models.length, failed, reason };
 }
