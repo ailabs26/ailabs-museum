@@ -23,6 +23,61 @@ function assertDisposableDb() {
   }
 }
 
+const results = [];
+let passedCount = 0;
+let failedCount = 0;
+
+function logStep(name) {
+  console.log(`\n▶ [TEST] ${name}`);
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(`Assertion failed: ${message}`);
+  }
+}
+
+async function recordTest(name, fn) {
+  const start = Date.now();
+  try {
+    logStep(name);
+    await fn();
+    const duration = Date.now() - start;
+    console.log(`  ✔ PASS (${duration}ms)`);
+    results.push({ name, status: 'PASS', duration });
+    passedCount++;
+  } catch (err) {
+    const duration = Date.now() - start;
+    console.error(`  ✖ FAIL (${duration}ms):`, err.message);
+    results.push({ name, status: 'FAIL', duration, error: err.message });
+    failedCount++;
+  }
+}
+
+async function request(path, options = {}) {
+  const url = `${BASE_URL}${path}`;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const response = await fetch(url, {
+    ...options,
+    headers,
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  let data = null;
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    data = await response.text();
+  }
+
+  return { status: response.status, data, ok: response.ok, headers: response.headers };
+}
+
 async function runAll() {
   assertDisposableDb();
   console.log('===============================================================');
