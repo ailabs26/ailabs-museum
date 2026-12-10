@@ -17,7 +17,13 @@ export default function TabsLayout() {
       title,
       tabBarAccessibilityLabel: title,
       tabBarLabel: ({ color, focused }: { color: string; focused: boolean }) => (
-        <Text style={{ color, fontSize: 12, fontWeight: focused ? '700' : '500', textAlign: 'center', alignSelf: 'stretch' }}>
+        // Một dòng + co chữ: tab bar chỉ cao đủ 1 dòng nhãn, nhãn dài ("Paramètres") ở font scale 2 không bị cắt.
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{ color, fontSize: 12, fontWeight: focused ? '700' : '500', textAlign: 'center', alignSelf: 'stretch' }}
+        >
           {title}
         </Text>
       ),
@@ -36,6 +42,8 @@ export default function TabsLayout() {
     // Visited-tab history avoids a browser Back to a Home route that was never visited.
     <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined} screenOptions={{
       headerShown: false,
+      // Android: tránh tab bar bị đẩy lên trên bàn phím ở tab Tìm kiếm.
+      tabBarHideOnKeyboard: true,
       tabBarLabelPosition: 'below-icon',
       tabBarActiveTintColor: theme.action,
       tabBarInactiveTintColor: theme.muted,
