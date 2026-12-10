@@ -1,6 +1,7 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { clearImageCache } from '@/core/cache/cache-policy';
 import { fileCache } from '@/core/cache/file-cache';
+import { translationsQueryKey } from '@/core/i18n/translations-api';
 import { OFFLINE_STATUS_KEY } from '@/features/offline/room-prefetch';
 import { ExpoFileSystemGlbCache } from '@/features/scene3d/glbCache';
 
@@ -24,8 +25,13 @@ export async function getMediaUsage(): Promise<MediaUsage | null> {
   return { models: files.glb.bytes + glb.totalBytes, audio: files.audio.bytes };
 }
 
-// Dữ liệu riêng của người dùng và trạng thái tạm đều đánh dấu `persist: false`.
-const isCatalogue = (query: Query) => query.meta?.persist !== false;
+const UI_STRINGS_ROOT = translationsQueryKey('vi')[0];
+
+/**
+ * Nội dung bảo tàng đã lưu. Dữ liệu riêng của người dùng và trạng thái tạm đã đánh dấu `persist: false`.
+ * Chuỗi giao diện cũng persist nhưng không phải nội dung: xóa đi thì offline app quay về chữ tiếng Việt.
+ */
+const isCatalogue = (query: Query) => query.meta?.persist !== false && query.queryKey[0] !== UI_STRINGS_ROOT;
 
 /** Số nội dung đã tải (phòng, danh sách...) — không tính dữ liệu riêng của người dùng. */
 export function countCatalogue(client: QueryClient): number {
