@@ -27,6 +27,12 @@ npm run lint       # ESLint
 npm test           # Jest + RNTL
 ```
 
+### Tương thích Expo SDK
+
+`npx expo install --check` phải exit 0. `eslint-config-expo` được loại khỏi kiểm tra (`expo.install.exclude`
+trong `package.json`): bản SDK 52 đề xuất (`~8.0.1`) không có flat config (`flat.js`) mà `eslint.config.mjs`
+cần cho ESLint 9, nên giữ `9.2.0`. Chỉ bỏ exclude khi nâng SDK lên bản có `eslint-config-expo` hỗ trợ flat config.
+
 ## Biến môi trường
 
 Không commit `.env`. Các biến (tạo file `.env` cục bộ hoặc đặt qua EAS):
