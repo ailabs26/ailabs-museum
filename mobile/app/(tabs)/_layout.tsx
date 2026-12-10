@@ -1,30 +1,54 @@
-import { Tabs } from 'expo-router';
-import { useT } from '@/core/i18n/I18nProvider';
-import { useTheme } from '@/theme/ThemeProvider';
 
-/**
- * Thanh tab chính của app visitor (MOB-E1-03).
- * 4 tab: Trang chủ · Phòng · Tìm kiếm · Cài đặt.
- */
+import { Tabs } from 'expo-router';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
+import { useT } from '@/core/i18n/I18nProvider';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+
 export default function TabsLayout() {
-  const theme = useTheme();
+  const theme = useCatalogueTheme();
   const t = useT();
+  const { bottom } = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+
+  function tabOptions(title: string, name: VisitorIconName) {
+    return {
+      title,
+      tabBarAccessibilityLabel: title,
+      tabBarLabel: ({ color, focused }: { color: string; focused: boolean }) => (
+        <Text style={{ color, fontSize: 12, fontWeight: focused ? '700' : '500', textAlign: 'center', alignSelf: 'stretch' }}>
+          {title}
+        </Text>
+      ),
+      tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
+        <View style={{
+          minWidth: 42, paddingVertical: 2, alignItems: 'center', borderRadius: 20,
+          backgroundColor: focused ? theme.sand : 'transparent',
+        }}>
+          <VisitorIcon name={name} focused={focused} color={color} size={24} />
+        </View>
+      ),
+    };
+  }
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border,
-        },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: t('ui.mobile.tabs.home', 'Trang chủ') }} />
-      <Tabs.Screen name="rooms" options={{ title: t('ui.mobile.tabs.rooms', 'Phòng') }} />
-      <Tabs.Screen name="search" options={{ title: t('ui.mobile.tabs.search', 'Tìm kiếm') }} />
-      <Tabs.Screen name="settings" options={{ title: t('ui.mobile.tabs.settings', 'Cài đặt') }} />
+    <Tabs screenOptions={{
+      headerShown: false,
+      tabBarLabelPosition: 'below-icon',
+      tabBarActiveTintColor: theme.action,
+      tabBarInactiveTintColor: theme.muted,
+      tabBarItemStyle: { minHeight: 48, paddingHorizontal: 2 },
+      tabBarStyle: {
+        backgroundColor: theme.paper,
+        borderTopColor: theme.border,
+        height: 35 + Math.ceil(32 * Math.max(1, fontScale)) + bottom,
+      },
+    }}>
+      <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home')} />
+      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'business')} />
+      <Tabs.Screen name="search" options={tabOptions(t('ui.mobile.tabs.search', 'Tìm kiếm'), 'search')} />
+      <Tabs.Screen name="settings" options={tabOptions(t('ui.mobile.tabs.settings', 'Cài đặt'), 'settings')} />
     </Tabs>
   );
 }
