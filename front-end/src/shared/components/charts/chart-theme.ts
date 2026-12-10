@@ -1,41 +1,27 @@
-import type { ApexOptions } from 'apexcharts';
-
 /**
- * Tuỳ chọn ApexCharts nền dùng chung để mọi biểu đồ Dashboard đồng nhất:
- * font Inter, locale vi-VN, lưới/trục mờ (recessive), tooltip theo theme,
- * tắt toolbar rườm rà. Từng biểu đồ merge thêm phần riêng của nó.
+ * Màu nền dùng chung cho mọi biểu đồ SVG của Dashboard: chữ/trục (ink) và lưới mờ (grid)
+ * theo theme sáng/tối, để các biểu đồ đồng nhất và lưới luôn "lùi" sau dữ liệu.
  */
-export function baseChartOptions(scheme: 'light' | 'dark'): ApexOptions {
-  const ink = scheme === 'dark' ? '#c3c2b7' : '#52514e';
-  const grid = scheme === 'dark' ? '#2e2e2c' : '#ececec';
-
-  return {
-    chart: {
-      fontFamily: 'Inter, -apple-system, "Segoe UI", Roboto, sans-serif',
-      foreColor: ink,
-      toolbar: { show: false },
-      zoom: { enabled: false },
-      animations: { speed: 400 },
-      background: 'transparent',
-    },
-    theme: { mode: scheme },
-    grid: {
-      borderColor: grid,
-      strokeDashArray: 4,
-      padding: { left: 8, right: 8 },
-    },
-    dataLabels: { enabled: false },
-    tooltip: { theme: scheme, shared: false },
-    legend: {
-      position: 'bottom',
-      fontSize: '13px',
-      markers: { strokeWidth: 0 },
-      itemMargin: { horizontal: 10, vertical: 4 },
-    },
-    stroke: { width: 2, lineCap: 'round' },
-    noData: {
-      text: 'Chưa có dữ liệu',
-      style: { color: ink, fontSize: '14px' },
-    },
-  };
+export function chartInk(scheme: 'light' | 'dark'): { ink: string; grid: string } {
+  return scheme === 'dark' ? { ink: '#c3c2b7', grid: '#2e2e2c' } : { ink: '#52514e', grid: '#ececec' };
 }
+
+/** Giá trị trục "đẹp" (1/2/5 × 10^n) phủ được `max`, kèm các vạch chia từ 0. */
+export function niceTicks(max: number, count = 4): number[] {
+  if (max <= 0) return [0, 1];
+  const raw = max / count;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw);
+  const top = Math.ceil(max / step) * step;
+  const ticks: number[] = [];
+  for (let v = 0; v <= top + step / 2; v += step) ticks.push(v);
+  return ticks;
+}
+
+/** Cắt nhãn dài để vừa trục; nhãn đầy đủ vẫn có trong <title> của phần tử. */
+export function clipLabel(label: string, max: number): string {
+  return label.length > max ? `${label.slice(0, Math.max(1, max - 1))}…` : label;
+}
+
+/** Font chung cho chữ trong biểu đồ (kế thừa font app). */
+export const CHART_FONT_SIZE = 12;
