@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
 import { ApiException } from '@/core/api/api-error';
@@ -51,6 +52,25 @@ describe('ContentReportForm', () => {
     await waitFor(() =>
       expect(screen.getByText('Không gửi được báo cáo. Vui lòng thử lại.')).toBeOnTheScreen(),
     );
+  });
+
+  it('keeps all four categories accessible and blocks a same-frame duplicate submit', async () => {
+    let finish!: (value: unknown) => void;
+    const spy = jest.spyOn(api, 'submitContentReport').mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const onSubmitted = jest.fn();
+    render(wrap(<ContentReportForm exhibitId="e1" onSubmitted={onSubmitted} />));
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(StyleSheet.flatten(screen.getAllByRole('radio')[0].props.style).minHeight).toBe(48);
+    const field = screen.getByLabelText('Nội dung báo cáo');
+    expect(field.props.maxLength).toBe(2000);
+    fireEvent.changeText(field, 'a'.repeat(2001));
+    expect(screen.getByRole('button', { name: 'Gửi báo cáo' })).toBeDisabled();
+    fireEvent.changeText(field, 'Sai niên đại');
+    const submit = screen.getByRole('button', { name: 'Gửi báo cáo' });
+    act(() => { fireEvent.press(submit); fireEvent.press(submit); });
+    expect(spy).toHaveBeenCalledTimes(1);
+    await act(async () => finish({}));
+    expect(onSubmitted).toHaveBeenCalledTimes(1);
   });
 
   const translate = (strings: Record<string, string>): Translator =>

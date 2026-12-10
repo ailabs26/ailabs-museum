@@ -10,6 +10,30 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.detail.audio-progress",
+    context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
+    values: {
+      vi: "Tiến độ thuyết minh",
+      en: "Narration progress",
+      fr: "Progression du commentaire audio",
+      zh: "语音讲解播放进度",
+      ko: "오디오 해설 재생 진행률",
+      ja: "音声解説の再生進行状況",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.offline",
+    context: "Thông báo khi bản thuyết minh Mobile cần kết nối mạng",
+    values: {
+      vi: "Cần kết nối mạng để nghe thuyết minh.",
+      en: "Connect to the internet to listen to the narration.",
+      fr: "Connectez-vous à Internet pour écouter le commentaire audio.",
+      zh: "请连接网络以收听语音讲解。",
+      ko: "오디오 해설을 들으려면 인터넷에 연결하세요.",
+      ja: "音声解説を聞くにはインターネットに接続してください。",
+    },
+  },
+  {
     namespace: "ui.mobile.home.badge",
     context: "Nhãn bộ sưu tập trên Trang chủ Mobile",
     values: {

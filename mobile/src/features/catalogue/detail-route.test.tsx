@@ -1,0 +1,194 @@
+import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+import { ToastProvider } from '@/components/feedback/ToastProvider';
+import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
+import ReportScreen from '../../../app/report/[exhibitId]';
+import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
+import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
+import { CatalogueSurface } from './CatalogueSurface';
+import { ContentReportForm } from './ContentReportForm';
+import { roomKeys } from './room-queries';
+
+const mockPush = jest.fn();
+let mockParams: Record<string, string | string[] | undefined>;
+let mockScene = true;
+jest.mock('expo-router', () => {
+  const { Slot } = jest.requireActual('expo-router/build/ui/Slot');
+  return {
+    Link: ({ href, children }: { href: unknown; children: ReactNode }) =>
+      <Slot onPress={() => mockPush(href)}>{children}</Slot>,
+    useRouter: () => ({ push: mockPush }),
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: jest.requireActual('react').useEffect,
+  };
+});
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/AppState/AppState', () => ({
+  currentState: 'active', addEventListener: () => ({ remove: jest.fn() }),
+}));
+jest.mock('@/config/env', () => ({ ...jest.requireActual('@/config/env'), isFeatureEnabled: () => mockScene }));
+jest.mock('@/features/scene3d/publicRoomApi', () => ({ publicRoomApi: { detail: jest.fn() } }));
+
+const exhibit: PublicRoomExhibitPayload = {
+  id: 'item', roomId: 'room-id', name: 'Bình gốm', description: 'Mô tả', displayOrder: 0,
+  placeholderShape: 'box', placeholderColor: '#fff',
+};
+const room = { id: exhibit.roomId, slug: 'gom', name: 'Phòng gốm', description: null, exhibits: [exhibit] };
+
+beforeEach(() => {
+  mockParams = { exhibitId: 'item', slug: 'gom' };
+  mockScene = true;
+  mockPush.mockReset();
+  jest.mocked(publicRoomApi.detail).mockReset();
+});
+
+function setup(cached = true) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } },
+  });
+  if (cached) client.setQueryData(roomKeys.detail('gom'), room);
+  const wrap = (node: ReactNode) => <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return { client, wrap };
+}
+
+it('uses the scoped detail surface without reserving space for the existing Stack header', () => {
+  const { wrap } = setup();
+  render(wrap(<ExhibitDetailScreen />));
+  expect(screen.UNSAFE_getByType(CatalogueSurface).props.edges).toEqual(['bottom', 'left', 'right']);
+  expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('uses the cached room context for the legacy roomSlug parameter', () => {
+  mockParams = { exhibitId: 'item', roomSlug: 'gom' };
+  const { wrap } = setup();
+  render(wrap(<ExhibitDetailScreen />));
+  expect(screen.getByText('Phòng gốm')).toBeOnTheScreen();
+  expect(screen.getByText('Mô tả').props.numberOfLines).toBeUndefined();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('links to the matching catalogue and 3D room, and hides the 3D link when disabled', () => {
+  const { wrap } = setup();
+  const { rerender } = render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('link', { name: 'Phòng gốm' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: 'gom' } });
+  fireEvent.press(screen.getByRole('link', { name: 'Tham quan 3D' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'gom', exhibitId: 'item' } });
+  mockScene = false;
+  rerender(wrap(<ExhibitDetailScreen />));
+  expect(screen.queryByRole('link', { name: 'Tham quan 3D' })).toBeNull();
+});
+
+it('closes the viewer when the app goes to background and does not reopen it', () => {
+  let appStateChange!: (state: AppStateStatus) => void;
+  const remove = jest.fn();
+  const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+    appStateChange = handler;
+    return { remove };
+  });
+  try {
+    const { client, wrap } = setup();
+    client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [{
+      ...exhibit, image: { id: 'image', url: 'https://example.test/photo.png', mimeType: 'image/png' },
+    }] });
+    const { unmount } = render(wrap(<ExhibitDetailScreen />));
+    fireEvent.press(screen.getByRole('imagebutton'));
+    expect(screen.getByTestId('image-viewer')).toBeOnTheScreen();
+    act(() => appStateChange('background'));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+    act(() => appStateChange('active'));
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+    unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
+  } finally {
+    listen.mockRestore();
+  }
+});
+
+const revisionId = '03123456-692b-4ab0-a257-ee69aac44880';
+
+it('opens report with the published revision the visitor saw', () => {
+  const { client, wrap } = setup();
+  client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [{ ...exhibit, revisionId }] });
+  render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('button', { name: 'Báo cáo nội dung sai' }));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: '/report/[exhibitId]', params: { exhibitId: 'item', reportedRevisionId: revisionId },
+  });
+});
+
+const revisionCases: [string | string[] | undefined, string | undefined][] = [
+  [revisionId, revisionId], [undefined, undefined], ['invalid', undefined], [[revisionId], undefined],
+];
+it.each(revisionCases)('validates the optional report revision %p', (value, expected) => {
+  mockParams = { exhibitId: 'item', reportedRevisionId: value };
+  render(<ToastProvider><ReportScreen /></ToastProvider>);
+  expect(screen.UNSAFE_getByType(ContentReportForm).props.reportedRevisionId).toBe(expected);
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('does not show not-found while restoring the cache', () => {
+  const { wrap } = setup(false);
+  render(wrap(<IsRestoringProvider value={true}><ExhibitDetailScreen /></IsRestoringProvider>));
+  expect(screen.getByRole('progressbar', { name: 'Đang tải hiện vật…' })).toBeOnTheScreen();
+  expect(screen.queryByText('Không tìm thấy hiện vật')).toBeNull();
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('offers no retry for an uncached offline detail', () => {
+  onlineManager.setOnline(false);
+  try {
+    const { wrap } = setup(false);
+    render(wrap(<ExhibitDetailScreen />));
+    expect(screen.getByText(/Bạn đang offline/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(publicRoomApi.detail).not.toHaveBeenCalled();
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+it('does not query for an invalid route and offers a way back to Rooms', () => {
+  mockParams = { exhibitId: ['item', 'other'], slug: 'gom' };
+  const { wrap } = setup(false);
+  render(wrap(<ExhibitDetailScreen />));
+  fireEvent.press(screen.getByRole('link', { name: 'Danh sách phòng' }));
+  expect(mockPush).toHaveBeenCalledWith('/rooms');
+  expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('retries the matching room after a generic failure and keeps content when refreshing fails later', async () => {
+  const { client, wrap } = setup(false);
+  const detail = jest.mocked(publicRoomApi.detail);
+  detail.mockRejectedValueOnce(new Error('Private API error')).mockResolvedValueOnce(room);
+  render(wrap(<ExhibitDetailScreen />));
+  expect(await screen.findByRole('alert', { name: 'Không tải được hiện vật' })).toBeOnTheScreen();
+  expect(screen.queryByText('Private API error')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(detail.mock.calls.map(([slug]) => slug)).toEqual(['gom', 'gom']);
+  detail.mockRejectedValueOnce(new Error('Background refresh failed'));
+  await act(async () => { await client.invalidateQueries({ queryKey: roomKeys.detail('gom') }); });
+  expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('shows only the requested published detail in a large room and reuses the fetched room', async () => {
+  const { wrap } = setup(false);
+  const large = Array.from({ length: 150 }, (_, index) => ({
+    ...exhibit, id: `item-${index}`, displayOrder: index, name: `Hiện vật ${index}`,
+  }));
+  const detail = jest.mocked(publicRoomApi.detail).mockResolvedValue({ ...room, exhibits: large });
+  mockParams = { exhibitId: 'item-149', slug: 'gom' };
+  const { rerender } = render(wrap(<ExhibitDetailScreen />));
+  expect(await screen.findByRole('header', { name: 'Hiện vật 149' })).toBeOnTheScreen();
+  expect(screen.queryByRole('header', { name: 'Hiện vật 148' })).toBeNull();
+  mockParams = { exhibitId: 'item-148', slug: 'gom' };
+  rerender(wrap(<ExhibitDetailScreen />));
+  expect(screen.getByRole('header', { name: 'Hiện vật 148' })).toBeOnTheScreen();
+  expect(screen.queryByRole('header', { name: 'Hiện vật 149' })).toBeNull();
+  expect(detail).toHaveBeenCalledTimes(1);
+});

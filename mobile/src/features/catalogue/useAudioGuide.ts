@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Audio, type AVPlaybackStatus } from 'expo-av';
 
 export interface AudioGuideState {
   isLoaded: boolean;
   isPlaying: boolean;
+  playRequested: boolean;
+  hasEnded: boolean;
   positionMillis: number;
   durationMillis: number;
   error: boolean;
@@ -12,104 +14,123 @@ export interface AudioGuideState {
 const IDLE: AudioGuideState = {
   isLoaded: false,
   isPlaying: false,
+  playRequested: false,
+  hasEnded: false,
   positionMillis: 0,
   durationMillis: 0,
   error: false,
 };
 
+type AudioOptions = { active?: boolean; sessionKey?: string; retryKey?: number };
+type PlaybackSession = {
+  identity: string;
+  sound?: Audio.Sound;
+  state: AudioGuideState;
+  busy: boolean;
+};
+
 async function disposeSound(sound: Audio.Sound) {
-  // expo-av marks the sound unloaded synchronously, so detaching skips its native status query.
+  // Unload marks the Sound unloaded before expo-av detaches and checks native status.
   const unload = sound.unloadAsync().catch(() => undefined);
   sound.setOnPlaybackStatusUpdate(null);
   await unload;
 }
 
-/**
- * Điều khiển một track audio guide qua expo-av (MOB-E5-02).
- * Tự nạp/giải phóng Sound khi `uri` đổi (đổi ngôn ngữ), cập nhật vị trí phát,
- * và dọn tài nguyên khi unmount để tránh rò rỉ bộ nhớ.
- */
-export function useAudioGuide(uri: string | undefined) {
-  const soundRef = useRef<Audio.Sound | null>(null);
-  const [state, setState] = useState<AudioGuideState>(IDLE);
+const millis = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
-  useEffect(() => {
-    let active = true;
-    let ownedSound: Audio.Sound | undefined;
+export function useAudioGuide(
+  uri: string | undefined,
+  { active = true, sessionKey = '', retryKey = 0 }: AudioOptions = {},
+) {
+  const source = active ? uri : undefined;
+  const identity = JSON.stringify([source, sessionKey, retryKey]);
+  const owner = useRef<PlaybackSession | null>(null);
+  const [snapshot, setSnapshot] = useState({ identity, state: IDLE });
+
+  function publish(session: PlaybackSession, state: AudioGuideState) {
+    if (owner.current !== session) return;
+    session.state = state;
+    setSnapshot({ identity: session.identity, state });
+  }
+
+  useLayoutEffect(() => {
+    const session: PlaybackSession = { identity, state: IDLE, busy: false };
+    owner.current = session;
+    publish(session, IDLE);
+    let earlyStatus: AVPlaybackStatus | undefined;
 
     const onStatus = (status: AVPlaybackStatus) => {
-      if (!active) return;
-      if (!status.isLoaded) {
-        setState((prev) => ({ ...prev, isLoaded: false, isPlaying: false, error: Boolean(status.error) }));
+      if (owner.current !== session) return;
+      if (!session.sound) {
+        earlyStatus = status;
         return;
       }
-      setState({
+      if (!status.isLoaded) {
+        publish(session, {
+          ...session.state, isLoaded: false, isPlaying: false, playRequested: false, hasEnded: false, error: Boolean(status.error),
+        });
+        return;
+      }
+      const positionMillis = millis(status.positionMillis);
+      const durationMillis = millis(status.durationMillis);
+      const hasEnded = Boolean(status.didJustFinish) || (durationMillis > 0 && positionMillis >= durationMillis);
+      publish(session, {
         isLoaded: true,
         isPlaying: status.isPlaying,
-        positionMillis: status.positionMillis,
-        durationMillis: status.durationMillis ?? 0,
+        playRequested: !hasEnded && Boolean(status.isPlaying || status.shouldPlay),
+        hasEnded,
+        positionMillis,
+        durationMillis,
         error: false,
       });
     };
 
-    setState(IDLE);
-    if (!uri) return;
-
-    const load = async () => {
+    const load = async (audioUri: string) => {
       try {
-        // Phát được cả khi iOS ở chế độ im lặng — audio guide là nội dung chính.
         await Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => undefined);
-        if (!active) return;
-
-        const { sound } = await Audio.Sound.createAsync({ uri }, { shouldPlay: false }, onStatus);
-        if (!active) {
+        if (owner.current !== session) return;
+        const { sound, status } = await Audio.Sound.createAsync({ uri: audioUri }, { shouldPlay: false }, onStatus);
+        if (owner.current !== session) {
           await disposeSound(sound);
           return;
         }
-        ownedSound = sound;
-        soundRef.current = sound;
+        session.sound = sound;
+        const firstStatus = earlyStatus ?? status;
+        if (firstStatus) onStatus(firstStatus);
       } catch {
-        if (active) setState((prev) => ({ ...prev, error: true }));
+        publish(session, { ...session.state, error: true });
       }
     };
 
-    void load();
+    if (source) void load(source);
+
     return () => {
-      active = false;
-      soundRef.current = null;
-      if (ownedSound) void disposeSound(ownedSound);
+      owner.current = null;
+      if (session.sound) void disposeSound(session.sound);
     };
-  }, [uri]);
+  }, [identity, source]);
 
-  const togglePlay = useCallback(async () => {
-    const sound = soundRef.current;
-    if (!sound) return;
+  async function command(run: (sound: Audio.Sound, state: AudioGuideState) => Promise<unknown>) {
+    const session = owner.current;
+    if (!session?.sound || session.identity !== identity || session.busy || !session.state.isLoaded) return;
+    session.busy = true;
     try {
-      if (state.isPlaying) {
-        await sound.pauseAsync();
-      } else if (state.durationMillis > 0 && state.positionMillis >= state.durationMillis) {
-        await sound.replayAsync();
-      } else {
-        await sound.playAsync();
-      }
+      await run(session.sound, session.state);
     } catch {
-      if (soundRef.current === sound) setState((prev) => ({ ...prev, error: true }));
+      publish(session, { ...session.state, error: true });
+    } finally {
+      session.busy = false;
     }
-  }, [state.isPlaying, state.positionMillis, state.durationMillis]);
+  }
 
-  const seekBy = useCallback(
-    async (deltaMillis: number) => {
-      const sound = soundRef.current;
-      if (!sound) return;
-      const target = Math.max(0, Math.min(state.positionMillis + deltaMillis, state.durationMillis || Infinity));
-      try {
-        await sound.setPositionAsync(target);
-      } catch {
-        if (soundRef.current === sound) setState((prev) => ({ ...prev, error: true }));
-      }
-    },
-    [state.positionMillis, state.durationMillis],
-  );
+  const togglePlay = () => command((sound, state) => {
+    if (state.playRequested) return sound.pauseAsync();
+    if (state.hasEnded) return sound.replayAsync();
+    return sound.playAsync();
+  });
+  const seekBy = (deltaMillis: number) => command((sound, state) => sound.setPositionAsync(
+    Math.max(0, Math.min(state.positionMillis + deltaMillis, state.durationMillis || Infinity)),
+  ));
 
-  return { ...state, togglePlay, seekBy };
+  return { ...(snapshot.identity === identity ? snapshot.state : IDLE), togglePlay, seekBy };
 }
