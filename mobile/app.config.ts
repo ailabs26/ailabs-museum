@@ -64,10 +64,18 @@ function sentryPlugin(): [string, { organization: string; project: string }][] {
   return organization && project ? [['@sentry/react-native/expo', { organization, project }]] : [];
 }
 
+/**
+ * EAS project gắn qua biến môi trường (projectId không phải secret nhưng khác nhau giữa tài khoản/fork).
+ * `EAS_PROJECT_ID` lấy từ `npx eas init`/expo.dev; thiếu thì bỏ trống để `eas` CLI hỏi khi build.
+ */
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim();
+const EAS_OWNER = process.env.EAS_OWNER?.trim();
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `Aura Museum${NAME_SUFFIX[APP_ENV]}`,
   slug: 'aura-museum-mobile',
+  ...(EAS_OWNER ? { owner: EAS_OWNER } : {}),
   scheme: 'auramuseum',
   version: '0.1.0',
   orientation: 'portrait',
@@ -116,6 +124,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // DSN Sentry đặt qua EAS secret; rỗng thì không khởi tạo Sentry (MOB-E13-01).
     sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
     featureFlagOverrides: featureFlagOverrides(),
-    // eas: { projectId: '<điền sau khi tạo EAS project>' },
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });
