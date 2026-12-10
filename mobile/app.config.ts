@@ -3,25 +3,36 @@ import type { ExpoConfig, ConfigContext } from 'expo/config';
 /**
  * App config động theo môi trường (E1-04).
  * Chọn env qua biến `APP_ENV` (development | staging | production).
- * API base URL đọc từ `EXPO_PUBLIC_API_URL` (file `.env`, xem `.env.example`).
- * `staging`/`production` có URL mặc định; `development` bắt buộc đặt biến (cổng không cố định trong code).
+ * API base URL đọc từ `EXPO_PUBLIC_API_URL` ở MỌI môi trường: local đặt trong `.env` (xem `.env.example`),
+ * build/update EAS đặt qua EAS environment variables. Không có URL mặc định trong code để build staging/production
+ * không vô tình trỏ vào domain giả hoặc sai môi trường.
  */
 type AppEnv = 'development' | 'staging' | 'production';
 
-const APP_ENV = (process.env.APP_ENV as AppEnv) ?? 'development';
+const APP_ENVS: readonly AppEnv[] = ['development', 'staging', 'production'];
 
-const API_URL_BY_ENV: Record<AppEnv, string | undefined> = {
-  development: undefined,
-  staging: 'https://staging.aura-museum.example/api',
-  production: 'https://api.aura-museum.example/api',
-};
+function resolveAppEnv(): AppEnv {
+  const value = process.env.APP_ENV ?? 'development';
+  if (!APP_ENVS.includes(value as AppEnv)) {
+    throw new Error(`APP_ENV không hợp lệ: "${value}". Dùng một trong: ${APP_ENVS.join(', ')}.`);
+  }
+  return value as AppEnv;
+}
+
+const APP_ENV = resolveAppEnv();
 
 function resolveApiUrl(): string {
-  const url = process.env.EXPO_PUBLIC_API_URL ?? API_URL_BY_ENV[APP_ENV];
+  // Đọc qua biến `env`: babel-preset-expo inline `process.env.EXPO_PUBLIC_*` khi transform (Jest).
+  const { env } = process;
+  const url = env.EXPO_PUBLIC_API_URL?.trim();
   if (!url) {
     throw new Error(
-      'Thiếu EXPO_PUBLIC_API_URL cho APP_ENV=development. Sao chép .env.example thành .env rồi điền URL API.',
+      `Thiếu EXPO_PUBLIC_API_URL cho APP_ENV=${APP_ENV}. Local: sao chép .env.example thành .env; ` +
+        'EAS: đặt biến trong EAS environment variables của môi trường tương ứng.',
     );
+  }
+  if (APP_ENV !== 'development' && !url.startsWith('https://')) {
+    throw new Error(`EXPO_PUBLIC_API_URL cho APP_ENV=${APP_ENV} phải dùng https:// (nhận: ${url}).`);
   }
   return url;
 }
@@ -53,10 +64,18 @@ function sentryPlugin(): [string, { organization: string; project: string }][] {
   return organization && project ? [['@sentry/react-native/expo', { organization, project }]] : [];
 }
 
+/**
+ * EAS project gắn qua biến môi trường (projectId không phải secret nhưng khác nhau giữa tài khoản/fork).
+ * `EAS_PROJECT_ID` lấy từ `npx eas init`/expo.dev; thiếu thì bỏ trống để `eas` CLI hỏi khi build.
+ */
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim();
+const EAS_OWNER = process.env.EAS_OWNER?.trim();
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `Aura Museum${NAME_SUFFIX[APP_ENV]}`,
   slug: 'aura-museum-mobile',
+  ...(EAS_OWNER ? { owner: EAS_OWNER } : {}),
   scheme: 'auramuseum',
   version: '0.1.0',
   orientation: 'portrait',
@@ -105,6 +124,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // DSN Sentry đặt qua EAS secret; rỗng thì không khởi tạo Sentry (MOB-E13-01).
     sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
     featureFlagOverrides: featureFlagOverrides(),
-    // eas: { projectId: '<điền sau khi tạo EAS project>' },
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });

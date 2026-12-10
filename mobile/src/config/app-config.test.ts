@@ -1,0 +1,53 @@
+import type { ExpoConfig } from 'expo/config';
+
+const ORIGINAL_ENV = process.env;
+
+/** Nạp lại app.config.ts với bộ biến môi trường cho trước (config đọc env lúc import). */
+function loadConfig(env: Record<string, string | undefined>): ExpoConfig {
+  process.env = { ...ORIGINAL_ENV, APP_ENV: undefined, EXPO_PUBLIC_API_URL: undefined, EAS_PROJECT_ID: undefined, EAS_OWNER: undefined, ...env };
+  let config!: ExpoConfig;
+  jest.isolateModules(() => {
+    const factory = require('../../app.config').default as (ctx: { config: Partial<ExpoConfig> }) => ExpoConfig;
+    config = factory({ config: {} });
+  });
+  return config;
+}
+
+afterEach(() => {
+  process.env = ORIGINAL_ENV;
+});
+
+describe('app.config', () => {
+  it('đọc API URL từ biến môi trường', () => {
+    const config = loadConfig({ APP_ENV: 'staging', EXPO_PUBLIC_API_URL: 'https://staging.museum.test/api' });
+    expect(config.extra?.apiUrl).toBe('https://staging.museum.test/api');
+    expect(config.name).toBe('Aura Museum (Staging)');
+  });
+
+  it('báo lỗi khi build staging/production thiếu API URL thay vì dùng URL giả', () => {
+    expect(() => loadConfig({ APP_ENV: 'production' })).toThrow(/Thiếu EXPO_PUBLIC_API_URL/);
+  });
+
+  it('bắt buộc https ngoài development', () => {
+    expect(() => loadConfig({ APP_ENV: 'production', EXPO_PUBLIC_API_URL: 'http://10.0.2.2:3001/api' })).toThrow(/https/);
+    expect(loadConfig({ EXPO_PUBLIC_API_URL: 'http://10.0.2.2:3001/api' }).extra?.apiUrl).toBe('http://10.0.2.2:3001/api');
+  });
+
+  it('từ chối APP_ENV lạ', () => {
+    expect(() => loadConfig({ APP_ENV: 'prod', EXPO_PUBLIC_API_URL: 'https://x.test/api' })).toThrow(/APP_ENV không hợp lệ/);
+  });
+});
+
+describe('app.config EAS', () => {
+  it('gắn projectId/owner khi có biến môi trường', () => {
+    const config = loadConfig({ EXPO_PUBLIC_API_URL: 'http://localhost:3001/api', EAS_PROJECT_ID: 'abc-123', EAS_OWNER: 'ailabs26' });
+    expect(config.extra?.eas).toEqual({ projectId: 'abc-123' });
+    expect(config.owner).toBe('ailabs26');
+  });
+
+  it('bỏ trống khi chưa cấu hình EAS', () => {
+    const config = loadConfig({ EXPO_PUBLIC_API_URL: 'http://localhost:3001/api' });
+    expect(config.extra?.eas).toBeUndefined();
+    expect(config.owner).toBeUndefined();
+  });
+});
