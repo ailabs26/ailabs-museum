@@ -1,14 +1,7 @@
-
 import { useRouter } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { z } from 'zod';
-import { http } from '@/core/api/http-client';
+import { fetchExhibitLocation } from '@/features/navigation/exhibit-location-api';
 import type { SearchItem } from './search-api';
-
-const locationSchema = z.object({
-  exhibitId: z.string().uuid(),
-  roomSlug: z.string().trim().min(1),
-});
 
 export function useSearchNavigation({ rooms, identity, focused, online }: {
   rooms: ReadonlyMap<string, { slug: string }>;
@@ -51,16 +44,8 @@ export function useSearchNavigation({ rooms, identity, focused, online }: {
     controller.current = request;
     setOpening(true);
     try {
-      const body = await http.get<unknown>(`/public/exhibits/${encodeURIComponent(item.id)}/location`, {
-        signal: request.signal,
-      });
-      if (controller.current !== request) return;
-      const location = locationSchema.safeParse(body);
-      if (location.success && location.data.exhibitId.toLowerCase() === item.id.toLowerCase()) {
-        push(location.data.roomSlug);
-      } else {
-        setFailedItem(item);
-      }
+      const location = await fetchExhibitLocation(item.id, request.signal);
+      if (controller.current === request) push(location.roomSlug);
     } catch {
       if (controller.current === request) setFailedItem(item);
     } finally {
