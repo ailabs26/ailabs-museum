@@ -7,62 +7,24 @@ const BASE_URL = process.env.VITE_API_BASE_URL || 'http://localhost:3001/api';
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@aura.local';
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin@123456';
 
-const results = [];
-let passedCount = 0;
-let failedCount = 0;
-
-function logStep(name) {
-  console.log(`\n▶ [TEST] ${name}`);
-}
-
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(`Assertion failed: ${message}`);
+/**
+ * Script tạo dữ liệu THẬT (phòng, hiện vật, media, báo cáo) và khi dọn chỉ ẩn/lưu trữ được (BR-20/BR-21
+ * chặn xóa hiện vật đã xuất bản). Không thể biết từ URL API back-end đang nối DB nào — back-end chạy ở
+ * localhost vẫn có thể trỏ vào DB dùng chung, và đó chính là nguồn các "Phòng Thử Nghiệm E2E …" từng
+ * hiện cho khách. Vì vậy bắt buộc xác nhận rõ: E2E_DISPOSABLE_DB=1 khi back-end dùng DB tạm.
+ */
+function assertDisposableDb() {
+  if (process.env.E2E_DISPOSABLE_DB !== '1') {
+    console.error(
+      'Từ chối chạy: script tạo dữ liệu thật trong DB mà back-end đang dùng.\n' +
+        'Chỉ chạy khi back-end nối DB tạm (không phải DB dùng chung), rồi đặt E2E_DISPOSABLE_DB=1.',
+    );
+    process.exit(2);
   }
-}
-
-async function recordTest(name, fn) {
-  const start = Date.now();
-  try {
-    logStep(name);
-    await fn();
-    const duration = Date.now() - start;
-    console.log(`  ✔ PASS (${duration}ms)`);
-    results.push({ name, status: 'PASS', duration });
-    passedCount++;
-  } catch (err) {
-    const duration = Date.now() - start;
-    console.error(`  ✖ FAIL (${duration}ms):`, err.message);
-    results.push({ name, status: 'FAIL', duration, error: err.message });
-    failedCount++;
-  }
-}
-
-async function request(path, options = {}) {
-  const url = `${BASE_URL}${path}`;
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
-    ...(options.headers || {}),
-  };
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  const contentType = response.headers.get('content-type') || '';
-  let data = null;
-  if (contentType.includes('application/json')) {
-    data = await response.json();
-  } else {
-    data = await response.text();
-  }
-
-  return { status: response.status, data, ok: response.ok, headers: response.headers };
 }
 
 async function runAll() {
+  assertDisposableDb();
   console.log('===============================================================');
   console.log('       AURA MUSEUM - CMS ADMIN FULL E2E TEST RUNNER           ');
   console.log(`       Target API: ${BASE_URL}`);
@@ -368,19 +330,33 @@ async function runAll() {
     console.log(`    Các hành động mới nhất trong nhật ký: ${actions.slice(0, 5).join(', ')}`);
   });
 
-  // 15. Teardown
+  // 15. Teardown — luôn chạy kể cả khi bước trước lỗi, để không bỏ lại dữ liệu hiển thị cho khách.
   await recordTest('TC-15: Dọn dẹp dữ liệu kiểm thử (Clean up)', async () => {
-    // Exhibit đã publish và có report nên theo BR-20 được bảo lưu và ẩn an toàn
+    const problems = [];
+    // Hiện vật đã xuất bản không xóa được (BR-20) → ẩn khỏi trang công khai.
     if (createdExhibitId) {
       const exRes = await request(`/admin/exhibits/${createdExhibitId}`, { token: adminToken });
-      const currentVer = exRes.data?.data?.version ?? 4;
-      await request(`/exhibits/${createdExhibitId}/hide`, {
-        method: 'POST',
-        token: adminToken,
-        body: JSON.stringify({ version: currentVer }),
-      });
+      const ex = exRes.data?.data;
+      if (ex && ex.visibility !== 'hidden') {
+        const hideRes = await request(`/exhibits/${createdExhibitId}/hide`, {
+          method: 'POST',
+          token: adminToken,
+          body: JSON.stringify({ version: ex.version, reason: 'Dọn dữ liệu kiểm thử E2E' }),
+        });
+        if (!hideRes.ok) problems.push(`ẩn hiện vật ${createdExhibitId}: HTTP ${hideRes.status}`);
+      }
     }
-    console.log('    Dọn dẹp hoàn tất: Hiện vật đã được chuyển sang trạng thái ẩn an toàn (BR-20).');
+    // Phòng còn chứa hiện vật nên không xóa được (BR-20) → lưu trữ để khách không thấy.
+    if (createdRoomId) {
+      const archiveRes = await request(`/admin/rooms/${createdRoomId}`, {
+        method: 'PATCH',
+        token: adminToken,
+        body: JSON.stringify({ status: 'archived' }),
+      });
+      if (!archiveRes.ok) problems.push(`lưu trữ phòng ${createdRoomSlug}: HTTP ${archiveRes.status}`);
+    }
+    assert(problems.length === 0, `Dọn dữ liệu chưa xong — ${problems.join('; ')}`);
+    console.log('    Dọn dẹp hoàn tất: hiện vật đã ẩn, phòng kiểm thử đã lưu trữ.');
   });
 
   console.log('\n===============================================================');
