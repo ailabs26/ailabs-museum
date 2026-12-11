@@ -24,10 +24,12 @@ jobs:
         include:
           - platform: android
             runner: ubuntu-24.04
+            timeout: 45
           - platform: ios
             # Viro 2.43 excludes arm64 from simulator builds.
             runner: macos-15-intel
-    timeout-minutes: 45
+            timeout: 75
+    timeout-minutes: ${{ matrix.timeout }}
     defaults:
       run:
         working-directory: mobile
