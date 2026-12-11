@@ -137,8 +137,12 @@ test('autoplay advances every six seconds without announcing the automatic chang
   await installHeroSlides(page, 'Timed');
   await page.goto('/');
   const hero = page.locator('section[aria-labelledby="home-title"]');
-  await hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' }).scrollIntoViewIfNeeded();
   await expect(hero.getByRole('heading', { level: 2, name: 'Timed exhibit 1' })).toBeVisible();
+  const carousel = hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' });
+  await carousel.scrollIntoViewIfNeeded();
+  await expect(carousel).toBeInViewport();
+  // Let the scroll event and the React update schedule autoplay before moving time.
+  await page.clock.runFor(100);
   await page.clock.fastForward(6000);
   await expect(hero.getByRole('heading', { level: 2, name: 'Timed exhibit 2' })).toBeVisible();
   await expect(hero.locator('[aria-live="polite"]')).toBeEmpty();
@@ -165,6 +169,7 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
   await page.clock.fastForward(12000);
   await expectActive(currentIndex);
   await leaveHero();
+  await page.clock.runFor(100);
   await page.clock.fastForward(6000);
   currentIndex = currentIndex % 3 + 1;
   await expectActive(currentIndex);
@@ -173,6 +178,7 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
   await page.clock.fastForward(12000);
   await expectActive(currentIndex);
   await leaveHero();
+  await page.clock.runFor(100);
   await page.clock.fastForward(6000);
   currentIndex = currentIndex % 3 + 1;
   await expectActive(currentIndex);
@@ -187,6 +193,7 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  await page.clock.runFor(100);
   await page.clock.fastForward(6000);
   currentIndex = currentIndex % 3 + 1;
   await expectActive(currentIndex);
@@ -200,7 +207,8 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
   await page.clock.fastForward(12000);
   await expectActive(currentIndex);
   await carousel.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(100);
+  await expect(carousel).toBeInViewport();
+  await page.clock.runFor(100);
   await page.clock.fastForward(6000);
   currentIndex = currentIndex % 3 + 1;
   await expectActive(currentIndex);
