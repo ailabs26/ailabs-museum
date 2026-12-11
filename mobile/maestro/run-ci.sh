@@ -23,7 +23,14 @@ case "$platform" in
     adb reverse tcp:8765 tcp:8765
     adb reverse tcp:8081 tcp:8081
     adb shell getprop >"$results/android-device.txt"
-    npx expo run:android --no-bundler 2>&1 | tee "$results/build.log"
+    if ! npx expo run:android --no-bundler 2>&1 | tee "$results/build.log"; then
+      if ! grep -q 'Received status code 429 from server' "$results/build.log"; then
+        exit 1
+      fi
+      echo 'Gradle dependency download was rate-limited. Retrying the build in 30 seconds.' | tee -a "$results/build.log"
+      sleep 30
+      npx expo run:android --no-bundler 2>&1 | tee -a "$results/build.log"
+    fi
     ;;
   ios)
     simulator=$(xcrun simctl list devices available -j | jq -er '
