@@ -31,6 +31,7 @@ function RootStack() {
         name="exhibit/[exhibitId]"
         options={{ headerShown: true, title: t('ui.exhibit.page-title', 'Chi tiết hiện vật') }}
       />
+      <Stack.Screen name="e/[exhibitId]" />
       <Stack.Screen
         name="report/[exhibitId]"
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
