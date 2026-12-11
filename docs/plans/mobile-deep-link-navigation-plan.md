@@ -236,10 +236,10 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 **Produces:** Quality gates, request trace, manual matrix và README command.
 
-- [ ] **Bước 1 — RED / kiểm chứng:** Test 0 network invalid, 0 lookup explicit, 1 lookup ID-only + 1 target room fetch khi cold; same-id concurrent dedupe; no fan-out; fixture và API local chỉ đọc; Home/Rooms/Search/Detail/Report/audio offline/tour/AR regressions.
-- [ ] **Bước 2 — Chạy kiểm chứng:** Full commands §8, `git diff --check`, `git status --short`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
+- [x] **Bước 1 — RED / kiểm chứng:** Test 0 network invalid, 0 lookup explicit, 1 lookup ID-only + 1 target room fetch khi cold; same-id concurrent dedupe; no fan-out; fixture và API local chỉ đọc; Home/Rooms/Search/Detail/Report/audio offline/tour/AR regressions.
+- [x] **Bước 2 — Chạy kiểm chứng:** Full commands §8, `git diff --check`, `git status --short`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
 - [x] **Bước 3 — Implement:** Chạy full gates §8; kiểm native custom scheme cold/warm Android/iOS nếu có build; ghi lệnh/repro, log, SHA, blocker. Không đóng E14-03 hoặc claim HTTPS verified. Không tạo commit rỗng; nếu chỉ docs dùng `docs(mob): record deep link verification evidence`.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
 - [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "test(mob): verify visitor deep link navigation and handoff"`. Ghi SHA vào task ledger.
 
 ## 8. Quality gates và manual QA

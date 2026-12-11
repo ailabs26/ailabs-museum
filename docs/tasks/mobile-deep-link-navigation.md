@@ -114,9 +114,9 @@ Hoàn thiện custom scheme `auramuseum`, route room/catalogue/exhibit, alias `/
 
 - [x] File scope: Tests regression; `mobile/README.md`; hai tài liệu evidence.
 - [x] Đối chiếu contract: Quality gates, request trace, manual matrix và README command.
-- [ ] RED/repro: Test 0 network invalid, 0 lookup explicit, 1 lookup ID-only + 1 target room fetch khi cold; same-id concurrent dedupe; no fan-out; fixture và API local chỉ đọc; Home/Rooms/Search/Detail/Report/audio offline/tour/AR regressions.
+- [x] RED/repro: Test 0 network invalid, 0 lookup explicit, 1 lookup ID-only + 1 target room fetch khi cold; same-id concurrent dedupe; no fan-out; fixture và API local chỉ đọc; Home/Rooms/Search/Detail/Report/audio offline/tour/AR regressions.
 - [x] Triển khai: Chạy full gates §8; kiểm native custom scheme cold/warm Android/iOS nếu có build; ghi lệnh/repro, log, SHA, blocker. Không đóng E14-03 hoặc claim HTTPS verified. Không tạo commit rỗng; nếu chỉ docs dùng `docs(mob): record deep link verification evidence`.
-- [ ] GREEN: Full commands §8, `git diff --check`, `git status --short`; ghi exit code/pass/fail/skip và SHA thực.
+- [x] GREEN: Full commands §8, `git diff --check`, `git status --short`; ghi exit code/pass/fail/skip và SHA thực.
 - [x] Review, commit `test(mob): verify visitor deep link navigation and handoff` hoặc ghi no-op có lý do.
 
 ## 4. Ma trận nghiệm thu
@@ -176,7 +176,7 @@ Hoàn thiện custom scheme `auramuseum`, route room/catalogue/exhibit, alias `/
 | DL-07 | `6f281146` | Jest Room/Catalogue/Gallery/AR/i18n 53 pass; seed/typecheck/lint pass. | Warm cùng phòng đổi target, refresh giữ camera, khôi phục snapshot AR, 3D off đi đúng đích. Native còn chờ. | PASS JEST |
 | DL-08 | `ae4ba7e6` | Jest Expo Router, Gallery route và audio 46 pass; typecheck/lint pass. | RED cold Detail/alias thiếu stack Back; anchor Tabs xác minh qua renderRouter. Warm Search giữ input. | PASS JEST |
 | DL-09 | `eb4ff351` | Jest 8 suite, 52 ca pass; seed/typecheck/lint pass. | RED Expo Router decode hai lần. Dùng params navigation đã decode một lần, chặn array và thêm regression Retry-After ở phòng/cấu hình i18n sáu locale. | PASS |
-| DL-10 | Commit tài liệu này | Mobile typecheck/lint/SDK check exit 0; Jest cuối 766 pass/136 suite; Backend 17 seed/9 contract, Frontend 22 i18n. Hermes 3,67 MiB Android và iOS. | Chrome live + fixture, RED/GREEN cho cold Tabs anchor, review độc lập lần cuối, hướng dẫn README. Native, CMS staging và HTTPS association còn chờ. | BÀN GIAO LOCAL |
+| DL-10 | `0e4cd7fc` | Mobile typecheck/lint/SDK check exit 0; Jest cuối 766 pass/136 suite; Backend 17 seed/9 contract, Frontend 22 i18n. Hermes 3,67 MiB Android và iOS. | Chrome live + fixture, RED/GREEN cho cold Tabs anchor, review độc lập lần cuối, hướng dẫn README. Native, CMS staging và HTTPS association còn chờ. | BÀN GIAO LOCAL |
 
 ## 7. Definition of Done
 
