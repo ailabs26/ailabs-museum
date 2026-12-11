@@ -97,7 +97,7 @@ export function AudioGuidePlayer({
               <Pressable
                 key={code}
                 accessibilityRole="radio"
-                accessibilityState={{ selected }}
+                accessibilityState={{ checked: selected }}
                 accessibilityLabel={label}
                 accessibilityLanguage={toBcp47(code)}
                 onPress={() => setOverride({ exhibitId, appLocale, trackLocale: code })}
