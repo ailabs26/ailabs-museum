@@ -30,18 +30,18 @@ export function HomePage() {
   return (
     <div className={classes.page}>
       <section className={classes.hero} aria-labelledby="home-title">
-        <div className={classes.heroCover}>
+        <div className={classes.heroCover} data-motion-depth>
           <img className={classes.coverImage} srcSet={`${galleryImageSmall} 780w, ${galleryImage} 1600w`}
             sizes="100vw" src={galleryImage} width={1600} height={900} alt="" fetchPriority="high" />
           <div className={classes.heroIntro}>
-            <Title order={1} id="home-title" className={classes.title}>
+            <Title order={1} id="home-title" className={classes.title} data-motion="enter">
               {t('ui.home.title.first', 'Chạm vào di sản.')}
             </Title>
             <div className={classes.heroActions}>
-              <p className={classes.introduction}>
+              <p className={classes.introduction} data-motion="enter" data-motion-delay="1">
                 {t('ui.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
               </p>
-              <div className={classes.ctaRow}>
+              <div className={classes.ctaRow} data-motion="enter" data-motion-delay="2">
                 <Link to="/tour" className={classes.ctaPrimary}>
                   <IconCube size={19} aria-hidden="true" />
                   {t('ui.nav.tour', 'Tham quan 3D')}
@@ -59,7 +59,7 @@ export function HomePage() {
 
       <section className={classes.featured} aria-labelledby="featured-title">
         <Container size={1440}>
-          <div className={classes.featuredHeader}>
+          <div className={classes.featuredHeader} data-motion="reveal">
             <p className={classes.eyebrow}>{t('ui.home.featured.eyebrow', 'Từ bộ sưu tập')}</p>
             <Title order={2} id="featured-title" className={classes.sectionTitle}>{t('ui.home.featured.title', 'Hiện vật nổi bật')}</Title>
             <p className={classes.featuredIntro}>{t('ui.home.featured.description', 'Một số hiện vật theo thứ tự trưng bày')}</p>
@@ -71,7 +71,7 @@ export function HomePage() {
       <Container size={1440} className={classes.content}>
         <section className={classes.immersive} aria-labelledby="immersive-title">
           <div className={classes.immersiveGrid}>
-            <div className={classes.immersiveCopy}>
+            <div className={classes.immersiveCopy} data-motion="reveal">
               <Title order={2} id="immersive-title" className={classes.immersiveTitle}>
                 {t('ui.home.story.title', 'Hai cách khám phá di sản')}
               </Title>
@@ -105,7 +105,7 @@ export function HomePage() {
                 </Link>
               </div>
             </div>
-            <img className={classes.storyArtwork} src={galleryImageSmall} alt="" width={780} height={439} loading="lazy" />
+            <img className={classes.storyArtwork} data-motion="reveal" src={galleryImageSmall} alt="" width={780} height={439} loading="lazy" />
           </div>
         </section>
       </Container>

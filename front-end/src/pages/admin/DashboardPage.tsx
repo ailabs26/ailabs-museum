@@ -165,7 +165,7 @@ export function DashboardPage() {
         </Group>
       </Paper>
 
-      <div className={classes.analytics}>
+      <div className={classes.analytics} data-motion="panel" data-motion-delay="1">
         <div className={classes.activity}>
           <ChartCard
             title="Hoạt động 14 ngày"

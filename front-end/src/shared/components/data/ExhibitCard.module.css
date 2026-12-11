@@ -26,17 +26,31 @@
 .detailLink {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--public-forest);
   text-decoration: underline; text-underline-offset: 4px;
-  font: 600 14px/1.35 var(--public-font-body); transition: color 0.18s ease, gap 0.18s ease;
+  font: 600 14px/1.35 var(--public-font-body); transition: color var(--aura-motion-feedback) ease;
 }
-.detailLink:hover { gap: 11px; color: var(--public-forest-hover); }
+.detailLink:hover { color: var(--public-forest-hover); }
 .detailLink:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .card, .detailLink { transition: none; }
-  .card:hover { transform: none; }
-  .detailLink:hover { gap: 8px; }
 }
 
 .media > .preview { background: var(--public-sand); color: var(--public-muted); }
 .media > .preview::before { display: none; }
 .media > .preview [aria-hidden=true] { border-color: var(--public-border); box-shadow: none; animation: none; }
 .media > .preview [class*="missingImage"] { color: var(--public-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .media > img.preview {
+    transition: transform var(--aura-motion-photo) var(--aura-motion-out);
+  }
+
+  .detailLink svg {
+    flex-shrink: 0;
+    transition: translate var(--aura-motion-feedback) var(--aura-motion-out);
+  }
+  .detailLink:hover svg, .detailLink:focus-visible svg { translate: 3px 0; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .media > img.preview { transform: scale(1.055); }
+  }
+}

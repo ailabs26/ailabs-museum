@@ -248,3 +248,14 @@
 @media (prefers-reduced-motion: reduce) {
   .ctaPrimary, .ctaSecondary { transition: none; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctaPrimary, .ctaSecondary, .textLink {
+    transition: background-color var(--aura-motion-feedback) ease, border-color var(--aura-motion-feedback) ease,
+      translate var(--aura-motion-feedback) var(--aura-motion-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ctaPrimary:hover, .ctaSecondary:hover, .textLink:hover { translate: 0 -2px; }
+  }
+  .ctaPrimary:active, .ctaSecondary:active, .textLink:active { translate: 0 1px; }
+}

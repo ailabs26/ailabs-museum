@@ -178,3 +178,8 @@
   .poster { block-size: clamp(380px, 42vw, 600px); align-self: center; }
   .content { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: clamp(32px, 5vw, 72px); }
 }
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .poster img.preview { transition: transform var(--aura-motion-photo) var(--aura-motion-out); }
+  .poster:hover img.preview { transform: scale(1.045); }
+}

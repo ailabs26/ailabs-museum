@@ -113,8 +113,8 @@ export function CollectionPage() {
       <header className={classes.intro}>
         <Container size={1360} className={classes.bannerInner}>
           <p className={classes.eyebrow}>{t('ui.collection.eyebrow', 'Aura Museum / Khám phá hiện vật')}</p>
-          <Title ref={titleRef} tabIndex={-1} order={1} className={classes.title}>{t('ui.collection.title', 'Bộ sưu tập')}</Title>
-          <p className={classes.description}>{t('ui.collection.intro', 'Dành một chút thời gian cho mỗi câu chuyện. Khám phá nội dung hiện vật trong giao diện 2D, không cần mở không gian 3D.')}</p>
+          <Title ref={titleRef} tabIndex={-1} order={1} className={classes.title} data-motion="enter">{t('ui.collection.title', 'Bộ sưu tập')}</Title>
+          <p className={classes.description} data-motion="enter" data-motion-delay="1">{t('ui.collection.intro', 'Dành một chút thời gian cho mỗi câu chuyện. Khám phá nội dung hiện vật trong giao diện 2D, không cần mở không gian 3D.')}</p>
         </Container>
       </header>
 
@@ -154,7 +154,7 @@ export function CollectionPage() {
         {noLocalMatch && globalSearch}
         <div key="room-gallery" className={detail ? classes.roomLayout : undefined}>
           {detail && (
-            <section className={classes.roomPanel} aria-labelledby="collection-room-title">
+            <section className={classes.roomPanel} data-motion="reveal" aria-labelledby="collection-room-title">
               <div>
                 <Title order={2} id="collection-room-title" className={classes.roomTitle}>{detail.name}</Title>
                 {detail.description && <p className={classes.roomDescription}>{detail.description}</p>}

@@ -213,8 +213,8 @@ export function MuseumPage() {
     }}>
       <Stack>
         <Text size="xs" tt="uppercase" className={classes.eyebrow} fw={700}>{t('ui.tour.eyebrow', 'Aura / Tham quan bảo tàng')}</Text>
-        <Title ref={headingRef} tabIndex={-1} order={1} className={classes.heading}>{detail?.name ?? t('ui.tour.title', 'Tham quan bảo tàng')}</Title>
-        <Text className={classes.lead}>{t('ui.tour.lead', 'Nội dung bảo tàng đã xuất bản')}</Text>
+        <Title ref={headingRef} tabIndex={-1} order={1} className={classes.heading} data-motion="enter">{detail?.name ?? t('ui.tour.title', 'Tham quan bảo tàng')}</Title>
+        <Text className={classes.lead} data-motion="enter" data-motion-delay="1">{t('ui.tour.lead', 'Nội dung bảo tàng đã xuất bản')}</Text>
         <Group justify="space-between" align="flex-end" className={classes.toolbar}>
           {rooms.data && rooms.data.length > 0 && (
             <NativeSelect className={classes.roomSelect} label={isSceneOpen ? t('ui.tour.room-select-page', 'Phòng trưng bày (trang)') : t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''} onChange={(event) => handleSelectRoom(event.currentTarget.value)}
@@ -247,8 +247,9 @@ export function MuseumPage() {
         <div className={`${classes.stage} ${selectedDisplay ? classes.stageDetails : ''}`}>
         <div className={classes.viewport}>
           {failedRoomId === detail.id ? sceneFallback : (
-            <Stack className={classes.intro} align="flex-start" justify="flex-end">
-              <Title order={2} className={classes.introTitle}>{t('ui.tour.intro-title', 'Bước vào phòng trưng bày')}</Title>
+            <Stack className={classes.intro} data-motion-depth align="flex-start" justify="flex-end">
+              <div className={classes.introBackdrop} data-motion-depth-layer aria-hidden="true" />
+              <Title order={2} className={classes.introTitle} data-motion="reveal">{t('ui.tour.intro-title', 'Bước vào phòng trưng bày')}</Title>
               <Text maw={420}>{t('ui.tour.intro-text', 'Khám phá {room} trong không gian 3D.', { room: detail.name })}</Text>
               <Button ref={startButtonRef} color="aura.8" size="lg" onClick={handleOpenScene}>{t('ui.tour.open', 'Mở phòng 3D')}</Button>
               <Text size="sm">{t('ui.tour.read-below', 'Bạn cũng có thể đọc toàn bộ nội dung ngay bên dưới.')}</Text>

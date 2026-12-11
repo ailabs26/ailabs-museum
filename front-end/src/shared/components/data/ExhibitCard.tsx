@@ -19,7 +19,7 @@ export function ExhibitCard({ exhibit, roomSlug, onReport, renderActions }: {
 }) {
   const { locale, t } = usePublicLocale();
   return (
-    <li className={classes.card}>
+    <li className={classes.card} data-motion="reveal">
       <div className={classes.media}>
         <ExhibitImage image={exhibit.image
           ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }

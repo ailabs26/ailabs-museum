@@ -1,0 +1,53 @@
+:root {
+  --aura-motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --aura-motion-feedback: 180ms;
+  --aura-motion-photo: 620ms;
+}
+
+@keyframes aura-arrive {
+  from { opacity: 0.66; translate: 0 var(--aura-enter-distance, 18px); }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes aura-enter-view {
+  from { opacity: 0.8; translate: 0 20px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes aura-photo-depth {
+  from { transform: scale(1.025); }
+  to { transform: translateY(13%) scale(1.085); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='enter'] {
+    animation: aura-arrive 560ms var(--aura-motion-out) var(--aura-motion-delay, 0ms) backwards;
+  }
+  [data-motion-delay='1'] { --aura-motion-delay: 75ms; }
+  [data-motion-delay='2'] { --aura-motion-delay: 145ms; }
+
+  [data-motion='panel'] {
+    --aura-enter-distance: 7px;
+    animation: aura-arrive 290ms var(--aura-motion-out) var(--aura-motion-delay, 0ms) backwards;
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    [data-motion='reveal'] {
+      animation: aura-enter-view auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 75%;
+    }
+
+    @media (min-width: 48em) {
+      [data-motion-depth] { view-timeline: --aura-depth block; overflow: clip; }
+      [data-motion-depth] > :is(img, [data-motion-depth-layer]) {
+        animation: aura-photo-depth auto linear both;
+        animation-timeline: --aura-depth;
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+
+  /* Keep focus legible without moving a link between pointerdown and pointerup. */
+  [data-motion]:is(:focus, :focus-within) { opacity: 1 !important; }
+}

@@ -109,7 +109,7 @@ export function LoginPage() {
           <span className={classes.mark}><img src={auraMark} width="27" height="27" alt="" /></span>
           Aura Museum
         </Link>
-        <div className={classes.form}>
+        <div className={classes.form} data-motion="panel">
           <Stack gap="xs" mb="xl">
             <Title order={1} className={classes.title}>{mfaToken ? 'Xác thực 2 lớp' : 'Đăng nhập CMS'}</Title>
             <Text c="dimmed" size="sm">

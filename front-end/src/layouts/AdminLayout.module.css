@@ -112,3 +112,11 @@
   .search, .account { padding-inline: 7px; }
   .iconButton { min-width: 34px; padding-inline: 6px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .iconButton, .search, .account, .navLink, .publicLink {
+    transition: background-color var(--aura-motion-feedback) ease, color var(--aura-motion-feedback) ease,
+      border-color var(--aura-motion-feedback) ease, scale var(--aura-motion-feedback) var(--aura-motion-out);
+  }
+  .iconButton:active, .search:active, .account:active { scale: 0.97; }
+}

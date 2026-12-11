@@ -163,3 +163,20 @@
   .headerScrolled { border-bottom-color: CanvasText; }
   .vrButton { border: 1px solid ButtonText; }
 }
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .navLink::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform var(--aura-motion-feedback) var(--aura-motion-out);
+  }
+  .navLink:not([aria-current='page']):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}

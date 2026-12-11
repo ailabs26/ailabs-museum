@@ -35,15 +35,23 @@
 .intro {
   min-height: clamp(400px, 57svh, 660px);
   padding: clamp(24px, 6vw, 88px);
+  position: relative;
+  isolation: isolate;
   color: #fff9ec;
-  background-color: #382a22;
+  background: #382a22;
+}
+.introBackdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
   background-image: linear-gradient(90deg, #1a100bdd, #1a100b66 60%, #1a100b26),
     linear-gradient(0deg, #1a100bcc, transparent 75%), url('@/assets/aura-gallery.webp');
   background-position: center;
   background-size: cover;
 }
 @media (max-width: 48em) {
-  .intro {
+  .introBackdrop {
     background-image: linear-gradient(0deg, #1a100bf2, #1a100b66 65%, #1a100b33), url('@/assets/aura-gallery-small.webp');
     background-position: 69% center;
   }

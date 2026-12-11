@@ -13,7 +13,7 @@ export interface PageHeaderProps {
 /** Tiêu đề trang chuẩn cho các màn hình Admin. */
 export function PageHeader({ title, description, actions, titleRef }: PageHeaderProps) {
   return (
-    <header className={classes.header}>
+    <header className={classes.header} data-motion="panel">
       <div className={classes.copy}>
         <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} order={2} className={classes.title}>{title}</Title>
         {description && (

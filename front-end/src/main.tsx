@@ -6,6 +6,7 @@ import { AppProviders } from '@/AppProviders';
 import '@/styles/fonts.css';
 import '@/index.css';
 import '@/styles/aura.css';
+import '@/styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -154,7 +154,7 @@ export function ExhibitDetailPage() {
           </ol>
         </nav>
         <header className={classes.hero}>
-          <div className={classes.intro}>
+          <div className={classes.intro} data-motion="enter">
             <p className={classes.roomName}>{detail.name}</p>
             <Title ref={titleRef} tabIndex={-1} order={1} id="exhibit-title" className={classes.title}>{exhibit.name}</Title>
             {description && <p className={classes.summary}>{description}</p>}
@@ -162,14 +162,14 @@ export function ExhibitDetailPage() {
               <p role="note" className={classes.note}>{t('ui.exhibit.translationMissing', 'Chưa có bản dịch, đang hiển thị tiếng Việt.')}</p>
             )}
           </div>
-          <div className={classes.poster}>
+          <div className={classes.poster} data-motion="enter" data-motion-delay="1">
             <ExhibitImage key={`${detail.id}:${exhibit.id}`}
               image={exhibit.image
                 ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }
                 : null} sizes={IMAGE_SIZES.detail}
               shape={exhibit.placeholderShape} color={exhibit.placeholderColor} className={classes.preview} loading="eager" fetchPriority="high" />
           </div>
-          <div className={classes.actions}>
+          <div className={classes.actions} data-motion="enter" data-motion-delay="2">
             {(!tour2d.isSameRoom || !tour2d.isCurrentRoute) && <Link className={classes.jump3d}
               to={tour2d.isSameRoom && tour2d.currentStep
                 ? guidedTour3dPath(detail.slug, tour2d.currentStep.exhibitId)
@@ -237,7 +237,7 @@ export function ExhibitDetailPage() {
           </div>
         </div>
         {related.length > 0 && <section className={classes.related} aria-labelledby="exhibit-related-title">
-          <Title order={2} id="exhibit-related-title" className={classes.sectionTitle}>
+          <Title order={2} id="exhibit-related-title" className={classes.sectionTitle} data-motion="reveal">
             {t('ui.exhibit.related', 'Hiện vật khác trong cùng phòng')}
           </Title>
           <ExhibitGrid exhibits={related} roomSlug={detail.slug} />
