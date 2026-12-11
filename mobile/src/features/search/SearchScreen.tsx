@@ -61,7 +61,7 @@ export function SearchScreen() {
 
   const header = (
     <View style={styles.header}>
-      <CatalogueHero eyebrow="Aura Museum" title={t('ui.mobile.search.title', 'Khám phá di sản')} />
+      <CatalogueHero testID="search-heading" eyebrow="Aura Museum" title={t('ui.mobile.search.title', 'Khám phá di sản')} />
       <View style={styles.inputRow}>
         <TextInput
           accessibilityLabel={label}

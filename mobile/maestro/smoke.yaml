@@ -1,0 +1,39 @@
+appId: com.auramuseum.mobile
+name: Visitor tabs and catalogue
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-heading
+    timeout: 90000
+- tapOn:
+    id: tab-search
+- assertVisible:
+    id: search-heading
+- tapOn:
+    id: tab-settings
+- assertVisible:
+    id: settings-heading
+- tapOn:
+    id: tab-home
+- assertVisible:
+    id: home-heading
+- tapOn:
+    id: tab-rooms
+- scrollUntilVisible:
+    element:
+      id: open-catalogue-smoke-gallery
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: open-catalogue-smoke-gallery
+- scrollUntilVisible:
+    element:
+      id: catalogue-exhibit-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: catalogue-exhibit-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+- assertVisible:
+    id: exhibit-detail-71fa8b1e-c99c-40d7-a9c7-cec547e33555

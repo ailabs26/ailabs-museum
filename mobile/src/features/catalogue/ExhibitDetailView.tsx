@@ -87,7 +87,8 @@ export function ExhibitDetailView({
               href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} />
           </View>
         ) : null}
-        <Text accessibilityRole="header" style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
+        <Text testID={`exhibit-detail-${exhibit.id}`} accessibilityRole="header"
+          style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
           {name}
         </Text>
         {!hasExhibitTranslation(exhibit, locale) ? (

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+platform=${1:?Pass android or ios}
+results=maestro-results
+mkdir -p "$results"
+git rev-parse HEAD >"$results/checkout-sha.txt"
+
+node maestro/fixture.mjs >"$results/fixture.log" 2>&1 &
+fixture_pid=$!
+npx expo start --localhost --port 8081 >"$results/metro.log" 2>&1 &
+metro_pid=$!
+trap 'kill "$fixture_pid" "$metro_pid" 2>/dev/null || true' EXIT
+
+curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+  "$EXPO_PUBLIC_API_URL/rooms" >"$results/rooms.json"
+curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused \
+  http://127.0.0.1:8081/status >"$results/metro-status.txt"
+
+case "$platform" in
+  android)
+    adb reverse tcp:8765 tcp:8765
+    adb reverse tcp:8081 tcp:8081
+    adb shell getprop >"$results/android-device.txt"
+    npx expo run:android --no-bundler 2>&1 | tee "$results/build.log"
+    ;;
+  ios)
+    simulator=$(xcrun simctl list devices available -j | jq -er '
+      [.devices | to_entries | sort_by(.key) | reverse | .[]
+        | select(.key | contains(".SimRuntime.iOS-")) | .value[]
+        | select(.name | startswith("iPhone"))][0].udid')
+    xcrun simctl boot "$simulator"
+    xcrun simctl bootstatus "$simulator" -b
+    xcrun simctl list devices booted >"$results/ios-device.txt"
+    npx expo run:ios --no-bundler --device "$simulator" 2>&1 | tee "$results/build.log"
+    ;;
+  *)
+    echo "Unsupported Maestro platform: $platform" >&2
+    exit 2
+    ;;
+esac
+
+maestro test --debug-output "$results/debug" --format junit --output "$results/junit.xml" \
+  maestro/smoke.yaml 2>&1 | tee "$results/maestro.log"
