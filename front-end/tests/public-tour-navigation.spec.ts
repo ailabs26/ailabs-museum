@@ -10,7 +10,7 @@ test('header and homepage links open the tour by keyboard without starting 3D', 
     await expect(page.getByText('Sắp ra mắt', { exact: false })).toHaveCount(0);
     const link = location === 'header'
       ? page.locator('header').getByRole('link', { name: 'Tham quan 3D', exact: true })
-      : page.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)', exact: true });
+      : page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true });
     await expect(link).toHaveAttribute('href', '/tour');
     await link.focus();
     await link.press('Enter');
@@ -31,7 +31,7 @@ test('tour navigation stays visible without horizontal overflow in light and dar
       await page.goto('/');
       if (width < 992) {
         await page.getByRole('button', { name: 'Mở menu điều hướng' }).click();
-        await expect(page.getByRole('link', { name: 'Tham quan 3D', exact: true }).last()).toBeVisible();
+        await expect(page.getByRole('dialog').getByRole('link', { name: 'Tham quan 3D', exact: true })).toBeVisible();
       } else {
         await expect(page.locator('header').getByRole('link', { name: 'Tham quan 3D', exact: true })).toBeVisible();
       }

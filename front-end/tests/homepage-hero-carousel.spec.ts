@@ -137,6 +137,7 @@ test('autoplay advances every six seconds without announcing the automatic chang
   await installHeroSlides(page, 'Timed');
   await page.goto('/');
   const hero = page.locator('section[aria-labelledby="home-title"]');
+  await hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' }).scrollIntoViewIfNeeded();
   await expect(hero.getByRole('heading', { level: 2, name: 'Timed exhibit 1' })).toBeVisible();
   await page.clock.fastForward(6000);
   await expect(hero.getByRole('heading', { level: 2, name: 'Timed exhibit 2' })).toBeVisible();
@@ -159,7 +160,8 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
     await page.mouse.move(1, 899);
   };
 
-  await page.mouse.move(500, 400);
+  const carousel = hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' });
+  await carousel.hover();
   await page.clock.fastForward(12000);
   await expectActive(currentIndex);
   await leaveHero();
@@ -193,14 +195,11 @@ test('autoplay pauses on hover, focus, a hidden tab, and an offscreen hero', asy
     window.scrollTo(0, document.documentElement.scrollHeight);
     window.dispatchEvent(new Event('scroll'));
   });
-  await expect.poll(() => hero.evaluate((element) => element.getBoundingClientRect().bottom < 0)).toBe(true);
+  await expect.poll(() => carousel.evaluate((element) => element.getBoundingClientRect().bottom < 0)).toBe(true);
   await page.waitForTimeout(100);
   await page.clock.fastForward(12000);
   await expectActive(currentIndex);
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-    window.dispatchEvent(new Event('scroll'));
-  });
+  await carousel.scrollIntoViewIfNeeded();
   await page.waitForTimeout(100);
   await page.clock.fastForward(6000);
   currentIndex = currentIndex % 3 + 1;
@@ -385,7 +384,7 @@ test('hero controls and stage fit the supported desktop, tablet, and phone width
       return {
         scrollWidth: document.documentElement.scrollWidth, width: innerWidth,
         stage: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width },
-        content: zone('[class*="heroContent"]'), metadata: zone('[class*="heroMetadata"]'), controls,
+        metadata: zone('[class*="heroMetadata"]'), controls,
       };
     });
     expect(geometry.scrollWidth).toBeLessThanOrEqual(width);
@@ -396,14 +395,8 @@ test('hero controls and stage fit the supported desktop, tablet, and phone width
       && button.left >= 0 && button.right <= width && button.top >= geometry.stage.top
       && button.bottom <= geometry.stage.bottom)).toBe(true);
     if (width <= 768) {
-      expect(geometry.content.bottom).toBeLessThanOrEqual(geometry.stage.top);
-      expect(geometry.stage.bottom).toBeLessThanOrEqual(geometry.metadata.top);
-    } else if (width <= 1120) {
-      expect(geometry.content.right).toBeLessThanOrEqual(geometry.stage.left);
-      expect(geometry.content.right).toBeLessThanOrEqual(geometry.metadata.left);
       expect(geometry.stage.bottom).toBeLessThanOrEqual(geometry.metadata.top);
     } else {
-      expect(geometry.content.right).toBeLessThanOrEqual(geometry.stage.left);
       expect(geometry.stage.right).toBeLessThanOrEqual(geometry.metadata.left);
     }
   }
@@ -452,7 +445,7 @@ test('hero supplements a sparse first room with at most two concurrent room quer
   expect(requests.filter((path) => path === '/api/rooms/sculpture')).toHaveLength(1);
 });
 
-test('desktop hero places copy, large poster, and matching exhibit metadata in three separate zones', async ({ page }) => {
+test('desktop presents the exhibit poster beside its matching metadata below the lobby', async ({ page }) => {
   await installMuseumApi(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.route('https://media.example/**', (route) => route.fulfill({
@@ -481,17 +474,10 @@ test('desktop hero places copy, large poster, and matching exhibit metadata in t
   await expect(hero.getByRole('link', { name: `Xem chi tiết ${item.name}` })).toHaveAttribute(
     'href', `/collection/${roomA.slug}/exhibits/${item.id}`,
   );
-  const zones = await hero.locator(':scope > div').evaluate((inner) => Array.from(inner.children).map((zone) => {
-    const { x, width } = zone.getBoundingClientRect();
-    return { x, width, right: x + width };
-  }));
-  expect(zones).toHaveLength(3);
-  expect(zones[0].right).toBeLessThan(zones[1].x);
-  expect(zones[1].right).toBeLessThan(zones[2].x);
-  expect(zones[1].width / (zones[2].right - zones[0].x)).toBeGreaterThanOrEqual(0.4);
-  const heroHeight = await hero.evaluate((section) => section.getBoundingClientRect().height);
-  expect(heroHeight).toBeGreaterThanOrEqual(520);
-  expect(heroHeight).toBeLessThanOrEqual(660);
+  const stage = await hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' }).boundingBox();
+  const metadata = await hero.getByRole('heading', { level: 2, name: item.name }).boundingBox();
+  expect(stage!.x + stage!.width).toBeLessThan(metadata!.x);
+  expect(stage!.y).toBeGreaterThanOrEqual(1000);
 });
 
 test('hero does not fetch other rooms when the first room already has three posters', async ({ page }) => {
@@ -671,10 +657,11 @@ test('hero clears its autoplay timer when navigating away', async ({ page }) => 
   await installHeroSlides(page, 'Unmount');
   await page.goto('/');
   const hero = page.locator('section[aria-labelledby="home-title"]');
-  await expect(hero.getByRole('button', { name: 'Đến hiện vật 1' })).toBeVisible();
+  await hero.getByRole('region', { name: 'Bộ sưu tập hiện vật nổi bật' }).scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => (window as Window & { __heroTimers: Set<number> }).__heroTimers.size)).toBe(1);
 
-  await hero.getByRole('link', { name: /danh mục bộ sưu tập/i }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await hero.getByRole('link', { name: 'Bộ sưu tập', exact: true }).click();
   await expect(page).toHaveURL(/\/collection/);
   expect(await page.evaluate(() => (window as Window & { __heroTimers: Set<number> }).__heroTimers.size)).toBe(0);
 });

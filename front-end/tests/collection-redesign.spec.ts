@@ -137,7 +137,7 @@ test('moving cross-room results preserves the 300ms debounce', async ({ page }) 
 
 test('opening an exhibit from Home and Collection keeps the selected room on return', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Bộ sưu tập', exact: true }).click();
   await page.getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page).toHaveURL(/\/collection\?room=ceramics$/);
   await page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' }).fill(roomB.exhibits[0].name);

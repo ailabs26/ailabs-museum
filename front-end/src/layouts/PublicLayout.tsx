@@ -41,6 +41,7 @@ function PublicLayoutContent() {
   const guided = useGuidedTour();
   const location = useLocation();
   const [drawer, { open, close }] = useDisclosure(false);
+  const isHome = location.pathname === '/';
   const is3dRoute = location.pathname === '/tour' || location.pathname === '/tour.html';
   const tour3dHref = !is3dRoute && guided.status !== 'idle' && guided.currentStep && guided.roomSlug
     ? guidedTour3dPath(guided.roomSlug, guided.currentStep.exhibitId)
@@ -55,7 +56,7 @@ function PublicLayoutContent() {
   return (
     <div className={classes.layout}>
       <a className={classes.skipLink} href="#public-content">{t('ui.skip-link', 'Đến nội dung chính')}</a>
-      <header className={`${classes.header} ${scrolled ? classes.headerScrolled : ''}`}>
+      <header className={`${classes.header} ${isHome ? classes.headerHome : ''} ${scrolled ? classes.headerScrolled : ''}`}>
         <Container size="lg" className={classes.headerInner}>
           <Link to="/" className={classes.brand} aria-label={t('ui.brand.home-aria', 'Aura Museum — Trang chủ')}>
             <span className={classes.brandMark}><img src={auraMark} width="26" height="26" alt="" /></span>
@@ -72,12 +73,13 @@ function PublicLayoutContent() {
           <div className={classes.headerActions}>
             <LanguageSelect visibleFrom="md" />
             <ThemeToggle className={classes.headerThemeToggle} />
-            <Link to={tour3dHref} onClick={handleEnter3d} className={classes.vrButton}
+            {!isHome && <Link to={tour3dHref} onClick={handleEnter3d} className={classes.vrButton}
               aria-label={t('ui.cta.enter-3d', 'Vào không gian 3D')}>
               <IconCube size={18} aria-hidden="true" />
               <span>{t('ui.cta.enter-3d', 'Vào không gian 3D')}</span>
-            </Link>
-            <Burger id="public-navigation-trigger" opened={drawer} onClick={open} hiddenFrom="md" size="sm"
+            </Link>}
+            <Burger id="public-navigation-trigger" className={classes.menuToggle} opened={drawer} onClick={open} hiddenFrom="md" size="sm"
+              color={isHome && !scrolled ? '#fff9f0' : undefined}
               aria-expanded={drawer} aria-controls="public-navigation-drawer"
               aria-label={t('ui.nav.open-menu', 'Mở menu điều hướng')} />
           </div>

@@ -30,7 +30,7 @@ test('public shell does not overflow across supported widths in both themes', as
           return {
             brand: bounds('a[aria-label="Aura Museum — Trang chủ"]'),
             navigation: bounds('nav[aria-label="Điều hướng chính"]'),
-            action: bounds('a[aria-label="Vào không gian 3D"]'),
+            action: bounds('select[aria-label="Ngôn ngữ"]'),
           };
         });
         expect(positions.brand.right, `${theme} brand/nav at ${width}px`).toBeLessThanOrEqual(positions.navigation.left);
@@ -111,7 +111,7 @@ test('public palette stays scoped and changes with the theme', async ({ page }) 
 test('mobile 3D CTA keeps an accessible name when its label is visually hidden', async ({ page }) => {
   await installMuseumApi(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/collection');
 
   await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toHaveCSS('color', 'rgb(255, 249, 240)');

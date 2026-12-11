@@ -4,6 +4,34 @@ import { envelope, exhibit, roomA, roomC, roomSummaries } from './fixtures/museu
 
 const forbidden3dRequest = /HeroCanvas|MuseumScene\.tsx|ModelPreview\.tsx|react-three-fiber|@react-three\/fiber|three(?:\.|-|\/)|\.glb(?:\?|$)|draco_decoder/i;
 
+test('the lobby fills the first screen and exposes its destinations on phone and desktop', async ({ page }) => {
+  await installMuseumApi(page);
+  for (const [width, height, imageFile] of [
+    [320, 720, /aura-museum-lobby-mobile[^/]*\.webp$/],
+    [1440, 900, /aura-museum-lobby(?!-mobile)[^/]*\.webp$/],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const hero = page.getByRole('region', { name: 'Chạm vào di sản.' });
+    const image = hero.locator('picture img');
+    await expect(image).toHaveAttribute('alt', '');
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.currentSrc)).toMatch(imageFile);
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+    const imageBounds = await image.boundingBox();
+    expect(imageBounds).toEqual({ x: 0, y: 0, width, height });
+
+    const collection = hero.getByRole('link', { name: 'Bộ sưu tập', exact: true });
+    const tour = hero.getByRole('link', { name: 'Tham quan 3D', exact: true });
+    await expect(collection).toBeInViewport({ ratio: 1 });
+    await expect(tour).toBeInViewport({ ratio: 1 });
+    const featured = hero.getByRole('link', { name: 'Hiện vật nổi bật' });
+    await featured.focus();
+    await featured.press('Enter');
+    await expect(page).toHaveURL(/#featured-exhibits$/);
+    await expect(page.getByRole('region', { name: 'Hiện vật nổi bật' })).toBeFocused();
+  }
+});
+
 for (const { webglEnabled, reducedMotion } of [
   { webglEnabled: true, reducedMotion: false },
   { webglEnabled: false, reducedMotion: false },
@@ -22,8 +50,8 @@ for (const { webglEnabled, reducedMotion } of [
 
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' })).toHaveAttribute('href', '/tour');
-    await expect(page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' })).toHaveAttribute('href', '/collection');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true })).toHaveAttribute('href', '/tour');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Bộ sưu tập', exact: true })).toHaveAttribute('href', '/collection');
     await expect(page.locator('canvas')).toHaveCount(0);
     expect(requests.filter((url) => forbidden3dRequest.test(url))).toEqual([]);
     await expect(page.getByText('5+', { exact: true })).toHaveCount(0);
@@ -39,9 +67,9 @@ test('homepage hero and shared navigation remain available when room API fails',
   await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  const tourLink = page.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' });
+  const tourLink = page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true });
   await expect(tourLink).toHaveAttribute('href', '/tour');
-  await expect(page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' })).toHaveAttribute('href', '/collection');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Bộ sưu tập', exact: true })).toHaveAttribute('href', '/collection');
 
   for (let index = 0; index < 12 && !(await tourLink.evaluate((link) => link === document.activeElement)); index += 1) {
     await page.keyboard.press('Tab');
@@ -97,7 +125,7 @@ test('hero stays neutral when the first public room has no image or no exhibits'
   await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, envelope({ ...roomA, exhibits: roomA.exhibits.slice(0, 2) })));
   await page.goto('/');
   const hero = page.locator('section[aria-labelledby="home-title"]');
-  await expect(hero.locator('img')).toHaveCount(0);
+  await expect(hero.getByRole('img')).toHaveCount(0);
   await expect(hero.locator('a[href*="/exhibits/"]')).toHaveCount(0);
   await expect(hero.getByRole('group', { name: 'Điều khiển hiện vật nổi bật' })).toHaveCount(0);
 
@@ -105,7 +133,7 @@ test('hero stays neutral when the first public room has no image or no exhibits'
   await page.route('**/api/rooms', (route) => fulfillMuseum(route, envelope([roomSummaries[2]])));
   await page.route('**/api/rooms/empty', (route) => fulfillMuseum(route, envelope(roomC)));
   await page.goto('/');
-  await expect(hero.locator('img')).toHaveCount(0);
+  await expect(hero.getByRole('img')).toHaveCount(0);
   await expect(hero.locator('a[href*="/exhibits/"]')).toHaveCount(0);
   await expect(hero.getByRole('group', { name: 'Điều khiển hiện vật nổi bật' })).toHaveCount(0);
 });
@@ -173,7 +201,7 @@ test('homepage section semantics follow the visual order and respect reduced mot
 
   const hero = page.locator('section[aria-labelledby="home-title"]');
   await expect(hero.locator('div[aria-hidden="true"]')).toHaveCount(1);
-  const tourLink = hero.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' });
+  const tourLink = hero.getByRole('link', { name: 'Tham quan 3D', exact: true });
   await tourLink.focus();
   await expect(tourLink).toHaveCSS('outline-style', 'solid');
   await page.emulateMedia({ reducedMotion: 'reduce' });

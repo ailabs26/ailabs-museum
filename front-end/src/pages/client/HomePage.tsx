@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Container, Title } from '@mantine/core';
-import { IconArrowRight, IconCube, IconHeadphones } from '@tabler/icons-react';
+import { IconArrowRight, IconBuildingArch, IconChevronDown, IconCube, IconHeadphones } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
+import lobbyImage from '@/assets/aura-museum-lobby.webp';
+import lobbyImageMobile from '@/assets/aura-museum-lobby-mobile.webp';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 import { useHomeHeroSlides } from '@/hooks/useHomeHeroSlides';
 import { usePageTitle, useSocialMeta } from '@/hooks/usePageTitle';
@@ -27,7 +29,7 @@ export function HomePage() {
   const [outgoingSlide, setOutgoingSlide] = useState<typeof heroSlides[number] | null>(null);
   const [readySlideKey, setReadySlideKey] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const heroRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
   const activeIndex = Math.max(0, heroSlides.findIndex((slide) => slide.key === activeSlideKey));
   const heroSlide = heroSlides[activeIndex];
   const slideKeys = heroSlides.map((slide) => slide.key).join('|');
@@ -148,34 +150,39 @@ export function HomePage() {
 
   return (
     <div className={classes.page}>
-      <section ref={heroRef} className={classes.hero} aria-labelledby="home-title"
-        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-        onFocusCapture={() => setFocused(true)}
-        onBlurCapture={(event) => {
-          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-        }}>
-        <div className={classes.heroInner}>
-          <div className={classes.heroContent}>
-            <p className={classes.badge}>{t('ui.home.badge', 'Bộ sưu tập di sản số')}</p>
-            <Title order={1} id="home-title" className={classes.title}>
-              {t('ui.home.title.first', 'Chạm vào di sản.')}{' '}
-              <span className={classes.titleHighlight}>{t('ui.home.title.second', 'Khám phá theo cách của bạn.')}</span>
-            </Title>
-            <p className={classes.introduction}>
-              {t('ui.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
-            </p>
-            <div className={classes.ctaRow}>
-              <Link to="/tour" className={classes.ctaPrimary}>
-                <IconCube size={20} aria-hidden="true" />
-                {t('ui.home.cta.tour', 'Khám phá Không gian 3D (WebXR)')}
-              </Link>
-              <Link to="/collection" className={classes.ctaSecondary}>
-                {t('ui.home.cta.collection', 'Xem Danh mục Bộ sưu tập')}
-                <IconArrowRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
+      <section className={classes.hero} aria-labelledby="home-title">
+        <div className={classes.lobby}>
+          <picture className={classes.lobbyPicture}>
+            <source media="(max-width: 47.99em)" srcSet={lobbyImageMobile} width={740} height={941} />
+            <img className={classes.lobbyImage} src={lobbyImage} alt="" width={1672} height={941} fetchPriority="high" />
+          </picture>
+          <Title order={1} id="home-title" className={classes.lobbyTitle}>
+            {t('ui.home.title.first', 'Chạm vào di sản.')}
+          </Title>
+          <div className={classes.lobbyDoors}>
+            <Link to="/collection" className={`${classes.doorLink} ${classes.collectionDoor}`}>
+              <IconBuildingArch size={22} stroke={1.6} aria-hidden="true" />
+              {t('ui.nav.collection', 'Bộ sưu tập')}
+              <IconArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link to="/tour" className={`${classes.doorLink} ${classes.tourDoor}`}>
+              <IconCube size={22} stroke={1.6} aria-hidden="true" />
+              {t('ui.nav.tour', 'Tham quan 3D')}
+              <IconArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
+          <a href="#featured-exhibits" className={classes.lobbyScrollLink}>
+            {t('ui.home.featured.title', 'Hiện vật nổi bật')}
+            <IconChevronDown size={16} aria-hidden="true" />
+          </a>
+        </div>
 
+        <div ref={heroRef} className={classes.heroInner} hidden={!heroSlide}
+          onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+          onFocusCapture={() => setFocused(true)}
+          onBlurCapture={(event) => {
+            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+          }}>
           <div className={classes.heroStage} role="region" aria-label={t('ui.home.hero.carousel.name', 'Bộ sưu tập hiện vật nổi bật')} aria-hidden={!heroSlide}
             onPointerDown={(event) => {
               if (event.pointerType !== 'touch' || (event.target instanceof Element && event.target.closest('button, a'))) {
@@ -219,13 +226,7 @@ export function HomePage() {
                   ))}
                 </div>}
               </>
-            ) : (
-              <>
-                <span className={classes.artworkMedallion} />
-                <span className={classes.artworkOrbit} />
-                <span className={classes.artworkAccent} />
-              </>
-            )}
+            ) : null}
           </div>
 
           <aside className={classes.heroMetadata} aria-labelledby="home-hero-exhibit-title">
@@ -253,7 +254,7 @@ export function HomePage() {
         <span className={classes.visuallyHidden} aria-live="polite" aria-atomic="true">{announcement}</span>
       </section>
 
-      <section className={classes.featured} aria-labelledby="featured-title">
+      <section id="featured-exhibits" tabIndex={-1} className={classes.featured} aria-labelledby="featured-title">
         <Container size="xl">
           <div className={classes.featuredHeader}>
             <p className={classes.eyebrow}>{t('ui.home.featured.eyebrow', 'Từ bộ sưu tập')}</p>

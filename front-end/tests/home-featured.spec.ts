@@ -119,7 +119,7 @@ test('failed refetch hides the cached hero poster and featured cards until retry
   await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('link', { name: 'Aura Museum — Trang chủ', exact: true }).click();
-  await expect(hero.locator('img')).toHaveCount(0);
+  await expect(hero.getByRole('img')).toHaveCount(0);
   await expect(hero.locator('a[href*="/exhibits/"]')).toHaveCount(0);
   await expect(featured.getByRole('listitem')).toHaveCount(0);
   await expect(featured.getByRole('alert')).toBeVisible();

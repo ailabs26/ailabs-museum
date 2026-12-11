@@ -85,8 +85,9 @@ test.describe('Giao diện Client theo ngôn ngữ', () => {
       await expect(story.getByRole('link', { name: value('ui.home.story.cta.collection') })).toHaveAttribute('href', '/collection');
       const hero = page.locator('section[aria-labelledby="home-title"]');
       await expectNoVietnamese(hero);
-      await expect(hero).toContainText(value('ui.home.badge'));
-      await expect(hero).toContainText(value('ui.home.intro'));
+      await expect(hero.getByRole('link', { name: value('ui.nav.collection'), exact: true })).toHaveAttribute('href', '/collection');
+      await expect(hero.getByRole('link', { name: value('ui.nav.tour'), exact: true })).toHaveAttribute('href', '/tour');
+      await expect(hero.getByRole('link', { name: value('ui.home.featured.title'), exact: true })).toHaveAttribute('href', '#featured-exhibits');
       await expect(page.getByRole('heading', { name: value('ui.home.featured.title') })).toBeVisible();
     });
   }

@@ -71,19 +71,40 @@
 .layout :where(a) { color: inherit; text-decoration: none; }
 
 .header {
+  --header-height: 80px;
   position: sticky;
   top: 0;
   z-index: 100;
-  min-height: 80px;
+  min-height: var(--header-height);
   border-bottom: 1px solid transparent;
   background: var(--public-bg);
   color: var(--public-ink);
 }
+.headerHome { margin-bottom: calc(-1 * (var(--header-height) + 1px)); }
+.headerHome:not(.headerScrolled) {
+  --public-ink: #fff9f0;
+  --public-muted: #f2e6d6;
+  --public-forest: #ffdda4;
+  --public-border: #d0ae81;
+  --public-paper: #292016;
+  --public-sand: #473628;
+  --public-focus: #a9d9ff;
+  background: #19130ed9;
+  border-bottom-color: #f4dab338;
+}
+.headerHome:not(.headerScrolled) .brandMark { background: #fff9f0; }
+.headerHome:not(.headerScrolled) .headerThemeToggle { color: var(--public-ink); }
+.headerHome:not(.headerScrolled) .languageSelect select {
+  background: var(--public-paper);
+  border-color: var(--public-border);
+  color: var(--public-ink);
+}
+.headerHome .menuToggle { width: 44px; height: 44px; padding: 13px; }
 .headerScrolled {
   border-bottom-color: var(--public-border);
   box-shadow: 0 6px 18px -14px rgba(23, 34, 31, 0.48);
 }
-.headerInner { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 80px; padding-block: 12px; }
+.headerInner { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: var(--header-height); padding-block: 12px; }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: var(--public-ink); font: 600 18px/1.2 var(--public-font-display); letter-spacing: 0.08em; }
 .brandMark { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--public-border); border-radius: 10px; background: var(--public-paper); }
@@ -144,7 +165,7 @@
 }
 
 @media (max-width: 47.99em) {
-  .header, .headerInner { min-height: 68px; }
+  .header { --header-height: 68px; }
   .headerInner { gap: 8px; padding-block: 8px; }
   .brand { gap: 7px; font-size: 16px; letter-spacing: 0.06em; }
   .brandMark { width: 36px; height: 36px; }
