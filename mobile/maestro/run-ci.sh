@@ -40,7 +40,14 @@ case "$platform" in
     xcrun simctl boot "$simulator"
     xcrun simctl bootstatus "$simulator" -b
     xcrun simctl list devices booted >"$results/ios-device.txt"
-    npx expo run:ios --no-bundler --device "$simulator" 2>&1 | tee "$results/build.log"
+    npx expo prebuild --platform ios --no-install 2>&1 | tee "$results/build.log"
+    pod install --project-directory=ios 2>&1 | tee -a "$results/build.log"
+    workspace=ios/AuraMuseumDev.xcworkspace
+    derived_data="${RUNNER_TEMP:?}/maestro-ios-build"
+    RCT_NO_LAUNCH_PACKAGER=true xcodebuild -workspace "$workspace" -scheme AuraMuseumDev \
+      -configuration Debug -destination "id=$simulator" -derivedDataPath "$derived_data" \
+      CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a "$results/build.log"
+    xcrun simctl install "$simulator" "$derived_data/Build/Products/Debug-iphonesimulator/AuraMuseumDev.app"
     ;;
   *)
     echo "Unsupported Maestro platform: $platform" >&2
