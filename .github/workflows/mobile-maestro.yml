@@ -39,6 +39,7 @@ jobs:
       EXPO_PUBLIC_FLAG_SCENE3D: 'false'
       EXPO_PUBLIC_SENTRY_DSN: ''
       MAESTRO_CLI_NO_ANALYTICS: 'true'
+      REACT_NATIVE_PACKAGER_HOSTNAME: 127.0.0.1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

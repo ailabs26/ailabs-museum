@@ -55,5 +55,21 @@ case "$platform" in
     ;;
 esac
 
-maestro test --debug-output "$results/debug" --format junit --output "$results/junit.xml" \
-  maestro/smoke.yaml 2>&1 | tee "$results/maestro.log"
+if maestro test --debug-output "$results/debug" --test-output-dir "$results/artifacts" \
+  --format junit --output "$results/junit.xml" maestro/smoke.yaml 2>&1 | tee "$results/maestro.log"; then
+  exit 0
+fi
+
+maestro hierarchy >"$results/hierarchy.log" 2>&1 || true
+case "$platform" in
+  android)
+    adb logcat -d -t 1500 -s ReactNativeJS ReactNative AndroidRuntime Expo >"$results/android-logcat.log" 2>&1 || true
+    adb exec-out screencap -p >"$results/screen.png" || true
+    ;;
+  ios)
+    xcrun simctl spawn "$simulator" log show --last 5m --predicate 'process == "AuraMuseumDev"' \
+      >"$results/ios-app.log" 2>&1 || true
+    xcrun simctl io "$simulator" screenshot "$results/screen.png" || true
+    ;;
+esac
+exit 1
