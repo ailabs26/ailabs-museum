@@ -22,8 +22,8 @@ for (const { webglEnabled, reducedMotion } of [
 
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' })).toHaveAttribute('href', '/tour');
-    await expect(page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' })).toHaveAttribute('href', '/collection');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true })).toHaveAttribute('href', '/tour');
+    await expect(page.getByRole('link', { name: 'Xem bộ sưu tập', exact: true })).toHaveAttribute('href', '/collection');
     await expect(page.locator('canvas')).toHaveCount(0);
     expect(requests.filter((url) => forbidden3dRequest.test(url))).toEqual([]);
     await expect(page.getByText('5+', { exact: true })).toHaveCount(0);
@@ -39,9 +39,9 @@ test('homepage hero and shared navigation remain available when room API fails',
   await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  const tourLink = page.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' });
+  const tourLink = page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true });
   await expect(tourLink).toHaveAttribute('href', '/tour');
-  await expect(page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' })).toHaveAttribute('href', '/collection');
+  await expect(page.getByRole('link', { name: 'Xem bộ sưu tập', exact: true })).toHaveAttribute('href', '/collection');
 
   for (let index = 0; index < 12 && !(await tourLink.evaluate((link) => link === document.activeElement)); index += 1) {
     await page.keyboard.press('Tab');
@@ -86,7 +86,7 @@ test('hero selects the first sorted exhibit with an image and keeps its localize
   await expect.poll(() => heroImage.evaluate((image: HTMLImageElement) => image.naturalHeight / image.naturalWidth)).toBeGreaterThan(1);
   const heroLink = hero.getByRole('link', { name: /English Candidate by ID/ });
   await expect(heroLink).toHaveAttribute('href', `/collection/sculpture/exhibits/${idFirst}`);
-  await expect(hero.getByRole('img', { name: 'Second image alt' })).toHaveCount(0);
+  await expect(hero.locator('[data-gallery-photo="supporting"]').getByRole('img', { name: 'Second image alt' })).toBeVisible();
   await expect(page.locator('section[aria-labelledby="featured-title"]').getByRole('img').first()).toHaveAttribute('loading', 'lazy');
   expect(requests.filter((url) => /\/(model|audio)\//i.test(url))).toEqual([]);
 });
@@ -99,7 +99,7 @@ test('hero stays neutral when the first public room has no image or no exhibits'
   const hero = page.locator('section[aria-labelledby="home-title"]');
   await expect(hero.locator('img')).toHaveCount(0);
   await expect(hero.locator('a[href*="/exhibits/"]')).toHaveCount(0);
-  await expect(hero.getByRole('group', { name: 'Điều khiển hiện vật nổi bật' })).toHaveCount(0);
+  await expect(hero.locator('[data-gallery-motion]')).toHaveCount(0);
 
   await page.unroute('**/api/rooms/sculpture');
   await page.route('**/api/rooms', (route) => fulfillMuseum(route, envelope([roomSummaries[2]])));
@@ -107,7 +107,7 @@ test('hero stays neutral when the first public room has no image or no exhibits'
   await page.goto('/');
   await expect(hero.locator('img')).toHaveCount(0);
   await expect(hero.locator('a[href*="/exhibits/"]')).toHaveCount(0);
-  await expect(hero.getByRole('group', { name: 'Điều khiển hiện vật nổi bật' })).toHaveCount(0);
+  await expect(hero.locator('[data-gallery-motion]')).toHaveCount(0);
 });
 
 test('failed hero image uses its fallback without losing the real exhibit link', async ({ page }) => {
@@ -125,7 +125,7 @@ test('failed hero image uses its fallback without losing the real exhibit link',
   const hero = page.locator('section[aria-labelledby="home-title"]');
   await expect(hero.getByRole('link', { name: /Hiện vật 1/ })).toHaveAttribute('href', `/collection/sculpture/exhibits/${imageExhibit.id}`);
   await expect(hero.getByRole('img', { name: 'Ảnh hiện vật' })).toHaveCount(0);
-  await expect(hero.getByRole('group', { name: 'Điều khiển hiện vật nổi bật' })).toHaveCount(0);
+  await expect(hero.locator('[data-gallery-motion]')).toHaveCount(0);
 });
 
 test('homepage story presents real 3D and audio features with working 3D and 2D links', async ({ page }) => {
@@ -172,8 +172,8 @@ test('homepage section semantics follow the visual order and respect reduced mot
   }
 
   const hero = page.locator('section[aria-labelledby="home-title"]');
-  await expect(hero.locator('div[aria-hidden="true"]')).toHaveCount(1);
-  const tourLink = hero.getByRole('link', { name: 'Khám phá Không gian 3D (WebXR)' });
+  await expect(hero.getByText('Chưa có ảnh', { exact: true })).toBeVisible();
+  const tourLink = hero.getByRole('link', { name: 'Tham quan 3D', exact: true });
   await tourLink.focus();
   await expect(tourLink).toHaveCSS('outline-style', 'solid');
   await page.emulateMedia({ reducedMotion: 'reduce' });
