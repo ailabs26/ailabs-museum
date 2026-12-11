@@ -10,6 +10,18 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.links.target-invalid",
+    context: "Cảnh báo khi liên kết phòng trên ứng dụng chọn hiện vật hoặc điểm thông tin không công khai trong phòng này",
+    values: {
+      vi: "Không tìm thấy hiện vật hoặc điểm thông tin được liên kết trong phòng này.",
+      en: "The linked exhibit or point of interest was not found in this room.",
+      fr: "L’objet ou le point d’intérêt du lien est introuvable dans cette salle.",
+      zh: "在此展厅中找不到链接指向的展品或信息点。",
+      ko: "이 전시실에서 링크에 해당하는 전시품 또는 정보 지점을 찾을 수 없습니다.",
+      ja: "リンク先の展示品または解説ポイントがこの展示室に見つかりません。",
+    },
+  },
+  {
     namespace: "ui.mobile.links.invalid",
     context: "Thông báo khi liên kết trong ứng dụng Mobile không hợp lệ",
     values: {
