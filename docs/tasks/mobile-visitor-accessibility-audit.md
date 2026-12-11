@@ -27,6 +27,8 @@ Rà soát source trên `dev@9115b00e`, với regression Jest cho các bản sử
 | Chữ CTA Catalogue | 10.23:1 | 10.72:1 | Đạt với cặp token đã kiểm tra. |
 | Chữ lỗi Catalogue trên nền giấy | 6.42:1 | 9.04:1 | Đạt với cặp token đã kiểm tra. |
 
+Ảnh Home trên iOS 18.5 cho thấy giờ và biểu tượng status bar màu trắng trên nền sáng. Root layout giờ dùng `style="auto"` của Expo để dùng nội dung tối trong theme sáng và nội dung sáng trong theme tối. Xác nhận lại ở cả hai theme trên máy thật. [Ảnh trong artifact Maestro](https://github.com/ailabs26/ailabs-museum/actions/runs/48834262946/job/150156607801)
+
 Vùng chạm của `Button` dùng chung có `minHeight: 48` và `minWidth: 64`. `GalleryRoomView` khai báo chiều cao tối thiểu 32dp cho nút **Đến gần** và 40dp cho nút đổi chế độ. `TouchNavigationHud` khai báo 44×44dp cho nút điều hướng. Khi retest, đo kích thước thực tế và khoảng cách khi text wrap. Đối chiếu [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum) cùng mức 48dp dùng chung của app. Chuyển kết quả 3D/HUD cho TV4 và kết quả tab cho TV1 sau khi có phép đo native.
 
 ## Cách nghiệm thu VoiceOver và TalkBack

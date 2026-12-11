@@ -73,7 +73,7 @@ export default function RootLayout() {
         <I18nProvider>
           <AuthProvider>
             <ThemeProvider>
-              <StatusBar style="light" />
+              <StatusBar style="auto" />
               <ToastProvider>
                 <OfflineAware>
                   <RootStack />
