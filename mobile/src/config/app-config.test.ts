@@ -36,6 +36,16 @@ describe('app.config', () => {
   it('từ chối APP_ENV lạ', () => {
     expect(() => loadConfig({ APP_ENV: 'prod', EXPO_PUBLIC_API_URL: 'https://x.test/api' })).toThrow(/APP_ENV không hợp lệ/);
   });
+
+  it.each([
+    ['development', undefined, true],
+    ['development', '1', false],
+    ['staging', '1', true],
+  ] as const)('cấu hình Viro với APP_ENV=%s, MAESTRO_ANDROID_SMOKE=%s', (appEnv, smoke, expected) => {
+    const config = loadConfig({ APP_ENV: appEnv, MAESTRO_ANDROID_SMOKE: smoke, EXPO_PUBLIC_API_URL: 'https://api.test' });
+    const linksViro = config.plugins?.some((plugin) => Array.isArray(plugin) && plugin[0] === '@reactvision/react-viro');
+    expect(linksViro).toBe(expected);
+  });
 });
 
 describe('app.config EAS', () => {

@@ -20,6 +20,21 @@ function resolveAppEnv(): AppEnv {
 }
 
 const APP_ENV = resolveAppEnv();
+const isAndroidSmokeBuild = APP_ENV === 'development' && process.env.MAESTRO_ANDROID_SMOKE === '1';
+
+// Viro 2.43 has no x86_64 Android renderer. The 2D smoke build does not link it.
+const viroPlugins: NonNullable<ExpoConfig['plugins']> = isAndroidSmokeBuild ? [] : [
+  [
+    '@reactvision/react-viro',
+    {
+      android: { xRMode: ['AR'] },
+      ios: {
+        cameraUsagePermission:
+          'Aura Museum cần quyền camera để đặt và quan sát hiện vật 3D trong không gian thực (AR).',
+      },
+    },
+  ],
+];
 
 function resolveApiUrl(): string {
   // Đọc qua biến `env`: babel-preset-expo inline `process.env.EXPO_PUBLIC_*` khi transform (Jest).
@@ -151,18 +166,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    [
-      '@reactvision/react-viro',
-      {
-        android: {
-          xRMode: ['AR'],
-        },
-        ios: {
-          cameraUsagePermission:
-            'Aura Museum cần quyền camera để đặt và quan sát hiện vật 3D trong không gian thực (AR).',
-        },
-      },
-    ],
+    ...viroPlugins,
     ...sentryPlugin(),
   ],
   experiments: {

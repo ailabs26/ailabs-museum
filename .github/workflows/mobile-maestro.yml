@@ -70,6 +70,8 @@ jobs:
       - name: Build and run on Android emulator
         if: matrix.platform == 'android'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          MAESTRO_ANDROID_SMOKE: '1'
         with:
           api-level: 35
           arch: x86_64
