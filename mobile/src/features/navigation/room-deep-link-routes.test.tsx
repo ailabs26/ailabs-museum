@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
+import RoomsScreen from '../../../app/(tabs)/rooms';
 import RoomCatalogueScreen from '../../../app/catalogue/[slug]';
 import RoomDetailScreen from '../../../app/room/[slug]';
 import { ApiException } from '@/core/api/api-error';
@@ -21,7 +22,10 @@ jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
   useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
 }));
 jest.mock('expo-router', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => children,
+  Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => {
+    const { Slot } = jest.requireActual('expo-router/build/ui/Slot');
+    return <Slot onPress={() => mockPush(href)}>{children}</Slot>;
+  },
   Redirect: ({ href }: { href: unknown }) => {
     mockRedirect(href);
     return null;
@@ -40,6 +44,7 @@ jest.mock('@/core/observability/analytics', () => ({
   useTrackRoomView: jest.fn(),
 }));
 jest.mock('@/features/scene3d/publicRoomApi', () => ({ publicRoomApi: { detail: jest.fn(), list: jest.fn() } }));
+jest.mock('@/features/offline/OfflineRoomButton', () => ({ OfflineRoomButton: () => null }));
 jest.mock('@/features/scene3d/GalleryRoomView', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   const { useEffect, useState } = jest.requireActual('react') as typeof import('react');
@@ -108,7 +113,10 @@ function renderRoute(Route: ComponentType, { cached, restoring = false }: {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } },
   });
-  if (cached) client.setQueryData(roomKeys.detail(room.slug), cached);
+  if (cached) {
+    client.setQueryData(roomKeys.detail(room.slug), cached);
+    client.setQueryData(roomKeys.list(), [cached]);
+  }
   const route = () => (
     <QueryClientProvider client={client}>
       <IsRestoringProvider value={restoring}>
@@ -266,4 +274,38 @@ it('keeps room retry unavailable until Retry-After expires', async () => {
     route.unmount();
     route.client.clear();
   }
+});
+
+it.each([false, true])('offers 3D from the Rooms tab only when scene3d=%s', (enabled) => {
+  mockSceneEnabled = enabled;
+  renderRoute(RoomsScreen, { cached: room });
+
+  const action3d = screen.queryByRole('link', { name: 'Tham quan 3D · Ceramics' });
+  if (enabled) {
+    expect(action3d).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('link', { name: 'Tham quan 3D · Ceramics' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: room.slug } });
+  } else {
+    expect(action3d).toBeNull();
+  }
+  fireEvent.press(screen.getByRole('link', { name: 'Xem danh sách hiện vật · Ceramics' }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: room.slug } });
+});
+
+it.each([false, true])('offers 3D from the Catalogue only when scene3d=%s', (enabled) => {
+  mockSceneEnabled = enabled;
+  renderRoute(RoomCatalogueScreen, { cached: room });
+
+  const action3d = screen.queryByRole('link', { name: 'Tham quan 3D' });
+  if (enabled) {
+    expect(action3d).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('link', { name: 'Tham quan 3D' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: room.slug } });
+  } else {
+    expect(action3d).toBeNull();
+  }
+  fireEvent.press(screen.getByText('Vase'));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibitA, slug: room.slug },
+  });
 });

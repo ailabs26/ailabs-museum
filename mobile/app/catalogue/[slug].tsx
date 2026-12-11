@@ -1,6 +1,7 @@
 import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
+import { isFeatureEnabled } from '@/config/env';
 import { formatNumber } from '@/core/i18n/format';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
@@ -54,11 +55,13 @@ function RoomCatalogue({ slug }: { slug: string }) {
       <Text style={{ color: theme.onCharcoal, fontSize: 16, lineHeight: 24 }}>
         {t('ui.mobile.catalogue.count', '{count} hiện vật', { count: formatNumber(room.exhibits.length, locale) })}
       </Text>
-      <CatalogueAction
-        label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
-        href={{ pathname: '/room/[slug]', params: { slug: room.slug } }}
-        variant="on-hero"
-      />
+      {isFeatureEnabled('scene3d') ? (
+        <CatalogueAction
+          label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
+          href={{ pathname: '/room/[slug]', params: { slug: room.slug } }}
+          variant="on-hero"
+        />
+      ) : null}
     </CatalogueHero>
   ) : undefined;
 
