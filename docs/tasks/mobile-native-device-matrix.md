@@ -12,8 +12,8 @@ Phạm vi MOB-E14-05. Baseline lập ma trận `dev@9115b00e`. Kết quả phả
 | A2 | Android thật, máy đời mới | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công; ưu tiên máy hỗ trợ ARCore | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
 | I1 | iPhone thật, đời cũ còn được hỗ trợ | Chờ thiết bị | Chờ #268 | Auto, ghi tier và hỗ trợ ARKit | VI/EN, sáng/tối, Wi-Fi, offline, kết nối lại |
 | I2 | iPhone thật, đời mới hỗ trợ ARKit | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
-| EA | Android emulator | Android API 35, x86_64 | Debug, checkout `c8e0196a` | 2D smoke | Fixture #273 |
-| SI | iOS simulator | Ghi OS/model từ runner | Ghi checkout SHA/debug | 2D smoke | Fixture #273 |
+| EA | Android emulator | Android API 35, x86_64 | Debug, checkout `7c93fefd` | 2D smoke | Fixture #273 |
+| SI | iOS simulator | iPhone 16 Pro, iOS 18.5 | Debug, checkout `7c93fefd` | 2D smoke | Fixture #273 |
 
 ## Kết quả máy thật
 
@@ -37,7 +37,7 @@ Ghi `PASS` khi có bằng chứng chạy đạt, `FAIL` kèm issue và bước t
 | Đầu vào | Trạng thái khi lập ma trận | Thứ cần nhập |
 | --- | --- | --- |
 | [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268) | Chờ cấu hình/ký build và API staging | Build ID, profile, SHA và bằng chứng cài/mở theo từng máy. |
-| [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Đã có lượt `EA-01`. Đang chờ evidence iOS và E2E 3D. | Link run, JUnit, trace/log và mã nhóm EA/SI hoặc thiết bị thật đã dùng. E14-03 của TV3 cần thêm evidence cho audio/offline. |
+| [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Android emulator và iOS simulator đạt smoke 2D trên cùng SHA (`EA-02` và `SI-01`). | Đang chờ evidence E2E native 3D từ #283 và audio/offline từ E14-03 của TV3. |
 | [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | Chờ retest native | Clip VoiceOver/TalkBack, bảng focus và font scale. |
 | [AR #281](https://github.com/ailabs26/ailabs-museum/issues/281) | Issue đã đánh dấu checklist. Chưa có link evidence kèm model, OS, build ID và SHA trong nội dung issue. | Video/log và bản ghi máy chạy để đối chiếu với build đang nghiệm thu. |
 | [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277) | Chờ native build, máy tầm trung và phòng 5 model | Raw log, phép đo trên từng tier, profile và SHA; ghi cả cold/warm cache. |
@@ -49,6 +49,12 @@ Lưu một bản ghi cho mỗi lượt chạy có mã như `A1-01`, ngày, ngư�
 - Android API 35 x86_64, debug build, HEAD PR #294 `da924bb8`, checkout merge `c8e0196a`.
 - **PASS 1/1 Maestro flow** trong 25,7 giây. Mở app, kiểm tra bốn tab, vào phòng fixture `smoke-gallery`, mở Catalogue rồi chi tiết hiện vật. Fixture loopback trả HTTP 200 cho dịch, danh sách và chi tiết phòng. [Job CI và artifact JUnit](https://github.com/ailabs26/ailabs-museum/actions/runs/48815370957/job/150089512723)
 - Debug build này bỏ Viro trên Android x86_64. Các ô A1, A2, I1, I2 vẫn chờ kết quả native trên máy thật.
+
+### EA-02 và SI-01 · Smoke 2D trên cùng SHA
+
+- HEAD PR #294 `4e56e9a8`, checkout merge `7c93fefd`. Fixture loopback trả HTTP 200 ở cả hai lượt. Build debug QA chạy chế độ 2D với Viro tắt.
+- `EA-02` · Android API 35 x86_64 · **PASS 1/1** trong 30,4 giây. [Job CI và JUnit](https://github.com/ailabs26/ailabs-museum/actions/runs/48838549370/job/150171860519)
+- `SI-01` · iPhone 16 Pro / iOS 18.5 · **PASS 1/1** trong 191,3 giây. Thời lượng bao gồm tạo JS bundle trên Metro và các bước Maestro. [Job CI và JUnit](https://github.com/ailabs26/ailabs-museum/actions/runs/48838549370/job/150171860938)
 
 ## Điều kiện bàn giao internal release
 
