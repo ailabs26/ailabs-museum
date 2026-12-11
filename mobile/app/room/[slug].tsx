@@ -1,5 +1,6 @@
+import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { Text } from 'react-native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Screen } from '@/components/layout/Screen';
@@ -17,7 +18,7 @@ import { mapRoomDisplays } from '@/features/scene3d/gallerySlots';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function RoomDetailScreen() {
-  const intent = parseRoomIntent(useLocalSearchParams());
+  const intent = parseRoomIntent(useVisitorLinkParams());
   const sceneEnabled = isFeatureEnabled('scene3d');
   if (intent.kind === 'invalid') {
     return (

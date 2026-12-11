@@ -50,7 +50,7 @@ export function useExhibitDestination(intent: ExhibitIntent, focused: boolean): 
     queryFn: ({ signal }) => fetchExhibitLocation(id, signal),
     enabled: visit.enabled,
     staleTime: 0,
-    gcTime: 120000,
+    gcTime: id ? 120000 : 0,
     meta: { persist: false },
     retry: (count, error) => count < 1 && !(error instanceof ApiException && error.status === 429) && shouldRetry(count, error),
     retryDelay,

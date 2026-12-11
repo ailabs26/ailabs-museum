@@ -17,6 +17,9 @@ const mockPush = jest.fn();
 const mockRedirect = jest.fn();
 const mockGalleryMount = jest.fn();
 
+jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
+  useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
+}));
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
   Redirect: ({ href }: { href: unknown }) => {
@@ -243,4 +246,24 @@ it('routes 3D-off links to catalogue or to a verified exhibit without mounting t
   expect(mockRedirect).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: room.slug } });
   expect(mockGalleryMount).not.toHaveBeenCalled();
   route.unmount();
+});
+
+it('keeps room retry unavailable until Retry-After expires', async () => {
+  const api = jest.mocked(publicRoomApi.detail);
+  api.mockRejectedValueOnce(new ApiException('rate limit', 429, [], 60000));
+  const route = renderRoute(RoomCatalogueScreen);
+  try {
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(api).toHaveBeenCalledTimes(1);
+    const query = route.client.getQueryCache().find({ queryKey: roomKeys.detail(room.slug), exact: true });
+    act(() => query?.setState({ errorUpdatedAt: Date.now() - 60001 }));
+    api.mockResolvedValueOnce(room);
+    fireEvent.press(await screen.findByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByRole('header', { name: 'Ceramics' })).toBeOnTheScreen();
+    expect(api).toHaveBeenCalledTimes(2);
+  } finally {
+    route.unmount();
+    route.client.clear();
+  }
 });

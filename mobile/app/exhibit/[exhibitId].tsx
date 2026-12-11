@@ -1,5 +1,6 @@
+import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { isFeatureEnabled } from '@/config/env';
@@ -15,7 +16,7 @@ import { getRetryDeadline, useRetryAllowed } from '@/features/navigation/retryAf
 import { useExhibitDestination } from '@/features/navigation/useExhibitDestination';
 
 export default function ExhibitDetailScreen() {
-  const intent = parseExhibitIntent(useLocalSearchParams());
+  const intent = parseExhibitIntent(useVisitorLinkParams());
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
   useFocusEffect(useCallback(() => {

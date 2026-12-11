@@ -15,6 +15,9 @@ import type { PublicRoomExhibitPayload } from '../scene3d/museumTypes';
 const mockPush = jest.fn();
 const mockExhibitId = '20000000-0000-4000-8000-000000000002';
 const mockOfflineMount = jest.fn();
+jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
+  useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
+}));
 jest.mock('expo-router', () => {
   const { cloneElement } = jest.requireActual('react');
   return {

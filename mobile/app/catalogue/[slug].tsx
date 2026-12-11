@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
+import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
 import { formatNumber } from '@/core/i18n/format';
 import { useI18n } from '@/core/i18n/I18nProvider';
@@ -12,7 +13,7 @@ import { LinkFeedback } from '@/features/navigation/LinkFeedback';
 import { useRoomLink } from '@/features/navigation/useRoomLink';
 
 export default function RoomCatalogueScreen() {
-  const slug = parseRoomSlug(useLocalSearchParams().slug);
+  const slug = parseRoomSlug(useVisitorLinkParams().slug);
   return (
     <CatalogueSurface edges={['bottom', 'left', 'right']}>
       {slug ? <RoomCatalogue slug={slug} /> : <LinkFeedback kind="invalid" />}

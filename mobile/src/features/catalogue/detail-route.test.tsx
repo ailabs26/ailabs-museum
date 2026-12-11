@@ -1,5 +1,5 @@
 import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { ApiException } from '@/core/api/api-error';
@@ -20,6 +20,10 @@ const exhibitId = '20000000-0000-4000-8000-000000000002';
 const numberedExhibitId = (index: number) => `30000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 let mockParams: Record<string, string | string[] | undefined>;
 let mockScene = true;
+const clients = new Set<QueryClient>();
+jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
+  useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
+}));
 jest.mock('expo-router', () => {
   const { Slot } = jest.requireActual('expo-router/build/ui/Slot');
   return {
@@ -53,10 +57,17 @@ beforeEach(() => {
   jest.mocked(publicRoomApi.detail).mockReset();
 });
 
+afterEach(() => {
+  cleanup();
+  for (const client of clients) client.clear();
+  clients.clear();
+});
+
 function setup(cached = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } },
   });
+  clients.add(client);
   if (cached) client.setQueryData(roomKeys.detail('gom'), room);
   const wrap = (node: ReactNode) => <QueryClientProvider client={client}>{node}</QueryClientProvider>;
   return { client, wrap };
@@ -156,6 +167,7 @@ it('offers no retry for an uncached offline detail', () => {
     expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
     expect(publicRoomApi.detail).not.toHaveBeenCalled();
   } finally {
+    cleanup();
     onlineManager.setOnline(true);
   }
 });
@@ -249,6 +261,7 @@ it('keeps a valid ID-only offline detail after restoration with no network reque
     expect(mockLocation).not.toHaveBeenCalled();
     expect(publicRoomApi.detail).not.toHaveBeenCalled();
   } finally {
+    cleanup();
     onlineManager.setOnline(true);
   }
 });

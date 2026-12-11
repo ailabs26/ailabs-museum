@@ -1,3 +1,5 @@
+import { useRoute, type RouteProp } from '@react-navigation/native';
+import { parseExhibitIntent } from '@/features/navigation/deepLinkParams';
 import { renderRouter } from 'expo-router/testing-library';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -53,4 +55,25 @@ it('localizes unknown route feedback and provides a working home action', () => 
   expect(screen.getByText('The page you requested was not found.')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('link', { name: 'Back to home' }));
   expect(route.getPathname()).toBe('/');
+});
+
+it('does not open Detail for a twice-encoded alias path', () => {
+  open(`/e/%2561${exhibitId.slice(1)}`);
+
+  expect(screen.getByText('Liên kết không hợp lệ')).toBeOnTheScreen();
+  expect(screen.queryByText('Exhibit Detail')).toBeNull();
+});
+
+it('preserves repeated recognized query arguments as an invalid intent in the SDK router', () => {
+  function DetailParamProbe() {
+    const { params } = useRoute<RouteProp<Record<string, Record<string, unknown>>>>();
+    const intent = parseExhibitIntent(params ?? {});
+    return <Text>{intent.kind}</Text>;
+  }
+
+  renderRouter({ 'exhibit/[exhibitId]': DetailParamProbe }, {
+    initialUrl: `/exhibit/${exhibitId}?slug=ceramics&slug=ceramics`,
+  });
+
+  expect(screen.getByText('invalid')).toBeOnTheScreen();
 });
