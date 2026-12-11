@@ -25,7 +25,8 @@ jobs:
           - platform: android
             runner: ubuntu-24.04
           - platform: ios
-            runner: macos-15
+            # Viro 2.43 excludes arm64 from simulator builds.
+            runner: macos-15-intel
     timeout-minutes: 45
     defaults:
       run:
