@@ -11,6 +11,9 @@ import { useStartupTiming } from '@/core/observability/startup-timing';
 import { QueryProvider } from '@/core/query/QueryProvider';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
+// Give a direct link a Tabs entry underneath it so Back has an in-app destination.
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 // Trước khi render, để bắt được cả lỗi lúc khởi động (MOB-E13-01).
 initSentry();
 
