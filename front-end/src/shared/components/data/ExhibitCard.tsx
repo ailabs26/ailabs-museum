@@ -11,10 +11,9 @@ import classes from './ExhibitCard.module.css';
 
 type Exhibit = RoomDetail['exhibits'][number];
 
-export function ExhibitCard({ exhibit, roomSlug, index, onReport, renderActions }: {
+export function ExhibitCard({ exhibit, roomSlug, onReport, renderActions }: {
   exhibit: Exhibit;
   roomSlug: string;
-  index: number;
   onReport?: (exhibit: Exhibit) => void;
   renderActions?: (exhibit: Exhibit) => ReactNode;
 }) {
@@ -26,8 +25,6 @@ export function ExhibitCard({ exhibit, roomSlug, index, onReport, renderActions 
           ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }
           : null} sizes={IMAGE_SIZES.card}
           shape={exhibit.placeholderShape} color={exhibit.placeholderColor} className={classes.preview} />
-        <span className={classes.mediaOverlay} aria-hidden="true" />
-        <span className={classes.badge}>{t('ui.collection.badge', 'Hiện vật {number}', { number: String(index + 1).padStart(2, '0') })}</span>
       </div>
       <div className={classes.cardBody}>
         <Title order={3} className={classes.exhibitTitle}>{exhibit.name}</Title>

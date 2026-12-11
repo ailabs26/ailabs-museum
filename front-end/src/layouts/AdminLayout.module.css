@@ -1,0 +1,114 @@
+.workspace, .loginPalette {
+  --cms-canvas: #f2eee7;
+  --cms-surface: #fffaf2;
+  --cms-ink: #282119;
+  --cms-subtle: #62574b;
+  --cms-border: #d9cdbc;
+  --cms-accent: #92341f;
+  --cms-well: #f2e8db;
+  --cms-rail: #252019;
+  --cms-rail-ink: #f8efe3;
+  --cms-rail-muted: #d5c2ac;
+  --cms-rail-border: #554438;
+  --cms-rail-active: #573626;
+}
+
+:global([data-mantine-color-scheme='dark']) :is(.workspace, .loginPalette) {
+  --cms-canvas: #211d18;
+  --cms-surface: #2a241f;
+  --cms-ink: #f6ece0;
+  --cms-subtle: #c7b6a4;
+  --cms-border: #544639;
+  --cms-accent: #f7ac8c;
+  --cms-well: #352923;
+  --cms-rail: #1a1512;
+}
+
+.workspace { background: var(--cms-canvas); color: var(--cms-ink); }
+.header { background: var(--cms-surface); border-color: var(--cms-border); color: var(--cms-ink); }
+.currentPage { font-size: .925rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iconButton, .search, .account {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--cms-ink);
+}
+.iconButton { min-width: 42px; justify-content: center; }
+.iconButton:hover, .search:hover, .account:hover { background: var(--cms-well); }
+.search { border: 1px solid var(--cms-border); color: var(--cms-subtle); }
+.account { font-size: .875rem; }
+.account :global(.mantine-Box-root) { max-width: 148px; }
+.account :global(.mantine-Text-root) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rail {
+  background: var(--cms-rail);
+  color: var(--cms-rail-ink);
+  border-color: var(--cms-rail-border);
+}
+.railBrand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 84px;
+  padding: 14px 17px;
+  border-bottom: 1px solid var(--cms-rail-border);
+}
+.railBrand[data-collapsed='true'] { justify-content: center; padding-inline: 0; }
+.railBrand strong { display: block; font: 620 1.32rem/1 'Newsreader Variable', Georgia, serif; }
+.railBrand small { display: block; margin-top: 6px; color: var(--cms-rail-muted); font-size: .7rem; }
+.mark { display: grid; flex: 0 0 38px; height: 38px; place-items: center; border-radius: 50%; background: #f7e6cd; }
+
+.links { padding: 15px 10px 12px; }
+.linkGroup + .linkGroup { margin-top: 16px; }
+.linkLabel {
+  padding: 4px 9px 8px;
+  color: var(--cms-rail-muted);
+  font-size: .625rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.linkDivider { border-top: 1px solid var(--cms-rail-border); margin: 6px 8px 10px; }
+.navLink { min-height: 40px; border-radius: 5px; color: var(--cms-rail-ink); }
+.navLink:hover { background: #ffffff15; }
+.navLink[data-active] { background: var(--cms-rail-active); color: #fff3e4; box-shadow: inset 2px 0 #eaae85; }
+.navLink[data-active]:hover { background: var(--cms-rail-active); }
+.navIconLink { justify-content: center; }
+.navIconLink :global(.mantine-NavLink-section) { margin-inline: 0; }
+.navIconLink :global(.mantine-NavLink-body) { flex: 0; }
+.publicLink {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 8px 10px 12px;
+  border: 1px solid var(--cms-rail-border);
+  border-radius: 5px;
+  color: var(--cms-rail-muted);
+  font-size: .8125rem;
+  text-decoration: none;
+}
+.publicLink:hover { border-color: #d29b74; color: var(--cms-rail-ink); }
+
+.rail :is(a, button):focus-visible { outline: 2px solid #ffd5b3; outline-offset: -2px; }
+.main { background: var(--cms-canvas); color: var(--cms-ink); }
+.content { width: 100%; max-width: 1540px; min-width: 0; margin-inline: auto; padding-block: clamp(18px, 3vw, 44px); }
+.content :global(.mantine-Paper-root) { --paper-radius: 8px; }
+.content :global(.mantine-Tabs-tab) { min-height: 42px; }
+
+@media (max-width: 47.99em) {
+  .rail {
+    top: var(--app-shell-header-height, 72px);
+    height: calc(100dvh - var(--app-shell-header-height, 72px));
+  }
+  .rail[data-opened='false'] { visibility: hidden; }
+  .currentPage { max-width: 36vw; font-size: .8125rem; }
+  .search, .account { padding-inline: 7px; }
+  .iconButton { min-width: 34px; padding-inline: 6px; }
+}

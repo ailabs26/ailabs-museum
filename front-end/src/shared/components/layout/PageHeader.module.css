@@ -1,0 +1,19 @@
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: clamp(22px, 3vw, 40px);
+  padding-bottom: clamp(16px, 2vw, 24px);
+  border-bottom: 1px solid var(--cms-border, var(--mantine-color-default-border));
+}
+.copy { display: grid; min-width: 0; gap: 7px; }
+.title {
+  color: var(--cms-ink, var(--mantine-color-text));
+  font: 540 clamp(2.25rem, 4.8vw, 4.6rem)/.95 'Newsreader Variable', Georgia, serif;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.actions { min-width: 0; }
+.actions :global(.mantine-Button-root) { min-height: 40px; }

@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import '@/app/mantine-styles-admin';
-import { Alert, Anchor, Button, Center, Group, Loader, Paper, PinInput, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Center, Group, Loader, PinInput, Stack, Text, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FormPassword, FormTextField } from '@/shared/components/form';
 import { useAuth } from '@/core/auth/use-auth';
 import { ApiException } from '@/core/api/api-error';
+import { IconArrowLeft } from '@tabler/icons-react';
+import auraMark from '@/assets/aura-mark.svg';
+import adminClasses from '@/layouts/AdminLayout.module.css';
+import classes from './LoginPage.module.css';
 
 interface LocationState {
   from?: { pathname: string; search?: string; hash?: string };
@@ -99,92 +103,102 @@ export function LoginPage() {
   }
 
   return (
-    <Center mih="100vh" p="md">
-      <Paper withBorder shadow="md" p="xl" radius="md" w={400} maw="100%" component="main">
-        <Stack gap="xs" mb="lg">
-          <Title order={2}>{mfaToken ? 'Xác thực 2 lớp' : 'Đăng nhập CMS'}</Title>
-          <Text c="dimmed" size="sm">
-            {mfaToken ? 'Bước 2/2 · Nhập mã từ điện thoại' : 'Aura Museum · Quản trị hệ thống'}
-          </Text>
-        </Stack>
-        {mfaToken ? (
-          <form onSubmit={(event) => { event.preventDefault(); void submitTwoFactor(); }}>
+    <main className={`${adminClasses.loginPalette} ${classes.page}`}>
+      <div className={classes.formPane}>
+        <Link to="/" className={classes.brand} aria-label="Aura Museum — Trang chủ">
+          <span className={classes.mark}><img src={auraMark} width="27" height="27" alt="" /></span>
+          Aura Museum
+        </Link>
+        <div className={classes.form}>
+          <Stack gap="xs" mb="xl">
+            <Title order={1} className={classes.title}>{mfaToken ? 'Xác thực 2 lớp' : 'Đăng nhập CMS'}</Title>
+            <Text c="dimmed" size="sm">
+              {mfaToken ? 'Bước 2/2 · Nhập mã từ điện thoại' : 'Aura Museum · Quản trị hệ thống'}
+            </Text>
+          </Stack>
+          {mfaToken ? (
+            <form onSubmit={(event) => { event.preventDefault(); void submitTwoFactor(); }}>
+              <Stack>
+                {errorMessage && (
+                  <Alert color="red" role="alert" title="Xác thực thất bại">
+                    {errorMessage}
+                  </Alert>
+                )}
+                {useRecoveryCode ? (
+                  <FormTextField
+                    label="Mã khôi phục"
+                    description="Một trong 10 mã bạn đã lưu khi bật xác thực 2 lớp; mỗi mã dùng một lần."
+                    placeholder="xxxxx-xxxxx"
+                    autoComplete="off"
+                    data-autofocus
+                    value={code}
+                    onChange={(event) => setCode(event.currentTarget.value)}
+                  />
+                ) : (
+                  <Stack gap={6}>
+                    <Text size="sm" fw={500} id="mfa-code-label">Mã xác thực</Text>
+                    <Text size="xs" c="dimmed">Mở app Authenticator trên điện thoại và nhập mã 6 số của Aura Museum.</Text>
+                    <PinInput
+                      length={6}
+                      type="number"
+                      oneTimeCode
+                      autoFocus
+                      value={code}
+                      onChange={setCode}
+                      onComplete={(value) => void submitTwoFactor(value)}
+                      aria-labelledby="mfa-code-label"
+                      getInputProps={(index) => ({ 'aria-label': `Chữ số ${index + 1} của mã xác thực` })}
+                    />
+                  </Stack>
+                )}
+                <Button type="submit" loading={loading} fullWidth mt="sm">
+                  Xác nhận
+                </Button>
+                <Group justify="space-between">
+                  <Anchor component="button" type="button" size="sm"
+                    onClick={() => { setUseRecoveryCode((v) => !v); setCode(''); setErrorMessage(null); }}>
+                    {useRecoveryCode ? 'Dùng mã từ app Authenticator' : 'Dùng mã khôi phục'}
+                  </Anchor>
+                  <Anchor component="button" type="button" size="sm" c="dimmed" onClick={backToPassword}>
+                    Quay lại
+                  </Anchor>
+                </Group>
+              </Stack>
+            </form>
+          ) : (
+          <form onSubmit={handleSubmit}>
             <Stack>
               {errorMessage && (
-                <Alert color="red" role="alert" title="Xác thực thất bại">
+                <Alert color="red" role="alert" title="Đăng nhập thất bại">
                   {errorMessage}
                 </Alert>
               )}
-              {useRecoveryCode ? (
-                <FormTextField
-                  label="Mã khôi phục"
-                  description="Một trong 10 mã bạn đã lưu khi bật xác thực 2 lớp; mỗi mã dùng một lần."
-                  placeholder="xxxxx-xxxxx"
-                  autoComplete="off"
-                  data-autofocus
-                  value={code}
-                  onChange={(event) => setCode(event.currentTarget.value)}
-                />
-              ) : (
-                <Stack gap={6}>
-                  <Text size="sm" fw={500} id="mfa-code-label">Mã xác thực</Text>
-                  <Text size="xs" c="dimmed">Mở app Authenticator trên điện thoại và nhập mã 6 số của Aura Museum.</Text>
-                  <PinInput
-                    length={6}
-                    type="number"
-                    oneTimeCode
-                    autoFocus
-                    value={code}
-                    onChange={setCode}
-                    onComplete={(value) => void submitTwoFactor(value)}
-                    aria-labelledby="mfa-code-label"
-                    getInputProps={(index) => ({ 'aria-label': `Chữ số ${index + 1} của mã xác thực` })}
-                  />
-                </Stack>
-              )}
+              <FormTextField
+                label="Email"
+                placeholder="admin@aura.museum"
+                withAsterisk
+                autoComplete="email"
+                {...form.getInputProps('email')}
+              />
+              <FormPassword
+                label="Mật khẩu"
+                placeholder="••••••••"
+                withAsterisk
+                autoComplete="current-password"
+                {...form.getInputProps('password')}
+              />
               <Button type="submit" loading={loading} fullWidth mt="sm">
-                Xác nhận
+                Đăng nhập
               </Button>
-              <Group justify="space-between">
-                <Anchor component="button" type="button" size="sm"
-                  onClick={() => { setUseRecoveryCode((v) => !v); setCode(''); setErrorMessage(null); }}>
-                  {useRecoveryCode ? 'Dùng mã từ app Authenticator' : 'Dùng mã khôi phục'}
-                </Anchor>
-                <Anchor component="button" type="button" size="sm" c="dimmed" onClick={backToPassword}>
-                  Quay lại
-                </Anchor>
-              </Group>
             </Stack>
           </form>
-        ) : (
-        <form onSubmit={handleSubmit}>
-          <Stack>
-            {errorMessage && (
-              <Alert color="red" role="alert" title="Đăng nhập thất bại">
-                {errorMessage}
-              </Alert>
-            )}
-            <FormTextField
-              label="Email"
-              placeholder="admin@aura.museum"
-              withAsterisk
-              autoComplete="email"
-              {...form.getInputProps('email')}
-            />
-            <FormPassword
-              label="Mật khẩu"
-              placeholder="••••••••"
-              withAsterisk
-              autoComplete="current-password"
-              {...form.getInputProps('password')}
-            />
-            <Button type="submit" loading={loading} fullWidth mt="sm">
-              Đăng nhập
-            </Button>
-          </Stack>
-        </form>
-        )}
-      </Paper>
-    </Center>
+          )}
+        </div>
+        <Link to="/" className={classes.backLink}>
+          <IconArrowLeft size={17} aria-hidden="true" /> Về trang chủ
+        </Link>
+      </div>
+      <div className={classes.photograph} aria-hidden="true" />
+    </main>
   );
 }

@@ -103,9 +103,9 @@ test('public palette stays scoped and changes with the theme', async ({ page }) 
     };
   });
 
-  await expect.poll(colors).toEqual({ publicBg: '#f5efe5', layoutBg: 'rgb(248, 250, 252)', layoutColor: 'rgb(15, 23, 42)', globalBg: '#f8fafc' });
+  await expect.poll(colors).toEqual({ publicBg: '#f4efe5', layoutBg: 'rgb(244, 239, 229)', layoutColor: 'rgb(39, 34, 28)', globalBg: '#f8fafc' });
   await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
-  await expect.poll(colors).toEqual({ publicBg: '#121c1a', layoutBg: 'rgb(10, 14, 23)', layoutColor: 'rgb(241, 245, 249)', globalBg: '#0a0e17' });
+  await expect.poll(colors).toEqual({ publicBg: '#201e1b', layoutBg: 'rgb(32, 30, 27)', layoutColor: 'rgb(245, 237, 224)', globalBg: '#0a0e17' });
 });
 
 test('mobile 3D CTA keeps an accessible name when its label is visually hidden', async ({ page }) => {
@@ -114,7 +114,7 @@ test('mobile 3D CTA keeps an accessible name when its label is visually hidden',
   await page.goto('/');
 
   await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toHaveCSS('color', 'rgb(255, 249, 240)');
+  await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toHaveCSS('color', 'rgb(255, 250, 241)');
 });
 
 test('mobile Drawer styles its portal and keeps theme and locale controls usable', async ({ page }) => {
@@ -127,12 +127,12 @@ test('mobile Drawer styles its portal and keeps theme and locale controls usable
   const drawer = page.getByRole('dialog');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-light.png' });
   const background = () => drawer.evaluate((element) => getComputedStyle(element).backgroundColor);
-  await expect.poll(background).toBe('rgb(245, 239, 229)');
+  await expect.poll(background).toBe('rgb(244, 239, 229)');
   await expect(drawer.getByRole('link', { name: 'Trang chủ', exact: true })).toHaveCSS('text-decoration-line', 'none');
   await drawer.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await drawer.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
-  await expect.poll(background).toBe('rgb(18, 28, 26)');
+  await expect.poll(background).toBe('rgb(32, 30, 27)');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-dark.png' });
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 

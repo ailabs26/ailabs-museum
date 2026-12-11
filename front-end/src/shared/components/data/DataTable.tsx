@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, Center, Checkbox, Group, Loader, Pagination, ScrollArea, Table, Text, Tooltip } from '@mantine/core';
 import { EmptyState } from './EmptyState';
+import classes from './DataTable.module.css';
 
 export interface Column<T> {
   key: string;
@@ -57,11 +58,10 @@ export function DataTable<T>({
 
   return (
     <Box pos="relative">
-      <ScrollArea>
-        <Table
+      <ScrollArea className={classes.surface}>
+        <Table className={classes.table}
           highlightOnHover={!!onRowClick}
           verticalSpacing="sm"
-          striped
           stickyHeader
           style={{ minWidth }}
         >
@@ -109,7 +109,7 @@ export function DataTable<T>({
       </ScrollArea>
 
       {totalPages > 1 && page && onPageChange && (
-        <Group justify="space-between" mt="md">
+        <Group className={classes.footer} justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Tổng {total} bản ghi
           </Text>

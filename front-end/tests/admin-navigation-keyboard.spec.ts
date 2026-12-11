@@ -41,6 +41,8 @@ test('CMS login and logout can be completed with keyboard-only controls', async 
   const email = page.getByRole('textbox', { name: 'Email' });
   await expect(email).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Aura Museum — Trang chủ' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(email).toBeFocused();
   await page.keyboard.type('reviewer@example.test');
   await page.keyboard.press('Tab');

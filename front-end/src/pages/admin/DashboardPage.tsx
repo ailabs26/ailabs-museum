@@ -7,6 +7,7 @@ import { StatCard } from '@/shared/components/data';
 import { BarChart, ChartCard, ComboChart, DonutChart, categorical, reportStatusColor } from '@/shared/components/charts';
 import { useAuth } from '@/core/auth/use-auth';
 import { statsService } from '@/services/stats.service';
+import classes from './DashboardPage.module.css';
 
 const REPORT_STATUS_VI: Record<string, string> = {
   open: 'Đang mở',
@@ -164,7 +165,22 @@ export function DashboardPage() {
         </Group>
       </Paper>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }} mt="lg">
+      <div className={classes.analytics}>
+        <div className={classes.activity}>
+          <ChartCard
+            title="Hoạt động 14 ngày"
+            description="Revision tạo mới và báo cáo gửi về mỗi ngày"
+            loading={chartsLoading}
+            empty={activity.every((a) => a.revisions === 0 && a.reports === 0)}
+          >
+            <ComboChart
+              ariaLabel="Hoạt động 14 ngày"
+              categories={activity.map((a) => a.date.slice(5).replace('-', '/'))}
+              columns={{ name: 'Revision', color: ramp[0] ?? '', data: activity.map((a) => a.revisions) }}
+              line={{ name: 'Báo cáo', color: ramp[1] ?? '', data: activity.map((a) => a.reports) }}
+            />
+          </ChartCard>
+        </div>
         <ChartCard
           title="Báo cáo theo trạng thái"
           description="Phân bố báo cáo vi phạm hiện tại"
@@ -193,9 +209,8 @@ export function DashboardPage() {
             data={exhibitsByRoom.map((e) => ({ label: e.label, value: e.count, color: ramp[0] ?? '' }))}
           />
         </ChartCard>
-      </SimpleGrid>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }} mt="lg">
+
         <ChartCard
           title="Revision theo trạng thái"
           description="Phân bố phiên bản nội dung theo trạng thái duyệt"
@@ -211,21 +226,7 @@ export function DashboardPage() {
             }))}
           />
         </ChartCard>
-
-        <ChartCard
-          title="Hoạt động 14 ngày"
-          description="Revision tạo mới và báo cáo gửi về mỗi ngày"
-          loading={chartsLoading}
-          empty={activity.every((a) => a.revisions === 0 && a.reports === 0)}
-        >
-          <ComboChart
-            ariaLabel="Hoạt động 14 ngày"
-            categories={activity.map((a) => a.date.slice(5).replace('-', '/'))}
-            columns={{ name: 'Revision', color: ramp[0] ?? '', data: activity.map((a) => a.revisions) }}
-            line={{ name: 'Báo cáo', color: ramp[1] ?? '', data: activity.map((a) => a.reports) }}
-          />
-        </ChartCard>
-      </SimpleGrid>
+      </div>
     </>
   );
 }

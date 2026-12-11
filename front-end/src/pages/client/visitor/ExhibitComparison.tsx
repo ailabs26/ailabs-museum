@@ -19,11 +19,21 @@ export function ExhibitComparison({ selection, rooms, message, onRemove, onClear
   const { t } = usePublicLocale();
   const { entries, isLoading, hasError } = useResolvedVisitorExhibits(selection, rooms);
   const available = entries.flatMap(entry => entry ? [entry] : []);
-  return <Paper component="section" aria-labelledby="comparison-tray-title" withBorder radius="md" p="md" my="lg">
-    <Title order={2} size="h3" id="comparison-tray-title">{t('ui.compare.title', 'Lựa chọn so sánh')}</Title>
-    <Text size="sm" c="dimmed" my="xs">{t('ui.compare.hint', 'Chọn 2–3 hiện vật, có thể từ các phòng khác nhau.')}</Text>
+  return <Paper component="section" aria-labelledby="comparison-tray-title" withBorder p="sm" my="md">
+    <div className={classes.trayHeader}>
+      <div>
+        <Title order={2} size="h4" id="comparison-tray-title">{t('ui.compare.title', 'Lựa chọn so sánh')}</Title>
+        <Text size="sm" c="dimmed">{t('ui.compare.hint', 'Chọn 2–3 hiện vật, có thể từ các phòng khác nhau.')}</Text>
+      </div>
+      <Group gap="xs">
+        <Button size="xs" disabled={isLoading || available.length < 2}
+          onClick={() => setIsOpen(true)}>{t('ui.compare.open', 'Mở so sánh ({count})', { count: selection.length })}</Button>
+        <Button size="xs" variant="default" disabled={selection.length === 0}
+          onClick={onClear}>{t('ui.compare.clear', 'Xóa lựa chọn so sánh')}</Button>
+      </Group>
+    </div>
     <Text role="status" aria-label={t('ui.compare.status-aria', 'Trạng thái so sánh')} size="sm">{message}</Text>
-    <Stack gap="xs" my="sm">
+    {selection.length > 0 && <Stack gap="xs" mt="sm">
       {selection.map((ref, index) => {
         const name = entries[index]?.exhibit.name ?? (isLoading ? t('ui.compare.verifying', 'Đang xác minh hiện vật') : t('ui.compare.unavailable', 'Hiện vật không khả dụng'));
         return <Group key={exhibitRefKey(ref)} justify="space-between" wrap="wrap">
@@ -31,12 +41,8 @@ export function ExhibitComparison({ selection, rooms, message, onRemove, onClear
           <Button variant="subtle" aria-label={t('ui.compare.remove-aria', 'Bỏ so sánh {name}', { name })} onClick={() => onRemove(ref)}>{t('ui.compare.remove', 'Bỏ')}</Button>
         </Group>;
       })}
-    </Stack>
+    </Stack>}
     {hasError && <Text c="dimmed">{t('ui.compare.partial-error', 'Không tải được một số nội dung. Dùng Làm mới để thử lại.')}</Text>}
-    <Group>
-      <Button disabled={isLoading || available.length < 2} onClick={() => setIsOpen(true)}>{t('ui.compare.open', 'Mở so sánh ({count})', { count: selection.length })}</Button>
-      <Button variant="default" disabled={selection.length === 0} onClick={onClear}>{t('ui.compare.clear', 'Xóa lựa chọn so sánh')}</Button>
-    </Group>
     <Modal opened={isOpen} onClose={() => setIsOpen(false)} title={t('ui.compare.modal-title', 'So sánh hiện vật')} size="min(70rem, 100%)"
       closeButtonProps={{ 'aria-label': t('ui.compare.close-aria', 'Đóng so sánh') }}>
       {isLoading ? <Text role="status">{t('ui.compare.checking', 'Đang kiểm tra nội dung so sánh…')}</Text>

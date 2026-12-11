@@ -1,3 +1,5 @@
+@import '@fontsource-variable/newsreader/wght.css';
+
 /*
  * Font tự host (gói @fontsource-variable, giấy phép OFL) thay cho stylesheet Google Fonts:
  * bỏ được một request chặn render tới domain ngoài và 2 lượt kết nối mới trước khi vẽ chữ.

@@ -27,7 +27,7 @@ test('Vietnamese exhibit headings retain serif typography within the branded tou
   // retain the Vietnamese serif contract, including the actual platform font.
   for (const selector of ['main h1', '[class*="introTitle"]']) {
     const heading = page.locator(selector);
-    await expect(heading).toHaveCSS('font-family', /"Plus Jakarta Sans", Inter,/);
+    await expect(heading).toHaveCSS('font-family', /"Newsreader Variable", Georgia,/);
     expect(await heading.evaluate(element => element.textContent === element.textContent?.normalize('NFC'))).toBe(true);
   }
   // Installed font families vary by OS; the reported bug was reproduced on Windows Edge.

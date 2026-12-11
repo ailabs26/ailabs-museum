@@ -1,0 +1,14 @@
+.page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 32px 20px;
+  text-align: center;
+  background: var(--mantine-color-body);
+}
+.title {
+  color: var(--mantine-color-text);
+  font: 480 clamp(7rem, 26vw, 20rem)/.76 'Newsreader Variable', Georgia, serif;
+  letter-spacing: -.09em;
+}
+.page a { margin-top: 12px; }
