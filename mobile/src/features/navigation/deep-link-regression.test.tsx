@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { router, Tabs } from 'expo-router';
+import { router } from 'expo-router';
 import { renderRouter, testRouter } from 'expo-router/testing-library';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text, TextInput } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import TabsLayout from '../../../app/(tabs)/_layout';
 import * as rootLayout from '../../../app/_layout';
 import ExhibitAliasScreen from '../../../app/e/[exhibitId]';
 
@@ -26,11 +27,19 @@ jest.mock('@/components/feedback/ToastProvider', () => ({
   ToastProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
+jest.mock('@/components/ui/VisitorIcon', () => ({ VisitorIcon: () => null }));
+
+const mockHomeMounted = jest.fn();
 const exhibitId = 'a1111111-1111-4111-8111-111111111111';
 
 function SearchTab() {
   const [query, setQuery] = useState('');
   return <TextInput accessibilityLabel="Search fixture" value={query} onChangeText={setQuery} />;
+}
+
+function HomeTab() {
+  useEffect(() => { mockHomeMounted(); }, []);
+  return <Text>Home fixture</Text>;
 }
 
 function EmptyScreen() {
@@ -40,9 +49,11 @@ function EmptyScreen() {
 function open(initialUrl: string) {
   return renderRouter({
     _layout: rootLayout,
-    '(tabs)/_layout': () => <Tabs screenOptions={{ headerShown: false }} />,
-    '(tabs)/index': () => <Text>Home fixture</Text>,
+    '(tabs)/_layout': TabsLayout,
+    '(tabs)/index': HomeTab,
+    '(tabs)/rooms': EmptyScreen,
     '(tabs)/search': SearchTab,
+    '(tabs)/settings': EmptyScreen,
     'e/[exhibitId]': ExhibitAliasScreen,
     'exhibit/[exhibitId]': () => <Text>Detail fixture</Text>,
     'room/[slug]': EmptyScreen,
@@ -56,6 +67,7 @@ function open(initialUrl: string) {
   }, { initialUrl });
 }
 
+beforeEach(() => { mockHomeMounted.mockClear(); });
 afterEach(() => jest.useRealTimers());
 
 it.each([`/exhibit/${exhibitId}`, `/e/${exhibitId}`])('anchors cold %s behind Tabs and skips the alias on Back', (href) => {
@@ -63,10 +75,12 @@ it.each([`/exhibit/${exhibitId}`, `/e/${exhibitId}`])('anchors cold %s behind Ta
 
   expect(route.getPathname()).toBe(`/exhibit/${exhibitId}`);
   expect(screen.getByText('Detail fixture')).toBeOnTheScreen();
+  expect(mockHomeMounted).not.toHaveBeenCalled();
 
   testRouter.back();
   expect(route.getPathname()).toBe('/');
   expect(screen.getByText('Home fixture')).toBeOnTheScreen();
+  expect(mockHomeMounted).toHaveBeenCalledTimes(1);
 });
 
 it('returns from a warm alias to the existing Search tab and preserves input state', () => {

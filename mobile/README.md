@@ -49,6 +49,26 @@ Không commit `.env`. Các biến (tạo file `.env` cục bộ hoặc đặt qu
 
 `app.config.ts` đọc các biến này và đưa vào `extra`; code đọc qua `src/config/env.ts`.
 
+## Liên kết vào ứng dụng
+
+Dev build của Aura Museum đăng ký scheme `auramuseum`. Dùng slug phòng và UUID hiện vật đã xuất bản khi thử các link sau.
+
+| Link | Đích |
+| --- | --- |
+| `auramuseum://catalogue/ceramics` | Catalogue 2D của phòng |
+| `auramuseum://room/ceramics?exhibitId=<uuid>&hotspotId=<uuid>` | Phòng 3D với hiện vật và hotspot thuộc phòng khi tính năng 3D bật |
+| `auramuseum://exhibit/<uuid>?slug=ceramics` | Chi tiết hiện vật trong phòng chỉ định |
+| `auramuseum://e/<uuid>` | Chi tiết hiện vật theo ID ổn định, ứng dụng tra phòng hiện tại qua public API |
+
+Kiểm Expo Web bằng `npm run web` rồi mở `http://localhost:8081/e/<uuid>` với API đã cấu hình. Trên dev build đã cài, thay UUID ví dụ bằng một hiện vật public trong môi trường test.
+
+```bash
+adb shell am start -W -a android.intent.action.VIEW -d 'auramuseum://e/11111111-1111-4111-8111-111111111111' com.auramuseum.mobile
+xcrun simctl openurl booted 'auramuseum://e/11111111-1111-4111-8111-111111111111'
+```
+
+Thử khi app đã đóng, rồi thử lại từ Search hoặc một phòng đang mở. Kiểm Back, link sai, đổi phòng và chế độ offline với phòng đã tải. QR HTTPS hiện dẫn tới Web. Trạng thái Universal Links/App Links phụ thuộc cấu hình domain và signing của TV1. [Task Deep Link và kết quả QA](../docs/tasks/mobile-deep-link-navigation.md)
+
 ## Cấu trúc
 
 ```

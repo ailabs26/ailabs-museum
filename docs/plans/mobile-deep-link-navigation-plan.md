@@ -16,6 +16,8 @@
 
 **Đặc tả:** [WBS E4-05](261118-mobile-expo-visitor-app/task-breakdown.md), [Test plan](261118-mobile-expo-visitor-app/test-plan.md), [Public Portal Design](../architecture/fe/PUBLIC_PORTAL_DESIGN.md), [Detail plan](mobile-exhibit-detail-redesign-plan.md), [Visitor shell plan](mobile-visitor-shell-redesign-plan.md), [Web tour deep link](tour-exhibit-deep-link-plan.md). Web spec là tham chiếu hành vi, không áp đặt kiến trúc Web vào native.
 
+Kết quả runtime, review độc lập, QA và các mục còn chờ nằm trong [task ledger](../tasks/mobile-deep-link-navigation.md).
+
 ## 1. Khảo sát source và ranh giới
 
 | Source tại baseline | Hiện trạng / yêu cầu |
@@ -110,9 +112,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** Chạy full baseline typecheck/lint/Jest; xác nhận link thiếu slug → not-found, room same-slug selection và unknown route; ghi kết quả thật, kể cả test fail/skip.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm run typecheck && npm run lint && npm test -- --runInBand` (ghi exit code, baseline).. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Fetch `origin/dev`; tạo branch nếu được giao triển khai, commit 2 docs. Không sửa lỗi nền ngoài scope.
+- [x] **Bước 3 — Implement:** Fetch `origin/dev`; tạo branch nếu được giao triển khai, commit 2 docs. Không sửa lỗi nền ngoài scope.
 - [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "docs(mob): plan visitor deep link navigation"`. Ghi SHA vào task ledger.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "docs(mob): plan visitor deep link navigation"`. Ghi SHA vào task ledger.
 
 ### DL-02 — Parser và route contract
 
@@ -124,9 +126,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `rejects invalid and reserved slugs`: search, ../, a/b, chuỗi 121 ký tự, array đều undefined; `distinguishes absent from invalid slug`: absent lookup, empty invalid; `accepts matching aliases only`: cùng slug explicit, conflict invalid; `validates optional targets`: hotspot không exhibit invalidTarget; UUID uppercase normalize.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand deepLinkParams`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Implement pure parser, không decode lần hai/trim lỏng; phân biệt undefined với invalid present.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): validate visitor deep link parameters"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Implement pure parser, không decode lần hai/trim lỏng; phân biệt undefined với invalid present.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): validate visitor deep link parameters"`. Ghi SHA vào task ledger.
 
 ### DL-03 — Public location API dùng chung
 
@@ -138,9 +140,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `validates location identity and slug`: id khác/slug search/array → 502; `preserves 404 and abort`: 404 không fallback, signal được truyền; `search uses cached room without lookup`: 0 location call, fallback 1 khi thiếu; `late lookup cannot push`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand exhibit-location-api useSearchNavigation`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Thay schema trùng của Search bằng helper; giữ logic state và cancellation, không đổi route, query key hay Search UI.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "refactor(mob): share validated public exhibit location lookup"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Thay schema trùng của Search bằng helper; giữ logic state và cancellation, không đổi route, query key hay Search UI.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "refactor(mob): share validated public exhibit location lookup"`. Ghi SHA vào task ledger.
 
 ### DL-04 — Resolver ID-only và offline
 
@@ -152,9 +154,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `explicit and invalid never lookup`; `waits for restore`; `online lookup ignores stale cached location`; `404 never falls back`; `offline unique cached room resolves, missing or ambiguous does not`; `aborts A when B arrives`; `429 respects retry-after`; `does not persist location query`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand useExhibitDestination`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Implement query exact key, meta.persist:false, gc/stale/retry §3, offline scan cache exact keys only; không fetch list hoặc tất cả room. Gate lỗi trước cached data; khi focus lại revalidate, không reuse response từ A.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): resolve exhibit deep links with offline-aware location queries"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Implement query exact key, meta.persist:false, gc/stale/retry §3, offline scan cache exact keys only; không fetch list hoặc tất cả room. Gate lỗi trước cached data; khi focus lại revalidate, không reuse response từ A.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): resolve exhibit deep links with offline-aware location queries"`. Ghi SHA vào task ledger.
 
 ### DL-05 — Exhibit Detail và query state
 
@@ -166,9 +168,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `id-only resolves then loads one room`; `explicit wrong room never looks up`; `restoring does not show not-found`; `online location 404 hides cached exhibit`; `room 404 differs from network failure`; `no stale media during identity switch`; `cached offline ready after restore`; `report revision from DTO only`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand detailStatus publicRoomApi LinkFeedback deep-link-routes visitor-routes-i18n`; `npm run test:seed` (Backend). Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Gate query theo ready; online QR revalidate target room trước hiển thị nếu stale, exact shared query; preserve active focus/foreground, media/session và report. HTTP error status qua ApiException; không sửa fetch toàn bộ. Add seed literals/guard.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): resolve exhibit routes and distinguish public content errors"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Gate query theo ready; online QR revalidate target room trước hiển thị nếu stale, exact shared query; preserve active focus/foreground, media/session và report. HTTP error status qua ApiException; không sửa fetch toàn bộ. Add seed literals/guard.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): resolve exhibit routes and distinguish public content errors"`. Ghi SHA vào task ledger.
 
 ### DL-06 — QR alias và unknown route
 
@@ -180,9 +182,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `alias replaces once with only validated id`; `invalid alias never redirects or calls API`; `unknown route shows localized home action`; `ignores injected revision and redirect`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand deep-link-routes LinkFeedback`; `npm run test:seed` (Backend). Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Dùng Redirect/replace sau khi validate, không chuyển tiếp params không thuộc contract; không thêm global listener hoặc association HTTPS. Giữ route names khác. Seed + guard.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): support stable exhibit aliases and localized link fallback"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Dùng Redirect/replace sau khi validate, không chuyển tiếp params không thuộc contract; không thêm global listener hoặc association HTTPS. Giữ route names khác. Seed + guard.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "feat(mob): support stable exhibit aliases and localized link fallback"`. Ghi SHA vào task ledger.
 
 ### DL-07 — Room, catalogue và warm selection
 
@@ -194,9 +196,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `bad room slug never fetches`; `wrong room response never renders`; `warm same-room A to B selects B`; `cross-room id and foreign hotspot do not select`; `valid exhibit invalid hotspot keeps exhibit`; `locale/refetch preserves camera`; `AR return keeps snapshot`; `scene3d disabled never mounts Gallery`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand roomLinkTarget deep-link-routes GalleryRoomView arReturnState visitor-routes-i18n`; `npm run test:seed` (Backend). Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Validate params trước query, identity/membership trước Gallery; show localized invalid-target notice; scene3d flag fallback catalogue/Detail bằng replace. Preserve actual AR return semantics, không refactor engine; test direct and warm route, seed + guard.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): validate room links and restore targeted exhibit selection"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Validate params trước query, identity/membership trước Gallery; show localized invalid-target notice; scene3d flag fallback catalogue/Detail bằng replace. Preserve actual AR return semantics, không refactor engine; test direct and warm route, seed + guard.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): validate room links and restore targeted exhibit selection"`. Ghi SHA vào task ledger.
 
 ### DL-08 — Cold/warm start, Back và media lifecycle
 
@@ -208,9 +210,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `cold detail has home or rooms escape`; `warm search to external detail keeps prior state`; `alias back does not revisit alias`; `A audio unloads when B opens`; `repeated same link does not issue duplicate lookup in flight`; `browser reload and Back do not go into redirect loop`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand deep-link-regression deep-link-routes VisitorTabs useAudioGuide AudioGuidePlayer`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Dùng navigator ownership, `unstable_settings.initialRouteName = "(tabs)"` nếu integration chứng minh hỗ trợ, không thêm Linking event handler. Nếu không có history, CTA replace về Rooms/Home. Không autoplay/audio cache regression. RNTL mocks không thay thế test native; kiểm browser direct/reload/back.
+- [x] **Bước 3 — Implement:** Dùng navigator ownership, `unstable_settings.initialRouteName = "(tabs)"` nếu integration chứng minh hỗ trợ, không thêm Linking event handler. Nếu không có history, CTA replace về Rooms/Home. Không autoplay/audio cache regression. RNTL mocks không thay thế test native; kiểm browser direct/reload/back.
 - [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): preserve visitor history across cold and warm deep links"`. Ghi SHA vào task ledger.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "fix(mob): preserve visitor history across cold and warm deep links"`. Ghi SHA vào task ledger.
 
 ### DL-09 — Localization, accessibility và lỗi link
 
@@ -222,9 +224,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** `six locales update mounted feedback`; `invalid link has reachable action at 320px`; `offline status is not endless loading`; `retry targets only failed query`; `retry-after not clickable before deadline`; `focus and 48dp controls`.
 - [ ] **Bước 2 — Chạy kiểm chứng:** `npm test -- --runInBand LinkFeedback deep-link-routes deep-link-regression`; Backend `npm run test:seed`; FE `npm test -- tests/public-ui-translations.spec.ts`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Đối chiếu seed literal keys, placeholder parity, Admin override; test Web keyboard và dark/light; native font 2x chờ thiết bị nếu chưa có. Không thêm chuỗi raw error.
-- [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "test(mob): cover localized deep link feedback and accessibility"`. Ghi SHA vào task ledger.
+- [x] **Bước 3 — Implement:** Đối chiếu seed literal keys, placeholder parity, Admin override; test Web keyboard và dark/light; native font 2x chờ thiết bị nếu chưa có. Không thêm chuỗi raw error.
+- [x] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "test(mob): cover localized deep link feedback and accessibility"`. Ghi SHA vào task ledger.
 
 ### DL-10 — Regression, performance và bàn giao
 
@@ -236,9 +238,9 @@ Mỗi checkpoint runtime: viết RED, chạy test tập trung để thấy lỗi
 
 - [ ] **Bước 1 — RED / kiểm chứng:** Test 0 network invalid, 0 lookup explicit, 1 lookup ID-only + 1 target room fetch khi cold; same-id concurrent dedupe; no fan-out; fixture và API local chỉ đọc; Home/Rooms/Search/Detail/Report/audio offline/tour/AR regressions.
 - [ ] **Bước 2 — Chạy kiểm chứng:** Full commands §8, `git diff --check`, `git status --short`. Với runtime checkpoint, ghi failure assertion trước sửa; baseline/no-op ghi evidence thay RED giả.
-- [ ] **Bước 3 — Implement:** Chạy full gates §8; kiểm native custom scheme cold/warm Android/iOS nếu có build; ghi lệnh/repro, log, SHA, blocker. Không đóng E14-03 hoặc claim HTTPS verified. Không tạo commit rỗng; nếu chỉ docs dùng `docs(mob): record deep link verification evidence`.
+- [x] **Bước 3 — Implement:** Chạy full gates §8; kiểm native custom scheme cold/warm Android/iOS nếu có build; ghi lệnh/repro, log, SHA, blocker. Không đóng E14-03 hoặc claim HTTPS verified. Không tạo commit rỗng; nếu chỉ docs dùng `docs(mob): record deep link verification evidence`.
 - [ ] **Bước 4 — GREEN:** chạy lại lệnh Bước 2, Mobile typecheck/lint; nếu seed đổi thì chạy seed/FE translation guard. Expected exit 0, không skip test mới. Ghi blocker có thật riêng.
-- [ ] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "test(mob): verify visitor deep link navigation and handoff"`. Ghi SHA vào task ledger.
+- [x] **Bước 5 — Commit:** stage đúng file của checkpoint, `git diff --cached --check`, `git commit -m "test(mob): verify visitor deep link navigation and handoff"`. Ghi SHA vào task ledger.
 
 ## 8. Quality gates và manual QA
 

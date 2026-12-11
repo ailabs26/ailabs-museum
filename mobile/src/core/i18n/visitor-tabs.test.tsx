@@ -8,6 +8,7 @@ type ScreenProps = { name: string; options: { title: string; tabBarLabel: LabelR
 const screens: ScreenProps[] = [];
 let screenOptions: Record<string, unknown> = {};
 
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('expo-router', () => {
   const Tabs = ({ children, screenOptions: options }: { children: ReactNode; screenOptions: Record<string, unknown> }) => {
     screenOptions = options;
