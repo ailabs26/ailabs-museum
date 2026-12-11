@@ -20,10 +20,10 @@ function resolveAppEnv(): AppEnv {
 }
 
 const APP_ENV = resolveAppEnv();
-const isAndroidSmokeBuild = APP_ENV === 'development' && process.env.MAESTRO_ANDROID_SMOKE === '1';
+const is2dSmokeBuild = APP_ENV === 'development' && process.env.MAESTRO_2D_SMOKE === '1';
 
-// Viro 2.43 has no x86_64 Android renderer. The 2D smoke build does not link it.
-const viroPlugins: NonNullable<ExpoConfig['plugins']> = isAndroidSmokeBuild ? [] : [
+// Viro 2.43 supports a narrower set of CPU architectures than the CI virtual devices.
+const viroPlugins: NonNullable<ExpoConfig['plugins']> = is2dSmokeBuild ? [] : [
   [
     '@reactvision/react-viro',
     {

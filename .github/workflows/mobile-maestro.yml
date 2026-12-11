@@ -26,8 +26,7 @@ jobs:
             runner: ubuntu-24.04
             timeout: 45
           - platform: ios
-            # Viro 2.43 excludes arm64 from simulator builds.
-            runner: macos-15-intel
+            runner: macos-15
             timeout: 75
     timeout-minutes: ${{ matrix.timeout }}
     defaults:
@@ -41,6 +40,7 @@ jobs:
       EXPO_PUBLIC_FLAG_OFFLINE_PREFETCH: 'false'
       EXPO_PUBLIC_FLAG_SCENE3D: 'false'
       EXPO_PUBLIC_SENTRY_DSN: ''
+      MAESTRO_2D_SMOKE: '1'
       MAESTRO_CLI_NO_ANALYTICS: 'true'
       REACT_NATIVE_PACKAGER_HOSTNAME: 127.0.0.1
     steps:
@@ -72,8 +72,6 @@ jobs:
       - name: Build and run on Android emulator
         if: matrix.platform == 'android'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        env:
-          MAESTRO_ANDROID_SMOKE: '1'
         with:
           api-level: 35
           arch: x86_64

@@ -45,9 +45,10 @@ Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra bốn tab rồi
    | --- | --- |
    | `APP_ENV` | `development` |
    | `EXPO_PUBLIC_API_URL` | `http://127.0.0.1:8765/api` |
+   | `MAESTRO_2D_SMOKE` | `1` |
    | `EXPO_PUBLIC_FLAG_SCENE3D`, `EXPO_PUBLIC_FLAG_AR`, `EXPO_PUBLIC_FLAG_ANALYTICS`, `EXPO_PUBLIC_FLAG_OFFLINE_PREFETCH` | `false` |
 
-   Với Android, chạy `adb reverse tcp:8765 tcp:8765` rồi `npx expo run:android`. Trên emulator x86_64, đặt thêm `MAESTRO_ANDROID_SMOKE=1` trước khi tạo thư mục `android/` bằng Expo prebuild. Biến này bỏ plugin Viro khỏi debug build 2D vì Viro 2.43 thiếu renderer Android x86_64. Với iOS, dùng simulator trên máy Intel và chạy `npx expo run:ios`. Giữ Metro chạy. Chọn đúng thiết bị nếu có nhiều emulator/simulator đang mở.
+   Đặt `MAESTRO_2D_SMOKE=1` trước khi Expo tạo thư mục native của debug build. Chế độ này dành cho smoke 2D trên Android x86_64 và iOS simulator, vì Viro 2.43 giới hạn kiến trúc native hỗ trợ. Với Android, chạy `adb reverse tcp:8765 tcp:8765` rồi `npx expo run:android`. Với iOS, chạy `npx expo run:ios`. Giữ Metro chạy và chọn đúng thiết bị nếu có nhiều emulator/simulator đang mở.
 4. Trong terminal khác, chạy lệnh sau từ `mobile/`.
 
    ```bash

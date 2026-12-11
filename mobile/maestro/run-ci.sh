@@ -33,17 +33,16 @@ case "$platform" in
     fi
     ;;
   ios)
-    simulator=$(xcrun simctl list devices available -j | jq -er '
-      [.devices | to_entries | sort_by(.key) | reverse | .[]
-        | select(.key | contains(".SimRuntime.iOS-")) | .value[]
-        | select(.name | startswith("iPhone"))][0].udid')
+    runtime="com.apple.CoreSimulator.SimRuntime.iOS-$(xcrun --sdk iphonesimulator --show-sdk-version | tr . -)"
+    simulator=$(xcrun simctl list devices available -j | jq -er --arg runtime "$runtime" '
+      [.devices[$runtime][]? | select(.name | startswith("iPhone"))][0].udid')
     npx expo prebuild --platform ios --no-install 2>&1 | tee "$results/build.log"
     pod install --project-directory=ios 2>&1 | tee -a "$results/build.log"
     workspace=ios/AuraMuseumDev.xcworkspace
     derived_data="${RUNNER_TEMP:?}/maestro-ios-build"
     RCT_NO_LAUNCH_PACKAGER=true xcodebuild -workspace "$workspace" -scheme AuraMuseumDev \
       -configuration Debug -destination "id=$simulator" -derivedDataPath "$derived_data" \
-      CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee -a "$results/build.log"
+      COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee -a "$results/build.log"
     xcrun simctl boot "$simulator"
     xcrun simctl bootstatus "$simulator" -b
     xcrun simctl list devices booted >"$results/ios-device.txt"
@@ -67,7 +66,8 @@ case "$platform" in
     adb exec-out screencap -p >"$results/screen.png" || true
     ;;
   ios)
-    xcrun simctl spawn "$simulator" log show --last 5m --predicate 'process == "AuraMuseumDev"' \
+    xcrun simctl spawn "$simulator" log show --last 5m \
+      --predicate 'process == "AuraMuseumDev" OR eventMessage CONTAINS "com.auramuseum.mobile"' \
       >"$results/ios-app.log" 2>&1 || true
     xcrun simctl io "$simulator" screenshot "$results/screen.png" || true
     ;;
