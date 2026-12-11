@@ -1,0 +1,51 @@
+# Ma trận kiểm thử Mobile trên thiết bị thật (#284)
+
+Phạm vi MOB-E14-05. Baseline lập ma trận `dev@9115b00e`. Kết quả phải gắn với build internal dùng để quyết định phát hành. Build ký và cấu hình API staging đang chờ [#268](https://github.com/ailabs26/ailabs-museum/issues/268). Các ô ban đầu ghi `BLOCKED` vì chưa có bằng chứng thiết bị cho build đó.
+
+## Thiết bị và môi trường cần ghi nhận
+
+Đây là nhóm thiết bị cần bố trí theo [test plan](../plans/261118-mobile-expo-visitor-app/test-plan.md). Ghi model, OS, RAM, build ID, profile, SHA và tier thực tế từ máy khi chạy. Giữ riêng bản ghi emulator/simulator và máy thật.
+
+| Nhóm | Loại | Model / OS / RAM | Build ID / profile / SHA | Tier / AR | Locale, theme, mạng cần thử |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | Android thật, máy tầm trung | Chờ thiết bị | Chờ #268 | Auto, ghi tier; kiểm tra ARCore | VI/EN, sáng/tối, Wi-Fi, offline, kết nối lại |
+| A2 | Android thật, máy đời mới | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công; ưu tiên máy hỗ trợ ARCore | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
+| I1 | iPhone thật, đời cũ còn được hỗ trợ | Chờ thiết bị | Chờ #268 | Auto, ghi tier và hỗ trợ ARKit | VI/EN, sáng/tối, Wi-Fi, offline, kết nối lại |
+| I2 | iPhone thật, đời mới hỗ trợ ARKit | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
+| EA | Android emulator | Ghi API/RAM từ runner | Ghi checkout SHA/debug | 2D smoke | Fixture #273 |
+| SI | iOS simulator | Ghi OS/model từ runner | Ghi checkout SHA/debug | 2D smoke | Fixture #273 |
+
+## Kết quả máy thật
+
+Ghi `PASS` khi có bằng chứng chạy đạt, `FAIL` kèm issue và bước tái hiện khi có lỗi, `BLOCKED` kèm điều kiện thiếu, `NOT_SUPPORTED` khi chính thiết bị xác nhận thiếu capability. Thay từng ô bằng trạng thái kết quả và mã lượt chạy, ví dụ `PASS A1-01`. Với ca `NOT_SUPPORTED` của AR, vẫn chạy và ghi kết quả của luồng 2D dự phòng. `B268` bên dưới nghĩa là `BLOCKED (#268)`.
+
+| Ca | Kỳ vọng cần xác nhận | A1 | A2 | I1 | I2 | Owner / evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| Khởi động và visitor 2D | Chạy cold start, mở bốn tab, chọn đúng phòng → Catalogue → Detail. Back về đúng màn và giữ lựa chọn. | B268 | B268 | B268 | B268 | TV5, #273 |
+| Search / Settings | Đổi bộ lọc, mở kết quả, Back giữ truy vấn. Đổi locale/theme, tải lại app và kiểm tra cấu hình tương ứng. | B268 | B268 | B268 | B268 | TV3 + TV5, TV3 E14-03 |
+| Audio / transcript | Phát, tạm dừng, tua, đổi track, background/foreground. Kiểm tra audio dừng khi rời Detail và phát bản đã tải khi offline. | B268 | B268 | B268 | B268 | TV3 + TV2, #274 |
+| Offline và restart | Tải phòng, bật airplane mode và cold start. Phòng đã tải mở được, phòng chưa tải báo trạng thái. Tắt airplane mode rồi thử lại. | B268 | B268 | B268 | B268 | TV2 + TV5, #275 / #276 |
+| Safe area và font scale | Kiểm tra ở 1×, 1.3×, 2× và cả hai theme. Các nút chạm được, không che bởi system bars hoặc bàn phím. | B268 | B268 | B268 | B268 | TV5, #282 |
+| VoiceOver / TalkBack | Duyệt focus, nghe nhãn/trạng thái, xử lý loading/offline, mở và đóng modal, Back trả về đúng vị trí. | B268 | B268 | B268 | B268 | TV5, #282 |
+| Phòng 3D và fallback | Model tải được, camera hoạt động, lỗi GLB có lối sang 2D. Ghi model + tier đang chạy. | B268 | B268 | B268 | B268 | TV4 + TV5, #280 / #283 |
+| Hotspot và guided tour | Chọn đúng hotspot, kiểm tra story trước/sau và progress. Tour start/pause/next/exit giữ đúng lựa chọn. Bật giảm chuyển động rồi chạy lại. | B268 | B268 | B268 | B268 | TV4 + TV5, #283 |
+| AR và vòng đời | Thử quyền camera, đặt model, xoay/zoom, hotspot, mất tracking và quay lại đúng phòng. Thử lần nữa sau khi chuyển app ra nền và quay lại. | B268 | B268 | B268 | B268 | TV4 + TV1, #281 |
+| Hiệu năng | Đo cold start native, FPS/p95 khi đi trong phòng 5 model, RAM peak/steady và RAM sau 10 lần vào/ra. | B268 | B268 | B268 | B268 | TV2 + TV4, #277 / #280 |
+
+## Bằng chứng đầu vào
+
+| Đầu vào | Trạng thái khi lập ma trận | Thứ cần nhập |
+| --- | --- | --- |
+| [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268) | Chờ cấu hình/ký build và API staging | Build ID, profile, SHA và bằng chứng cài/mở theo từng máy. |
+| [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Chờ kết quả runner | Link run, JUnit, trace/log và mã nhóm EA/SI hoặc thiết bị thật đã dùng. E14-03 của TV3 cần thêm evidence cho audio/offline. |
+| [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | Chờ retest native | Clip VoiceOver/TalkBack, bảng focus và font scale. |
+| [AR #281](https://github.com/ailabs26/ailabs-museum/issues/281) | Issue đã đánh dấu checklist. Chưa có link evidence kèm model, OS, build ID và SHA trong nội dung issue. | Video/log và bản ghi máy chạy để đối chiếu với build đang nghiệm thu. |
+| [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277) | Chờ native build, máy tầm trung và phòng 5 model | Raw log, phép đo trên từng tier, profile và SHA; ghi cả cold/warm cache. |
+
+Lưu một bản ghi cho mỗi lượt chạy có mã như `A1-01`, ngày, người kiểm thử, thông tin thiết bị ở bảng trên, phiên bản bộ dữ liệu, trạng thái mạng, danh sách ca chạy, log/clip và issue lỗi. Khi retest, ghi mã lượt mới và SHA bản sửa cạnh kết quả cũ.
+
+## Điều kiện bàn giao internal release
+
+- Xác nhận build internal đúng SHA trên ít nhất một Android thật và một iPhone thật, cùng evidence kết quả các luồng visitor và trợ năng của hai hệ điều hành. Thực hiện AR trên thiết bị có capability hoặc ghi `NOT_SUPPORTED` và evidence của 2D fallback tương ứng.
+- Tổng hợp kết quả E2E Android/iOS và số đo thực tế vào cùng báo cáo. [Kế hoạch hiệu năng](../plans/261118-mobile-expo-visitor-app/performance.md) đặt mục tiêu cold start ≤3 giây và phòng 3D ≥30 FPS trên máy tầm trung. TV2 và lead xác nhận các ngưỡng RAM đề xuất trước khi dùng chúng để chặn release.
+- Mọi lỗi chặn luồng visitor và release phải có issue, owner và lượt retest đạt. Ghi rõ ca bị `BLOCKED` và quyết định của người phụ trách release. Bàn giao bảng và evidence vào [checklist internal distribution #272](https://github.com/ailabs26/ailabs-museum/issues/272).
