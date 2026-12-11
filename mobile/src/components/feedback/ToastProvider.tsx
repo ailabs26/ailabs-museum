@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { useTheme } from '@/theme/ThemeProvider';
+import { palette } from '@/theme/tokens';
 
 export type ToastType = 'info' | 'success' | 'error';
 
@@ -59,21 +60,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastView({ toast }: { toast: ToastState }) {
   const theme = useTheme();
-  const bg =
-    toast.type === 'success'
-      ? theme.colors.primary
-      : toast.type === 'error'
-        ? theme.colors.danger
-        : theme.colors.text;
+  const colors = {
+    success: { backgroundColor: theme.colors.primary, color: theme.colors.primaryText },
+    error: { backgroundColor: theme.colors.danger, color: palette.white },
+    info: { backgroundColor: theme.colors.text, color: theme.colors.background },
+  }[toast.type];
   return (
     <View pointerEvents="none" style={styles.wrap}>
       <View
         accessible
         accessibilityRole="alert"
         accessibilityLiveRegion="assertive"
-        style={[styles.toast, { backgroundColor: bg, borderRadius: theme.radius.md }]}
+        style={[styles.toast, { backgroundColor: colors.backgroundColor, borderRadius: theme.radius.md }]}
       >
-        <AppText variant="label" color="primaryText" style={{ textAlign: 'center' }}>
+        <AppText variant="label" style={{ color: colors.color, textAlign: 'center' }}>
           {toast.message}
         </AppText>
       </View>

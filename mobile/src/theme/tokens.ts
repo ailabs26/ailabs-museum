@@ -67,7 +67,7 @@ const darkColors: ThemeColors = {
   text: palette.gray50,
   textMuted: palette.gray200,
   primary: palette.teal600,
-  primaryText: palette.white,
+  primaryText: palette.black,
   border: palette.gray700,
   danger: palette.red600,
 };
