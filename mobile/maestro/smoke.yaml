@@ -6,7 +6,8 @@ name: Visitor tabs and catalogue
 - extendedWaitUntil:
     visible:
       id: home-heading
-    timeout: 90000
+    # A cold iOS Metro bundle took about 98 seconds on the hosted runner.
+    timeout: 180000
 - tapOn:
     id: tab-search
 - assertVisible:
