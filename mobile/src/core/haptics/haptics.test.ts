@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { resetPreferencesForTests, setPreference } from '@/core/preferences/preferencesStore';
 import { triggerSelectionFeedback } from './haptics';
 
 const mockSelectionAsync = jest.fn<Promise<void> | undefined, []>(() => Promise.resolve());
@@ -16,6 +17,7 @@ afterEach(() => {
   mockExportedSelectionAsync = mockSelectionAsync;
   mockSelectionAsync.mockReset().mockImplementation(() => Promise.resolve());
   Platform.OS = originalOs;
+  resetPreferencesForTests();
 });
 
 describe('triggerSelectionFeedback (MOB-E7-05)', () => {
@@ -74,5 +76,14 @@ describe('triggerSelectionFeedback (MOB-E7-05)', () => {
     mockExportedSelectionAsync = undefined;
     expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
     expect(mockSelectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('tôn trọng tùy chọn tắt phản hồi rung trong Cài đặt', () => {
+    Platform.OS = 'ios';
+    setPreference('haptics', false);
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(false);
+    expect(mockSelectionAsync).not.toHaveBeenCalled();
+    setPreference('haptics', true);
+    expect(triggerSelectionFeedback({ reducedMotion: false })).toBe(true);
   });
 });

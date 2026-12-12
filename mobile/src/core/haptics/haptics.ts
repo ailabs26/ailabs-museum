@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
+import { getPreferences } from '@/core/preferences/preferencesStore';
 
 export interface SelectionFeedbackOptions {
   /** Người dùng bật "Giảm chuyển động" trong OS — bỏ qua rung để tôn trọng lựa chọn đó. */
@@ -21,7 +22,8 @@ export function triggerSelectionFeedback({
   reducedMotion,
   enabled = true,
 }: SelectionFeedbackOptions): boolean {
-  if (!enabled || reducedMotion || !isNativeHapticsPlatform(Platform.OS)) return false;
+  // Khách tắt "Phản hồi rung" trong Cài đặt thì không rung ở bất kỳ đâu (Phase 7).
+  if (!enabled || reducedMotion || !getPreferences().haptics || !isNativeHapticsPlatform(Platform.OS)) return false;
   if (typeof Haptics.selectionAsync !== 'function') return false;
 
   try {
