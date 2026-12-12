@@ -9,6 +9,14 @@ const screens: ScreenProps[] = [];
 let screenOptions: Record<string, unknown> = {};
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/bottom-tabs', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { BottomTabBar: () => <Text testID="bottom-tab-bar" /> };
+});
+jest.mock('@/features/audio/MiniAudioBar', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { MiniAudioBar: () => <Text testID="mini-audio-slot" /> };
+});
 jest.mock('expo-router', () => {
   const Tabs = ({ children, screenOptions: options }: { children: ReactNode; screenOptions: Record<string, unknown> }) => {
     screenOptions = options;

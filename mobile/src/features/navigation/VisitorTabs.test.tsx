@@ -6,6 +6,14 @@ import TabsLayout from '../../../app/(tabs)/_layout';
 
 let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
+jest.mock('@react-navigation/bottom-tabs', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { BottomTabBar: () => <Text testID="bottom-tab-bar" /> };
+});
+jest.mock('@/features/audio/MiniAudioBar', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { MiniAudioBar: () => <Text testID="mini-audio-slot" /> };
+});
 beforeEach(() => { mockFocused = true; });
 
 jest.mock('expo-router', () => {
@@ -65,4 +73,12 @@ it('marks the focused tab with a thin bronze indicator above its icon', () => {
   render(<TabsLayout />);
   expect(screen.getByTestId('tab-home-indicator')).toBeTruthy();
   expect(screen.queryByTestId('tab-rooms-indicator')).toBeNull();
+});
+
+it('stacks the shared mini audio bar directly above the bottom tab bar', () => {
+  render(<TabsLayout />);
+  const tabBar = jest.mocked(Tabs).mock.lastCall?.[0].tabBar as (props: object) => React.ReactElement;
+  render(tabBar({}));
+  const slots = screen.getAllByTestId(/^(mini-audio-slot|bottom-tab-bar)$/).map((node) => node.props.testID);
+  expect(slots).toEqual(['mini-audio-slot', 'bottom-tab-bar']);
 });

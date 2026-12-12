@@ -1,4 +1,5 @@
 
+import { BottomTabBar } from '@react-navigation/bottom-tabs';
 import { useIsFocused } from '@react-navigation/native';
 import { Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -6,6 +7,7 @@ import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
+import { MiniAudioBar } from '@/features/audio/MiniAudioBar';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 
 export default function TabsLayout() {
@@ -53,7 +55,15 @@ export default function TabsLayout() {
 
   return (
     // Visited-tab history avoids a browser Back to a Home route that was never visited.
-    <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined} screenOptions={{
+    <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined}
+      // Thanh nghe thuyết minh nổi ngay trên tab bar khi khách đang nghe dở (Phase 5).
+      tabBar={(props) => (
+        <View style={{ backgroundColor: theme.background }}>
+          <MiniAudioBar />
+          <BottomTabBar {...props} />
+        </View>
+      )}
+      screenOptions={{
       headerShown: false,
       // Android: tránh tab bar bị đẩy lên trên bàn phím ở tab Tìm kiếm.
       tabBarHideOnKeyboard: true,

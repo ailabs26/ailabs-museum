@@ -9,6 +9,7 @@ import { I18nProvider, useT } from '@/core/i18n/I18nProvider';
 import { initSentry } from '@/core/observability/sentry';
 import { useStartupTiming } from '@/core/observability/startup-timing';
 import { QueryProvider } from '@/core/query/QueryProvider';
+import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
 import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -84,9 +85,12 @@ export default function RootLayout() {
               <CatalogueFontsProvider loaded={fontsLoaded}>
                 <StatusBar style="auto" />
                 <ToastProvider>
-                  <OfflineAware>
-                    <RootStack />
-                  </OfflineAware>
+                  {/* Một phiên thuyết minh chung toàn app: nghe tiếp khi chuyển trang (Phase 5). */}
+                  <GlobalAudioProvider>
+                    <OfflineAware>
+                      <RootStack />
+                    </OfflineAware>
+                  </GlobalAudioProvider>
                 </ToastProvider>
               </CatalogueFontsProvider>
             </ThemeProvider>
