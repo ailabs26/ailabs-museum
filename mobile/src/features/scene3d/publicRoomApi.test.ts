@@ -53,6 +53,21 @@ describe('publicRoomApi', () => {
     await expect(publicRoomApi.detail(summary.slug)).resolves.toEqual(detail);
   });
 
+  it('reads the additive room card fields and ignores broken values without failing the list', async () => {
+    const card = { ...summary, exhibitCount: 12, coverImageUrl: 'https://cdn.test/cover.webp' };
+    const legacy = { ...summary, id: exhibit.id, slug: 'legacy' };
+    const broken = { ...summary, id: '30000000-0000-4000-8000-000000000003', slug: 'broken', exhibitCount: -1, coverImageUrl: 7 };
+    serve([card, legacy, broken]);
+    const rooms = await publicRoomApi.list();
+    expect(rooms[0]).toMatchObject({ exhibitCount: 12, coverImageUrl: 'https://cdn.test/cover.webp' });
+    expect(rooms[1]?.exhibitCount).toBeUndefined();
+    expect(rooms[1]?.coverImageUrl).toBeUndefined();
+    expect(rooms[2]).toMatchObject({ slug: 'broken', exhibitCount: undefined, coverImageUrl: undefined });
+
+    serve([{ ...summary, coverImageUrl: null, exhibitCount: 0 }]);
+    await expect(publicRoomApi.list()).resolves.toEqual([{ ...summary, coverImageUrl: null, exhibitCount: 0 }]);
+  });
+
   it('rejects invalid room copy and exhibit transcript types', async () => {
     serve([{ ...summary, i18n: { fr: { name: 42, description: null } } }]);
     await expect(publicRoomApi.list()).rejects.toThrow('không hợp lệ');
