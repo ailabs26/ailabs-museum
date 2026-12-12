@@ -6,7 +6,9 @@
   content: ''; position: absolute; inset: 0 auto 0 0; width: 4px;
   background: var(--stat-accent, var(--mantine-color-blue-5));
 }
-.card:hover { transform: translateY(-3px); box-shadow: var(--mantine-shadow-md); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-3px); box-shadow: var(--mantine-shadow-md); }
+}
 
 .deltaUp, .deltaDown {
   display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; border-radius: 999px;

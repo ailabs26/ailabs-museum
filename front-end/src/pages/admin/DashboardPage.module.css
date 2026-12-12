@@ -1,0 +1,11 @@
+.analytics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-xl);
+}
+.analytics > * { min-width: 0; }
+.activity > :global(.mantine-Paper-root) { height: 100%; }
+@media (max-width: 62em) {
+  .analytics { grid-template-columns: minmax(0, 1fr); }
+}

@@ -17,7 +17,7 @@ test('the collection banner introduces the room and the shared gallery', async (
   const title = main.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('Bộ sưu tập');
   const banner = main.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
-  await expect(banner).toHaveCSS('background-color', 'rgb(23, 34, 31)');
+  await expect(banner).toHaveCSS('border-bottom-width', '1px');
   expect((await banner.boundingBox())!.height).toBeGreaterThanOrEqual(240);
 
   const room = main.getByRole('region', { name: roomA.name, exact: true });
@@ -137,7 +137,7 @@ test('moving cross-room results preserves the 300ms debounce', async ({ page }) 
 
 test('opening an exhibit from Home and Collection keeps the selected room on return', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Xem Danh mục Bộ sưu tập' }).click();
+  await page.getByRole('link', { name: 'Xem bộ sưu tập', exact: true }).click();
   await page.getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page).toHaveURL(/\/collection\?room=ceramics$/);
   await page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' }).fill(roomB.exhibits[0].name);

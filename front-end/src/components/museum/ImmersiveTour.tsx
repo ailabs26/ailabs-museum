@@ -43,7 +43,7 @@ export function ImmersiveTour({ containerRef, roomName, onClose, onEscape, hasMo
     <FocusTrap active={!hasModal} innerRef={containerRef}>
       <div className={classes.immersive} data-immersive-tour="true" role="dialog" aria-modal="true"
         aria-label={t('ui.immersive.aria', 'Tham quan bảo tàng')} tabIndex={-1}>
-        <header className={classes.header}>
+        <header className={classes.header} data-motion="panel">
           <div className={classes.identity}><span>{t('ui.immersive.eyebrow', 'AURA MUSEUM / KHÔNG GIAN DI SẢN')}</span><h2>{roomName}</h2></div>
           <Button variant="default" onClick={onClose} aria-label={t('ui.immersive.exit', 'Thoát tham quan')}>{t('ui.immersive.exit', 'Thoát tham quan')} <span aria-hidden="true"> ×</span></Button>
         </header>

@@ -21,8 +21,9 @@ export interface ResponsiveImage extends ResponsiveSource {
 export const IMAGE_SIZES = {
   /** Thẻ trong lưới 1 → 2 → 3 cột. */
   card: '(min-width: 62em) 33vw, (min-width: 48em) 50vw, 100vw',
-  /** Hero trang chủ: cột giữa ở màn rộng, cả màn ở điện thoại. */
-  hero: '(min-width: 48em) 50vw, 100vw',
+  /** Ảnh chủ đạo có thể mở gần hết màn hình trên desktop. */
+  hero: '(min-width: 64em) 96vw, (min-width: 48em) 70vw, 100vw',
+  heroSupporting: '(min-width: 48em) 34vw, 50vw',
   /** Ảnh chính trang chi tiết hiện vật. */
   detail: '(min-width: 62em) 50vw, 100vw',
   /** Panel cạnh cảnh 3D / cột so sánh (tối đa ~420 px). */

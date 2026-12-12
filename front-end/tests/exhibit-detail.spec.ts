@@ -270,7 +270,7 @@ test('[D06] complete detail remains readable without WebGL and reflows in both c
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/collection/sculpture/exhibits/${item.id}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /"Noto Serif"/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /"Newsreader Variable"/);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Câu chuyện hiện vật', 'Bản thuyết minh', 'Điểm chú ý']);
       await expect(page.getByText(item.transcript, { exact: true })).toBeVisible();
       await expect(page.getByText('Chi tiết vẫn đọc được', { exact: true })).toBeVisible();

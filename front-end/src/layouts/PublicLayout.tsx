@@ -56,10 +56,10 @@ function PublicLayoutContent() {
     <div className={classes.layout}>
       <a className={classes.skipLink} href="#public-content">{t('ui.skip-link', 'Đến nội dung chính')}</a>
       <header className={`${classes.header} ${scrolled ? classes.headerScrolled : ''}`}>
-        <Container size="lg" className={classes.headerInner}>
+        <Container size={1440} className={classes.headerInner}>
           <Link to="/" className={classes.brand} aria-label={t('ui.brand.home-aria', 'Aura Museum — Trang chủ')}>
             <span className={classes.brandMark}><img src={auraMark} width="26" height="26" alt="" /></span>
-            <span>AURA <span className={classes.brandDetail}>DIGITAL MUSEUM</span></span>
+            <span>Aura Museum</span>
           </Link>
 
           <nav aria-label={t('ui.nav.main-aria', 'Điều hướng chính')} className={classes.navigation}>
@@ -110,7 +110,7 @@ function PublicLayoutContent() {
       </main>
 
       <footer className={classes.footer}>
-        <Container size="lg">
+        <Container size={1440}>
           <div className={classes.footerGrid}>
             <div className={classes.footerBrandCol}>
               <Link to="/" className={classes.footerBrand}>
@@ -142,7 +142,6 @@ function PublicLayoutContent() {
           </div>
           <div className={classes.footerBottom}>
             <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
-            <small>{t('ui.footer.design', 'Thiết kế theo Aura Design System 2.0')}</small>
           </div>
         </Container>
       </footer>

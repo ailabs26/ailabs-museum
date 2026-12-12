@@ -1,12 +1,12 @@
-.page { --mantine-color-dimmed: var(--aura-muted, #64748b); color: var(--aura-ink, #0f172a); }
+.page { --mantine-color-dimmed: var(--public-muted); color: var(--public-ink); padding-inline: var(--public-gutter); }
 .page :global(.mantine-Button-root) { min-height: 44px; }
-.heading { font-family: var(--aura-font-display); font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; color: var(--aura-ink); }
-.eyebrow { color: var(--aura-emerald, #0d9488); letter-spacing: 0.14em; }
-.lead { color: var(--aura-muted, #64748b); }
-.toolbar { padding: 18px 0; border-block: 1px solid var(--aura-glass-border, #e2e8f0); }
+.heading { font: 500 clamp(3rem, 7vw, 7rem)/.93 var(--public-font-display); letter-spacing: -.045em; overflow-wrap: anywhere; color: var(--public-ink); }
+.eyebrow { color: var(--public-bronze-text); letter-spacing: 0.14em; }
+.lead { color: var(--public-muted); }
+.toolbar { padding: 18px 0; border-block: 1px solid var(--public-border); }
 .roomSelect { width: min(100%, 360px); }
 .roomSelect select { min-height: 44px; background: #fcfaf5; border-color: #c6bcaa; color: #263b36; color-scheme: light; }
-.introTitle { font-family: var(--aura-font-display); font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -0.02em; color: var(--aura-ink); }
+.introTitle { max-width: 15ch; font: 500 clamp(2.8rem, 6vw, 6rem)/.9 var(--public-font-display); letter-spacing: -.045em; color: inherit; text-wrap: balance; }
 .stage { display: grid; gap: 16px; min-width: 0; }
 .stageDetails { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
 @media (max-width: 800px) {
@@ -20,8 +20,7 @@
   background: var(--aura-surface-2, #f1f5f9);
   color: var(--aura-ink, #0f172a);
   border: 1px solid var(--aura-glass-border, #e2e8f0);
-  border-radius: 20px;
-  box-shadow: var(--aura-shadow-card);
+  border-radius: var(--public-radius-card);
 }
 
 .viewport canvas:focus-visible {
@@ -34,12 +33,28 @@
 }
 
 .intro {
-  color: var(--aura-ink);
-  min-height: clamp(360px, 64svh, 740px);
-  background:
-    radial-gradient(ellipse at 50% 110%, rgba(16, 185, 129, 0.22) 0%, transparent 65%),
-    radial-gradient(ellipse at 85% -10%, rgba(245, 158, 11, 0.15) 0%, transparent 55%),
-    linear-gradient(135deg, var(--aura-bg-alt), var(--aura-surface));
+  min-height: clamp(400px, 57svh, 660px);
+  padding: clamp(24px, 6vw, 88px);
+  position: relative;
+  isolation: isolate;
+  color: #fff9ec;
+  background: #382a22;
+}
+.introBackdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, #1a100bdd, #1a100b66 60%, #1a100b26),
+    linear-gradient(0deg, #1a100bcc, transparent 75%), url('@/assets/aura-gallery.webp');
+  background-position: center;
+  background-size: cover;
+}
+@media (max-width: 48em) {
+  .introBackdrop {
+    background-image: linear-gradient(0deg, #1a100bf2, #1a100b66 65%, #1a100b33), url('@/assets/aura-gallery-small.webp');
+    background-position: 69% center;
+  }
 }
 
 .immersiveRoomSelect { position: absolute; z-index: 5; top: 100px; left: 24px; max-width: 240px; }

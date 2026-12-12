@@ -25,21 +25,21 @@ test('cards use the heritage surface and typography in light and dark themes', a
   await installMuseumApi(page);
   const grid = page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' });
   for (const [colorScheme, surface, border] of [
-    ['light', 'rgb(255, 249, 240)', 'rgb(217, 205, 187)'],
-    ['dark', 'rgb(27, 40, 36)', 'rgb(58, 74, 67)'],
+    ['light', 'rgb(233, 223, 207)', 'rgb(213, 200, 181)'],
+    ['dark', 'rgb(58, 49, 38)', 'rgb(83, 70, 58)'],
   ] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto('/collection?room=sculpture');
     await expect(grid.getByRole('listitem')).toHaveCount(5);
     const card = grid.getByRole('listitem').first();
     const styles = await card.evaluate((element) => ({
-      background: getComputedStyle(element).backgroundColor,
-      border: getComputedStyle(element).borderTopColor,
+      background: getComputedStyle(element.firstElementChild!).backgroundColor,
+      border: getComputedStyle(element).borderBottomColor,
       titleFont: getComputedStyle(element.querySelector('h3')!).fontFamily,
     }));
     expect(styles.background).toBe(surface);
     expect(styles.border).toBe(border);
-    expect(styles.titleFont).toContain('Noto Serif');
+    expect(styles.titleFont).toContain('Newsreader Variable');
 
     const detail = card.getByRole('link', { name: `Xem chi tiết ${roomA.exhibits[0].name}`, exact: true });
     await detail.focus();
