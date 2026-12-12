@@ -24,7 +24,8 @@ it('features the published poster and opens the same exhibit', () => {
   const poster = screen.getByTestId('home-hero-image', { includeHiddenElements: true });
   expect(poster.props.source).toBe(image.url);
   expect(poster.props.alt).toBe('Ảnh gốm');
-  expect(poster.props.contentFit).toBe('contain');
+  expect(poster.props.contentFit).toBe('cover');
+  expect(screen.getByText('TUYỂN CHỌN CỦA GIÁM TUYỂN')).toBeOnTheScreen();
   const action = screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ });
   expect(StyleSheet.flatten(action.props.style)).toMatchObject({ minHeight: 48 });
   fireEvent.press(action);
@@ -33,6 +34,24 @@ it('features the published poster and opens the same exhibit', () => {
   });
   fireEvent.press(screen.getByRole('link', { name: 'Tham quan 3D' }));
   expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: firstRoom.slug } });
+});
+
+it('pairs a champagne primary CTA with a glass secondary CTA on one row over the gallery artwork', () => {
+  render(<HomeHero hero={hero} firstRoom={firstRoom} canVisit3d />);
+  expect(screen.getByTestId('home-hero-artwork', { includeHiddenElements: true }).props.contentFit).toBe('cover');
+  expect(screen.getByTestId('home-hero-scrim', { includeHiddenElements: true })).toBeTruthy();
+  const primary = StyleSheet.flatten(screen.getByRole('link', { name: 'Tham quan 3D' }).props.style);
+  const secondary = StyleSheet.flatten(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' }).props.style);
+  expect(primary.backgroundColor).toBe('#F6E9D6');
+  expect(secondary.backgroundColor).toBe('rgba(255, 250, 242, 0.14)');
+  expect(primary.flexGrow).toBe(1);
+  expect(secondary.flexGrow).toBe(1);
+});
+
+it('promotes the collection link to the primary CTA without 3D', () => {
+  render(<HomeHero canVisit3d={false} />);
+  expect(StyleSheet.flatten(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' }).props.style).backgroundColor)
+    .toBe('#F6E9D6');
 });
 
 it('always links to rooms and omits unrelated actions without a poster or 3D flag', () => {
@@ -50,8 +69,8 @@ it('preserves the failed frame and link until media identity changes', () => {
   const original = screen.getByTestId('home-hero-image');
   const oldError = original.props.onError;
   fireEvent(original, 'error');
-  expect(StyleSheet.flatten(screen.getByTestId('home-hero-frame').props.style).aspectRatio).toBe(4 / 3);
-  expect(screen.getByText('Chưa có ảnh hiện vật')).toBeOnTheScreen();
+  expect(StyleSheet.flatten(screen.getByTestId('home-hero-frame').props.style)).toMatchObject({ width: 56, height: 56 });
+  expect(screen.queryByTestId('home-hero-image')).toBeNull();
   expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen();
   rerender(<HomeHero hero={{ ...current, exhibit: { ...current.exhibit, name: 'Vase' } }} canVisit3d />);
   expect(screen.queryByTestId('home-hero-image')).toBeNull();
