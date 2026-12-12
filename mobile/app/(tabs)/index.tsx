@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { isFeatureEnabled } from '@/config/env';
 import { useT } from '@/core/i18n/I18nProvider';
@@ -11,6 +10,7 @@ import { HomeHero } from '@/features/home/HomeHero';
 import { HomeRoomsSection } from '@/features/home/HomeRoomsSection';
 import { HomeTopBar } from '@/features/home/HomeTopBar';
 import { useHomeContent } from '@/features/home/useHomeContent';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -18,16 +18,7 @@ export default function HomeScreen() {
   const theme = useCatalogueTheme();
   const home = useHomeContent();
   const canVisit3d = isFeatureEnabled('scene3d');
-  const [refreshing, setRefreshing] = useState(false);
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await home.refresh();
-    } finally {
-      setRefreshing(false);
-    }
-  };
+  const { refreshing, onRefresh } = usePullRefresh(home.refresh);
 
   return (
     <CatalogueSurface edges={['top', 'left', 'right']}>
