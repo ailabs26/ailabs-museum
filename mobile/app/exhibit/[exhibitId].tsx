@@ -2,7 +2,8 @@ import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { saveArReturnState } from '@/features/ar/arReturnState';
 import { isFeatureEnabled } from '@/config/env';
 import { useIsOnline } from '@/core/network/online-status';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
@@ -85,6 +86,11 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
       status={status}
       canVisit3d={isFeatureEnabled('scene3d')}
       active={active}
+      onOpenAr={isFeatureEnabled('ar') && Platform.OS !== 'web' ? () => {
+        saveArReturnState({ roomSlug: slug, exhibitId: exhibit.id, viewMode: '3d' });
+        router.push({ pathname: '/ar-exhibit', params: { roomSlug: slug, exhibitId: exhibit.id } });
+      } : undefined}
+      onSelectRelated={(nextId) => router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: nextId, slug } })}
       onReport={() => router.push({
         pathname: '/report/[exhibitId]',
         params: {
