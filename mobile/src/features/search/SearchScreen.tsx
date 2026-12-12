@@ -156,7 +156,7 @@ export function SearchScreen() {
                 {roomOptions.map((room) => (
                   <Link key={room.id} href={{ pathname: '/catalogue/[slug]', params: { slug: room.slug } }} asChild>
                     <Pressable accessibilityRole="link" accessibilityLabel={room.name}
-                      style={[styles.chip, styles.chipBody, { borderColor: theme.border, backgroundColor: theme.paper }]}>
+                      style={{ ...styles.chip, ...styles.chipBody, borderColor: theme.border, backgroundColor: theme.paper }}>
                       <VisitorIcon name="easel" color={theme.bronzeText} size={16} />
                       <Text numberOfLines={1} style={[styles.chipText, theme.type.medium, { color: theme.ink }]}>{room.name}</Text>
                     </Pressable>

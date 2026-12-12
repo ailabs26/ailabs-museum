@@ -26,6 +26,7 @@ export function RoomCard({ room, renderOfflineControl, show3d = true }: {
   const theme = useCatalogueTheme();
   const reducedMotion = useReducedMotion();
   const [coverFailed, setCoverFailed] = useState(false);
+  const [surfacePressed, setSurfacePressed] = useState(false);
   const explore = t('ui.mobile.rooms.explore-collection', 'Khám phá bộ sưu tập');
   const open3d = t('ui.mobile.catalogue.open-3d', 'Tham quan 3D');
   const enter3d = t('ui.mobile.rooms.enter-3d', 'Vào 3D');
@@ -48,7 +49,9 @@ export function RoomCard({ room, renderOfflineControl, show3d = true }: {
           <Pressable
             testID={`room-surface-${room.id}`}
             accessible={false}
-            style={({ pressed }) => ({ opacity: pressed ? (reducedMotion ? 0.85 : 0.92) : 1 })}
+            onPressIn={() => setSurfacePressed(true)}
+            onPressOut={() => setSurfacePressed(false)}
+            style={{ opacity: surfacePressed ? (reducedMotion ? 0.85 : 0.92) : 1 }}
           >
             <View
               testID="room-banner"

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -23,9 +23,10 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style, testI
       opacity.setValue(1);
       return undefined;
     }
+    const useNativeDriver = Platform.OS !== 'web';
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(opacity, { toValue: 0.55, duration: 750, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 750, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0.55, duration: 750, useNativeDriver }),
+      Animated.timing(opacity, { toValue: 1, duration: 750, useNativeDriver }),
     ]));
     loop.start();
     return () => loop.stop();

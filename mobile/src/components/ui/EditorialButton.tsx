@@ -81,7 +81,7 @@ export function EditorialButton({
         borderWidth: focused ? 2 : variant === 'ghost' ? 0 : 1,
         opacity: disabled ? 0.5 : pressed && reducedMotion ? 0.85 : 1,
         transform: pressed && !reducedMotion ? [{ scale: 0.98 }] : [],
-        ...style,
+        ...StyleSheet.flatten(style),
       }}
     >
       <View style={styles.inner}>
