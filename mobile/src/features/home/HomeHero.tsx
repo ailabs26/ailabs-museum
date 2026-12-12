@@ -12,7 +12,6 @@ import { localizeExhibit } from '@/features/catalogue/localizeContent';
 import type { PublicRoomSummary } from '@/features/scene3d/publicRoomApi';
 import type { HomeExhibit } from './homeContent';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const HERO_ARTWORK = require('../../../assets/aura-gallery-hero.webp');
 
 /** Thumbnail vuông của hiện vật tuyển chọn; lỗi ảnh thì giữ khung và vẽ ký hiệu thay thế. */
