@@ -9,6 +9,8 @@ import { I18nProvider, useT } from '@/core/i18n/I18nProvider';
 import { initSentry } from '@/core/observability/sentry';
 import { useStartupTiming } from '@/core/observability/startup-timing';
 import { QueryProvider } from '@/core/query/QueryProvider';
+import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
+import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 // Give a direct link a Tabs entry underneath it so Back has an in-app destination.
@@ -71,18 +73,22 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  */
 export default function RootLayout() {
   useStartupTiming();
+  // Không chặn render: dùng Georgia / system sans cho tới khi Newsreader + Plus Jakarta Sans sẵn sàng.
+  const fontsLoaded = useEditorialFonts();
   return (
     <SafeAreaProvider>
       <QueryProvider>
         <I18nProvider>
           <AuthProvider>
             <ThemeProvider>
-              <StatusBar style="auto" />
-              <ToastProvider>
-                <OfflineAware>
-                  <RootStack />
-                </OfflineAware>
-              </ToastProvider>
+              <CatalogueFontsProvider loaded={fontsLoaded}>
+                <StatusBar style="auto" />
+                <ToastProvider>
+                  <OfflineAware>
+                    <RootStack />
+                  </OfflineAware>
+                </ToastProvider>
+              </CatalogueFontsProvider>
             </ThemeProvider>
           </AuthProvider>
         </I18nProvider>
