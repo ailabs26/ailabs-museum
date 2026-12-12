@@ -12,6 +12,13 @@ import { REVISION_MEDIA_RELATIONS } from '../constants/revision-media-slots';
 import { ExhibitRevision, RevisionState } from '../entities/exhibit-revision.entity';
 import { Hotspot } from '../entities/hotspot.entity';
 import { ContentReport } from '../../content-reports/entities/content-report.entity';
+import { MediaKind, MediaProcessingState } from '../../media/entities/media.entity';
+
+/** Thống kê công khai của một phòng cho thẻ phòng: số hiện vật công khai + ảnh bìa (storage key). */
+export interface PublicRoomStats {
+  exhibitCount: number;
+  coverStorageKey: string | null;
+}
 
 /** Dùng `\` làm ký tự escape cho ILIKE (khớp với việc escape %/_ ở `q`). */
 const LIKE_ESCAPE = "ESCAPE '\\'";
@@ -358,6 +365,47 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
       .andWhere('exhibit.id = :id', { id })
       .getOne();
     return exhibit?.room ? { exhibitId: exhibit.id, roomSlug: exhibit.room.slug } : null;
+  }
+
+  /** Đếm hiện vật CÔNG KHAI theo phòng — cùng điều kiện với tìm kiếm công khai (bản nháp/ẩn/xóa không tính). */
+  buildPublicRoomCountQuery(): SelectQueryBuilder<Exhibit> {
+    return this.buildPublicSearchIdQuery()
+      .select('exhibit.roomId', 'roomId')
+      .addSelect('COUNT(exhibit.id)::int', 'count')
+      .orderBy()
+      .groupBy('exhibit.roomId');
+  }
+
+  /**
+   * Ảnh bìa của từng phòng: ảnh của hiện vật công khai ĐẦU TIÊN theo thứ tự trưng bày (`DISTINCT ON roomId`,
+   * thứ tự ổn định `roomId, displayOrder, id`). Chỉ ảnh còn sống, đã xử lý xong và đúng loại ảnh.
+   */
+  buildPublicRoomCoverQuery(): SelectQueryBuilder<Exhibit> {
+    return this.buildPublicSearchIdQuery()
+      .innerJoin('publishedRevision.imageMedia', 'image')
+      .andWhere('image.isDeleted = :imageDeleted', { imageDeleted: false })
+      .andWhere('image.processingState = :imageReady', { imageReady: MediaProcessingState.READY })
+      .andWhere('image.kind = :imageKind', { imageKind: MediaKind.IMAGE })
+      .select('exhibit.roomId', 'roomId')
+      .addSelect('image.storageKey', 'storageKey')
+      .distinctOn(['exhibit.roomId']);
+  }
+
+  /** Số hiện vật công khai + storage key ảnh bìa theo phòng (hai truy vấn gộp, không N+1). */
+  async findPublicRoomStats(): Promise<Map<string, PublicRoomStats>> {
+    const [counts, covers] = await Promise.all([
+      this.buildPublicRoomCountQuery().getRawMany<{ roomId: string; count: number | string }>(),
+      this.buildPublicRoomCoverQuery().getRawMany<{ roomId: string; storageKey: string }>(),
+    ]);
+    const stats = new Map<string, PublicRoomStats>();
+    for (const row of counts) {
+      stats.set(row.roomId, { exhibitCount: Number(row.count), coverStorageKey: null });
+    }
+    for (const row of covers) {
+      const entry = stats.get(row.roomId);
+      if (entry) entry.coverStorageKey = row.storageKey;
+    }
+    return stats;
   }
 
   /** Hiện vật công khai cho sitemap: phòng chứa và thời điểm bản đang xuất bản được duyệt. */
