@@ -11,6 +11,7 @@ import { useStartupTiming } from '@/core/observability/startup-timing';
 import { QueryProvider } from '@/core/query/QueryProvider';
 import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
+import { SavedProvider } from '@/features/saved/SavedProvider';
 import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -38,6 +39,14 @@ function RootStack() {
         options={{ headerShown: true, title: t('ui.exhibit.page-title', 'Chi tiết hiện vật') }}
       />
       <Stack.Screen name="e/[exhibitId]" />
+      <Stack.Screen
+        name="scan"
+        options={{ headerShown: true, title: t('ui.mobile.scan.page-title', 'Quét mã QR') }}
+      />
+      <Stack.Screen
+        name="saved"
+        options={{ headerShown: true, title: t('ui.mobile.saved.page-title', 'Hiện vật của tôi') }}
+      />
       <Stack.Screen
         name="report/[exhibitId]"
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
@@ -87,9 +96,11 @@ export default function RootLayout() {
                 <ToastProvider>
                   {/* Một phiên thuyết minh chung toàn app: nghe tiếp khi chuyển trang (Phase 5). */}
                   <GlobalAudioProvider>
-                    <OfflineAware>
-                      <RootStack />
-                    </OfflineAware>
+                    <SavedProvider>
+                      <OfflineAware>
+                        <RootStack />
+                      </OfflineAware>
+                    </SavedProvider>
                   </GlobalAudioProvider>
                 </ToastProvider>
               </CatalogueFontsProvider>
