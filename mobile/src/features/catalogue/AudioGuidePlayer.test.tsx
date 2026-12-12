@@ -77,8 +77,11 @@ describe('AudioGuidePlayer', () => {
     render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: track('en.mp3') }} />));
     await act(async () => undefined);
 
-    fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+    expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: true })).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('radio', { name: 'English', checked: false }));
     await act(async () => undefined);
+    expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: false })).toBeOnTheScreen();
     expect(Audio.Sound.createAsync).toHaveBeenCalledWith(
       { uri: 'en.mp3' },
       expect.any(Object),
@@ -96,7 +99,7 @@ describe('AudioGuidePlayer', () => {
     mockLocale = 'en';
     const { rerender } = render(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
     await act(async () => undefined);
-    expect(screen.getByRole('radio', { name: 'English', selected: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
     expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
       { uri: 'en.mp3' }, { shouldPlay: false }, expect.any(Function),
     );
@@ -140,7 +143,7 @@ describe('AudioGuidePlayer', () => {
     await act(async () => undefined);
     rerender(wrap(<AudioGuidePlayer exhibitId="first" audio={audio} />));
     await act(async () => undefined);
-    expect(screen.getByRole('radio', { name: 'Tiếng Việt', selected: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: true })).toBeTruthy();
     expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
       { uri: 'vi.mp3' }, { shouldPlay: false }, expect.any(Function),
     );
@@ -167,7 +170,7 @@ describe('AudioGuidePlayer', () => {
     expect(screen.getByLabelText('Go back 10 seconds')).toBeTruthy();
     expect(screen.getByLabelText('Go forward 10 seconds')).toBeTruthy();
     expect(screen.getByText('Audio language: English')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'English', selected: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
     expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(2);
   });
 
