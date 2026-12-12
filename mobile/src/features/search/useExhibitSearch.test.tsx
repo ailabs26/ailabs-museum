@@ -75,3 +75,11 @@ it('keeps search disabled while restoring persisted cache', () => {
   act(() => jest.advanceTimersByTime(300));
   expect(search).not.toHaveBeenCalled();
 });
+
+it('submits a recent term immediately without waiting for the debounce', async () => {
+  const { result } = setup();
+  await act(async () => result.current.submit('  bình gốm '));
+  expect(result.current.raw).toBe('  bình gốm ');
+  expect(result.current.committed).toBe('bình gốm');
+  expect(search).toHaveBeenCalledWith({ q: 'bình gốm', locale: 'vi', roomId: null }, 1, expect.anything());
+});
