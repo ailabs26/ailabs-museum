@@ -27,6 +27,7 @@ const mockSound = {
   setPositionAsync: jest.fn(async () => undefined),
   replayAsync: jest.fn(async () => undefined),
   unloadAsync: jest.fn(async () => undefined),
+  setRateAsync: jest.fn(async () => undefined),
 };
 
 jest.mock('expo-av', () => ({
@@ -214,5 +215,17 @@ describe('AudioGuidePlayer', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Tạm dừng audio' }));
     expect(mockSound.pauseAsync).toHaveBeenCalledTimes(1);
     expect(mockSound.playAsync).not.toHaveBeenCalled();
+  });
+
+  it('offers playback speeds as a radio group and applies the chosen rate', async () => {
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    await screen.findByRole('button', { name: 'Phát audio' });
+    const normal = screen.getByTestId('audio-rate-1');
+    expect(normal.props.accessibilityState).toMatchObject({ checked: true });
+    fireEvent.press(screen.getByTestId('audio-rate-1.25'));
+    await act(async () => undefined);
+    expect(mockSound.setRateAsync).toHaveBeenCalledWith(1.25, true, undefined);
+    expect(screen.getByTestId('audio-rate-1.25').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('audio-rate-1').props.accessibilityState).toMatchObject({ checked: false });
   });
 });

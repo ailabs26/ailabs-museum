@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { formatBytes } from '@/shared/format-bytes';
 import { formatDuration } from '@/shared/format-duration';
-import { useAudioGuide } from './useAudioGuide';
+import { PLAYBACK_RATES, useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { useIsOnline } from '@/core/network/online-status';
 import { LOCALES, type AppLocale } from '@/core/i18n/locales';
-import { toBcp47 } from '@/core/i18n/format';
+import { formatNumber, toBcp47 } from '@/core/i18n/format';
+import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
 import type { AudioDownloadError } from './audioOfflineCache';
@@ -68,7 +69,7 @@ export function AudioGuidePlayer({
   if (repin && candidate) setPinned({ identity: sourceIdentity, uri: candidate });
   const source = repin ? candidate : pinValid ? pinned.uri : candidate;
   const playsLocalFile = Boolean(source && source === offline.cachedUri);
-  const { isLoaded, playRequested, positionMillis, durationMillis, error, togglePlay, seekBy } =
+  const { isLoaded, playRequested, positionMillis, durationMillis, error, rate, togglePlay, seekBy, setRate } =
     useAudioGuide(source, {
       active: active && (online || playsLocalFile),
       sessionKey: `${sessionKey}:${locale ?? ''}`,
@@ -81,15 +82,20 @@ export function AudioGuidePlayer({
   const canControl = isLoaded && !error;
 
   return (
-    <View style={[styles.panel, { backgroundColor: theme.paper, borderColor: theme.border }]}>
-      <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink, fontFamily: theme.headingFont }]}>
-        {t('ui.audio.default-label', 'Thuyết minh audio')}
-      </Text>
+    <View style={[styles.panel, theme.cardShadow, { backgroundColor: theme.paper, borderColor: theme.hairline }]}>
+      <View style={styles.titleRow}>
+        <View style={[styles.titleIcon, { backgroundColor: theme.bronzeSoft }]}>
+          <VisitorIcon name="headset-outline" color={theme.bronzeText} size={18} />
+        </View>
+        <Text accessibilityRole="header" style={[styles.heading, theme.type.heading, { color: theme.ink }]}>
+          {t('ui.audio.default-label', 'Thuyết minh audio')}
+        </Text>
+      </View>
 
       {available.length > 1 ? (
         <View
           accessibilityRole="radiogroup"
-          style={styles.controls}
+          style={[styles.segment, { borderColor: theme.border, backgroundColor: theme.background }]}
         >
           {available.map(({ code, label }) => {
             const selected = code === locale;
@@ -101,12 +107,9 @@ export function AudioGuidePlayer({
                 accessibilityLabel={label}
                 accessibilityLanguage={toBcp47(code)}
                 onPress={() => setOverride({ exhibitId, appLocale, trackLocale: code })}
-                style={[styles.track, {
-                  borderColor: theme.action,
-                  backgroundColor: selected ? theme.action : theme.paper,
-                }]}
+                style={[styles.segmentOption, selected && { backgroundColor: theme.action }]}
               >
-                <Text style={[styles.trackText, { color: selected ? theme.onAction : theme.action }]}>
+                <Text style={[styles.trackText, theme.type.bold, { color: selected ? theme.onAction : theme.ink }]}>
                   {label}
                 </Text>
               </Pressable>
@@ -148,49 +151,82 @@ export function AudioGuidePlayer({
         accessibilityRole="progressbar"
         accessibilityLabel={t('ui.mobile.detail.audio-progress', 'Tiến độ thuyết minh')}
         accessibilityValue={durationMillis > 0 ? { now: Math.round(progress * 100), min: 0, max: 100 } : undefined}
-        style={{ height: 4, borderRadius: 2, backgroundColor: theme.border }}
+        style={[styles.track, { backgroundColor: theme.sand }]}
       >
-        <View
-          style={{
-            width: `${progress * 100}%`,
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: theme.action,
-          }}
-        />
+        <View style={[styles.trackFill, { width: `${progress * 100}%`, backgroundColor: theme.bronze }]} />
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[styles.caption, { color: theme.muted }]}>
+      <View style={styles.times}>
+        <Text style={[styles.caption, theme.type.medium, { color: theme.muted }]}>
           {formatDuration(positionMillis)}
         </Text>
-        <Text style={[styles.caption, { color: theme.muted }]}>
+        <Text style={[styles.caption, theme.type.medium, { color: theme.muted }]}>
           {durationMillis > 0 ? formatDuration(durationMillis) : '—'}
         </Text>
       </View>
 
-      <View style={styles.controls}>
-        <Button
+      <View style={styles.transport}>
+        <RoundControl
+          icon="play-back-outline"
           label={t('ui.mobile.audio.seek-back', 'Lùi 10 giây')}
-          variant="secondary"
           onPress={() => void seekBy(-SKIP_MS)}
           disabled={!canControl}
         />
-        <Button
-          label={playRequested ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
+        <Pressable
+          testID="audio-play-toggle"
+          accessibilityRole="button"
           accessibilityLabel={
             playRequested
               ? t('ui.mobile.audio.pause-a11y', 'Tạm dừng audio')
               : t('ui.mobile.audio.play-a11y', 'Phát audio')
           }
-          onPress={() => void togglePlay()}
+          accessibilityState={{ disabled: !canControl }}
           disabled={!canControl}
-        />
-        <Button
+          onPress={() => void togglePlay()}
+          style={[styles.play, { backgroundColor: theme.action, opacity: canControl ? 1 : 0.5 }]}
+        >
+          <VisitorIcon name={playRequested ? 'pause' : 'play'} color={theme.onAction} size={28} />
+          <Text style={[styles.playLabel, theme.type.bold, { color: theme.onAction }]}>
+            {playRequested ? t('ui.audio.pause', 'Tạm dừng') : t('ui.audio.play', 'Phát')}
+          </Text>
+        </Pressable>
+        <RoundControl
+          icon="play-forward-outline"
           label={t('ui.mobile.audio.seek-forward', 'Tiến 10 giây')}
-          variant="secondary"
           onPress={() => void seekBy(SKIP_MS)}
           disabled={!canControl}
         />
+      </View>
+
+      <View style={styles.speedRow}>
+        <Text style={[styles.caption, theme.type.label, { color: theme.muted }]}>
+          {t('ui.mobile.audio.speed', 'Tốc độ phát')}
+        </Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('ui.mobile.audio.speed', 'Tốc độ phát')} style={styles.speeds}>
+          {PLAYBACK_RATES.map((value) => {
+            const selected = value === rate;
+            const text = `${formatNumber(value, appLocale)}×`;
+            return (
+              <Pressable
+                key={value}
+                testID={`audio-rate-${value}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={t('ui.mobile.audio.speed-option', 'Tốc độ {rate}', { rate: text })}
+                onPress={() => void setRate(value)}
+                style={styles.speedTarget}
+              >
+                <View style={[styles.speedChip, selected
+                  ? { backgroundColor: theme.bronzeSoft, borderColor: theme.bronze }
+                  : { borderColor: theme.border }]}
+                >
+                  <Text style={[styles.speedText, theme.type.bold, { color: selected ? theme.bronzeText : theme.ink }]}>
+                    {text}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {offline.canDownload ? (
@@ -228,6 +264,27 @@ export function AudioGuidePlayer({
   );
 }
 
+function RoundControl({ icon, label, onPress, disabled }: {
+  icon: VisitorIconName;
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  const theme = useCatalogueTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.round, { borderColor: theme.border, opacity: disabled ? 0.5 : 1 }]}
+    >
+      <VisitorIcon name={icon} color={theme.ink} size={22} />
+    </Pressable>
+  );
+}
+
 function downloadErrorText(t: Translator, code: AudioDownloadError): string {
   switch (code) {
     case 'network':
@@ -244,11 +301,25 @@ function downloadErrorText(t: Translator, code: AudioDownloadError): string {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
-  heading: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  track: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
-  trackText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  panel: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 14 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  titleIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  heading: { flexShrink: 1, fontSize: 22, lineHeight: 28 },
+  segment: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, padding: 3, gap: 2 },
+  segmentOption: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 999 },
+  trackText: { fontSize: 15, lineHeight: 20 },
   caption: { fontSize: 14, lineHeight: 20 },
   feedback: { gap: 8 },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  trackFill: { height: 4, borderRadius: 2 },
+  times: { flexDirection: 'row', justifyContent: 'space-between' },
+  transport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
+  round: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  play: { minWidth: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  playLabel: { fontSize: 11, lineHeight: 14 },
+  speedRow: { gap: 6 },
+  speeds: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  speedTarget: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  speedChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  speedText: { fontSize: 13, lineHeight: 18 },
 });
