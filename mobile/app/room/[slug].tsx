@@ -22,7 +22,7 @@ export default function RoomDetailScreen() {
   const sceneEnabled = isFeatureEnabled('scene3d');
   if (intent.kind === 'invalid') {
     return (
-      <CatalogueSurface edges={['bottom', 'left', 'right']}>
+      <CatalogueSurface edges={['top', 'bottom', 'left', 'right']}>
         <LinkFeedback kind="invalid" />
       </CatalogueSurface>
     );
@@ -75,6 +75,14 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
     return () => setSceneActive(false);
   }, [intent.slug, sceneEnabled]));
 
+  const handleBack = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/rooms');
+    }
+  }, [router]);
+
   useTrackRoomView(sceneEnabled ? room?.id : undefined);
   const displays = useMemo(() => room && sceneEnabled ? mapRoomDisplays(room) : [], [room, sceneEnabled]);
 
@@ -84,7 +92,7 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
         : state.status === 'error' ? t('ui.tour.room-load-error', 'Không tải được phòng trưng bày')
           : undefined;
     return (
-      <CatalogueSurface edges={['bottom', 'left', 'right']}>
+      <CatalogueSurface edges={['top', 'bottom', 'left', 'right']}>
         <LinkFeedback kind={state.status} title={title} onRetry={state.status === 'error' ? state.retry : undefined} />
       </CatalogueSurface>
     );
@@ -104,7 +112,7 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
   const initialExhibitId = target.exhibitId ?? (target.invalidTarget ? null : snapshotTarget?.exhibitId);
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={[]}>
       {target.invalidTarget ? (
         <Text
           accessibilityRole="alert"
@@ -124,7 +132,12 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
         initialExhibitId={initialExhibitId}
         initialHotspotId={target.exhibitId ? target.hotspotId : snapshotTarget?.hotspotId}
         sceneActive={sceneActive}
+        onBack={handleBack}
         onSelectExhibit={(exhibit) => analytics.track('exhibit_view', { exhibitId: exhibit.id, mode: 'room' })}
+        onOpenDetail={(exhibit) => router.push({
+          pathname: '/exhibit/[exhibitId]',
+          params: { exhibitId: exhibit.id, slug: state.room.slug },
+        })}
         onOpenAr={(exhibit) => router.push({
           pathname: '/ar-exhibit',
           params: { roomSlug: state.room.slug, exhibitId: exhibit.id },

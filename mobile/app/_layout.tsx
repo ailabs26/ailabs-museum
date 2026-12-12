@@ -30,7 +30,7 @@ function RootStack() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen
         name="room/[slug]"
-        options={{ headerShown: true, title: t('ui.mobile.tabs.rooms', 'Phòng') }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="catalogue/[slug]"
