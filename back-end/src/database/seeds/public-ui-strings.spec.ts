@@ -45,6 +45,8 @@ const MOBILE_VISITOR_FILES = [
   'src/features/catalogue/ExhibitHotspotHighlights.tsx',
   'src/features/catalogue/RelatedExhibits.tsx',
   'src/features/audio/MiniAudioBar.tsx',
+  'src/features/qr/QrScannerScreen.tsx',
+  'src/features/saved/SavedScreen.tsx',
   'src/features/catalogue/ImageViewerModal.tsx',
   'src/features/catalogue/ContentReportForm.tsx',
   'src/features/tour/GuidedTourBar.tsx',
