@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { TouchNavigationHud } from './TouchNavigationHud';
 import { createNavigationInput, NavigationGestures } from './museumNavigation';
 
@@ -142,4 +142,11 @@ it('giữ joystick và nút điều hướng trên responder riêng', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Bước tiến về phía trước' }));
   expect(onAction).toHaveBeenCalledWith('forward');
   expect(onTap).not.toHaveBeenCalled();
+});
+
+it('lifts the joystick row above a floating dock while the look surface stays full-bleed', () => {
+  const input = createNavigationInput();
+  render(<TouchNavigationHud input={input} gestures={new NavigationGestures()} onAction={jest.fn()} insetBottom={132} />);
+  expect(StyleSheet.flatten(screen.getByTestId('touch-navigation-hud').props.style).paddingBottom).toBe(132);
+  expect(StyleSheet.flatten(screen.getByTestId('touch-look-surface').props.style)).toMatchObject({ position: 'absolute', top: 0, bottom: 0 });
 });
