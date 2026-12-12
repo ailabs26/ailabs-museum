@@ -22,6 +22,6 @@ describe('AppText', () => {
   it('áp màu theo key trong theme', () => {
     render(wrap(<AppText color="danger">Lỗi</AppText>));
     const flat = Object.assign({}, ...[screen.getByText('Lỗi').props.style].flat());
-    expect(flat.color).toBe('#DC2626');
+    expect(flat.color).toBe('#A82F37');
   });
 });
