@@ -17,6 +17,8 @@
     "perf:bundle": "node scripts/bundle-size.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/newsreader": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/metro-runtime": "~4.0.1",
     "@expo/vector-icons": "~14.0.4",
     "@react-native-async-storage/async-storage": "1.23.1",
@@ -39,6 +41,7 @@
     "expo-gl": "~15.0.5",
     "expo-haptics": "~14.0.1",
     "expo-image": "~2.0.7",
+    "expo-linear-gradient": "~14.0.2",
     "expo-linking": "~7.0.3",
     "expo-router": "~4.0.0",
     "expo-secure-store": "~14.0.1",
