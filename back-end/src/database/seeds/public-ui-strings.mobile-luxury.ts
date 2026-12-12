@@ -581,4 +581,28 @@ export const MOBILE_LUXURY_UI_STRINGS: PublicUiString[] = [
       ja: "Aura Museum で {name} を発見",
     },
   },
+  {
+    namespace: "ui.mobile.audio.mini-open",
+    context: "Máy nghe thuyết minh trên Mobile",
+    values: {
+      vi: "Mở {name}",
+      en: "Open {name}",
+      fr: "Ouvrir {name}",
+      zh: "打开 {name}",
+      ko: "{name} 열기",
+      ja: "{name} を開く",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.mini-close",
+    context: "Máy nghe thuyết minh trên Mobile",
+    values: {
+      vi: "Đóng trình phát thuyết minh",
+      en: "Close the audio guide player",
+      fr: "Fermer le lecteur d’audioguide",
+      zh: "关闭语音导览播放器",
+      ko: "오디오 가이드 플레이어 닫기",
+      ja: "音声ガイドプレーヤーを閉じる",
+    },
+  },
 ];
