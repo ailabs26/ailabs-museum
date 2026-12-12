@@ -33,7 +33,7 @@ export function RoomCard({ room, renderOfflineControl, show3d = true }: {
       ) : null}
       <View style={styles.actions}>
         <CatalogueAction label={catalogue} accessibilityLabel={`${catalogue} · ${room.name}`}
-          href={{ pathname: '/catalogue/[slug]', params }} />
+          href={{ pathname: '/catalogue/[slug]', params }} testID={`open-catalogue-${room.slug}`} />
         {show3d ? (
           <CatalogueAction label={open3d} accessibilityLabel={`${open3d} · ${room.name}`}
             href={{ pathname: '/room/[slug]', params }} variant="outline" />

@@ -19,11 +19,12 @@ export function CatalogueSurface({
   );
 }
 
-export function CatalogueHero({ title, description, eyebrow, children }: {
+export function CatalogueHero({ title, description, eyebrow, children, testID }: {
   title: string;
   description?: string | null;
   eyebrow?: string;
   children?: ReactNode;
+  testID?: string;
 }) {
   const theme = useCatalogueTheme();
   return (
@@ -40,6 +41,7 @@ export function CatalogueHero({ title, description, eyebrow, children }: {
       </View>
       {eyebrow ? <Text style={[styles.eyebrow, { color: theme.onCharcoal }]}>{eyebrow}</Text> : null}
       <Text
+        testID={testID}
         accessibilityRole="header"
         style={[styles.heading, { color: theme.onCharcoal, fontFamily: theme.headingFont }]}
       >
@@ -56,11 +58,12 @@ export function CatalogueHero({ title, description, eyebrow, children }: {
 type CatalogueActionProps = {
   label: string;
   accessibilityLabel?: string;
+  testID?: string;
   variant?: 'primary' | 'outline' | 'on-hero';
 } & ({ href: Href; replace?: boolean; onPress?: never } | { href?: never; replace?: never; onPress: () => void });
 
 export function CatalogueAction({
-  label, accessibilityLabel, variant = 'primary', href, replace, onPress,
+  label, accessibilityLabel, testID, variant = 'primary', href, replace, onPress,
 }: CatalogueActionProps) {
   const theme = useCatalogueTheme();
   const [focused, setFocused] = useState(false);
@@ -72,6 +75,7 @@ export function CatalogueAction({
   const focusColor = onHero ? theme.onCharcoal : theme.focus;
   const button = (
     <Pressable
+      testID={testID}
       accessibilityRole={href ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}

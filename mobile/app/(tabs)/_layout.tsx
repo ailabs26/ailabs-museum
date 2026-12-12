@@ -23,10 +23,11 @@ export default function TabsLayout() {
   // The cold-link Back anchor can mount before it is visited. Start tabs on first focus, then keep their state.
   if (!focused && !hasOpened) return null;
 
-  function tabOptions(title: string, name: VisitorIconName) {
+  function tabOptions(title: string, name: VisitorIconName, testID: string) {
     return {
       title,
       tabBarAccessibilityLabel: title,
+      tabBarButtonTestID: testID,
       tabBarLabel: ({ color, focused }: { color: string; focused: boolean }) => (
         // Một dòng + co chữ: tab bar chỉ cao đủ 1 dòng nhãn, nhãn dài ("Paramètres") ở font scale 2 không bị cắt.
         <Text
@@ -65,10 +66,10 @@ export default function TabsLayout() {
         height: 35 + Math.ceil(32 * Math.max(1, fontScale)) + bottom,
       },
     }}>
-      <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home')} />
-      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'easel')} />
-      <Tabs.Screen name="search" options={tabOptions(t('ui.mobile.tabs.search', 'Tìm kiếm'), 'search')} />
-      <Tabs.Screen name="settings" options={tabOptions(t('ui.mobile.tabs.settings', 'Cài đặt'), 'settings')} />
+      <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home', 'tab-home')} />
+      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'easel', 'tab-rooms')} />
+      <Tabs.Screen name="search" options={tabOptions(t('ui.mobile.tabs.search', 'Tìm kiếm'), 'search', 'tab-search')} />
+      <Tabs.Screen name="settings" options={tabOptions(t('ui.mobile.tabs.settings', 'Cài đặt'), 'settings', 'tab-settings')} />
     </Tabs>
   );
 }

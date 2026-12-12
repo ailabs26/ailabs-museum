@@ -53,7 +53,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   const identity = hero && exhibit && uri ? `${hero.roomSlug}:${exhibit.id}:${uri}` : undefined;
 
   return (
-    <CatalogueHero title={`${first}\n${second}`} eyebrow={`AURA MUSEUM · ${badge}`}>
+    <CatalogueHero testID="home-heading" title={`${first}\n${second}`} eyebrow={`AURA MUSEUM · ${badge}`}>
       <Text style={[styles.intro, { color: theme.onCharcoal }]}>
         {t('ui.mobile.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
       </Text>
