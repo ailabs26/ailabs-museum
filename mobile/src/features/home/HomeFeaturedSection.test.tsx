@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { firstRoom, detail, rooms } from './homeFixtures';
 import { selectHomeContent } from './homeContent';
-import { HomeFeaturedSection } from './HomeFeaturedSection';
+import { carouselCardWidth, HomeFeaturedSection } from './HomeFeaturedSection';
 
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => {
@@ -39,4 +39,27 @@ it('shows only its own feedback while detail is loading, empty, offline or faile
   expect(screen.getByRole('alert', { name: 'Không tải được hiện vật nổi bật' })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
   expect(retry).toHaveBeenCalledTimes(1);
+});
+
+it('snaps a horizontal carousel of cover cards and forwards the save toggle', () => {
+  const toggle = jest.fn();
+  render(<HomeFeaturedSection items={items} firstRoom={firstRoom} state="ready" onRetry={jest.fn()} onSelect={jest.fn()}
+    isSaved={(item) => item.exhibit.id === 'c'} onToggleSave={toggle} />);
+  const carousel = screen.getByTestId('home-featured-carousel');
+  expect(carousel.props.horizontal).toBe(true);
+  expect(carousel.props.decelerationRate).toBe('fast');
+  expect(carousel.props.snapToInterval).toBe(carouselCardWidth(750) + 12);
+  expect(screen.getByRole('button', { name: 'Bỏ lưu Hiện vật c' })).toBeSelected();
+  fireEvent.press(screen.getByRole('button', { name: 'Lưu Hiện vật a' }));
+  expect(toggle).toHaveBeenCalledWith(items[0]);
+});
+
+it('caps the card width to the 600pt content column', () => {
+  expect(carouselCardWidth(375)).toBe(285);
+  expect(carouselCardWidth(1024)).toBe(456);
+});
+
+it('draws a carousel skeleton while featured items load', () => {
+  render(<HomeFeaturedSection items={[]} firstRoom={firstRoom} state="loading" onRetry={jest.fn()} onSelect={jest.fn()} />);
+  expect(screen.getByTestId('catalogue-skeleton-carousel')).toBeOnTheScreen();
 });
