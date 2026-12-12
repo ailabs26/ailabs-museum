@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppErrorFallback } from '@/components/feedback/AppErrorFallback';
 import { OfflineAware } from '@/components/feedback/OfflineBanner';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
+import { hydratePreferences } from '@/core/preferences/preferencesStore';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { I18nProvider, useT } from '@/core/i18n/I18nProvider';
 import { initSentry } from '@/core/observability/sentry';
@@ -83,6 +85,10 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  */
 export default function RootLayout() {
   useStartupTiming();
+  // Đọc sớm tùy chọn rung / chất lượng 3D để áp dụng ngay cả khi khách chưa mở Cài đặt.
+  useEffect(() => {
+    void hydratePreferences();
+  }, []);
   // Không chặn render: dùng Georgia / system sans cho tới khi Newsreader + Plus Jakarta Sans sẵn sàng.
   const fontsLoaded = useEditorialFonts();
   return (

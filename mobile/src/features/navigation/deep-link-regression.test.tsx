@@ -63,6 +63,8 @@ function open(initialUrl: string) {
     'glb-preview': EmptyScreen,
     'spike-ar': EmptyScreen,
     'ar-exhibit': EmptyScreen,
+    scan: EmptyScreen,
+    saved: EmptyScreen,
     '+not-found': EmptyScreen,
   }, { initialUrl });
 }
