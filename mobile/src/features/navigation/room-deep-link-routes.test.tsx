@@ -309,3 +309,22 @@ it.each([false, true])('offers 3D from the Catalogue only when scene3d=%s', (ena
     pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibitA, slug: room.slug },
   });
 });
+
+it('shows room-shaped skeletons under a light header while the rooms list loads', () => {
+  jest.mocked(publicRoomApi.list).mockReturnValue(new Promise(() => undefined));
+  renderRoute(RoomsScreen);
+  expect(screen.getByRole('header', { name: 'Danh sách phòng' }).props.testID).toBe('rooms-heading');
+  expect(screen.getByTestId('catalogue-skeleton-room')).toBeOnTheScreen();
+  expect(screen.queryByTestId('catalogue-hero-motif', { includeHiddenElements: true })).toBeNull();
+});
+
+it('refetches the rooms list on pull-to-refresh and stops the spinner', async () => {
+  jest.mocked(publicRoomApi.list).mockResolvedValue([{ ...room, name: 'Ceramics (updated)' }]);
+  renderRoute(RoomsScreen, { cached: room });
+  expect(publicRoomApi.list).not.toHaveBeenCalled();
+  const control = () => screen.getByTestId('rooms-scroll').props.refreshControl;
+  await act(async () => { await control().props.onRefresh(); });
+  expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
+  expect(control().props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
+});
