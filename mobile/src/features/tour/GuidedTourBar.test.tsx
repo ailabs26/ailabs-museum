@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
 import { translationsQueryKey } from '@/core/i18n/translations-api';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -50,6 +50,19 @@ function renderWithProviders(ui: React.ReactElement, locale: 'vi' | 'en' = 'vi')
 }
 
 describe('GuidedTourBar', () => {
+  it('drops its own card frame when embedded in the 3D dock', () => {
+    const { getByTestId, rerender } = renderWithProviders(<GuidedTourBar controller={makeController()} embedded />);
+    expect(StyleSheet.flatten(getByTestId('guided-tour-bar').props.style))
+      .toMatchObject({ backgroundColor: 'transparent', borderWidth: 0, padding: 0 });
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider initialLocale="vi"><ThemeProvider><GuidedTourBar controller={makeController()} /></ThemeProvider></I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(StyleSheet.flatten(getByTestId('guided-tour-bar').props.style).borderWidth).toBe(1);
+  });
+
+
   it('disables start when not ready or room is empty and shows empty message', () => {
     const { getByRole, getByText } = renderWithProviders(
       <GuidedTourBar controller={makeController({ ready: true, canStart: false })} />,
