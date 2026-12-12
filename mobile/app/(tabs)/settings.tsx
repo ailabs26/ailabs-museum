@@ -13,7 +13,7 @@ export default function SettingsScreen() {
   return (
     <CatalogueSurface edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
-        <CatalogueHero title={t('ui.mobile.tabs.settings', 'Cài đặt')} />
+        <CatalogueHero testID="settings-heading" title={t('ui.mobile.tabs.settings', 'Cài đặt')} />
         <SettingsSection title={t('ui.mobile.settings.language', 'Ngôn ngữ')} icon="language-outline">
           <LanguageSettings />
         </SettingsSection>

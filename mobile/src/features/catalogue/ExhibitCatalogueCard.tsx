@@ -52,6 +52,7 @@ export function ExhibitCatalogueCard({ exhibit, onSelect }: {
 
   return (
     <Pressable
+      testID={`catalogue-exhibit-${exhibit.id}`}
       accessibilityRole="button"
       accessibilityLabel={exhibit.name}
       accessibilityHint={openDetail}

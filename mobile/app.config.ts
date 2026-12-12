@@ -20,6 +20,21 @@ function resolveAppEnv(): AppEnv {
 }
 
 const APP_ENV = resolveAppEnv();
+const is2dSmokeBuild = APP_ENV === 'development' && process.env.MAESTRO_2D_SMOKE === '1';
+
+// Viro 2.43 supports a narrower set of CPU architectures than the CI virtual devices.
+const viroPlugins: NonNullable<ExpoConfig['plugins']> = is2dSmokeBuild ? [] : [
+  [
+    '@reactvision/react-viro',
+    {
+      android: { xRMode: ['AR'] },
+      ios: {
+        cameraUsagePermission:
+          'Aura Museum cần quyền camera để đặt và quan sát hiện vật 3D trong không gian thực (AR).',
+      },
+    },
+  ],
+];
 
 function resolveApiUrl(): string {
   // Đọc qua biến `env`: babel-preset-expo inline `process.env.EXPO_PUBLIC_*` khi transform (Jest).
@@ -151,18 +166,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    [
-      '@reactvision/react-viro',
-      {
-        android: {
-          xRMode: ['AR'],
-        },
-        ios: {
-          cameraUsagePermission:
-            'Aura Museum cần quyền camera để đặt và quan sát hiện vật 3D trong không gian thực (AR).',
-        },
-      },
-    ],
+    ...viroPlugins,
     ...sentryPlugin(),
   ],
   experiments: {
