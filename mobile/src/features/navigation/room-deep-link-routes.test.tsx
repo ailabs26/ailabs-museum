@@ -328,3 +328,39 @@ it('refetches the rooms list on pull-to-refresh and stops the spinner', async ()
   expect(control().props.refreshing).toBe(false);
   expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
 });
+
+it('narrows the catalogue by capability and in-room search, and clears filters from the empty state', () => {
+  renderRoute(RoomCatalogueScreen, { cached: room });
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+
+  fireEvent.changeText(screen.getByLabelText('Tìm trong phòng này'), 'bowl');
+  expect(screen.queryByRole('button', { name: 'Vase' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+  expect(screen.getByText('1 kết quả')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Có thuyết minh' }));
+  expect(screen.getByText('Không có hiện vật phù hợp bộ lọc.')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
+  expect(screen.getByRole('button', { name: 'Tất cả' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Điểm khám phá' }));
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+});
+
+it('shows exhibit skeletons while loading and refetches the room on pull-to-refresh', async () => {
+  jest.mocked(publicRoomApi.detail).mockReturnValueOnce(new Promise(() => undefined));
+  const loading = renderRoute(RoomCatalogueScreen);
+  expect(screen.getByTestId('catalogue-skeleton-exhibit')).toBeOnTheScreen();
+  loading.unmount();
+
+  jest.mocked(publicRoomApi.detail).mockResolvedValue({ ...room, name: 'Ceramics (updated)' });
+  renderRoute(RoomCatalogueScreen, { cached: room });
+  const list = () => screen.UNSAFE_getByType(jest.requireActual('react-native').FlatList);
+  await act(async () => { await list().props.refreshControl.props.onRefresh(); });
+  expect(publicRoomApi.detail).toHaveBeenCalledWith(room.slug, expect.anything());
+  expect(list().props.refreshControl.props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
+});
