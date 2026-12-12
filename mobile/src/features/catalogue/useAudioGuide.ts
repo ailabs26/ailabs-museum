@@ -21,7 +21,13 @@ const IDLE: AudioGuideState = {
   error: false,
 };
 
-type AudioOptions = { active?: boolean; sessionKey?: string; retryKey?: number };
+type AudioOptions = {
+  active?: boolean;
+  sessionKey?: string;
+  retryKey?: number;
+  /** Phát ngay khi nạp xong (khách bấm Phát cho bản thu chưa nạp). Không thuộc định danh phiên: đổi cờ không nạp lại. */
+  autoplay?: boolean;
+};
 type PlaybackSession = {
   identity: string;
   sound?: Audio.Sound;
@@ -41,10 +47,10 @@ export const PLAYBACK_RATES = [0.8, 1, 1.25, 1.5] as const;
 export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
 /** Trạng thái nạp: giữ `{ shouldPlay: false }` ở tốc độ chuẩn, thêm tốc độ + giữ cao độ giọng khi khác 1×. */
-function initialStatus(rate: number) {
-  if (rate === 1) return { shouldPlay: false };
+function initialStatus(rate: number, autoplay = false) {
+  if (rate === 1) return { shouldPlay: autoplay };
   return {
-    shouldPlay: false, rate, shouldCorrectPitch: true,
+    shouldPlay: autoplay, rate, shouldCorrectPitch: true,
     pitchCorrectionQuality: Audio.PitchCorrectionQuality?.High,
   };
 }
@@ -53,7 +59,7 @@ const millis = (value: number | undefined) => typeof value === 'number' && Numbe
 
 export function useAudioGuide(
   uri: string | undefined,
-  { active = true, sessionKey = '', retryKey = 0 }: AudioOptions = {},
+  { active = true, sessionKey = '', retryKey = 0, autoplay = false }: AudioOptions = {},
 ) {
   const source = active ? uri : undefined;
   const identity = JSON.stringify([source, sessionKey, retryKey]);
@@ -62,6 +68,8 @@ export function useAudioGuide(
   // Tốc độ là lựa chọn của khách cho cả phiên nghe: đổi track/thử lại vẫn giữ, không nạp lại bản thu.
   const [rate, setRateState] = useState<PlaybackRate>(1);
   const rateRef = useRef<PlaybackRate>(1);
+  const autoplayRef = useRef(autoplay);
+  autoplayRef.current = autoplay;
 
   function publish(session: PlaybackSession, state: AudioGuideState) {
     if (owner.current !== session) return;
@@ -106,7 +114,7 @@ export function useAudioGuide(
         await Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => undefined);
         if (owner.current !== session) return;
         const { sound, status } = await Audio.Sound.createAsync(
-          { uri: audioUri }, initialStatus(rateRef.current), onStatus,
+          { uri: audioUri }, initialStatus(rateRef.current, autoplayRef.current), onStatus,
         );
         if (owner.current !== session) {
           await disposeSound(sound);

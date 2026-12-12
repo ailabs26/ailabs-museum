@@ -258,3 +258,15 @@ it('changes the playback rate on the loaded sound and keeps it, pitch-corrected,
   expect(en.sound.setRateAsync).not.toHaveBeenCalled();
   expect(result.current.rate).toBe(0.8);
 });
+
+it('starts playback on load when autoplay is requested, without reloading when the flag flips', async () => {
+  const load = deferredLoad();
+  const { rerender } = renderHook(({ autoplay }) => useAudioGuide('vi.mp3', { autoplay }), {
+    initialProps: { autoplay: true },
+  });
+  await act(async () => undefined);
+  expect(createAsync).toHaveBeenCalledWith({ uri: 'vi.mp3' }, { shouldPlay: true }, expect.any(Function));
+  rerender({ autoplay: false });
+  await act(async () => load.finish());
+  expect(createAsync).toHaveBeenCalledTimes(1);
+});
