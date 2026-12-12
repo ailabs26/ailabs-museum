@@ -1,10 +1,17 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { EditorialButton } from '@/components/ui/EditorialButton';
+import { MediaBadge } from '@/components/ui/MediaBadge';
 import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { ExhibitDetailMedia } from './ExhibitDetailMedia';
 import { ExhibitStorySection } from './ExhibitStorySection';
+import { ExhibitHeroActions } from './ExhibitHeroActions';
+import { ExhibitHotspotHighlights } from './ExhibitHotspotHighlights';
+import { RelatedExhibits } from './RelatedExhibits';
+import { getExhibitCapabilities } from './exhibitCapabilities';
 import { CatalogueAction } from './CatalogueSurface';
 import { CatalogueFeedback } from './CatalogueFeedback';
 import type { DetailStatus } from './detailStatus';
@@ -13,7 +20,9 @@ import { hasExhibitTranslation, localizeExhibit, localizeRoom } from './localize
 import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/scene3d/museumTypes';
 
 /**
- * Màn chi tiết hiện vật 2D (MOB-E5-01): tiêu đề, ảnh (kèm alt text), mô tả và transcript.
+ * Màn chi tiết hiện vật 2D (MOB-E5-01) phong cách Luxury Editorial: ảnh hero tràn viền kèm Chia sẻ/Lưu,
+ * breadcrumb phòng, tiêu đề serif, badge năng lực, hành động 3D/AR, điểm khám phá, thuyết minh,
+ * câu chuyện và hiện vật cùng phòng.
  * Chạm ảnh mở trình xem toàn màn hình có pinch-zoom (MOB-E5-03).
  * Presentational thuần để unit test; route truyền sẵn trạng thái query.
  */
@@ -27,6 +36,10 @@ export function ExhibitDetailView({
   errorMessage,
   onRetry,
   onReport,
+  onOpenAr,
+  onSelectRelated,
+  saved = false,
+  onToggleSave,
 }: {
   exhibit: PublicRoomExhibitPayload | undefined;
   room?: PublicRoomPayload;
@@ -37,6 +50,11 @@ export function ExhibitDetailView({
   errorMessage?: string | null;
   onRetry?: () => void;
   onReport?: () => void;
+  /** Route chỉ truyền khi AR khả dụng (cờ tính năng, không phải web); nút chỉ hiện khi hiện vật có GLB. */
+  onOpenAr?: () => void;
+  onSelectRelated?: (exhibitId: string) => void;
+  saved?: boolean;
+  onToggleSave?: () => void;
 }) {
   const theme = useTheme();
   const editorial = useCatalogueTheme();
@@ -77,57 +95,104 @@ export function ExhibitDetailView({
 
   const { name } = localizeExhibit(exhibit, locale);
   const context = room?.id === exhibit.roomId && room.slug ? localizeRoom(room, locale) : undefined;
+  const capabilities = getExhibitCapabilities(exhibit);
+  const audioLanguages = (['vi', 'en'] as const)
+    .filter((code) => exhibit.audio?.[code]?.audio.url.trim())
+    .map((code) => code.toUpperCase())
+    .join(' · ');
+  const show3d = Boolean(context && canVisit3d);
+  const showAr = Boolean(onOpenAr && capabilities.model);
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.heading}>
-        {context ? (
-          <View style={styles.roomLink}>
-            <CatalogueAction label={context.name} variant="outline"
-              href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} />
+    <ScrollView contentContainerStyle={styles.page}>
+      <ExhibitDetailMedia exhibit={exhibit} active={active}
+        actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave} />} />
+
+      <View style={styles.body}>
+        <View style={styles.heading}>
+          {context ? (
+            <Link href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} asChild>
+              <Pressable accessibilityRole="link" accessibilityLabel={context.name} style={styles.breadcrumb}>
+                <Text numberOfLines={1} style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>
+                  {context.name}
+                </Text>
+                <Text style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>›</Text>
+              </Pressable>
+            </Link>
+          ) : null}
+          <Text testID={`exhibit-detail-${exhibit.id}`} accessibilityRole="header"
+            style={[styles.title, editorial.type.display, { color: editorial.ink }]}>
+            {name}
+          </Text>
+          {capabilities.model || audioLanguages || capabilities.hotspots > 0 ? (
+            <View style={styles.badges}>
+              {capabilities.model ? <MediaBadge kind="3d" label={t('ui.mobile.detail.badge-3d', 'Mô hình 3D')} /> : null}
+              {audioLanguages ? (
+                <MediaBadge kind="audio" label={t('ui.mobile.detail.badge-audio', 'Thuyết minh {languages}', { languages: audioLanguages })} />
+              ) : null}
+              {capabilities.hotspots > 0 ? (
+                <MediaBadge kind="hotspots"
+                  label={t('ui.mobile.detail.badge-hotspots', '{count} điểm khám phá', { count: capabilities.hotspots })} />
+              ) : null}
+            </View>
+          ) : null}
+          {!hasExhibitTranslation(exhibit, locale) ? (
+            <Text style={[styles.context, { color: editorial.muted }]}>
+              {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
+            </Text>
+          ) : null}
+        </View>
+
+        {show3d || showAr ? (
+          <View style={styles.actions}>
+            {show3d && context ? (
+              <EditorialButton grow variant="primary" iconLeft="cube-outline"
+                label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
+                href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
+            ) : null}
+            {showAr && onOpenAr ? (
+              <EditorialButton grow variant="outline" iconLeft="scan-outline" testID="exhibit-open-ar"
+                label={t('ui.mobile.detail.open-ar', 'Xem trong AR')} onPress={onOpenAr} />
+            ) : null}
           </View>
         ) : null}
-        <Text testID={`exhibit-detail-${exhibit.id}`} accessibilityRole="header"
-          style={[styles.title, { color: editorial.ink, fontFamily: editorial.headingFont }]}>
-          {name}
-        </Text>
-        {!hasExhibitTranslation(exhibit, locale) ? (
-          <Text style={[styles.context, { color: editorial.muted }]}>
-            {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
-          </Text>
+
+        <ExhibitHotspotHighlights exhibit={exhibit} roomSlug={context?.slug} canVisit3d={canVisit3d} />
+
+        {exhibit.audio ? (
+          <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
+            title={name} imageUrl={exhibit.image?.url} roomSlug={context?.slug}
+            sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
+        ) : null}
+
+        <ExhibitStorySection exhibit={exhibit} />
+
+        {context && room && onSelectRelated ? (
+          <RelatedExhibits exhibits={room.exhibits} currentId={exhibit.id} roomSlug={context.slug} onSelect={onSelectRelated} />
+        ) : null}
+
+        {onReport ? (
+          <Button
+            label={t('ui.mobile.exhibit.report', 'Báo cáo nội dung sai')}
+            variant="ghost"
+            onPress={onReport}
+            style={{ marginTop: theme.spacing.sm }}
+          />
         ) : null}
       </View>
-
-      <ExhibitDetailMedia exhibit={exhibit} active={active} />
-
-      {context && canVisit3d ? (
-        <CatalogueAction label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')} variant="outline"
-          href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
-      ) : null}
-
-      {exhibit.audio ? (
-        <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
-          sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
-      ) : null}
-
-      <ExhibitStorySection exhibit={exhibit} />
-
-      {onReport ? (
-        <Button
-          label={t('ui.mobile.exhibit.report', 'Báo cáo nội dung sai')}
-          variant="ghost"
-          onPress={onReport}
-          style={{ marginTop: theme.spacing.sm }}
-        />
-      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { gap: 24, padding: 16 },
+  page: { paddingBottom: 32 },
+  body: { gap: 28, paddingHorizontal: 16, paddingTop: 20 },
+  breadcrumb: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 6, minHeight: 48 },
+  crumbText: { fontSize: 13, lineHeight: 18, textTransform: 'uppercase', letterSpacing: 1.2, flexShrink: 1 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   heading: { gap: 8 },
   context: { fontSize: 14, lineHeight: 20 },
-  roomLink: { alignSelf: 'flex-start', maxWidth: '100%' },
-  title: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
+  title: { fontSize: 34, lineHeight: 40 },
 });

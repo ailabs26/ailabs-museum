@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { ExhibitDetailMedia } from './ExhibitDetailMedia';
 
@@ -17,7 +17,9 @@ it('keeps a 4:3 frame for blank, failed, and replaced images and retries on requ
   expect(StyleSheet.flatten(screen.getByTestId('exhibit-media-frame').props.style).aspectRatio).toBe(4 / 3);
   rerender(<ExhibitDetailMedia exhibit={exhibit} />);
   const image = screen.getByTestId('exhibit-media-image');
-  expect(image.props.contentFit).toBe('contain');
+  // Hero dùng `cover`; chỉ trình xem toàn màn hình mới `contain`.
+  expect(image.props.contentFit).toBe('cover');
+  expect(screen.getByText('Phóng to ảnh')).toBeOnTheScreen();
   fireEvent(image, 'error');
   expect(screen.getByText('Chưa có ảnh hiện vật')).toBeOnTheScreen();
   expect(screen.queryByRole('imagebutton')).toBeNull();
@@ -39,4 +41,14 @@ it('mounts the viewer only for the active image and does not reopen it after blu
   expect(screen.queryByTestId('image-viewer')).toBeNull();
   rerender(<ExhibitDetailMedia exhibit={exhibit} />);
   expect(screen.queryByTestId('image-viewer')).toBeNull();
+});
+
+it('floats actions over the hero outside the image press target, even without an image', () => {
+  const { rerender } = render(<ExhibitDetailMedia exhibit={exhibit} actions={<Text>Chia sẻ</Text>} />);
+  fireEvent.press(screen.getByText('Chia sẻ'));
+  expect(screen.queryByTestId('image-viewer')).toBeNull();
+  expect(screen.getByRole('imagebutton', { name: 'Bình gốm' })).toBeOnTheScreen();
+  rerender(<ExhibitDetailMedia exhibit={{ ...exhibit, image: null }} actions={<Text>Chia sẻ</Text>} />);
+  expect(screen.getByText('Chia sẻ')).toBeOnTheScreen();
+  expect(screen.getByText('Chưa có ảnh hiện vật')).toBeOnTheScreen();
 });

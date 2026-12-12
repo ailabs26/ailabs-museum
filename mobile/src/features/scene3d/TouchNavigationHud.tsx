@@ -23,6 +23,8 @@ export interface TouchNavigationHudProps {
   gestures: NavigationGestures;
   onAction: (action: CameraAction) => void;
   onTap?: (x: number, y: number) => void;
+  /** Khoảng chừa ở đáy để joystick/nút không nằm dưới dock nổi của phòng 3D. */
+  insetBottom?: number;
 }
 
 const JOYSTICK_RADIUS = 34;
@@ -39,7 +41,7 @@ function pinchDistance(touches: readonly NativeTouchEvent[]): number | null {
  * - Cần joystick ảo góc dưới trái để bước đi tự do mượt mà.
  * - Thanh nút rời (Tiến/Lùi/Trái/Phải/Đặt lại) cho khả năng tiếp cận VoiceOver/TalkBack.
  */
-export function TouchNavigationHud({ input, gestures, onAction, onTap }: TouchNavigationHudProps) {
+export function TouchNavigationHud({ input, gestures, onAction, onTap, insetBottom = 0 }: TouchNavigationHudProps) {
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
   const onTapRef = useRef(onTap);
   useLayoutEffect(() => {
@@ -163,7 +165,7 @@ export function TouchNavigationHud({ input, gestures, onAction, onTap }: TouchNa
   );
 
   return (
-    <View style={styles.overlay} pointerEvents="box-none">
+    <View testID="touch-navigation-hud" style={[styles.overlay, { paddingBottom: insetBottom }]} pointerEvents="box-none">
       {/* Vùng vuốt 1 ngón xoay camera & 2 ngón phóng/thu */}
       <View
         testID="touch-look-surface"

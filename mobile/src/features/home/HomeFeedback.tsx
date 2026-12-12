@@ -13,7 +13,7 @@ export function HomeFeedback({ state, section, onRetry }: {
     case 'ready':
       return null;
     case 'loading':
-      return <CatalogueFeedback kind="loading" title={rooms
+      return <CatalogueFeedback kind="loading" skeleton={rooms ? 'room' : 'carousel'} title={rooms
         ? t('ui.rooms.loading', 'Đang tải danh sách phòng…')
         : t('ui.home.featured.loading', 'Đang tải hiện vật nổi bật…')} />;
     case 'offline':

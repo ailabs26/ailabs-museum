@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, BackHandler, Pressable, Text, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { useTrackExhibitView } from '@/core/observability/analytics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ArExhibitExperienceView } from '@/features/ar/ArExhibitExperienceView';
+import { useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
 import { peekArReturnState } from '@/features/ar/arReturnState';
 import { mapRoomDisplays } from '@/features/scene3d/gallerySlots';
 import { usePublicRoom } from '@/features/scene3d/usePublicRoom';
@@ -23,6 +24,12 @@ export default function ArExhibitScreen() {
     ? mapRoomDisplays(room).find((item) => item.id === exhibitId) ?? null
     : null, [room, exhibitId]);
   useTrackExhibitView(exhibit?.id, 'ar');
+
+  // AR cần camera + âm thanh môi trường: tạm dừng thuyết minh đang phát (khách tự phát lại từ thanh mini).
+  const pauseAudio = useRef(useOptionalGlobalAudio()?.pause);
+  useEffect(() => {
+    void pauseAudio.current?.();
+  }, []);
 
   const handleExit = useCallback(() => {
     if (router.canGoBack()) {

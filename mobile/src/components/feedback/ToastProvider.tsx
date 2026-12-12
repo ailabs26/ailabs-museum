@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { useTheme } from '@/theme/ThemeProvider';
-import { palette } from '@/theme/tokens';
 
 export type ToastType = 'info' | 'success' | 'error';
 
@@ -62,7 +61,7 @@ function ToastView({ toast }: { toast: ToastState }) {
   const theme = useTheme();
   const colors = {
     success: { backgroundColor: theme.colors.primary, color: theme.colors.primaryText },
-    error: { backgroundColor: theme.colors.danger, color: palette.white },
+    error: { backgroundColor: theme.colors.danger, color: theme.colors.background },
     info: { backgroundColor: theme.colors.text, color: theme.colors.background },
   }[toast.type];
   return (

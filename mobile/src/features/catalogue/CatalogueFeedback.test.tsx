@@ -13,3 +13,10 @@ it('exposes loading as progress, a retry for errors, and no retry while offline'
   expect(screen.queryByRole('button')).toBeNull();
   expect(screen.getByText('Chưa tải')).toBeOnTheScreen();
 });
+
+it.each(['room', 'exhibit', 'carousel'] as const)('draws %s skeleton cards while keeping the progress semantics', (layout) => {
+  render(<CatalogueFeedback kind="loading" title="Đang tải phòng" skeleton={layout} skeletonCount={3} />);
+  const progress = screen.getByRole('progressbar', { name: 'Đang tải phòng' });
+  expect(progress.props.testID).toBe(`catalogue-skeleton-${layout}`);
+  expect(progress.props.accessibilityLiveRegion).toBe('polite');
+});

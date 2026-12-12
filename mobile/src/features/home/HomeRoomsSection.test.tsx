@@ -16,7 +16,7 @@ it('previews two rooms in API order and opens the correct slug even with duplica
     `room-card-${firstRoom.id}`, `room-card-${secondRoom.id}`,
   ]);
   const second = within(screen.getByTestId(`room-card-${secondRoom.id}`));
-  fireEvent.press(second.getByRole('link', { name: /Xem danh sách hiện vật/ }));
+  fireEvent.press(second.getByRole('link', { name: /Khám phá bộ sưu tập/ }));
   expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: secondRoom.slug } });
   expect(screen.queryByRole('link', { name: /Tham quan 3D/ })).toBeNull();
   expect(screen.queryByText(/Tải để xem offline/)).toBeNull();

@@ -3,6 +3,9 @@ import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } 
 import type { ComponentType } from 'react';
 import RoomsScreen from '../../../app/(tabs)/rooms';
 import RoomCatalogueScreen from '../../../app/catalogue/[slug]';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SavedProvider } from '@/features/saved/SavedProvider';
+import { loadSavedState } from '@/features/saved/savedStore';
 import RoomDetailScreen from '../../../app/room/[slug]';
 import { ApiException } from '@/core/api/api-error';
 import { clearArReturnState, peekArReturnState, saveArReturnState } from '@/features/ar/arReturnState';
@@ -15,6 +18,9 @@ type RouteParams = Record<string, string | string[] | undefined>;
 let mockParams: RouteParams;
 let mockSceneEnabled: boolean;
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 const mockRedirect = jest.fn();
 const mockGalleryMount = jest.fn();
 
@@ -31,7 +37,7 @@ jest.mock('expo-router', () => ({
     return null;
   },
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace, canGoBack: () => mockCanGoBack }),
   useFocusEffect(effect: () => void | (() => void)) {
     const { useEffect } = jest.requireActual('react') as typeof import('react');
     useEffect(effect, [effect]);
@@ -49,10 +55,13 @@ jest.mock('@/features/scene3d/GalleryRoomView', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   const { useEffect, useState } = jest.requireActual('react') as typeof import('react');
 
-  function GalleryRoomView({ initialExhibitId, initialHotspotId, initialMode }: {
+  function GalleryRoomView({ initialExhibitId, initialHotspotId, initialMode, displays, onBack, onOpenDetail }: {
     initialExhibitId?: string | null;
     initialHotspotId?: string;
     initialMode?: '2d' | '3d';
+    displays?: { id: string }[];
+    onBack?: () => void;
+    onOpenDetail?: (exhibit: { id: string }) => void;
   }) {
     const [selection] = useState(initialExhibitId);
     const [hotspot] = useState(initialHotspotId);
@@ -67,6 +76,16 @@ jest.mock('@/features/scene3d/GalleryRoomView', () => {
         <Pressable accessibilityRole="button" onPress={() => setCamera('moved')}>
           <Text>{camera}</Text>
         </Pressable>
+        {onBack ? (
+          <Pressable testID="mock-room-back" accessibilityRole="button" onPress={onBack}>
+            <Text>Back</Text>
+          </Pressable>
+        ) : null}
+        {onOpenDetail && displays?.[0] ? (
+          <Pressable testID="mock-room-detail" accessibilityRole="button" onPress={() => onOpenDetail(displays[0]!)}>
+            <Text>Detail</Text>
+          </Pressable>
+        ) : null}
       </>
     );
   }
@@ -97,6 +116,7 @@ beforeEach(() => {
   jest.mocked(publicRoomApi.detail).mockReset();
   mockParams = { slug: room.slug };
   mockSceneEnabled = true;
+  mockCanGoBack = true;
   clearArReturnState();
   onlineManager.setOnline(true);
 });
@@ -106,9 +126,10 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-function renderRoute(Route: ComponentType, { cached, restoring = false }: {
+function renderRoute(Route: ComponentType, { cached, restoring = false, withSaved = false }: {
   cached?: PublicRoomPayload;
   restoring?: boolean;
+  withSaved?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } },
@@ -120,7 +141,7 @@ function renderRoute(Route: ComponentType, { cached, restoring = false }: {
   const route = () => (
     <QueryClientProvider client={client}>
       <IsRestoringProvider value={restoring}>
-        <ThemeProvider><Route /></ThemeProvider>
+        <ThemeProvider>{withSaved ? <SavedProvider><Route /></SavedProvider> : <Route />}</ThemeProvider>
       </IsRestoringProvider>
     </QueryClientProvider>
   );
@@ -288,7 +309,7 @@ it.each([false, true])('offers 3D from the Rooms tab only when scene3d=%s', (ena
   } else {
     expect(action3d).toBeNull();
   }
-  fireEvent.press(screen.getByRole('link', { name: 'Xem danh sách hiện vật · Ceramics' }));
+  fireEvent.press(screen.getByRole('link', { name: 'Khám phá bộ sưu tập · Ceramics' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: room.slug } });
 });
 
@@ -308,4 +329,86 @@ it.each([false, true])('offers 3D from the Catalogue only when scene3d=%s', (ena
   expect(mockPush).toHaveBeenLastCalledWith({
     pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibitA, slug: room.slug },
   });
+});
+
+it('shows room-shaped skeletons under a light header while the rooms list loads', () => {
+  jest.mocked(publicRoomApi.list).mockReturnValue(new Promise(() => undefined));
+  renderRoute(RoomsScreen);
+  expect(screen.getByRole('header', { name: 'Danh sách phòng' }).props.testID).toBe('rooms-heading');
+  expect(screen.getByTestId('catalogue-skeleton-room')).toBeOnTheScreen();
+  expect(screen.queryByTestId('catalogue-hero-motif', { includeHiddenElements: true })).toBeNull();
+});
+
+it('refetches the rooms list on pull-to-refresh and stops the spinner', async () => {
+  jest.mocked(publicRoomApi.list).mockResolvedValue([{ ...room, name: 'Ceramics (updated)' }]);
+  renderRoute(RoomsScreen, { cached: room });
+  expect(publicRoomApi.list).not.toHaveBeenCalled();
+  const control = () => screen.getByTestId('rooms-scroll').props.refreshControl;
+  await act(async () => { await control().props.onRefresh(); });
+  expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
+  expect(control().props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
+});
+
+it('narrows the catalogue by capability and in-room search, and clears filters from the empty state', () => {
+  renderRoute(RoomCatalogueScreen, { cached: room });
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+
+  fireEvent.changeText(screen.getByLabelText('Tìm trong phòng này'), 'bowl');
+  expect(screen.queryByRole('button', { name: 'Vase' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+  expect(screen.getByText('1 kết quả')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Có thuyết minh' }));
+  expect(screen.getByText('Không có hiện vật phù hợp bộ lọc.')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
+  expect(screen.getByRole('button', { name: 'Tất cả' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Bowl' })).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Điểm khám phá' }));
+  expect(screen.getByRole('button', { name: 'Vase' })).toBeOnTheScreen();
+});
+
+it('shows exhibit skeletons while loading and refetches the room on pull-to-refresh', async () => {
+  jest.mocked(publicRoomApi.detail).mockReturnValueOnce(new Promise(() => undefined));
+  const loading = renderRoute(RoomCatalogueScreen);
+  expect(screen.getByTestId('catalogue-skeleton-exhibit')).toBeOnTheScreen();
+  loading.unmount();
+
+  jest.mocked(publicRoomApi.detail).mockResolvedValue({ ...room, name: 'Ceramics (updated)' });
+  renderRoute(RoomCatalogueScreen, { cached: room });
+  const list = () => screen.UNSAFE_getByType(jest.requireActual('react-native').FlatList);
+  await act(async () => { await list().props.refreshControl.props.onRefresh(); });
+  expect(publicRoomApi.detail).toHaveBeenCalledWith(room.slug, expect.anything());
+  expect(list().props.refreshControl.props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
+});
+
+it('saves a catalogue exhibit from its heart button', async () => {
+  await AsyncStorage.clear();
+  renderRoute(RoomCatalogueScreen, { cached: room, withSaved: true });
+  await act(async () => undefined);
+  const heart = screen.getByRole('button', { name: 'Lưu Vase' });
+  await act(async () => fireEvent.press(heart));
+  expect(screen.getByRole('button', { name: 'Bỏ lưu Vase' })).toBeSelected();
+  await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ name: 'Vase', roomSlug: room.slug }] });
+  await AsyncStorage.clear();
+});
+
+it('wires floating HUD back and exhibit detail actions from the full-bleed room route', () => {
+  renderRoute(RoomDetailScreen, { cached: room });
+  fireEvent.press(screen.getByTestId('mock-room-detail'));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/exhibit/[exhibitId]',
+    params: { exhibitId: exhibitA, slug: room.slug },
+  });
+
+  fireEvent.press(screen.getByTestId('mock-room-back'));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  mockCanGoBack = false;
+  fireEvent.press(screen.getByTestId('mock-room-back'));
+  expect(mockReplace).toHaveBeenCalledWith('/rooms');
 });

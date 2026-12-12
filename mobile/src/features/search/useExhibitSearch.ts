@@ -90,6 +90,12 @@ export function useExhibitSearch({ locale, roomId, focused }: {
   const commit = () => {
     if (focused) setCommitted(trimmed);
   };
+  /** Điền và tìm ngay một từ khóa (chạm tìm kiếm gần đây), không chờ debounce. */
+  const submit = (term: string) => {
+    const next = toSearchText(term);
+    setInput(next);
+    if (focused) setCommitted(next.trim());
+  };
 
-  return { raw, setRaw, commit, clear, committed, isDebouncing, query, items, loadMore, retryAt };
+  return { raw, setRaw, commit, submit, clear, committed, isDebouncing, query, items, loadMore, retryAt };
 }

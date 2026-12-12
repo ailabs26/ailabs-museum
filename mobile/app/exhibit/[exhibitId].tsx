@@ -1,8 +1,9 @@
 import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import { saveArReturnState } from '@/features/ar/arReturnState';
 import { isFeatureEnabled } from '@/config/env';
 import { useIsOnline } from '@/core/network/online-status';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
@@ -14,6 +15,9 @@ import { parseExhibitIntent } from '@/features/navigation/deepLinkParams';
 import { LinkFeedback } from '@/features/navigation/LinkFeedback';
 import { getRetryDeadline, useRetryAllowed } from '@/features/navigation/retryAfter';
 import { useExhibitDestination } from '@/features/navigation/useExhibitDestination';
+import { toExhibitRef } from '@/features/saved/exhibitRef';
+import { useOptionalSaved } from '@/features/saved/SavedProvider';
+import { useI18n } from '@/core/i18n/I18nProvider';
 
 export default function ExhibitDetailScreen() {
   const intent = parseExhibitIntent(useVisitorLinkParams());
@@ -69,6 +73,19 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
   });
   const retryDeadline = getRetryDeadline(query.error, query.errorUpdatedAt);
   const retryAllowed = useRetryAllowed(retryDeadline);
+  const { locale } = useI18n();
+  const saved = useOptionalSaved();
+  const recordView = saved?.recordView;
+  const viewed = status === 'ready' && exhibit ? exhibit : undefined;
+  // Ghi lịch sử một lần cho mỗi hiện vật mở ra (không ghi lại khi đổi ngôn ngữ hay làm mới dữ liệu).
+  const viewedId = viewed?.id;
+  const latestRef = useRef({ viewed, locale });
+  latestRef.current = { viewed, locale };
+  useEffect(() => {
+    const current = latestRef.current.viewed;
+    if (!recordView || !viewedId || !current) return;
+    recordView(toExhibitRef(current, slug, latestRef.current.locale));
+  }, [recordView, viewedId, slug]);
 
   if (status !== 'ready' || !exhibit) {
     return <LinkFeedback kind={status === 'ready' ? 'not-found' : status}
@@ -85,6 +102,13 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
       status={status}
       canVisit3d={isFeatureEnabled('scene3d')}
       active={active}
+      onOpenAr={isFeatureEnabled('ar') && Platform.OS !== 'web' ? () => {
+        saveArReturnState({ roomSlug: slug, exhibitId: exhibit.id, viewMode: '3d' });
+        router.push({ pathname: '/ar-exhibit', params: { roomSlug: slug, exhibitId: exhibit.id } });
+      } : undefined}
+      saved={saved?.isSaved(exhibit.id) ?? false}
+      onToggleSave={saved ? () => saved.toggleSaved(toExhibitRef(exhibit, slug, locale)) : undefined}
+      onSelectRelated={(nextId) => router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: nextId, slug } })}
       onReport={() => router.push({
         pathname: '/report/[exhibitId]',
         params: {

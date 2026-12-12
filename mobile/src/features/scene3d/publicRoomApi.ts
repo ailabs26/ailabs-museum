@@ -10,6 +10,9 @@ const roomSummarySchema = z.object({
   id: z.string().uuid(), slug: z.string().min(1), name: z.string().min(1),
   description: z.string().nullable(),
   i18n: z.record(roomCopySchema).optional(),
+  // Trường additive của `GET /rooms` cho thẻ phòng; API cũ không có, giá trị hỏng bị bỏ qua thay vì làm hỏng cả danh sách.
+  exhibitCount: z.number().int().nonnegative().optional().catch(undefined),
+  coverImageUrl: z.string().min(1).nullable().optional().catch(undefined),
 });
 const vec3Schema = z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() });
 const optionalMediaRights = mediaRightsSchema.partial().nullable().optional().catch(undefined);

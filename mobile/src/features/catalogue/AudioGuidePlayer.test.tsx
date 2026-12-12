@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
+import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
 
 import type { AppLocale } from '@/core/i18n/locales';
@@ -27,6 +28,7 @@ const mockSound = {
   setPositionAsync: jest.fn(async () => undefined),
   replayAsync: jest.fn(async () => undefined),
   unloadAsync: jest.fn(async () => undefined),
+  setRateAsync: jest.fn(async () => undefined),
 };
 
 jest.mock('expo-av', () => ({
@@ -214,5 +216,57 @@ describe('AudioGuidePlayer', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Tạm dừng audio' }));
     expect(mockSound.pauseAsync).toHaveBeenCalledTimes(1);
     expect(mockSound.playAsync).not.toHaveBeenCalled();
+  });
+
+  it('offers playback speeds as a radio group and applies the chosen rate', async () => {
+    render(wrap(<AudioGuidePlayer exhibitId="first" audio={{ vi: track('vi.mp3'), en: null }} />));
+    await screen.findByRole('button', { name: 'Phát audio' });
+    const normal = screen.getByTestId('audio-rate-1');
+    expect(normal.props.accessibilityState).toMatchObject({ checked: true });
+    fireEvent.press(screen.getByTestId('audio-rate-1.25'));
+    await act(async () => undefined);
+    expect(mockSound.setRateAsync).toHaveBeenCalledWith(1.25, true, undefined);
+    expect(screen.getByTestId('audio-rate-1.25').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('audio-rate-1').props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  describe('trong GlobalAudioProvider', () => {
+    const shared = (node: React.ReactNode) => wrap(<GlobalAudioProvider>{node}</GlobalAudioProvider>);
+
+    it('keeps a started guide playing after leaving the exhibit and lets another exhibit take over on play', async () => {
+      const { rerender } = render(shared(
+        <AudioGuidePlayer exhibitId="a" title="Bình gốm" audio={{ vi: track('a.mp3'), en: null }} />,
+      ));
+      await act(async () => undefined);
+      fireEvent.press(screen.getByRole('button', { name: 'Phát audio' }));
+      await act(async () => undefined);
+      expect(mockSound.playAsync).toHaveBeenCalledTimes(1);
+
+      rerender(shared(<AudioGuidePlayer exhibitId="b" title="Trống đồng" audio={{ vi: track('b.mp3'), en: null }} />));
+      await act(async () => undefined);
+      expect(mockSound.unloadAsync).not.toHaveBeenCalled();
+      expect(Audio.Sound.createAsync).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Đang mở audio…')).toBeNull();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Phát audio' }));
+      await act(async () => undefined);
+      expect(mockSound.unloadAsync).toHaveBeenCalled();
+      expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+        { uri: 'b.mp3' }, { shouldPlay: true }, expect.any(Function),
+      );
+    });
+
+    it('releases a preloaded guide the listener never played', async () => {
+      const { rerender } = render(shared(
+        <AudioGuidePlayer exhibitId="a" audio={{ vi: track('a.mp3'), en: null }} />,
+      ));
+      await act(async () => undefined);
+      rerender(shared(<AudioGuidePlayer exhibitId="b" audio={{ vi: track('b.mp3'), en: null }} />));
+      await act(async () => undefined);
+      expect(mockSound.unloadAsync).toHaveBeenCalled();
+      expect(Audio.Sound.createAsync).toHaveBeenLastCalledWith(
+        { uri: 'b.mp3' }, { shouldPlay: false }, expect.any(Function),
+      );
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import HomeScreen from '../../../app/(tabs)/index';
@@ -8,6 +8,9 @@ import { LOCALES } from '@/core/i18n/locales';
 import { fetchUiStrings, translationsQueryKey } from '@/core/i18n/translations-api';
 import { roomKeys } from '@/features/catalogue/room-queries';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SavedProvider } from '@/features/saved/SavedProvider';
+import { SAVED_STORAGE_KEY, loadSavedState } from '@/features/saved/savedStore';
 import { detail, exhibit, firstRoom, image, rooms, track } from './homeFixtures';
 
 const mockNavigate = jest.fn();
@@ -123,7 +126,7 @@ it('uses the mobile CMS copy when web overrides describe the browser experience'
     'ui.mobile.home.intro': 'Chọn cách tham quan bạn thích.',
   });
   renderHome(true);
-  expect(await screen.findByText('AURA MUSEUM · Di sản trên Mobile')).toBeOnTheScreen();
+  expect(await screen.findByText('AURA MUSEUM · DI SẢN TRÊN MOBILE')).toBeOnTheScreen();
   expect(screen.getByText('Chọn cách tham quan bạn thích.')).toBeOnTheScreen();
   expect(screen.queryByText(/WebXR|trình duyệt/)).toBeNull();
 });
@@ -201,4 +204,39 @@ it('keeps the request and render budgets with nine rooms of 150 exhibits each', 
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenLastCalledWith(firstRoom.slug, expect.anything());
+});
+
+it('pulls to refresh both the room list and the featured room', async () => {
+  renderHome(true);
+  const scroll = screen.getByTestId('home-scroll');
+  expect(scroll.props.refreshControl.props.refreshing).toBe(false);
+  await act(async () => scroll.props.refreshControl.props.onRefresh());
+  await waitFor(() => expect(publicRoomApi.list).toHaveBeenCalledTimes(1));
+  expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('home-scroll').props.refreshControl.props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'AURA MUSEUM' })).toBeOnTheScreen();
+});
+
+it('shows scan and saved shortcuts, continues recent visits and saves a featured exhibit', async () => {
+  await AsyncStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify({
+    saved: [], recent: [{ exhibitId: 'z', roomSlug: firstRoom.slug, name: 'Hiện vật đã xem', viewedAt: 1 }],
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } } });
+  client.setQueryData(roomKeys.list(), rooms);
+  client.setQueryData(roomKeys.detail(firstRoom.slug), detail);
+  render(<QueryClientProvider client={client}><I18nProvider initialLocale="vi"><SavedProvider>
+    <HomeScreen />
+  </SavedProvider></I18nProvider></QueryClientProvider>);
+  await act(async () => undefined);
+
+  fireEvent.press(screen.getByTestId('home-scan'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/scan');
+  expect(screen.getByTestId('continue-z')).toBeOnTheScreen();
+
+  const heart = screen.getAllByTestId(/^save-exhibit-/)[0]!;
+  const id = heart.props.testID.replace('save-exhibit-', '');
+  await act(async () => fireEvent.press(heart));
+  expect(screen.getByRole('link', { name: 'Hiện vật đã lưu: 1' })).toBeOnTheScreen();
+  await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ exhibitId: id, roomSlug: firstRoom.slug }] });
+  await AsyncStorage.clear();
 });

@@ -12,6 +12,9 @@ import type { PublicRoomExhibitPayload, PublicRoomPayload } from '@/features/sce
 import { CatalogueSurface } from './CatalogueSurface';
 import { ContentReportForm } from './ContentReportForm';
 import { roomKeys } from './room-queries';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SavedProvider } from '@/features/saved/SavedProvider';
+import { loadSavedState } from '@/features/saved/savedStore';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -264,4 +267,20 @@ it('keeps a valid ID-only offline detail after restoration with no network reque
     cleanup();
     onlineManager.setOnline(true);
   }
+});
+
+it('records the opened exhibit in recent views and saves it from the hero', async () => {
+  await AsyncStorage.clear();
+  const { wrap } = setup();
+  render(wrap(<SavedProvider><ExhibitDetailScreen /></SavedProvider>));
+  await act(async () => undefined);
+  await expect(loadSavedState()).resolves.toMatchObject({
+    recent: [{ exhibitId, roomSlug: 'gom', name: 'Bình gốm' }], saved: [],
+  });
+
+  const save = screen.getByRole('button', { name: 'Lưu Bình gốm' });
+  await act(async () => fireEvent.press(save));
+  expect(screen.getByRole('button', { name: 'Bỏ lưu Bình gốm' }).props.accessibilityState).toMatchObject({ selected: true });
+  await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ exhibitId, roomSlug: 'gom' }] });
+  await AsyncStorage.clear();
 });

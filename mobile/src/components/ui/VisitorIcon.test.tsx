@@ -29,3 +29,15 @@ it('loads the local font once and leaves labels visible before it is ready', asy
   expect(screen.getByText('easel', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByText('easel-outline', { includeHiddenElements: true })).toBeTruthy();
 });
+
+it('renders the editorial action glyphs as-is regardless of focus', async () => {
+  jest.mocked(Ionicons.loadFont).mockResolvedValue(undefined);
+  render(<>
+    <VisitorIcon color="black" name="qr-code-outline" />
+    <VisitorIcon color="black" name="heart" focused={false} />
+    <VisitorIcon color="black" name="cube-outline" focused />
+  </>);
+  expect(await screen.findByText('qr-code-outline', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText('heart', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText('cube-outline', { includeHiddenElements: true })).toBeTruthy();
+});

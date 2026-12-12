@@ -1,14 +1,20 @@
+import { useEffect } from 'react';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppErrorFallback } from '@/components/feedback/AppErrorFallback';
 import { OfflineAware } from '@/components/feedback/OfflineBanner';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
+import { hydratePreferences } from '@/core/preferences/preferencesStore';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { I18nProvider, useT } from '@/core/i18n/I18nProvider';
 import { initSentry } from '@/core/observability/sentry';
 import { useStartupTiming } from '@/core/observability/startup-timing';
 import { QueryProvider } from '@/core/query/QueryProvider';
+import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
+import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
+import { SavedProvider } from '@/features/saved/SavedProvider';
+import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 // Give a direct link a Tabs entry underneath it so Back has an in-app destination.
@@ -24,7 +30,7 @@ function RootStack() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen
         name="room/[slug]"
-        options={{ headerShown: true, title: t('ui.mobile.tabs.rooms', 'Phòng') }}
+        options={{ headerShown: false, title: t('ui.mobile.tabs.rooms', 'Phòng') }}
       />
       <Stack.Screen
         name="catalogue/[slug]"
@@ -35,6 +41,10 @@ function RootStack() {
         options={{ headerShown: true, title: t('ui.exhibit.page-title', 'Chi tiết hiện vật') }}
       />
       <Stack.Screen name="e/[exhibitId]" />
+      <Stack.Screen
+        name="scan"
+        options={{ headerShown: true, title: t('ui.mobile.scan.page-title', 'Quét mã QR') }}
+      />
       <Stack.Screen
         name="report/[exhibitId]"
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
@@ -71,18 +81,31 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  */
 export default function RootLayout() {
   useStartupTiming();
+  // Đọc sớm tùy chọn rung / chất lượng 3D để áp dụng ngay cả khi khách chưa mở Cài đặt.
+  useEffect(() => {
+    void hydratePreferences();
+  }, []);
+  // Không chặn render: dùng Georgia / system sans cho tới khi Newsreader + Plus Jakarta Sans sẵn sàng.
+  const fontsLoaded = useEditorialFonts();
   return (
     <SafeAreaProvider>
       <QueryProvider>
         <I18nProvider>
           <AuthProvider>
             <ThemeProvider>
-              <StatusBar style="auto" />
-              <ToastProvider>
-                <OfflineAware>
-                  <RootStack />
-                </OfflineAware>
-              </ToastProvider>
+              <CatalogueFontsProvider loaded={fontsLoaded}>
+                <StatusBar style="auto" />
+                <ToastProvider>
+                  {/* Một phiên thuyết minh chung toàn app: nghe tiếp khi chuyển trang (Phase 5). */}
+                  <GlobalAudioProvider>
+                    <SavedProvider>
+                      <OfflineAware>
+                        <RootStack />
+                      </OfflineAware>
+                    </SavedProvider>
+                  </GlobalAudioProvider>
+                </ToastProvider>
+              </CatalogueFontsProvider>
             </ThemeProvider>
           </AuthProvider>
         </I18nProvider>

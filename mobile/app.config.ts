@@ -167,6 +167,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     ...viroPlugins,
+    // Quét mã QR hiện vật (Phase 6). Đặt sau Viro để lời xin quyền camera nêu đủ cả QR lẫn AR.
+    ['expo-camera', {
+      cameraPermission:
+        'Aura Museum cần quyền camera để quét mã QR hiện vật và đặt hiện vật 3D trong không gian thực (AR).',
+      recordAudioAndroid: false,
+    }],
     ...sentryPlugin(),
   ],
   experiments: {

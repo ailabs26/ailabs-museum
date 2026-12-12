@@ -1583,3 +1583,32 @@ it('leaves the gallery unselected for an invalid linked target', async () => {
   await act(async () => {});
   expect(screen.queryByTestId('gallery-selected-card')).toBeNull();
 });
+
+it('renders floating glass top bar and bottom dock with back, exhibit count, and detail action', async () => {
+  const displays = mapRoomDisplays({ ...room, exhibits: room.exhibits.map((item) => ({ ...item, model: null })) });
+  const onBack = jest.fn();
+  const onOpenDetail = jest.fn();
+  render(
+    <ThemeProvider>
+      <GalleryRoomView
+        roomId={room.id}
+        roomSlug="rotunda"
+        roomName="Phòng Kính"
+        displays={displays}
+        onBack={onBack}
+        onOpenDetail={onOpenDetail}
+      />
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+
+  expect(screen.getByTestId('gallery-top-bar')).toBeOnTheScreen();
+  expect(screen.getByTestId('gallery-count-badge')).toHaveTextContent('3 hiện vật');
+  expect(screen.getByTestId('gallery-dock')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByTestId('gallery-back'));
+  expect(onBack).toHaveBeenCalledTimes(1);
+
+  fireEvent.press(screen.getByTestId('gallery-open-detail'));
+  expect(onOpenDetail).toHaveBeenCalledWith(displays[0]);
+});

@@ -30,8 +30,20 @@ function getPhaseLabel(phase: GuidedTourPhase, messages: GuidedTourMessages): st
 }
 
 /** Thanh điều khiển tham quan có hướng dẫn trong phòng 3D (MOB-E8-03). */
-export function GuidedTourBar({ controller }: { controller: GuidedTourController }) {
+export function GuidedTourBar({ controller, embedded = false }: {
+  controller: GuidedTourController;
+  /** Nằm trong dock kính của phòng 3D: bỏ nền/viền riêng để không thành thẻ lồng thẻ. */
+  embedded?: boolean;
+}) {
   const theme = useTheme();
+  const frame = embedded
+    ? { backgroundColor: 'transparent', borderWidth: 0, padding: 0 }
+    : {
+        backgroundColor: theme.colors.surface,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        padding: theme.spacing.sm,
+      };
   const { locale, t } = useI18n();
   const messages = useGuidedTourMessages();
   const { tour, phase, ready, canStart, start, pause } = controller;
@@ -41,15 +53,7 @@ export function GuidedTourBar({ controller }: { controller: GuidedTourController
       <View
         testID="guided-tour-bar"
         accessibilityLabel={messages.label}
-        style={[
-          styles.container,
-          {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
-            borderRadius: theme.radius.md,
-            padding: theme.spacing.sm,
-          },
-        ]}
+        style={[styles.container, frame]}
       >
         <Stack direction="row" align="center" justify="space-between" gap="sm" wrap>
           <Button
@@ -82,16 +86,7 @@ export function GuidedTourBar({ controller }: { controller: GuidedTourController
     <View
       testID="guided-tour-bar"
       accessibilityLabel={messages.label}
-      style={[
-        styles.container,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
-          borderRadius: theme.radius.md,
-          padding: theme.spacing.sm,
-          gap: theme.spacing.xs,
-        },
-      ]}
+      style={[styles.container, frame, { gap: theme.spacing.xs }]}
     >
       <Text
         accessibilityLiveRegion="polite"

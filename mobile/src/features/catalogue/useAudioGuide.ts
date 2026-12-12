@@ -21,7 +21,13 @@ const IDLE: AudioGuideState = {
   error: false,
 };
 
-type AudioOptions = { active?: boolean; sessionKey?: string; retryKey?: number };
+type AudioOptions = {
+  active?: boolean;
+  sessionKey?: string;
+  retryKey?: number;
+  /** Phát ngay khi nạp xong (khách bấm Phát cho bản thu chưa nạp). Không thuộc định danh phiên: đổi cờ không nạp lại. */
+  autoplay?: boolean;
+};
 type PlaybackSession = {
   identity: string;
   sound?: Audio.Sound;
@@ -36,16 +42,34 @@ async function disposeSound(sound: Audio.Sound) {
   await unload;
 }
 
+/** Tốc độ phát hỗ trợ trên trình phát thuyết minh (0,8× chậm cho người mới học, 1,5× nghe nhanh). */
+export const PLAYBACK_RATES = [0.8, 1, 1.25, 1.5] as const;
+export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
+
+/** Trạng thái nạp: giữ `{ shouldPlay: false }` ở tốc độ chuẩn, thêm tốc độ + giữ cao độ giọng khi khác 1×. */
+function initialStatus(rate: number, autoplay = false) {
+  if (rate === 1) return { shouldPlay: autoplay };
+  return {
+    shouldPlay: autoplay, rate, shouldCorrectPitch: true,
+    pitchCorrectionQuality: Audio.PitchCorrectionQuality?.High,
+  };
+}
+
 const millis = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
 export function useAudioGuide(
   uri: string | undefined,
-  { active = true, sessionKey = '', retryKey = 0 }: AudioOptions = {},
+  { active = true, sessionKey = '', retryKey = 0, autoplay = false }: AudioOptions = {},
 ) {
   const source = active ? uri : undefined;
   const identity = JSON.stringify([source, sessionKey, retryKey]);
   const owner = useRef<PlaybackSession | null>(null);
   const [snapshot, setSnapshot] = useState({ identity, state: IDLE });
+  // Tốc độ là lựa chọn của khách cho cả phiên nghe: đổi track/thử lại vẫn giữ, không nạp lại bản thu.
+  const [rate, setRateState] = useState<PlaybackRate>(1);
+  const rateRef = useRef<PlaybackRate>(1);
+  const autoplayRef = useRef(autoplay);
+  autoplayRef.current = autoplay;
 
   function publish(session: PlaybackSession, state: AudioGuideState) {
     if (owner.current !== session) return;
@@ -89,7 +113,9 @@ export function useAudioGuide(
       try {
         await Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => undefined);
         if (owner.current !== session) return;
-        const { sound, status } = await Audio.Sound.createAsync({ uri: audioUri }, { shouldPlay: false }, onStatus);
+        const { sound, status } = await Audio.Sound.createAsync(
+          { uri: audioUri }, initialStatus(rateRef.current, autoplayRef.current), onStatus,
+        );
         if (owner.current !== session) {
           await disposeSound(sound);
           return;
@@ -132,5 +158,12 @@ export function useAudioGuide(
     Math.max(0, Math.min(state.positionMillis + deltaMillis, state.durationMillis || Infinity)),
   ));
 
-  return { ...(snapshot.identity === identity ? snapshot.state : IDLE), togglePlay, seekBy };
+  const setRate = (next: PlaybackRate) => {
+    rateRef.current = next;
+    setRateState(next);
+    // Chưa nạp xong thì tốc độ áp dụng ở lần nạp; đã nạp thì đổi ngay, giữ cao độ giọng đọc.
+    return command((sound) => sound.setRateAsync(next, true, Audio.PitchCorrectionQuality?.High));
+  };
+
+  return { ...(snapshot.identity === identity ? snapshot.state : IDLE), rate, togglePlay, seekBy, setRate };
 }

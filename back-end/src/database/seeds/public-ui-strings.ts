@@ -2,6 +2,8 @@
  * Chuỗi giao diện trang Client, nạp vào bảng `translations` (loại `ui`). `vi` phải trùng chữ dự phòng trong `t()` ở
  * front-end; `public-ui-strings.spec.ts` kiểm tra điều này. Bản dịch là bản nháp, Admin sửa tiếp ở /admin/translations.
  */
+import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
+
 export interface PublicUiString {
   namespace: string;
   context: string;
@@ -5532,4 +5534,5 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       ja: "この展示品はまだ公開されていないか、コレクションから外されました。",
     },
   },
+  ...MOBILE_LUXURY_UI_STRINGS,
 ];

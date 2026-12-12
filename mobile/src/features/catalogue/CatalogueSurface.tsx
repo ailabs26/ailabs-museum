@@ -19,6 +19,34 @@ export function CatalogueSurface({
   );
 }
 
+/**
+ * Header trang editorial sáng (thay hero đen): eyebrow đồng, tiêu đề Newsreader lớn, mô tả muted và
+ * hàng hành động tùy chọn. Dùng cho Phòng và Bộ sưu tập.
+ */
+export function CataloguePageHeader({ title, description, eyebrow, children, testID }: {
+  title: string;
+  description?: string | null;
+  eyebrow?: string;
+  children?: ReactNode;
+  testID?: string;
+}) {
+  const theme = useCatalogueTheme();
+  return (
+    <View style={styles.pageHeader}>
+      {eyebrow ? (
+        <Text style={[styles.pageEyebrow, theme.type.label, { color: theme.bronzeText }]}>{eyebrow.toUpperCase()}</Text>
+      ) : null}
+      <Text testID={testID} accessibilityRole="header" style={[styles.pageTitle, theme.type.display, { color: theme.ink }]}>
+        {title}
+      </Text>
+      {description?.trim() ? (
+        <Text numberOfLines={3} style={[styles.body, theme.type.body, { color: theme.muted }]}>{description}</Text>
+      ) : null}
+      {children ? <View style={styles.pageActions}>{children}</View> : null}
+    </View>
+  );
+}
+
 export function CatalogueHero({ title, description, eyebrow, children, testID }: {
   title: string;
   description?: string | null;
@@ -103,6 +131,10 @@ export function CatalogueAction({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   column: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  pageHeader: { gap: 8, paddingTop: 8 },
+  pageEyebrow: { fontSize: 11, lineHeight: 16, letterSpacing: 2.2 },
+  pageTitle: { fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
+  pageActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingTop: 4 },
   hero: { position: 'relative', overflow: 'hidden', gap: 12, padding: 20, borderRadius: 16 },
   motif: { position: 'absolute', top: -42, right: -38, width: 164, height: 164, opacity: 0.18 },
   outerRing: { position: 'absolute', width: 164, height: 164, borderRadius: 82, borderWidth: 1 },
