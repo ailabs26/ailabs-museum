@@ -19,6 +19,7 @@ function deferredLoad() {
     pauseAsync: jest.fn(async () => undefined),
     replayAsync: jest.fn(async () => undefined),
     setPositionAsync: jest.fn<Promise<void>, [number]>(async () => undefined),
+    setRateAsync: jest.fn(async () => undefined),
   };
   let report: ((status: AVPlaybackStatus) => void) | undefined;
   let resolve!: (value: Awaited<ReturnType<typeof createAsync>>) => void;
@@ -229,4 +230,31 @@ it('can pause a buffering track before it emits audible playback', async () => {
   act(() => load.report(60_000, false, true));
   await act(() => result.current.togglePlay());
   expect(load.sound.replayAsync).toHaveBeenCalledTimes(1);
+});
+
+it('changes the playback rate on the loaded sound and keeps it, pitch-corrected, for the next track', async () => {
+  const vi = deferredLoad();
+  const en = deferredLoad();
+  const { result, rerender } = renderHook(({ uri }) => useAudioGuide(uri), { initialProps: { uri: 'vi.mp3' } });
+  expect(result.current.rate).toBe(1);
+  await act(async () => undefined);
+  await act(async () => {
+    vi.report(0);
+    vi.finish();
+  });
+
+  await act(async () => { await result.current.setRate(1.25); });
+  expect(result.current.rate).toBe(1.25);
+  expect(vi.sound.setRateAsync).toHaveBeenCalledWith(1.25, true, undefined);
+
+  rerender({ uri: 'en.mp3' });
+  await act(async () => undefined);
+  expect(createAsync).toHaveBeenLastCalledWith(
+    { uri: 'en.mp3' }, expect.objectContaining({ shouldPlay: false, rate: 1.25, shouldCorrectPitch: true }), expect.any(Function),
+  );
+  expect(result.current.rate).toBe(1.25);
+  await act(async () => { await result.current.setRate(0.8); });
+  // Chưa nạp xong: chỉ ghi nhớ, không gọi native.
+  expect(en.sound.setRateAsync).not.toHaveBeenCalled();
+  expect(result.current.rate).toBe(0.8);
 });
