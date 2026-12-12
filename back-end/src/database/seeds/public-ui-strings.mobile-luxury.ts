@@ -1169,4 +1169,16 @@ export const MOBILE_LUXURY_UI_STRINGS: PublicUiString[] = [
       ja: "保存 {saved} · 最近見た展示品 {recent}",
     },
   },
+  {
+    namespace: "ui.mobile.tabs.saved",
+    context: "Thanh điều hướng Mobile",
+    values: {
+      vi: "Đã lưu",
+      en: "Saved",
+      fr: "Enregistrés",
+      zh: "收藏",
+      ko: "저장됨",
+      ja: "保存済み",
+    },
+  },
 ];
