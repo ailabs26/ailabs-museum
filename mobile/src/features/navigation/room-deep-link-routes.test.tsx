@@ -3,6 +3,9 @@ import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } 
 import type { ComponentType } from 'react';
 import RoomsScreen from '../../../app/(tabs)/rooms';
 import RoomCatalogueScreen from '../../../app/catalogue/[slug]';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SavedProvider } from '@/features/saved/SavedProvider';
+import { loadSavedState } from '@/features/saved/savedStore';
 import RoomDetailScreen from '../../../app/room/[slug]';
 import { ApiException } from '@/core/api/api-error';
 import { clearArReturnState, peekArReturnState, saveArReturnState } from '@/features/ar/arReturnState';
@@ -106,9 +109,10 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-function renderRoute(Route: ComponentType, { cached, restoring = false }: {
+function renderRoute(Route: ComponentType, { cached, restoring = false, withSaved = false }: {
   cached?: PublicRoomPayload;
   restoring?: boolean;
+  withSaved?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } },
@@ -120,7 +124,7 @@ function renderRoute(Route: ComponentType, { cached, restoring = false }: {
   const route = () => (
     <QueryClientProvider client={client}>
       <IsRestoringProvider value={restoring}>
-        <ThemeProvider><Route /></ThemeProvider>
+        <ThemeProvider>{withSaved ? <SavedProvider><Route /></SavedProvider> : <Route />}</ThemeProvider>
       </IsRestoringProvider>
     </QueryClientProvider>
   );
@@ -363,4 +367,15 @@ it('shows exhibit skeletons while loading and refetches the room on pull-to-refr
   expect(publicRoomApi.detail).toHaveBeenCalledWith(room.slug, expect.anything());
   expect(list().props.refreshControl.props.refreshing).toBe(false);
   expect(screen.getByRole('header', { name: 'Ceramics (updated)' })).toBeOnTheScreen();
+});
+
+it('saves a catalogue exhibit from its heart button', async () => {
+  await AsyncStorage.clear();
+  renderRoute(RoomCatalogueScreen, { cached: room, withSaved: true });
+  await act(async () => undefined);
+  const heart = screen.getByRole('button', { name: 'Lưu Vase' });
+  await act(async () => fireEvent.press(heart));
+  expect(screen.getByRole('button', { name: 'Bỏ lưu Vase' })).toBeSelected();
+  await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ name: 'Vase', roomSlug: room.slug }] });
+  await AsyncStorage.clear();
 });

@@ -17,6 +17,8 @@ import { useRoomQuery } from '@/features/catalogue/room-queries';
 import { parseRoomSlug } from '@/features/navigation/deepLinkParams';
 import { LinkFeedback } from '@/features/navigation/LinkFeedback';
 import { useRoomLink } from '@/features/navigation/useRoomLink';
+import { toExhibitRef } from '@/features/saved/exhibitRef';
+import { useOptionalSaved } from '@/features/saved/SavedProvider';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function RoomCatalogueScreen() {
@@ -31,6 +33,7 @@ export default function RoomCatalogueScreen() {
 function RoomCatalogue({ slug }: { slug: string }) {
   const router = useRouter();
   const { locale, t } = useI18n();
+  const saved = useOptionalSaved();
   const theme = useCatalogueTheme();
   const state = useRoomLink(slug);
   const query = useRoomQuery(slug);
@@ -132,6 +135,8 @@ function RoomCatalogue({ slug }: { slug: string }) {
       exhibits={visible}
       presorted
       layout={layout}
+      isSaved={saved?.isSaved}
+      onToggleSave={saved ? (exhibit) => saved.toggleSaved(toExhibitRef(exhibit, slug, locale)) : undefined}
       header={header}
       empty={feedback}
       refreshControl={(
