@@ -20,6 +20,8 @@ const MOBILE_VISITOR_FILES = [
   'src/features/home/HomeRoomsSection.tsx',
   'src/features/home/HomeFeaturedSection.tsx',
   'src/features/home/HomeExperienceSection.tsx',
+  'src/features/home/HomeTopBar.tsx',
+  'src/features/home/HomeContinueSection.tsx',
   'app/_layout.tsx',
   'app/(tabs)/rooms.tsx',
   'app/(tabs)/settings.tsx',
