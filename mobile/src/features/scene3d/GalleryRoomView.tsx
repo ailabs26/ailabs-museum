@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,9 +9,13 @@ import {
   type MutableRefObject,
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
+import { VisitorIcon } from '@/components/ui/VisitorIcon';
+import { useT } from '@/core/i18n/I18nProvider';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
@@ -69,8 +74,13 @@ export interface GalleryRoomViewProps {
   /** Phát khi visitor chọn một hotspot authored hợp lệ. */
   onHotspotSelected?: (selection: HotspotStorySelection) => void;
   onOpenAr?: (exhibit: MuseumDisplay) => void;
+  /** Mở trang chi tiết của hiện vật đang chọn từ dock. */
+  onOpenDetail?: (exhibit: MuseumDisplay) => void;
+  /** Màn chiếm trọn màn hình (ẩn header Stack): hiện nút Quay lại trên thanh kính. */
+  onBack?: () => void;
 }
 
+const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
 
 interface GalleryModelContext {
@@ -145,8 +155,14 @@ function GalleryRoomContent({
   onSelectExhibit,
   onHotspotSelected,
   onOpenAr,
+  onOpenDetail,
+  onBack,
 }: GalleryRoomViewProps) {
   const theme = useTheme();
+  const catalogue = useCatalogueTheme();
+  const t = useT();
+  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const [dockHeight, setDockHeight] = useState(0);
   const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
@@ -411,9 +427,31 @@ function GalleryRoomContent({
     layout.mode === 'slotted'
       ? `Bố cục chuẩn 5 bục (${displays.length}/5 hiện vật)`
       : `Bố cục tự do (${displays.length} hiện vật · ${layout.reason})`;
+  const immersive = viewMode === '3d';
+  const ink = immersive ? catalogue.ink : theme.colors.text;
+  const muted = immersive ? catalogue.muted : theme.colors.textMuted;
 
-  const exhibitActions = selectedDisplay && (onOpenAr || viewMode === '3d') ? (
+  const pillButton = (primary: boolean) => [
+    styles.pillBtn,
+    primary
+      ? { backgroundColor: catalogue.action, borderColor: catalogue.action }
+      : { backgroundColor: 'transparent', borderColor: catalogue.hairline },
+  ];
+  const pillText = (primary: boolean) => [catalogue.type.label, styles.pillText, { color: primary ? catalogue.onAction : catalogue.ink }];
+
+  const exhibitActions = selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
     <>
+      {onOpenDetail ? (
+        <Pressable
+          testID="gallery-open-detail"
+          accessibilityRole="button"
+          accessibilityLabel={t('ui.mobile.room.details-label', 'Xem chi tiết {name}', { name: selectedDisplay.title })}
+          onPress={() => onOpenDetail(selectedDisplay)}
+          style={pillButton(false)}
+        >
+          <Text style={pillText(false)}>{t('ui.mobile.room.details', 'Chi tiết')}</Text>
+        </Pressable>
+      ) : null}
       {onOpenAr ? (
         <Pressable
           accessibilityRole="button"
@@ -429,11 +467,9 @@ function GalleryRoomContent({
             }
             onOpenAr(selectedDisplay);
           }}
-          style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+          style={pillButton(viewMode !== '3d')}
         >
-          <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Xem AR
-          </Text>
+          <Text style={pillText(viewMode !== '3d')}>Xem AR</Text>
         </Pressable>
       ) : null}
       {viewMode === '3d' ? (
@@ -444,358 +480,361 @@ function GalleryRoomContent({
             if (guidedTour.tour.status === 'running') guidedTour.pause();
             setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
           }}
-          style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
+          style={pillButton(true)}
         >
-          <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Đến gần
-          </Text>
+          <Text style={pillText(true)}>Đến gần</Text>
         </Pressable>
       ) : null}
     </>
   ) : null;
 
-  return (
-    <View style={styles.column}>
-      <View
-        style={[
-          styles.headerBar,
-          {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
-            borderRadius: theme.radius.md,
-            padding: theme.spacing.sm,
-          },
-        ]}
-      >
-        <View style={styles.headerText}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.roomTitle, { color: theme.colors.text, fontSize: theme.fontSize.md }]}
-          >
+  // Thanh kính nổi: Quay lại · tên phòng + số hiện vật · chất lượng 3D · chuyển 2D/3D.
+  const topBar = (
+    <View
+      testID="gallery-top-bar"
+      style={[styles.topBar, catalogue.cardShadow, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
+    >
+      {onBack ? (
+        <Pressable
+          testID="gallery-back"
+          accessibilityRole="button"
+          accessibilityLabel={t('ui.mobile.room.back', 'Quay lại')}
+          onPress={onBack}
+          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
+        >
+          <VisitorIcon name="arrow-back" color={catalogue.ink} size={20} />
+        </Pressable>
+      ) : null}
+      <View style={styles.headerText}>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" numberOfLines={1} style={[catalogue.type.title, styles.roomTitle, { color: catalogue.ink }]}>
             {roomName}
           </Text>
-          <Text
-            testID="gallery-layout-badge"
-            style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}
-          >
-            {layoutLabel}
-          </Text>
+          <View testID="gallery-count-badge" style={[styles.countBadge, { backgroundColor: catalogue.bronzeSoft }]}>
+            <Text style={[catalogue.type.label, styles.countText, { color: catalogue.bronzeText }]}>
+              {t('ui.mobile.room.exhibit-count', '{count} hiện vật', { count: String(displays.length) })}
+            </Text>
+          </View>
         </View>
-        <View style={styles.headerActions}>
-          <Pressable
-            testID="gallery-quality-toggle"
-            accessibilityRole="button"
-            accessibilityLabel={`Đổi chất lượng 3D, hiện tại ${quality.profile.label}`}
-            onPress={quality.cycleMode}
-            style={[
-              styles.qualityPill,
-              {
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.background,
-                borderRadius: theme.radius.md,
-              },
-            ]}
-          >
-            <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-              {quality.mode === 'auto' ? `Auto: ${quality.profile.tier}` : quality.profile.label}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
-            }
-            onPress={viewMode === '3d' ? switchTo2D : () => setViewMode('3d')}
-            style={[
-              styles.modeToggle,
-              { backgroundColor: theme.colors.primary, borderRadius: theme.radius.md },
-            ]}
-          >
-            <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-              {viewMode === '3d' ? 'Danh sách 2D' : 'Xem 3D'}
-            </Text>
-          </Pressable>
+        <Text testID="gallery-layout-badge" numberOfLines={1} style={[catalogue.type.body, styles.layoutText, { color: catalogue.muted }]}>
+          {layoutLabel}
+        </Text>
+      </View>
+      <View style={styles.headerActions}>
+        <Pressable
+          testID="gallery-quality-toggle"
+          accessibilityRole="button"
+          accessibilityLabel={`Đổi chất lượng 3D, hiện tại ${quality.profile.label}`}
+          onPress={quality.cycleMode}
+          style={pillButton(false)}
+        >
+          <VisitorIcon name="speedometer-outline" color={catalogue.ink} size={16} />
+          <Text style={pillText(false)}>
+            {quality.mode === 'auto' ? `Auto: ${quality.profile.tier}` : quality.profile.label}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
+          }
+          onPress={viewMode === '3d' ? switchTo2D : () => setViewMode('3d')}
+          style={pillButton(true)}
+        >
+          <VisitorIcon name={viewMode === '3d' ? 'list-outline' : 'cube-outline'} color={catalogue.onAction} size={16} />
+          <Text style={pillText(true)}>{viewMode === '3d' ? 'Danh sách 2D' : 'Xem 3D'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const selectionPanel = selectedDisplay && story ? (
+    <HotspotStoryPanel
+      key={selectedDisplay.id}
+      story={story}
+      exhibitTitle={selectedDisplay.title}
+      onSelect={(hotspotId) => handleSelectHotspot(selectedDisplay.id, hotspotId)}
+      onClose={handleCloseStory}
+    >
+      {exhibitActions && <Stack direction="row" gap="xs" wrap>{exhibitActions}</Stack>}
+    </HotspotStoryPanel>
+  ) : selectedDisplay ? (
+    <View
+      testID="gallery-selected-card"
+      style={immersive ? styles.selectedInDock : [
+        styles.selectedCard,
+        catalogue.cardShadow,
+        { backgroundColor: catalogue.paper, borderColor: catalogue.hairline },
+      ]}
+    >
+      <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
+        {t('ui.mobile.room.selected', 'Đang chọn')}
+      </Text>
+      <Text numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
+        {selectedDisplay.title}
+      </Text>
+      <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
+        {selectedDisplay.description}
+      </Text>
+      {exhibitActions ? <View style={styles.actionRow}>{exhibitActions}</View> : null}
+    </View>
+  ) : null;
+
+  if (viewMode === '3d') {
+    return (
+      <View style={styles.stage}>
+        <View style={styles.viewport} testID="gallery-3d-viewport">
+          <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
+            <Canvas
+              pointerEvents="none"
+              camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
+              shadows={quality.profile.enableShadows}
+              gl={(canvas) =>
+                new GalleryRenderer({
+                  canvas,
+                  alpha: true,
+                  antialias: quality.profile.antialias,
+                  powerPreference: 'high-performance',
+                })
+              }
+              onCreated={(state) => {
+                // R3F Native uses the physical Expo GL framebuffer size for the viewport.
+                configureExpoGlContext(state.gl.getContext());
+                state.camera.lookAt(...INITIAL_CAMERA_TARGET);
+              }}
+            >
+              <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
+              <MuseumRoomShell3D quality={quality.profile} />
+              <GalleryTouchPicker pickAt={pickAt} />
+              <TouchCameraController
+                input={navInput}
+                commandHandler={commandHandlerRef}
+                reducedMotion={reducedMotion}
+                colliders={colliders}
+                moveHandler={moveWithCollisions}
+                focusRequest={focusRequest}
+                guidedCamera={guidedTour.camera}
+                displays={slottedDisplays}
+              />
+              <GalleryRoomDisplays3D
+                displays={displays}
+                modelStates={modelStates}
+                selectedExhibitId={selectedId}
+                activeHotspotSelection={activeHotspotSelection}
+                quality={quality.profile}
+              />
+            </Canvas>
+            <TouchNavigationHud
+              input={navInput}
+              gestures={navGestures}
+              onAction={handleCameraAction}
+              onTap={handleViewportTap}
+              insetBottom={dockHeight + DOCK_GAP}
+            />
+          </Scene3DErrorBoundary>
+        </View>
+
+        <View style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]} pointerEvents="box-none">
+          {topBar}
+          {allGlbFailed ? (
+            <View
+              testID="gallery-glb-error-banner"
+              accessibilityRole="alert"
+              style={[styles.banner, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
+            >
+              <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+                Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
+                onPress={switchTo2D}
+                style={pillButton(true)}
+              >
+                <Text style={pillText(true)}>Xem 2D</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Dock kính nổi: tham quan có hướng dẫn + hiện vật đang chọn (Chi tiết / AR / Đến gần). */}
+        <View
+          testID="gallery-dock"
+          onLayout={(event) => setDockHeight(Math.round(event.nativeEvent.layout.height))}
+          style={[
+            styles.dock,
+            catalogue.cardShadow,
+            { bottom: insets.bottom + DOCK_GAP, backgroundColor: catalogue.glass, borderColor: catalogue.hairline },
+          ]}
+        >
+          <ScrollView style={styles.dockScroll} contentContainerStyle={styles.dockContent} bounces={false}>
+            <GuidedTourBar controller={guidedTour} embedded />
+            {selectionPanel}
+          </ScrollView>
         </View>
       </View>
+    );
+  }
 
-      <View style={styles.column}>
-        {viewMode === '3d' && allGlbFailed ? (
-          <View
-            testID="gallery-glb-error-banner"
-            accessibilityRole="alert"
-            style={[
-              styles.fallbackBanner,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-                borderRadius: theme.radius.md,
-                padding: theme.spacing.sm,
-              },
-            ]}
-          >
-            <Text style={{ flex: 1, color: theme.colors.text, fontSize: theme.fontSize.xs }}>
-              Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
-              onPress={switchTo2D}
-              style={[styles.focusBtn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm }]}
-            >
-              <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-                Xem 2D
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {viewMode === '2d' && glFallbackNotice ? (
-          <View
-            testID="gallery-gl-fallback-notice"
-            accessibilityRole="alert"
-            style={[
-              styles.fallbackBanner,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-                borderRadius: theme.radius.md,
-                padding: theme.spacing.sm,
-              },
-            ]}
-          >
-            <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs }}>
-              Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
-            </Text>
-          </View>
-        ) : null}
-        {viewMode === '3d' ? (
-          <View
-            style={[styles.viewport, { borderRadius: theme.radius.lg }]}
-            testID="gallery-3d-viewport"
-          >
-            <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
-              <Canvas
-                pointerEvents="none"
-                camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
-                shadows={quality.profile.enableShadows}
-                gl={(canvas) =>
-                  new GalleryRenderer({
-                    canvas,
-                    alpha: true,
-                    antialias: quality.profile.antialias,
-                    powerPreference: 'high-performance',
-                  })
-                }
-                onCreated={(state) => {
-                  // R3F Native uses the physical Expo GL framebuffer size for the viewport.
-                  configureExpoGlContext(state.gl.getContext());
-                  state.camera.lookAt(...INITIAL_CAMERA_TARGET);
-                }}
+  return (
+    <View style={[styles.column, { paddingTop: insets.top }]}>
+      {topBar}
+      {glFallbackNotice ? (
+        <View
+          testID="gallery-gl-fallback-notice"
+          accessibilityRole="alert"
+          style={[styles.banner, { backgroundColor: catalogue.paper, borderColor: catalogue.hairline }]}
+        >
+          <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+            Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
+          </Text>
+        </View>
+      ) : null}
+      <ScrollView
+        testID="gallery-2d-list"
+        style={styles.listScroll}
+        contentContainerStyle={styles.listContent}
+      >
+        {displays.map((item) => {
+          const state = modelStates.get(item.id);
+          const active = item.id === selectedId;
+          const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
+          return (
+            <View key={item.id} style={styles.listItem}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => handleSelectById(item.id)}
+                style={[
+                  styles.listCard,
+                  {
+                    backgroundColor: catalogue.paper,
+                    borderColor: active ? catalogue.bronze : catalogue.hairline,
+                    borderWidth: active ? 1.5 : 1,
+                  },
+                ]}
               >
-                <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
-                <MuseumRoomShell3D quality={quality.profile} />
-                <GalleryTouchPicker pickAt={pickAt} />
-                <TouchCameraController
-                  input={navInput}
-                  commandHandler={commandHandlerRef}
-                  reducedMotion={reducedMotion}
-                  colliders={colliders}
-                  moveHandler={moveWithCollisions}
-                  focusRequest={focusRequest}
-                  guidedCamera={guidedTour.camera}
-                  displays={slottedDisplays}
-                />
-                <GalleryRoomDisplays3D
-                  displays={displays}
-                  modelStates={modelStates}
-                  selectedExhibitId={selectedId}
-                  activeHotspotSelection={activeHotspotSelection}
-                  quality={quality.profile}
-                />
-              </Canvas>
-              <TouchNavigationHud
-                input={navInput}
-                gestures={navGestures}
-                onAction={handleCameraAction}
-                onTap={handleViewportTap}
-              />
-            </Scene3DErrorBoundary>
-          </View>
-        ) : (
-          <ScrollView
-            testID="gallery-2d-list"
-            style={styles.listScroll}
-            contentContainerStyle={styles.listContent}
-          >
-            {displays.map((item) => {
-              const state = modelStates.get(item.id);
-              const active = item.id === selectedId;
-              const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
-              return (
-                <View key={item.id} style={styles.listItem}>
+                <Text style={[catalogue.type.heading, styles.listTitle, { color: catalogue.ink }]}>
+                  {item.title}
+                </Text>
+                <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
+                  {item.description}
+                </Text>
+                <Text style={[catalogue.type.label, styles.listMeta, { color: catalogue.bronzeText }]}>
+                  Tọa độ: ({item.position[0]}, {item.position[1]}, {item.position[2]}) m
+                  {state ? ` · GLB: ${state.status}` : ' · Hình khối mẫu'}
+                </Text>
+              </Pressable>
+              {hotspots?.map((hotspot) => {
+                const selected = active && activeHotspotSelection?.hotspotId === hotspot.id;
+                const label = hotspot.label || item.title;
+                return (
                   <Pressable
+                    key={hotspot.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => handleSelectById(item.id)}
+                    accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
+                    accessibilityState={{ selected }}
+                    onPress={() => handleSelectHotspot(item.id, hotspot.id)}
                     style={[
-                      styles.listCard,
+                      styles.hotspotButton,
                       {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: active ? theme.colors.primary : theme.colors.border,
-                        borderRadius: theme.radius.md,
-                        padding: theme.spacing.md,
+                        backgroundColor: selected ? catalogue.action : catalogue.paper,
+                        borderColor: selected ? catalogue.action : catalogue.hairline,
                       },
                     ]}
                   >
-                    <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.md, fontWeight: '700' }}>
-                      {item.title}
-                    </Text>
-                    <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}>
-                      {item.description}
-                    </Text>
-                    <Text style={{ color: theme.colors.primary, fontSize: theme.fontSize.xs }}>
-                      Tọa độ: ({item.position[0]}, {item.position[1]}, {item.position[2]}) m
-                      {state ? ` · GLB: ${state.status}` : ' · Hình khối mẫu'}
+                    <Text style={[catalogue.type.medium, { color: selected ? catalogue.onAction : catalogue.ink }]}>
+                      {label}
                     </Text>
                   </Pressable>
-                  {hotspots?.map((hotspot) => {
-                    const selected = active && activeHotspotSelection?.hotspotId === hotspot.id;
-                    const label = hotspot.label || item.title;
-                    return (
-                      <Pressable
-                        key={hotspot.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
-                        accessibilityState={{ selected }}
-                        onPress={() => handleSelectHotspot(item.id, hotspot.id)}
-                        style={[
-                          styles.hotspotButton,
-                          {
-                            backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
-                            borderColor: selected ? theme.colors.primary : theme.colors.border,
-                            borderRadius: theme.radius.md,
-                            paddingHorizontal: theme.spacing.md,
-                          },
-                        ]}
-                      >
-                        <Text style={{ color: selected ? theme.colors.primaryText : theme.colors.text }}>
-                          {label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {viewMode === '3d' ? <GuidedTourBar controller={guidedTour} /> : null}
-
-        {selectedDisplay && story ? (
-          <HotspotStoryPanel
-            key={selectedDisplay.id}
-            story={story}
-            exhibitTitle={selectedDisplay.title}
-            onSelect={(hotspotId) => handleSelectHotspot(selectedDisplay.id, hotspotId)}
-            onClose={handleCloseStory}
-          >
-            {exhibitActions && <Stack direction="row" gap="xs" wrap>{exhibitActions}</Stack>}
-          </HotspotStoryPanel>
-        ) : selectedDisplay ? (
-          <View
-            testID="gallery-selected-card"
-            style={[
-              styles.selectedCard,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-                borderRadius: theme.radius.md,
-                padding: theme.spacing.sm,
-              },
-            ]}
-          >
-            <View style={styles.selectedHeaderRow}>
-              <Text
-                style={{
-                  flexBasis: '45%',
-                  flexGrow: 1,
-                  color: theme.colors.text,
-                  fontSize: theme.fontSize.sm,
-                  fontWeight: '700',
-                }}
-              >
-                Đang chọn: {selectedDisplay.title}
-              </Text>
-              {exhibitActions}
+                );
+              })}
             </View>
-            <Text
-              numberOfLines={2}
-              style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}
-            >
-              {selectedDisplay.description}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+          );
+        })}
+      </ScrollView>
+      {selectionPanel}
     </View>
   );
 }
 
+const DOCK_GAP = 12;
+
 const styles = StyleSheet.create({
-  column: { flex: 1, gap: 10 },
-  headerBar: {
-    borderWidth: 1,
+  stage: { flex: 1, backgroundColor: '#14181D' },
+  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#14181D' },
+  topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
+  column: { flex: 1, gap: 12 },
+  topBar: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  headerText: { flexBasis: '45%', flexGrow: 1, gap: 2 },
+  iconBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerText: { flexBasis: '40%', flexGrow: 1, flexShrink: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  roomTitle: { fontSize: 18, flexShrink: 1 },
+  countBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  countText: { fontSize: 11, letterSpacing: 0.4 },
+  layoutText: { fontSize: 12 },
   headerActions: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
-  qualityPill: {
-    minHeight: 40,
-    paddingHorizontal: 10,
+  pillBtn: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: 24,
     borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
-  roomTitle: { fontWeight: '700' },
-  modeToggle: {
-    minHeight: 40,
-    paddingHorizontal: 12,
+  pillText: { fontSize: 13 },
+  banner: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    padding: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  viewport: {
-    flex: 1,
+  bannerText: { flex: 1, fontSize: 13 },
+  dock: {
+    position: 'absolute',
+    left: DOCK_GAP,
+    right: DOCK_GAP,
+    maxHeight: '58%',
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    backgroundColor: '#14181D',
   },
+  dockScroll: { flexGrow: 0 },
+  dockContent: { padding: 12, gap: 10 },
   listScroll: { flex: 1 },
-  listContent: { gap: 10, paddingBottom: 12 },
+  listContent: { gap: 12, paddingBottom: 16 },
   listItem: { gap: 6 },
-  listCard: { borderWidth: 1.5, gap: 4 },
-  hotspotButton: { borderWidth: 1, justifyContent: 'center', minHeight: 44 },
-  selectedCard: { borderWidth: 1, gap: 4 },
-  selectedHeaderRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  focusBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    minHeight: 32,
-    justifyContent: 'center',
-  },
-  fallbackBanner: {
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
+  listCard: { borderRadius: 18, padding: 16, gap: 4 },
+  listTitle: { fontSize: 18 },
+  listBody: { fontSize: 14, lineHeight: 20 },
+  listMeta: { fontSize: 11, letterSpacing: 0.3 },
+  hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
+  selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
+  selectedInDock: { gap: 4 },
+  eyebrow: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  selectedTitle: { fontSize: 18 },
+  selectedBody: { fontSize: 13, lineHeight: 19 },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });
