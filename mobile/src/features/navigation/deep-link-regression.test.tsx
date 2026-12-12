@@ -53,6 +53,7 @@ function open(initialUrl: string) {
     '(tabs)/index': HomeTab,
     '(tabs)/rooms': EmptyScreen,
     '(tabs)/search': SearchTab,
+    '(tabs)/saved': EmptyScreen,
     '(tabs)/settings': EmptyScreen,
     'e/[exhibitId]': ExhibitAliasScreen,
     'exhibit/[exhibitId]': () => <Text>Detail fixture</Text>,
@@ -64,7 +65,6 @@ function open(initialUrl: string) {
     'spike-ar': EmptyScreen,
     'ar-exhibit': EmptyScreen,
     scan: EmptyScreen,
-    saved: EmptyScreen,
     '+not-found': EmptyScreen,
   }, { initialUrl });
 }

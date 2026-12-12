@@ -6,9 +6,9 @@ import TabsLayout from '../../../app/(tabs)/_layout';
 
 let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
-jest.mock('@react-navigation/bottom-tabs', () => {
+jest.mock('@/features/navigation/FloatingTabBar', () => {
   const { Text } = jest.requireActual('react-native');
-  return { BottomTabBar: () => <Text testID="bottom-tab-bar" /> };
+  return { FloatingTabBar: () => <Text testID="bottom-tab-bar" /> };
 });
 jest.mock('@/features/audio/MiniAudioBar', () => {
   const { Text } = jest.requireActual('react-native');
@@ -34,10 +34,12 @@ jest.mock('@/components/ui/VisitorIcon', () => {
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 20 }) }));
 
-it('keeps the four translated tab routes and passes selected state to their icons', () => {
+it('keeps the five translated tab routes and passes selected state to their icons', () => {
   render(<TabsLayout />);
-  expect(screen.getAllByTestId(/^(index|rooms|search|settings)$/).map((tab) => tab.props.testID))
-    .toEqual(['index', 'rooms', 'search', 'settings']);
+  expect(screen.getAllByTestId(/^(index|rooms|search|saved|settings)$/).map((tab) => tab.props.testID))
+    .toEqual(['index', 'rooms', 'search', 'saved', 'settings']);
+  expect(screen.getByTestId('saved')).toHaveTextContent(/Đã lưu/);
+  expect(screen.getByText('bookmark:false')).toBeTruthy();
   expect(screen.getByTestId('rooms')).toHaveTextContent(/Phòng/);
   expect(screen.getByText('home:true')).toBeTruthy();
   expect(screen.getByText('easel:false')).toBeTruthy();
@@ -69,13 +71,7 @@ it('waits for the first focus of a cold Back anchor, then keeps the tabs mounted
   expect(screen.getByTestId('index')).toBeOnTheScreen();
 });
 
-it('marks the focused tab with a thin bronze indicator above its icon', () => {
-  render(<TabsLayout />);
-  expect(screen.getByTestId('tab-home-indicator')).toBeTruthy();
-  expect(screen.queryByTestId('tab-rooms-indicator')).toBeNull();
-});
-
-it('stacks the shared mini audio bar directly above the bottom tab bar', () => {
+it('stacks the shared mini audio bar directly above the floating tab bar', () => {
   render(<TabsLayout />);
   const tabBar = jest.mocked(Tabs).mock.lastCall?.[0].tabBar as (props: object) => React.ReactElement;
   render(tabBar({}));

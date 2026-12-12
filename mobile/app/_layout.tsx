@@ -46,10 +46,6 @@ function RootStack() {
         options={{ headerShown: true, title: t('ui.mobile.scan.page-title', 'Quét mã QR') }}
       />
       <Stack.Screen
-        name="saved"
-        options={{ headerShown: true, title: t('ui.mobile.saved.page-title', 'Hiện vật của tôi') }}
-      />
-      <Stack.Screen
         name="report/[exhibitId]"
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
       />

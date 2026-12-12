@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
-import SavedRoute from '../../../app/saved';
+import SavedRoute from '../../../app/(tabs)/saved';
 import ScanRoute from '../../../app/scan';
 import { SavedProvider } from './SavedProvider';
 
@@ -25,6 +25,17 @@ it('defaults to the saved tab for unknown values', async () => {
   render(shell(<SavedRoute />));
   await act(async () => undefined);
   expect(screen.getByTestId('saved-tab-saved').props.accessibilityState).toMatchObject({ selected: true });
+});
+
+it('follows a new ?tab= link while the Saved tab stays mounted', async () => {
+  mockParams = {};
+  const view = render(shell(<SavedRoute />));
+  await act(async () => undefined);
+  expect(screen.getByTestId('saved-tab-saved').props.accessibilityState).toMatchObject({ selected: true });
+  mockParams = { tab: 'recent' };
+  view.rerender(shell(<SavedRoute />));
+  await act(async () => undefined);
+  expect(screen.getByTestId('saved-tab-recent').props.accessibilityState).toMatchObject({ selected: true });
 });
 
 it('renders the QR scanner route', () => {

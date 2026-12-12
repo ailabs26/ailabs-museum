@@ -8,6 +8,7 @@ const tabGlyphs = {
   easel: 'easel-outline',
   search: 'search-outline',
   settings: 'settings-outline',
+  bookmark: 'bookmark-outline',
 } as const;
 
 type TabIcon = keyof typeof tabGlyphs;
