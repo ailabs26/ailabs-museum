@@ -18,6 +18,9 @@ type RouteParams = Record<string, string | string[] | undefined>;
 let mockParams: RouteParams;
 let mockSceneEnabled: boolean;
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 const mockRedirect = jest.fn();
 const mockGalleryMount = jest.fn();
 
@@ -34,7 +37,7 @@ jest.mock('expo-router', () => ({
     return null;
   },
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace, canGoBack: () => mockCanGoBack }),
   useFocusEffect(effect: () => void | (() => void)) {
     const { useEffect } = jest.requireActual('react') as typeof import('react');
     useEffect(effect, [effect]);
@@ -52,10 +55,13 @@ jest.mock('@/features/scene3d/GalleryRoomView', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   const { useEffect, useState } = jest.requireActual('react') as typeof import('react');
 
-  function GalleryRoomView({ initialExhibitId, initialHotspotId, initialMode }: {
+  function GalleryRoomView({ initialExhibitId, initialHotspotId, initialMode, displays, onBack, onOpenDetail }: {
     initialExhibitId?: string | null;
     initialHotspotId?: string;
     initialMode?: '2d' | '3d';
+    displays?: { id: string }[];
+    onBack?: () => void;
+    onOpenDetail?: (exhibit: { id: string }) => void;
   }) {
     const [selection] = useState(initialExhibitId);
     const [hotspot] = useState(initialHotspotId);
@@ -70,6 +76,16 @@ jest.mock('@/features/scene3d/GalleryRoomView', () => {
         <Pressable accessibilityRole="button" onPress={() => setCamera('moved')}>
           <Text>{camera}</Text>
         </Pressable>
+        {onBack ? (
+          <Pressable testID="mock-room-back" accessibilityRole="button" onPress={onBack}>
+            <Text>Back</Text>
+          </Pressable>
+        ) : null}
+        {onOpenDetail && displays?.[0] ? (
+          <Pressable testID="mock-room-detail" accessibilityRole="button" onPress={() => onOpenDetail(displays[0]!)}>
+            <Text>Detail</Text>
+          </Pressable>
+        ) : null}
       </>
     );
   }
@@ -100,6 +116,7 @@ beforeEach(() => {
   jest.mocked(publicRoomApi.detail).mockReset();
   mockParams = { slug: room.slug };
   mockSceneEnabled = true;
+  mockCanGoBack = true;
   clearArReturnState();
   onlineManager.setOnline(true);
 });
@@ -378,4 +395,20 @@ it('saves a catalogue exhibit from its heart button', async () => {
   expect(screen.getByRole('button', { name: 'Bỏ lưu Vase' })).toBeSelected();
   await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ name: 'Vase', roomSlug: room.slug }] });
   await AsyncStorage.clear();
+});
+
+it('wires floating HUD back and exhibit detail actions from the full-bleed room route', () => {
+  renderRoute(RoomDetailScreen, { cached: room });
+  fireEvent.press(screen.getByTestId('mock-room-detail'));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/exhibit/[exhibitId]',
+    params: { exhibitId: exhibitA, slug: room.slug },
+  });
+
+  fireEvent.press(screen.getByTestId('mock-room-back'));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  mockCanGoBack = false;
+  fireEvent.press(screen.getByTestId('mock-room-back'));
+  expect(mockReplace).toHaveBeenCalledWith('/rooms');
 });
