@@ -65,8 +65,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         // Muốn phát bản thu đang giữ phiên thì gọi `togglePlay`, không `claim` lại.
         return current.track === next.track ? current : { ...current, track: next.track };
       }
-      // Một bản thu khác đang được nghe dở thì không giành phiên khi chỉ nạp trước (không autoplay).
-      if (!next.autoplay && current?.started && current.key !== next.key) return current;
+      // Thuyết minh của hiện vật khác đang nghe dở thì không giành phiên khi chỉ nạp trước (không autoplay).
+      // Cùng hiện vật (đổi ngôn ngữ bản thu, thử lại) thì nạp bản mới như trước.
+      if (!next.autoplay && current?.started && current.track.exhibitId !== next.track.exhibitId) return current;
       const keepStarted = current?.key === next.key && current.started;
       return { ...next, started: Boolean(next.autoplay) || keepStarted };
     });

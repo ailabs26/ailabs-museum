@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { formatBytes } from '@/shared/format-bytes';
@@ -27,11 +28,18 @@ export function AudioGuidePlayer({
   audio,
   active = true,
   sessionKey = exhibitId,
+  title,
+  imageUrl,
+  roomSlug,
 }: {
   exhibitId: string;
   audio: NonNullable<PublicRoomExhibitPayload['audio']>;
   active?: boolean;
   sessionKey?: string;
+  /** Nhãn cho thanh mini toàn app (Phase 5). */
+  title?: string;
+  imageUrl?: string;
+  roomSlug?: string;
 }) {
   const theme = useCatalogueTheme();
   const [retryKey, setRetryKey] = useState(0);
@@ -69,17 +77,51 @@ export function AudioGuidePlayer({
   if (repin && candidate) setPinned({ identity: sourceIdentity, uri: candidate });
   const source = repin ? candidate : pinValid ? pinned.uri : candidate;
   const playsLocalFile = Boolean(source && source === offline.cachedUri);
-  const { isLoaded, playRequested, positionMillis, durationMillis, error, rate, togglePlay, seekBy, setRate } =
-    useAudioGuide(source, {
-      active: active && (online || playsLocalFile),
-      sessionKey: `${sessionKey}:${locale ?? ''}`,
-      retryKey,
+  const playerKey = `${sessionKey}:${locale ?? ''}`;
+  const canStream = active && (online || playsLocalFile);
+  // Trong GlobalAudioProvider: một phiên phát chung toàn app, nghe tiếp khi rời trang. Ngoài provider
+  // (test đơn lẻ): trình phát tự giữ phiên như trước.
+  const global = useOptionalGlobalAudio();
+  const local = useAudioGuide(global ? undefined : source, { active: canStream, sessionKey: playerKey, retryKey });
+  const claim = global?.claim;
+  const release = global?.release;
+  const trackLabel = title ?? exhibitId;
+  useEffect(() => {
+    if (!claim || !canStream || !source || !locale) return;
+    claim({
+      key: playerKey, uri: source, retryKey,
+      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
     });
+  }, [claim, canStream, source, locale, playerKey, retryKey, exhibitId, roomSlug, trackLabel, imageUrl]);
+  useEffect(() => {
+    if (!release || !canStream) return undefined;
+    return () => release(playerKey);
+  }, [release, canStream, playerKey]);
+
+  const mine = !global || global.activeKey === playerKey;
+  const takeOver = () => {
+    if (!claim || !source || !locale) return Promise.resolve();
+    claim({
+      key: playerKey, uri: source, retryKey, autoplay: true,
+      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
+    });
+    return Promise.resolve();
+  };
+  const engine = !global ? local
+    : mine ? { ...global.state, rate: global.rate, togglePlay: global.togglePlay, seekBy: global.seekBy, setRate: global.setRate }
+      : {
+        isLoaded: false, playRequested: false, positionMillis: 0, durationMillis: 0, error: false,
+        rate: global.rate, togglePlay: takeOver, seekBy: () => Promise.resolve(), setRate: global.setRate,
+      };
+  const { isLoaded, playRequested, positionMillis, durationMillis, error, rate, togglePlay, seekBy, setRate } = engine;
+  // Bản thu khác đang giữ phiên chung: vẫn cho bấm Phát để chuyển sang thuyết minh của hiện vật này.
+  const canTakeOver = !mine && canStream && Boolean(source);
 
   if (!locale) return null;
 
   const progress = durationMillis > 0 ? Math.max(0, Math.min(positionMillis / durationMillis, 1)) : 0;
   const canControl = isLoaded && !error;
+  const canPlay = canControl || canTakeOver;
 
   return (
     <View style={[styles.panel, theme.cardShadow, { backgroundColor: theme.paper, borderColor: theme.hairline }]}>
@@ -139,7 +181,7 @@ export function AudioGuidePlayer({
           </Text>
           <Button label={t('ui.common.retry', 'Thử lại')} onPress={() => setRetryKey((value) => value + 1)} variant="secondary" />
         </View>
-      ) : active && !isLoaded ? (
+      ) : active && mine && !isLoaded ? (
         <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
           {t('ui.audio.status.loading', 'Đang mở audio…')}
         </Text>
@@ -179,10 +221,10 @@ export function AudioGuidePlayer({
               ? t('ui.mobile.audio.pause-a11y', 'Tạm dừng audio')
               : t('ui.mobile.audio.play-a11y', 'Phát audio')
           }
-          accessibilityState={{ disabled: !canControl }}
-          disabled={!canControl}
+          accessibilityState={{ disabled: !canPlay }}
+          disabled={!canPlay}
           onPress={() => void togglePlay()}
-          style={[styles.play, { backgroundColor: theme.action, opacity: canControl ? 1 : 0.5 }]}
+          style={[styles.play, { backgroundColor: theme.action, opacity: canPlay ? 1 : 0.5 }]}
         >
           <VisitorIcon name={playRequested ? 'pause' : 'play'} color={theme.onAction} size={28} />
           <Text style={[styles.playLabel, theme.type.bold, { color: theme.onAction }]}>

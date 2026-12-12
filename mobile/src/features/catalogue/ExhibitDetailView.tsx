@@ -161,6 +161,7 @@ export function ExhibitDetailView({
 
         {exhibit.audio ? (
           <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
+            title={name} imageUrl={exhibit.image?.url} roomSlug={context?.slug}
             sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
         ) : null}
 
