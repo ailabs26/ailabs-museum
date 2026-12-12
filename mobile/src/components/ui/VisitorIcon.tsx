@@ -18,7 +18,7 @@ export const VISITOR_GLYPHS = [
   'information-circle-outline', 'checkmark', 'close', 'arrow-forward', 'arrow-back', 'image-outline',
   'chevron-down', 'chevron-up', 'chevron-forward', 'qr-code-outline', 'heart', 'heart-outline',
   'share-outline', 'cube-outline', 'headset-outline', 'sparkles-outline', 'grid-outline', 'list-outline',
-  'play', 'pause', 'time-outline', 'compass-outline', 'expand-outline', 'flash', 'flash-outline',
+  'play', 'pause', 'play-back-outline', 'play-forward-outline', 'time-outline', 'compass-outline', 'expand-outline', 'flash', 'flash-outline',
   'trash-outline', 'search-outline', 'close-circle', 'phone-portrait-outline', 'speedometer-outline',
   'cloud-download-outline', 'cloud-done-outline', 'keypad-outline', 'camera-outline', 'albums-outline',
   'location-outline', 'locate-outline', 'refresh', 'scan-outline', 'bookmark-outline', 'volume-high-outline',
