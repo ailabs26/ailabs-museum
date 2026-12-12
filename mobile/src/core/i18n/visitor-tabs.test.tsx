@@ -23,9 +23,10 @@ jest.mock('expo-router', () => {
 jest.mock('@/core/i18n/I18nProvider', () => ({
   useT: () => (key: string, fallback: string) => (key === 'ui.mobile.tabs.settings' ? 'Paramètres' : fallback),
 }));
-jest.mock('@/features/catalogue/catalogueTheme', () => ({
-  useCatalogueTheme: () => ({ sand: '#eee', action: '#0F766E', muted: '#666', paper: '#fff', border: '#ddd' }),
-}));
+jest.mock('@/features/catalogue/catalogueTheme', () => {
+  const actual = jest.requireActual('@/features/catalogue/catalogueTheme');
+  return { ...actual, useCatalogueTheme: () => actual.getCatalogueTheme('light') };
+});
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 34 }) }));
 
 beforeEach(() => {

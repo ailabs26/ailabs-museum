@@ -60,3 +60,9 @@ it('waits for the first focus of a cold Back anchor, then keeps the tabs mounted
   view.rerender(<TabsLayout />);
   expect(screen.getByTestId('index')).toBeOnTheScreen();
 });
+
+it('marks the focused tab with a thin bronze indicator above its icon', () => {
+  render(<TabsLayout />);
+  expect(screen.getByTestId('tab-home-indicator')).toBeTruthy();
+  expect(screen.queryByTestId('tab-rooms-indicator')).toBeNull();
+});

@@ -34,17 +34,18 @@ export default function TabsLayout() {
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          style={{ color, fontSize: 12, fontWeight: focused ? '700' : '500', textAlign: 'center', alignSelf: 'stretch' }}
+          style={[focused ? theme.type.bold : theme.type.medium,
+            { color, fontSize: 11, letterSpacing: 0.2, textAlign: 'center', alignSelf: 'stretch' }]}
         >
           {title}
         </Text>
       ),
       tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
-        <View style={{
-          minWidth: 42, paddingVertical: 2, alignItems: 'center', borderRadius: 20,
-          backgroundColor: focused ? theme.sand : 'transparent',
-        }}>
-          <VisitorIcon name={name} focused={focused} color={color} size={24} />
+        <View style={{ minWidth: 44, alignItems: 'center', gap: 4 }}>
+          {/* Indicator thanh mảnh màu đồng phía trên icon tab đang chọn. */}
+          <View testID={focused ? `${testID}-indicator` : undefined}
+            style={{ width: 18, height: 2, borderRadius: 1, backgroundColor: focused ? theme.bronze : 'transparent' }} />
+          <VisitorIcon name={name} focused={focused} color={color} size={22} />
         </View>
       ),
     };
@@ -62,8 +63,12 @@ export default function TabsLayout() {
       tabBarItemStyle: { minHeight: 48, paddingHorizontal: 2 },
       tabBarStyle: {
         backgroundColor: theme.paper,
-        borderTopColor: theme.border,
-        height: 35 + Math.ceil(32 * Math.max(1, fontScale)) + bottom,
+        // Đường kẻ tóc 1px + shadow mềm thay cho viền đặc.
+        borderTopColor: theme.hairline,
+        borderTopWidth: 1,
+        ...theme.cardShadow,
+        shadowOffset: { width: 0, height: -4 },
+        height: 39 + Math.ceil(32 * Math.max(1, fontScale)) + bottom,
       },
     }}>
       <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home', 'tab-home')} />
