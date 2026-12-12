@@ -69,6 +69,8 @@ function PickLocale() {
   return <>{LOCALES.map(({ code }) => <Text key={code} onPress={() => setLocale(code)}>{code}</Text>)}</>;
 }
 
+// Dựng cùng lúc Phòng + Bộ sưu tập + Chi tiết rồi đổi qua 6 ngôn ngữ: ~1,5s khi chạy riêng nhưng có thể
+// vượt 5s mặc định khi cả bộ test chia CPU, nên nới riêng cho test tích hợp này.
 it('updates the mounted rooms, catalogue and detail in all six locales using cached content', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, gcTime: Infinity } } });
   const room = {
@@ -135,7 +137,7 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
   expect(publicRoomApi.list).not.toHaveBeenCalled();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
   expect(fetchUiStrings).not.toHaveBeenCalled();
-});
+}, 15_000);
 
 it('uses localized catalogue feedback and retries without exposing server details', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
