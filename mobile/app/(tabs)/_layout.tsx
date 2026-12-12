@@ -1,5 +1,7 @@
 
+import { useIsFocused } from '@react-navigation/native';
 import { Tabs } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
@@ -7,10 +9,19 @@ import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 
 export default function TabsLayout() {
+  const focused = useIsFocused();
+  const [hasOpened, setHasOpened] = useState(focused);
   const theme = useCatalogueTheme();
   const t = useT();
   const { bottom } = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
+
+  useEffect(() => {
+    if (focused) setHasOpened(true);
+  }, [focused]);
+
+  // The cold-link Back anchor can mount before it is visited. Start tabs on first focus, then keep their state.
+  if (!focused && !hasOpened) return null;
 
   function tabOptions(title: string, name: VisitorIconName, testID: string) {
     return {

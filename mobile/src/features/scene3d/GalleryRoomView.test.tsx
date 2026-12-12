@@ -1572,3 +1572,14 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     }
   });
 });
+
+it('leaves the gallery unselected for an invalid linked target', async () => {
+  const displays = mapRoomDisplays({ ...room, exhibits: room.exhibits.map((item) => ({ ...item, model: null })) });
+  render(
+    <ThemeProvider>
+      <GalleryRoomView roomName="Phòng thử" displays={displays} initialMode="2d" initialExhibitId={null} />
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+  expect(screen.queryByTestId('gallery-selected-card')).toBeNull();
+});

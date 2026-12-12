@@ -1,4 +1,5 @@
 import { ScrollView } from 'react-native';
+import { isFeatureEnabled } from '@/config/env';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
 import { CatalogueHero, CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
@@ -11,6 +12,7 @@ export default function RoomsScreen() {
   const { locale, t } = useI18n();
   const query = useRoomsQuery();
   const rooms = query.data ?? [];
+  const canVisit3d = isFeatureEnabled('scene3d');
   let feedback;
   if (isWaitingForNetwork(query)) {
     feedback = <CatalogueFeedback kind="offline"
@@ -43,6 +45,7 @@ export default function RoomsScreen() {
             <RoomCard
               key={room.id}
               room={localized}
+              show3d={canVisit3d}
               renderOfflineControl={(style) => (
                 <OfflineRoomButton slug={room.slug} name={localized.name} containerStyle={style} />
               )}

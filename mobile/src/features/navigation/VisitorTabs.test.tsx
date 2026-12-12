@@ -4,6 +4,10 @@ import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 import TabsLayout from '../../../app/(tabs)/_layout';
 
+let mockFocused = true;
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
+beforeEach(() => { mockFocused = true; });
+
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   function MockTabScreen({ name, options }: { name: string; options: {
@@ -41,4 +45,18 @@ it('uses visited-tab history on Web so a direct Search entry can reach Home', ()
   } finally {
     platform.restore();
   }
+});
+
+it('waits for the first focus of a cold Back anchor, then keeps the tabs mounted', () => {
+  mockFocused = false;
+  const view = render(<TabsLayout />);
+  expect(screen.queryByTestId('index')).toBeNull();
+
+  mockFocused = true;
+  view.rerender(<TabsLayout />);
+  expect(screen.getByTestId('index')).toBeOnTheScreen();
+
+  mockFocused = false;
+  view.rerender(<TabsLayout />);
+  expect(screen.getByTestId('index')).toBeOnTheScreen();
 });

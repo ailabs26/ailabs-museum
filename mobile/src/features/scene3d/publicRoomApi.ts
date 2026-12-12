@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ApiException, parseRetryAfter } from '@/core/api/api-error';
 import { appConfig } from '@/config/env';
 import { mediaRightsSchema, publicModelSchema } from './glbSchema';
 import type { PublicRoomPayload } from './museumTypes';
@@ -57,9 +58,20 @@ async function readPublicContent<T extends z.ZodTypeAny>(path: string, schema: T
   const response = await fetch(`${appConfig.apiUrl.replace(/\/+$/, '')}${path}`, {
     headers: { Accept: 'application/json' }, signal,
   });
-  if (!response.ok) throw new Error(response.status === 404 ? 'Không tìm thấy phòng trưng bày.' : `API trả lỗi ${response.status}.`);
-  const parsed = responseSchema(schema).safeParse(await response.json());
-  if (!parsed.success) throw new Error('Dữ liệu phòng từ API không hợp lệ.');
+  if (!response.ok) {
+    const message = response.status === 404 ? 'Không tìm thấy phòng trưng bày.' : `API trả lỗi ${response.status}.`;
+    throw new ApiException(message, response.status, [], parseRetryAfter(response.headers?.get('Retry-After')));
+  }
+  const invalidResponse = 'Dữ liệu phòng từ API không hợp lệ.';
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof SyntaxError)) throw error;
+    throw new ApiException(invalidResponse, 502);
+  }
+  const parsed = responseSchema(schema).safeParse(data);
+  if (!parsed.success) throw new ApiException(invalidResponse, 502);
   return parsed.data.data;
 }
 
@@ -71,7 +83,7 @@ export const publicRoomApi = {
   },
   async detail(slug: string, signal?: AbortSignal): Promise<PublicRoomPayload> {
     const room = await readPublicContent(`/rooms/${encodeURIComponent(slug)}`, roomDetailSchema, signal);
-    if (room.slug !== slug) throw new Error('API trả sai phòng trưng bày.');
+    if (room.slug !== slug) throw new ApiException('API trả sai phòng trưng bày.', 502);
     return room as PublicRoomPayload;
   },
 };

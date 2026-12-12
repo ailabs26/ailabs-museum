@@ -60,10 +60,10 @@ type CatalogueActionProps = {
   accessibilityLabel?: string;
   testID?: string;
   variant?: 'primary' | 'outline' | 'on-hero';
-} & ({ href: Href; onPress?: never } | { href?: never; onPress: () => void });
+} & ({ href: Href; replace?: boolean; onPress?: never } | { href?: never; replace?: never; onPress: () => void });
 
 export function CatalogueAction({
-  label, accessibilityLabel, testID, variant = 'primary', href, onPress,
+  label, accessibilityLabel, testID, variant = 'primary', href, replace, onPress,
 }: CatalogueActionProps) {
   const theme = useCatalogueTheme();
   const [focused, setFocused] = useState(false);
@@ -97,7 +97,7 @@ export function CatalogueAction({
       <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
     </Pressable>
   );
-  return href ? <Link href={href} asChild>{button}</Link> : button;
+  return href ? <Link href={href} replace={replace} asChild>{button}</Link> : button;
 }
 
 const styles = StyleSheet.create({

@@ -61,7 +61,7 @@ export interface GalleryRoomViewProps {
   /** Cho phép mở thẳng danh sách 2D (accessibility fallback). */
   initialMode?: '3d' | '2d';
   /** Khôi phục hiện vật & hotspot đang chọn khi quay lại từ AR hoặc deep link (MOB-E9-04). */
-  initialExhibitId?: string;
+  initialExhibitId?: string | null;
   initialHotspotId?: string;
   /** A native route may blur while this gallery and its Canvas stay mounted. */
   sceneActive?: boolean;
@@ -153,11 +153,12 @@ function GalleryRoomContent({
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
-    initialExhibitId && displays.some((item) => item.id === initialExhibitId)
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (initialExhibitId === null) return null;
+    return initialExhibitId && displays.some((item) => item.id === initialExhibitId)
       ? initialExhibitId
-      : (displays[0]?.id ?? null),
-  );
+      : (displays[0]?.id ?? null);
+  });
   const [hotspotSelection, setHotspotSelection] = useState<HotspotStorySelection | null>(() => {
     if (!roomId || !initialExhibitId || !initialHotspotId) return null;
     const display = displays.find((item) => item.id === initialExhibitId);
@@ -188,9 +189,11 @@ function GalleryRoomContent({
     modelSnapshot?.context === modelContext ? modelSnapshot.states : EMPTY_MODEL_STATES;
 
   useEffect(() => {
-    setSelectedId((current) => displays.some((item) => item.id === current)
-      ? current : displays[0]?.id ?? null);
-  }, [displays]);
+    setSelectedId((current) => {
+      if (current === null && initialExhibitId === null) return null;
+      return displays.some((item) => item.id === current) ? current : displays[0]?.id ?? null;
+    });
+  }, [displays, initialExhibitId]);
 
   const navInput = useMemo(() => createNavigationInput(), []);
   const navGestures = useMemo(() => new NavigationGestures(), []);

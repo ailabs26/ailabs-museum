@@ -10,6 +10,54 @@ export interface PublicUiString {
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   {
+    namespace: "ui.mobile.links.target-invalid",
+    context: "Cảnh báo khi liên kết phòng trên ứng dụng chọn hiện vật hoặc điểm thông tin không công khai trong phòng này",
+    values: {
+      vi: "Không tìm thấy hiện vật hoặc điểm thông tin được liên kết trong phòng này.",
+      en: "The linked exhibit or point of interest was not found in this room.",
+      fr: "L’objet ou le point d’intérêt du lien est introuvable dans cette salle.",
+      zh: "在此展厅中找不到链接指向的展品或信息点。",
+      ko: "이 전시실에서 링크에 해당하는 전시품 또는 정보 지점을 찾을 수 없습니다.",
+      ja: "リンク先の展示品または解説ポイントがこの展示室に見つかりません。",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.invalid",
+    context: "Thông báo khi liên kết trong ứng dụng Mobile không hợp lệ",
+    values: {
+      vi: "Liên kết không hợp lệ",
+      en: "Invalid link",
+      fr: "Lien non valide",
+      zh: "链接无效",
+      ko: "잘못된 링크",
+      ja: "無効なリンク",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.location-loading",
+    context: "Thông báo khi đang tìm phòng trưng bày của hiện vật từ liên kết Mobile",
+    values: {
+      vi: "Đang tìm phòng trưng bày…",
+      en: "Finding the gallery…",
+      fr: "Recherche de la salle d’exposition…",
+      zh: "正在查找展厅…",
+      ko: "전시실을 찾는 중…",
+      ja: "展示室を検索中…",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.location-error",
+    context: "Thông báo khi không xác định được phòng trưng bày từ liên kết Mobile",
+    values: {
+      vi: "Không xác định được phòng trưng bày",
+      en: "Could not find the gallery",
+      fr: "Impossible de trouver la salle d’exposition",
+      zh: "无法找到展厅",
+      ko: "전시실을 찾지 못했습니다",
+      ja: "展示室を見つけられませんでした",
+    },
+  },
+  {
     namespace: "ui.page.loading",
     context: "Nhãn trợ năng khi đang tải mã của trang Client (lazy load)",
     values: {

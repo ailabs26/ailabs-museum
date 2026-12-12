@@ -1,17 +1,22 @@
-import { useIsRestoring } from '@tanstack/react-query';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { isFeatureEnabled } from '@/config/env';
+import { useIsOnline } from '@/core/network/online-status';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
-import { getDetailStatus, readDetailParam } from '@/features/catalogue/detailStatus';
+import { getDetailStatus } from '@/features/catalogue/detailStatus';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
+import { roomKeys } from '@/features/catalogue/room-queries';
+import { parseExhibitIntent } from '@/features/navigation/deepLinkParams';
+import { LinkFeedback } from '@/features/navigation/LinkFeedback';
+import { getRetryDeadline, useRetryAllowed } from '@/features/navigation/retryAfter';
+import { useExhibitDestination } from '@/features/navigation/useExhibitDestination';
 
 export default function ExhibitDetailScreen() {
-  const params = useLocalSearchParams();
-  const router = useRouter();
-  const isRestoring = useIsRestoring();
+  const intent = parseExhibitIntent(useVisitorLinkParams());
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
   useFocusEffect(useCallback(() => {
@@ -23,30 +28,70 @@ export default function ExhibitDetailScreen() {
     return () => subscription.remove();
   }, []);
 
-  const slug = readDetailParam(params.slug ?? params.roomSlug);
-  const exhibitId = readDetailParam(params.exhibitId);
-  const { query, exhibit } = useExhibit(exhibitId ? slug : undefined, exhibitId);
-  const status = getDetailStatus({ slug, exhibitId, query, exhibit, isRestoring });
-  const visibleExhibit = status === 'ready' ? exhibit : undefined;
-  const room = query.data?.slug === slug ? query.data : undefined;
+  const destination = useExhibitDestination(intent, focused);
+  const lookup = intent.kind === 'lookup';
 
   return (
     <CatalogueSurface edges={['bottom', 'left', 'right']}>
-      <ExhibitDetailView
-        exhibit={visibleExhibit}
-        room={room}
-        status={status}
-        canVisit3d={isFeatureEnabled('scene3d')}
-        active={focused && foreground}
-        onRetry={status === 'error' ? () => void query.refetch() : undefined}
-        onReport={visibleExhibit ? () => router.push({
-          pathname: '/report/[exhibitId]',
-          params: {
-            exhibitId: visibleExhibit.id,
-            ...(visibleExhibit.revisionId ? { reportedRevisionId: visibleExhibit.revisionId } : {}),
-          },
-        }) : undefined}
-      />
+      {destination.status === 'ready' ? (
+        <ResolvedExhibitDetail key={`${intent.kind}:${destination.slug}:${destination.exhibitId}`}
+          slug={destination.slug} exhibitId={destination.exhibitId} lookup={lookup}
+          active={focused && foreground}
+        />
+      ) : (
+        <LinkFeedback kind={destination.status} location={lookup}
+          onRetry={destination.status === 'error' ? destination.retry : undefined}
+        />
+      )}
     </CatalogueSurface>
+  );
+}
+
+function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
+  slug: string;
+  exhibitId: string;
+  lookup: boolean;
+  active: boolean;
+}) {
+  const router = useRouter();
+  const client = useQueryClient();
+  const isRestoring = useIsRestoring();
+  const online = useIsOnline();
+  const refreshOnMount = lookup && online;
+  const roomKey = roomKeys.detail(slug);
+  // Location alone does not establish membership in a room snapshot loaded earlier.
+  const [initialUpdateCount] = useState(() => client.getQueryState(roomKey)?.dataUpdateCount ?? 0);
+  const { query, exhibit } = useExhibit(slug, exhibitId, lookup ? { enabled: online, refreshOnMount } : undefined);
+  const updates = client.getQueryState(roomKey)?.dataUpdateCount ?? 0;
+  const status = getDetailStatus({
+    slug, exhibitId, query, exhibit, isRestoring,
+    awaitingFreshData: refreshOnMount && updates === initialUpdateCount,
+  });
+  const retryDeadline = getRetryDeadline(query.error, query.errorUpdatedAt);
+  const retryAllowed = useRetryAllowed(retryDeadline);
+
+  if (status !== 'ready' || !exhibit) {
+    return <LinkFeedback kind={status === 'ready' ? 'not-found' : status}
+      onRetry={status === 'error' && retryAllowed && online ? () => {
+        if (Date.now() >= retryDeadline) void query.refetch({ cancelRefetch: false });
+      } : undefined}
+    />;
+  }
+
+  return (
+    <ExhibitDetailView
+      exhibit={exhibit}
+      room={query.data}
+      status={status}
+      canVisit3d={isFeatureEnabled('scene3d')}
+      active={active}
+      onReport={() => router.push({
+        pathname: '/report/[exhibitId]',
+        params: {
+          exhibitId: exhibit.id,
+          ...(exhibit.revisionId ? { reportedRevisionId: exhibit.revisionId } : {}),
+        },
+      })}
+    />
   );
 }

@@ -1,3 +1,4 @@
+import { ApiException } from '@/core/api/api-error';
 import { publicRoomApi } from './publicRoomApi';
 
 describe('publicRoomApi', () => {
@@ -18,6 +19,21 @@ describe('publicRoomApi', () => {
       json: async () => ({ success: true, data }),
     } as Response);
   }
+
+  it('preserves HTTP status and retry-after without changing the abort signal', async () => {
+    const controller = new AbortController();
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false, status: 404, headers: { get: () => null },
+    } as unknown as Response).mockResolvedValueOnce({
+      ok: false, status: 429, headers: { get: () => '5' },
+    } as unknown as Response);
+
+    await expect(publicRoomApi.detail(summary.slug, controller.signal)).rejects.toBeInstanceOf(ApiException);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1, expect.stringContaining('/rooms/phong-chon'), expect.objectContaining({ signal: controller.signal }),
+    );
+    await expect(publicRoomApi.detail(summary.slug)).rejects.toMatchObject({ status: 429, retryAfterMs: 5000 });
+  });
 
   it('preserves published room and exhibit copy in both public responses', async () => {
     const room = { ...summary, i18n: { fr: { name: 'Salle', description: null } } };
