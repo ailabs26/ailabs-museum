@@ -11,8 +11,11 @@ const GAP = 12;
 /** Chữ phóng to từ mức này: lưới 2 cột quá chật, quay về danh sách một cột. */
 const GRID_MAX_FONT_SCALE = 1.5;
 
+/** Cột nội dung của `CatalogueSurface` rộng tối đa 600 → thẻ lưới không tràn trên tablet. */
+const COLUMN_MAX_WIDTH = 600;
+
 export function gridCardWidth(windowWidth: number): number {
-  return Math.floor((Math.min(windowWidth, 720) - PADDING * 2 - GAP) / 2);
+  return Math.floor((Math.min(windowWidth, COLUMN_MAX_WIDTH) - PADDING * 2 - GAP) / 2);
 }
 
 export function ExhibitCatalogueList({

@@ -69,7 +69,8 @@ describe('ExhibitCatalogueList', () => {
 
   it('computes grid card widths from the window, capped for tablets', () => {
     expect(gridCardWidth(390)).toBe(173);
-    expect(gridCardWidth(1024)).toBe(gridCardWidth(720));
+    expect(gridCardWidth(1024)).toBe(gridCardWidth(600));
+    expect(gridCardWidth(1024) * 2 + 12 + 32).toBeLessThanOrEqual(600);
   });
 
   it('keeps a 150-exhibit catalogue virtualized', () => {
