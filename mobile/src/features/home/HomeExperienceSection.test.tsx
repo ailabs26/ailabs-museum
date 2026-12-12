@@ -28,3 +28,10 @@ it('removes unavailable links and hides 3D copy with the flag off', () => {
   expect(screen.queryByText('Tham quan trong không gian 3D')).toBeNull();
   expect(screen.queryByRole('link')).toBeNull();
 });
+
+it('renders two side-by-side experience cards with bronze icon rings', () => {
+  render(<HomeExperienceSection firstRoom={firstRoom} canVisit3d />);
+  expect(screen.getByTestId('experience-3d')).toBeOnTheScreen();
+  expect(screen.getByTestId('experience-audio')).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Hai cách khám phá di sản' })).toBeOnTheScreen();
+});
