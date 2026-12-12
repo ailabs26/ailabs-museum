@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import HomeScreen from '../../../app/(tabs)/index';
@@ -123,7 +123,7 @@ it('uses the mobile CMS copy when web overrides describe the browser experience'
     'ui.mobile.home.intro': 'Chọn cách tham quan bạn thích.',
   });
   renderHome(true);
-  expect(await screen.findByText('AURA MUSEUM · Di sản trên Mobile')).toBeOnTheScreen();
+  expect(await screen.findByText('AURA MUSEUM · DI SẢN TRÊN MOBILE')).toBeOnTheScreen();
   expect(screen.getByText('Chọn cách tham quan bạn thích.')).toBeOnTheScreen();
   expect(screen.queryByText(/WebXR|trình duyệt/)).toBeNull();
 });
@@ -201,4 +201,15 @@ it('keeps the request and render budgets with nine rooms of 150 exhibits each', 
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenLastCalledWith(firstRoom.slug, expect.anything());
+});
+
+it('pulls to refresh both the room list and the featured room', async () => {
+  renderHome(true);
+  const scroll = screen.getByTestId('home-scroll');
+  expect(scroll.props.refreshControl.props.refreshing).toBe(false);
+  await act(async () => scroll.props.refreshControl.props.onRefresh());
+  await waitFor(() => expect(publicRoomApi.list).toHaveBeenCalledTimes(1));
+  expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('home-scroll').props.refreshControl.props.refreshing).toBe(false);
+  expect(screen.getByRole('header', { name: 'AURA MUSEUM' })).toBeOnTheScreen();
 });
