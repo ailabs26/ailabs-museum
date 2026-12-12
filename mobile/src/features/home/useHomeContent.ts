@@ -8,6 +8,8 @@ export type HomeContent = HomeSelection & {
   featuredState: HomeLoadState;
   retryRooms: () => void;
   retryFeatured: () => void;
+  /** Kéo xuống làm mới: tải lại danh sách phòng và hiện vật nổi bật cùng lúc. */
+  refresh: () => Promise<void>;
 };
 
 function unavailableState(query: { fetchStatus: string; isError: boolean }): HomeLoadState {
@@ -42,5 +44,8 @@ export function useHomeContent(): HomeContent {
     featuredState,
     retryRooms: () => void list.refetch(),
     retryFeatured: () => { if (firstRoom) void detail.refetch(); },
+    refresh: async () => {
+      await Promise.all([list.refetch(), firstRoom ? detail.refetch() : undefined]);
+    },
   };
 }
