@@ -288,7 +288,7 @@ it.each([false, true])('offers 3D from the Rooms tab only when scene3d=%s', (ena
   } else {
     expect(action3d).toBeNull();
   }
-  fireEvent.press(screen.getByRole('link', { name: 'Xem danh sách hiện vật · Ceramics' }));
+  fireEvent.press(screen.getByRole('link', { name: 'Khám phá bộ sưu tập · Ceramics' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: room.slug } });
 });
 

@@ -115,7 +115,7 @@ it('updates the mounted rooms, catalogue and detail in all six locales using cac
     expect(detail.getByText(locale === 'fr' ? 'Texte audio' : 'Bản gốc')).toBeOnTheScreen();
     expect(detail.getByRole('imagebutton', { name: locale === 'en' ? 'Vase photograph' : 'Bình' })).toBeOnTheScreen();
   });
-  fireEvent.press(rooms.getByRole('link', { name: 'Xem danh sách hiện vật · Gốm' }));
+  fireEvent.press(rooms.getByRole('link', { name: 'Khám phá bộ sưu tập · Gốm' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/catalogue/[slug]', params: { slug: 'room' } });
   fireEvent.press(rooms.getByRole('link', { name: 'Tham quan 3D · Tranh' }));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/room/[slug]', params: { slug: 'other-room' } });
