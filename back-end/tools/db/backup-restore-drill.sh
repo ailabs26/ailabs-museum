@@ -16,6 +16,10 @@
 #      không có "lỗ", migration đầy đủ, integration test lõi chạy được trên DB khôi phục.
 # RTO đo = thời điểm sự cố → xác minh xong. Thoát mã khác 0 nếu bất kỳ bước xác minh nào hỏng.
 set -euo pipefail
+umask 077
+[[ $# == 0 ]] || exit 64
+export POSTGRES_PASSWORD
+POSTGRES_PASSWORD=$(openssl rand -hex 20)
 
 BACKEND_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TOOLS_DIR="$BACKEND_DIR/tools/db"
@@ -26,6 +30,7 @@ KEEP="${KEEP:-0}"
 SRC="aura-drill-src-$$"
 DST="aura-drill-dst-$$"
 DB=aura
+[[ "$SCALE" =~ ^[1-9][0-9]{0,2}$ && "$KEEP" =~ ^[01]$ ]] || exit 64
 mkdir -p "$OUT_DIR"
 
 now() { date +%s.%N; }
@@ -42,14 +47,14 @@ trap cleanup EXIT
 
 # Dựng 1 server Postgres tạm, chờ nhận kết nối TCP (bỏ qua server tạm của bước init), in URL.
 start_server() {
-  docker run -d --rm --name "$1" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB="$DB" \
+  docker run -d --rm --name "$1" -e POSTGRES_PASSWORD -e POSTGRES_DB="$DB" \
     -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
   for _ in $(seq 1 60); do
     docker exec "$1" psql -h 127.0.0.1 -U postgres -d "$DB" -qAtc 'select 1' >/dev/null 2>&1 && break
     sleep 0.5
   done
   docker exec "$1" psql -h 127.0.0.1 -U postgres -d "$DB" -qAtc 'select 1' >/dev/null
-  echo "postgres://postgres:drill@127.0.0.1:$(docker port "$1" 5432/tcp | head -n1 | cut -d: -f2)/$DB"
+  echo "postgres://postgres:$POSTGRES_PASSWORD@127.0.0.1:$(docker port "$1" 5432/tcp | head -n1 | cut -d: -f2)/$DB"
 }
 
 psql_in() { local c="$1"; shift; docker exec -i "$c" psql -h 127.0.0.1 -U postgres -d "$DB" -X -q -v ON_ERROR_STOP=1 "$@"; }
