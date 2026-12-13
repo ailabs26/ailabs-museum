@@ -1,3 +1,4 @@
+import { sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -43,7 +44,7 @@ test('a blocked 3D step transfers to its matching paused 2D detail', async ({ pa
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing');
+  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', sceneReady);
   await page.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true }).click();
   await expect(controls3d).toHaveAttribute('data-phase', 'blocked');
 

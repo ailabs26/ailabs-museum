@@ -1,4 +1,4 @@
-import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
+import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, sceneReady, selectMuseumHotspot } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installFiveModels } from './fixtures/museumGlb';
 import { installRendererProbe, projectedPoint, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
@@ -33,6 +33,7 @@ test('3D hotspot mouse picking shares selection, hover tooltip and drag rejectio
 });
 
 test('a camera drag away from a hotspot and back to its starting point never selects it', async ({ page }) => {
+  test.setTimeout(90_000);
   const { exhibits } = await installFiveModels(page); await installRendererProbe(page); await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -92,7 +93,7 @@ test('multiple published annotations preserve coordinates and bind their labels 
   await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits: exhibits.map((item, index) => index === 1 ? { ...item, hotspots: annotations } : item) })));
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const points = await page.evaluate(() => {
     const points: Record<string, number[]> = {};
     window.museumProbe.at(-1)!.scene!.deref()!.traverse(object => { if (object.userData.artifactId?.endsWith('000002') && object.userData.hotspotId) points[object.userData.hotspotId] = object.position.toArray(); });

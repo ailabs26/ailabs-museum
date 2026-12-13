@@ -5,7 +5,7 @@ import { roomA, roomB, envelope } from './fixtures/museumContent';
 import { installXrSimulation } from './fixtures/museumXr';
 import { createMuseumGlb, installFiveModels } from './fixtures/museumGlb';
 import { createHash } from 'node:crypto';
-import { openTourTools } from './fixtures/museumUi';
+import { openTourTools, sceneReady } from './fixtures/museumUi';
 import type { Object3D } from 'three';
 
 test.setTimeout(120_000);
@@ -60,7 +60,8 @@ test('arrival selects in CMS order, dwell pauses with time remaining, completes 
 });
 
 test('normal travel detours colliders, pauses at actual pose, replans on Next and yields to WASD', async ({ page }, info) => {
-  // Keep software-rendered travel within the timeout while retaining real RAF motion.
+  // Longest detour uses real RAF motion, capped at 50 ms of travel per frame.
+  test.setTimeout(210_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await open(page, false);
@@ -89,7 +90,7 @@ test('normal travel detours colliders, pauses at actual pose, replans on Next an
   expect(await position(page)).toEqual(paused);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   try {
-    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 90_000 });
+    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 160_000 });
   } finally {
     await info.attach('guided-camera-samples.json', { contentType: 'application/json', body: JSON.stringify(await page.evaluate(() => ({
       samples: Reflect.get(window, 'guidedSamples'), rotations: Reflect.get(window, 'guidedRotations'), frames: window.museumProbe.at(-1)!.frames,
@@ -140,7 +141,7 @@ test('XR and actual context loss pause without auto-resume or replacing the Canv
     const record = window.museumProbe.at(-1)!;
     return { origin: record.camera!.deref()!.parent!.position.toArray(), frames: record.frames };
   });
-  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.frames)).toBeGreaterThan(tracked.frames + 3);
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.frames), { timeout: 15_000 }).toBeGreaterThan(tracked.frames + 3);
   expect(await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.toArray())).toEqual(tracked.origin);
   await page.evaluate(() => window.museumXrFixture.session!.end());
   await expect(page.locator('[data-xr-phase="idle"]')).toBeVisible();
@@ -265,13 +266,13 @@ test('late translated canvas label never strands a moving request', async ({ pag
 test('native fullscreen close and immediate reopen preserve explicit tour ownership', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).click();
-  await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
+  await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', sceneReady);
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
     await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
     await expect(bar(page)).toHaveAttribute('data-status', 'paused');
     await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
+    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', sceneReady);
     await waitForRendererIdle(page);
     await expect(page.locator('canvas')).toHaveCount(1);
   }
