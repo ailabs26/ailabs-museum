@@ -12,8 +12,8 @@ export function GalleryPedestal({ kind, presentation }: { kind: PedestalKind; pr
     : <cylinderGeometry args={[extent, extent, height, 48]} />;
   return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .007, 0]} raycast={() => {}} userData={{ xrIgnore: true }}>
-      <planeGeometry args={[radius * 3.2, radius * 3.2]} />
-      <meshBasicMaterial map={contact} transparent opacity={.86} depthWrite={false} />
+      <planeGeometry args={[radius * 4, radius * 4]} />
+      <meshBasicMaterial map={contact} transparent opacity={.92} depthWrite={false} />
     </mesh>
     <mesh position={[0, .055, 0]} material={charcoal} receiveShadow>{layer(radius * .92, .11)}</mesh>
     <mesh position={[0, .104, 0]} material={glow} raycast={() => {}}>{layer(radius * .94, .018)}</mesh>

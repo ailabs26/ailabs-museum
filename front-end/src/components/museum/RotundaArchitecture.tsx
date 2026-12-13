@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
 import { CanvasTexture, Euler, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, SRGBColorSpace, Vector3,
   type InstancedMesh, type Material, type Vector3Tuple } from 'three';
@@ -146,8 +146,8 @@ export const RotundaArchitecture = memo(function RotundaArchitecture({ roomName,
     const next = createFinishes(theme, roomName); setSurfaces(next); invalidate();
     return () => next.dispose();
   }, [theme, roomName, invalidate]);
+  const walls = useMemo(() => wallDetails(theme), [theme]);
   if (!surfaces) return null;
-  const walls = wallDetails(theme);
   return <group name="Rotunda architecture">
     <mesh position={[0, H + .12, 0]} material={plaster}><boxGeometry args={[width + .4, .24, depth + .4]} /></mesh>
     <CeilingOculus skylight={surfaces.skylight} />

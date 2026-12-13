@@ -29,7 +29,7 @@ export function GallerySurfaces({ theme, children, anisotropy = 4 }: { theme: Ga
     const bronze = new MeshStandardMaterial({ name: 'Gallery brushed bronze', color: theme.metal, metalness: .78, roughness: .33, side: DoubleSide });
     const charcoal = new MeshStandardMaterial({ name: 'Gallery charcoal stone', color: '#232830', roughness: .62 });
     const grout = new MeshStandardMaterial({ name: 'Gallery stone joints', color: theme.panel, roughness: .95 });
-    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: theme.floor, vertexColors: true, metalness: .17, roughness: .38, normalScale: new Vector2(.16, .16) });
+    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: theme.floor, vertexColors: true, metalness: .11, roughness: .42, normalScale: new Vector2(.28, .28) });
     const glow = new MeshBasicMaterial({ name: 'Gallery amber cove', color: theme.accent, toneMapped: false, side: DoubleSide });
     const load = (name: string, target: MeshStandardMaterial | MeshStandardMaterial[] | null, channel: 'map' | 'normalMap' | 'roughnessMap' = 'map', repeat = 1) => {
       const materials = !target ? [] : Array.isArray(target) ? target : [target];
