@@ -11,6 +11,18 @@ it('resolves nested artifact/hotspot identity and respects solid occluders', () 
   expect(resolveXrIntersection(ray, scene)).toBeNull();
   wall.visible = false; expect(resolveXrIntersection(ray, scene)?.artifactId).toBe('artifact-7');
 });
+it('keeps an invisible marker material pickable while hidden object trees stay excluded', () => {
+  const scene = new Group();
+  const marker = new Mesh(new BoxGeometry(.3, .3, .3), new MeshBasicMaterial({ visible: false }));
+  marker.userData = { artifactId: 'display', hotspotId: 'point' };
+  scene.add(marker);
+  scene.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(.12, 0, 1), new Vector3(0, 0, -1));
+  expect(resolveXrIntersection(ray, scene)).toMatchObject({ artifactId: 'display', hotspotId: 'point' });
+  marker.visible = false;
+  expect(resolveXrIntersection(ray, scene)).toBeNull();
+});
+
 it('teleports only along clear floor segments within room and away from plinths', () => {
   const colliders = [{ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }];
   expect(canTeleport(new Vector3(0, 1.7, 4), new Vector3(2, 0, 4), MUSEUM_ROOM_SIZE, colliders)).toBe(true);

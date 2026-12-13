@@ -121,6 +121,7 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/tour.html?room=sculpture'); await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.camera?.deref())).toBe(true);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await waitForRendererIdle(page);
