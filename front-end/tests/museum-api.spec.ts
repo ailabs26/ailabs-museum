@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
-import { museumExhibitButton, openMuseumCatalogue } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, tourRoomCard } from './fixtures/museumUi';
 
 test('loads only selected public room, renders API exhibits and switches without reload', async ({ page }) => {
   const requests = await installMuseumApi(page);
   await page.goto('/tour.html');
-  await expect(page.getByLabel('Chọn phòng trưng bày')).toBeVisible();
+  await expect(tourRoomCard(page, 'Không gian của hình khối')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#museum-catalogue li')).toHaveCount(5);
   await expect(page.getByText('Nội dung bảo tàng đã xuất bản', { exact: true })).toBeVisible();
   expect(requests.filter((path) => path !== '/api/rooms')).toEqual(['/api/rooms/sculpture']);
@@ -74,7 +74,7 @@ test('invalid selection and detail 404 preserve room selection without stale con
   await expect(page.getByRole('alert')).toContainText('Phòng được chọn không có trong danh sách công khai');
   expect(requests.filter((path) => path !== '/api/rooms')).toHaveLength(0);
   await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Không tìm thấy phòng trưng bày' }, 404));
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(page.getByRole('alert')).toContainText('Không tìm thấy phòng trưng bày');
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('listitem')).toHaveCount(0);

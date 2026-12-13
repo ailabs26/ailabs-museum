@@ -1,4 +1,4 @@
-import { exitMuseumIfOpen, refreshMuseum } from './fixtures/museumUi';
+import { chooseTourRoom, tourRoomCard, exitMuseumIfOpen, refreshMuseum } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
@@ -141,16 +141,16 @@ test('switching during refresh cancels old detail and keeps the chosen room thro
   });
   await refreshMuseum(page);
   await expect.poll(() => listStarted && detailStarted).toBe(true);
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect.poll(() => wasCancelled).toBe(true);
   await expect(page.getByRole('heading', { name: 'Bình gốm' })).toBeVisible();
   releaseDetail();
   releaseList();
   await expect.poll(() => listFinished && detailFinished).toBe(true);
-  await expect(page.getByLabel('Chọn phòng trưng bày')).toHaveValue('ceramics');
+  await expect(tourRoomCard(page, 'Gốm Việt')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: 'Bình gốm' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('sculpture');
+  await chooseTourRoom(page, 'sculpture');
   await expect(page.getByRole('heading', { name: 'Phòng sau cập nhật', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

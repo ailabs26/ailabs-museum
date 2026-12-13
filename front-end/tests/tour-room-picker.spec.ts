@@ -17,7 +17,8 @@ test('room cards show every public room, mark the current one and switch rooms w
   await expect(page).toHaveURL(/room=ceramics/);
   await expect(ceramics).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { level: 2, name: 'Gốm Việt', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Chọn phòng trưng bày')).toHaveValue('ceramics');
+  // Toolbar không còn dropdown chọn phòng trùng với dãy thẻ.
+  await expect(page.getByLabel('Chọn phòng trưng bày')).toHaveCount(0);
   expect(requests).not.toContain('/api/rooms/empty');
 });
 

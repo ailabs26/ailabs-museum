@@ -1,4 +1,4 @@
-import { museumExhibitButton, openMuseumCatalogue, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -193,7 +193,7 @@ test('repeated actual context losses exhaust recovery into stable readable 2D', 
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(museumExhibitButton(page, 'Xem chi tiết Hiện vật 2')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await openMuseumCatalogue(page);
   await expect(museumExhibitButton(page, 'Xem chi tiết Bình gốm')).toBeVisible();
 });
