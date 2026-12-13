@@ -54,7 +54,9 @@ async function bootstrap() {
 
   // Swagger tại /api/docs, có ô nhập Bearer token. Cấu hình dùng chung với
   // script xuất spec tĩnh (xem src/config/swagger.config.ts).
-  SwaggerModule.setup(OPENAPI_DOCS_PATH, app, SwaggerModule.createDocument(app, buildOpenApiConfig()));
+  if (process.env.NODE_ENV !== 'production') {
+    SwaggerModule.setup(OPENAPI_DOCS_PATH, app, SwaggerModule.createDocument(app, buildOpenApiConfig()));
+  }
 
   // Nhận SIGTERM/SIGINT khi deploy hoặc restart: dừng cron, đóng kết nối DB rồi mới thoát.
   app.enableShutdownHooks();
