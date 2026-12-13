@@ -6,6 +6,7 @@ import { PublicReportModal } from '@/shared/components/feedback/PublicReportModa
 import { MuseumCatalogue } from '@/components/museum/MuseumCatalogue';
 import { ExhibitDetailPanel } from '@/components/museum/ExhibitDetailPanel';
 import { MuseumLoading } from '@/components/museum/MuseumLoading';
+import { TourRoomPicker } from '@/components/museum/TourRoomPicker';
 import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { mapRoomDisplays } from '@/helpers/mapRoomDisplays';
 import { EmptyState } from '@/shared/components/data/EmptyState';
@@ -190,6 +191,10 @@ export function MuseumPage() {
     next.delete('exhibit');
     setSearchParams(next);
   };
+  // Ảnh hiện vật đầu tiên (theo thứ tự trưng bày) làm ảnh bìa cho thẻ phòng đang chọn.
+  const selectedCoverUrl = useMemo(() => detail ? [...detail.exhibits]
+    .sort((left, right) => left.displayOrder - right.displayOrder)
+    .find((exhibit) => exhibit.image?.url)?.image?.url : undefined, [detail]);
   const ordinaryRead2dHref = detail ? selectedDisplay
     ? `/collection/${encodeURIComponent(detail.slug)}/exhibits/${encodeURIComponent(selectedDisplay.id)}`
     : `/collection?${new URLSearchParams({ room: detail.slug })}` : '/collection';
@@ -212,20 +217,23 @@ export function MuseumPage() {
       }
     }}>
       <Stack>
-        <Text size="xs" tt="uppercase" className={classes.eyebrow} fw={700}>{t('ui.tour.eyebrow', 'Aura / Tham quan bảo tàng')}</Text>
-        <Title ref={headingRef} tabIndex={-1} order={1} className={classes.heading} data-motion="enter">{detail?.name ?? t('ui.tour.title', 'Tham quan bảo tàng')}</Title>
-        <Text className={classes.lead} data-motion="enter" data-motion-delay="1">{t('ui.tour.lead', 'Nội dung bảo tàng đã xuất bản')}</Text>
+        <TourRoomPicker ref={headingRef} rooms={rooms.data ?? []} selectedSlug={selectedRoom ? selectedSlug ?? null : null}
+          selectedCoverUrl={selectedCoverUrl} onSelect={(slug) => { if (slug !== selectedSlug) handleSelectRoom(slug); }} />
         <Group justify="space-between" align="flex-end" className={classes.toolbar}>
-          {rooms.data && rooms.data.length > 0 && (
-            <NativeSelect className={classes.roomSelect} label={isSceneOpen ? t('ui.tour.room-select-page', 'Phòng trưng bày (trang)') : t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''} onChange={(event) => handleSelectRoom(event.currentTarget.value)}
-              data={[
-                ...(!selectedRoom ? [{ value: selectedSlug ?? '', label: t('ui.collection.room-unavailable', 'Phòng không khả dụng'), disabled: true }] : []),
-                ...rooms.data.map((item) => ({ value: item.slug, label: item.name })),
-              ]} />
-          )}
-          <Group gap="sm">
+          <div className={classes.roomInfo}>
+            <Text className={classes.lead}>{t('ui.tour.lead', 'Nội dung bảo tàng đã xuất bản')}</Text>
+            {detail && <Title order={2} className={classes.roomName} data-motion="enter">{detail.name}</Title>}
+          </div>
+          <div className={classes.toolbarActions}>
+            {rooms.data && rooms.data.length > 0 && (
+              <NativeSelect className={classes.roomSelect} label={isSceneOpen ? t('ui.tour.room-select-page', 'Phòng trưng bày (trang)') : t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''} onChange={(event) => handleSelectRoom(event.currentTarget.value)}
+                data={[
+                  ...(!selectedRoom ? [{ value: selectedSlug ?? '', label: t('ui.collection.room-unavailable', 'Phòng không khả dụng'), disabled: true }] : []),
+                  ...rooms.data.map((item) => ({ value: item.slug, label: item.name })),
+                ]} />
+            )}
             <Button variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>
-          </Group>
+          </div>
         </Group>
         {rooms.isPending ? <MuseumLoading text={t('ui.rooms.loading', 'Đang tải danh sách phòng…')} />
           : rooms.isError ? <Alert color="red" role="alert" title={t('ui.rooms.load-error', 'Không tải được danh sách phòng')}>

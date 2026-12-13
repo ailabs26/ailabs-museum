@@ -4083,6 +4083,54 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.tour.picker-title",
+    context: "Tiêu đề trang Tham quan 3D (khu chọn phòng)",
+    values: {
+      vi: "Chọn phòng để khám phá",
+      en: "Choose a room to explore",
+      fr: "Choisissez une salle à explorer",
+      zh: "选择要探索的展厅",
+      ko: "둘러볼 전시실을 선택하세요",
+      ja: "探索する展示室を選ぶ",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-subtitle",
+    context: "Mô tả dưới tiêu đề khu chọn phòng",
+    values: {
+      vi: "Bước thẳng vào không gian trưng bày 3D",
+      en: "Step straight into the 3D exhibition spaces",
+      fr: "Entrez directement dans les espaces d’exposition 3D",
+      zh: "直接进入 3D 展览空间",
+      ko: "3D 전시 공간으로 바로 들어가 보세요",
+      ja: "3D展示空間へそのまま入りましょう",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-list",
+    context: "Nhãn danh sách thẻ phòng",
+    values: {
+      vi: "Danh sách phòng trưng bày",
+      en: "Exhibition rooms",
+      fr: "Salles d’exposition",
+      zh: "展厅列表",
+      ko: "전시실 목록",
+      ja: "展示室一覧",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-current",
+    context: "Nhãn thẻ phòng đang chọn",
+    values: {
+      vi: "Đang chọn",
+      en: "Selected",
+      fr: "Sélectionnée",
+      zh: "已选择",
+      ko: "선택됨",
+      ja: "選択中",
+    },
+  },
+  {
     namespace: "ui.tour.room-select-page",
     context: "Tour, nhãn ô chọn phòng khi đang ở 3D",
     values: {
