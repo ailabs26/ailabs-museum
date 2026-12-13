@@ -1,4 +1,4 @@
-import { selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
@@ -12,7 +12,7 @@ test('[F02] panel link follows selected exhibit and navigates to readable 2D det
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[1].id}`);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 3');
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[2].id}`);
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(link).toHaveCount(0);
   await selectMuseumExhibit(page, 'Xem chi tiết Bình gốm');
   await expect(link).toHaveAttribute('href', `/collection/ceramics/exhibits/${roomB.exhibits[0].id}`);

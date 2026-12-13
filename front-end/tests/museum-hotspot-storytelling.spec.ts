@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
-import { museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
+import { chooseTourRoom, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { installXrSimulation } from './fixtures/museumXr';
 import { installFiveModels } from './fixtures/museumGlb';
@@ -383,7 +383,7 @@ test('WebGL loss leaves the chapter readable in the 2D tour view and a room chan
   await expect(canvas).toHaveCount(0);
   await expect(chapter(page)).toContainText(annotations[2].body);
   await expect(page).toHaveURL(new RegExp(`exhibit=${display.id}`));
-  await page.getByLabel('Chọn phòng trưng bày', { exact: true }).selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(chapter(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Gốm Việt', exact: true })).toBeVisible();
 });

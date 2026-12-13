@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
+import { chooseTourRoom } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
@@ -91,7 +92,7 @@ test('a missing or cross-room public exhibit never selects stale content', async
 
     await expect(page.getByRole('status')).toHaveText('Không tìm thấy hiện vật trong phòng này.');
     await expect(page.getByRole('complementary')).toHaveCount(0);
-    await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('#museum-catalogue [aria-pressed="true"]')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(0);
   }
 });
@@ -139,7 +140,7 @@ test('changing rooms hides the old deep-linked exhibit while the new room is pen
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
 
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await roomRequested;
   await expect(page).toHaveURL('/tour?room=ceramics');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
@@ -189,7 +190,7 @@ test('selection replaces history while room changes push and restore URL selecti
   await expect(page).toHaveURL(/\/collection$/);
 
   await page.goto(`/tour?room=sculpture&exhibit=${roomA.exhibits[0].id}&campaign=summer`, { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(page).toHaveURL('/tour?room=ceramics&campaign=summer');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
 

@@ -1,4 +1,4 @@
-import { museumExhibitButton, refreshMuseum, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, refreshMuseum, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -26,7 +26,7 @@ test('keyboard catalogue selection has one pressed item and clears on room chang
   await second.press('Space');
   await expect(second).toHaveAttribute('aria-pressed', 'true');
   await expect(first).toHaveAttribute('aria-pressed', 'false');
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(museumExhibitButton(page, 'Xem chi tiết Bình gốm')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('canvas')).toHaveCount(0);
 });
@@ -56,7 +56,7 @@ test('room changes and failed refresh remove selected details', async ({ page })
   await page.goto('/tour');
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
   await selectMuseumExhibit(page, 'Xem chi tiết Bình gốm');
   await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Unavailable' }, 503));

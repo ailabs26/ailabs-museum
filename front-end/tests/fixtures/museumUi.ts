@@ -44,3 +44,13 @@ export async function openMuseumTools(page: Page) {
   const isOpen = await summary.evaluate(node => node.parentElement?.hasAttribute('open'));
   if (!isOpen) await summary.click();
 }
+
+/** Chọn phòng qua dãy thẻ "Chọn phòng để khám phá" ở đầu trang tham quan (đã bỏ dropdown ở toolbar). */
+export function tourRoomCard(page: Page, name: string) {
+  return page.getByRole('group', { name: 'Danh sách phòng trưng bày' }).getByRole('button', { name });
+}
+const TOUR_ROOM_NAMES: Record<string, string> = { sculpture: 'Không gian của hình khối', ceramics: 'Gốm Việt', empty: 'Phòng mới' };
+/** Nhận slug của fixture `museumContent` hoặc tên phòng. */
+export async function chooseTourRoom(page: Page, slugOrName: string) {
+  await tourRoomCard(page, TOUR_ROOM_NAMES[slugOrName] ?? slugOrName).click();
+}
