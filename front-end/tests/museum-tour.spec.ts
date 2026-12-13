@@ -138,17 +138,22 @@ test('focused keyboard navigation and reset work without trapping focus', async 
 });
 
 test('mouse navigation changes the rendered view', async ({ page }) => {
+  await installRendererProbe(page);
+  const yaw = () => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.rotation.y);
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.locator('canvas');
   await expect(canvas).toBeVisible(sceneReady);
   const before = await canvas.screenshot(SCENE_CAPTURE);
+  const initialYaw = await yaw();
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 100, box.y + box.height / 2, { steps: 10 });
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot(SCENE_CAPTURE)).equals(before)).toBe(false);
+  // A single SwiftShader capture can outlast the poll deadline. Wait for the drag, then compare pixels.
+  await expect.poll(async () => Math.abs(await yaw() - initialYaw)).toBeGreaterThan(0.1);
+  expect((await canvas.screenshot(SCENE_CAPTURE)).equals(before)).toBe(false);
 });
 
 test('API catalogue stays readable without starting WebGL', async ({ page }) => {
