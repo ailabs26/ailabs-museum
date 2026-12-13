@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { installMuseumApi } from './fixtures/museumApi';
+import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
+import { envelope, exhibit, roomA } from './fixtures/museumContent';
 
 test.beforeEach(async ({ page }) => {
   await installMuseumApi(page);
@@ -29,6 +30,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
       })).toBe(true);
     }
     await page.screenshot({ path: info.outputPath('immersive.png') });
+    const search = page.getByRole('button', { name: 'Tìm trong phòng', exact: true });
+    await search.click();
+    await expect(page.getByRole('textbox', { name: 'Tìm hiện vật trong phòng' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeFocused();
     await page.getByRole('button', { name: 'Lia camera tới Hiện vật 2', exact: true }).click();
     const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
     await expect(panel).toBeVisible();
@@ -56,4 +62,26 @@ test('report modal owns Escape before exhibit and tour', async ({ page }) => {
   await expect(modal).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+});
+
+test('legacy dock scrolls to the last exhibit without selecting on keyboard focus', async ({ page }) => {
+  const exhibits = [...roomA.exhibits, { ...exhibit(6), positionX: 0, positionZ: -5.2 }];
+  await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits })));
+  await page.goto('/tour?room=sculpture');
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  const dock = page.getByRole('group', { name: 'Chọn nhanh hiện vật' });
+  const items = dock.getByRole('button');
+  await expect(items).toHaveCount(6);
+  await items.first().press('End');
+  await expect(items.last()).toBeFocused();
+  await expect(items.last()).toBeInViewport({ ratio: .95 });
+  await expect(dock.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await items.last().press('Enter');
+  await expect(items.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Đi tới Hiện vật 6', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await items.last().press('Home');
+  await expect(items.first()).toBeFocused();
+  await items.first().press('ArrowRight');
+  await expect(items.nth(1)).toBeFocused();
 });
