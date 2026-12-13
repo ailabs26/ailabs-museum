@@ -48,7 +48,20 @@ test('a room without exhibits still opens in 3D with exactly five empty plinths'
   await expect(page.locator('audio')).toHaveCount(0);
   // Bục trống vẫn là vật cản: đi thẳng từ lối vào không xuyên qua bục trung tâm (mép trước z = -0.53).
   await canvas.focus();
-  await page.keyboard.down('w'); await page.waitForTimeout(4500); await page.keyboard.up('w');
+  // SwiftShader renders only a few capped frames per second: hold W until the camera stops
+  // advancing (blocked by the plinth) instead of for a fixed time.
+  await page.keyboard.down('w');
+  try {
+    await expect.poll(() => cameraZ(page), { timeout: 30_000 }).toBeLessThan(5);
+    let previous = await cameraZ(page);
+    await expect.poll(async () => {
+      await page.waitForTimeout(1000);
+      const current = await cameraZ(page), stopped = Math.abs(current - previous) < 0.01;
+      previous = current; return stopped;
+    }, { timeout: 40_000 }).toBe(true);
+  } finally {
+    await page.keyboard.up('w');
+  }
   expect(await cameraZ(page)).toBeGreaterThan(-0.54);
   expect(await cameraZ(page)).toBeLessThan(5);
   // Bấm vào bục trống không mở chi tiết nào.
