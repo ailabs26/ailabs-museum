@@ -1,7 +1,7 @@
 import { exitMuseumIfOpen, openMuseumTools } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
-import { installRendererProbe } from './fixtures/museumProbe';
+import { installRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
@@ -9,8 +9,8 @@ test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 test.setTimeout(60_000);
 const sceneReady = { timeout: 30_000 };
 
-// Compare rendered scene pixels, excluding focus outlines and the DOM toolbar.
-const SCENE_CAPTURE = { style: 'canvas { outline: none !important; } [aria-label="Điều khiển góc nhìn"], [data-navigation-mode] { visibility: hidden !important; }' };
+// Compare rendered scene pixels, excluding focus outlines and DOM overlays including the moving minimap marker.
+const SCENE_CAPTURE = { style: 'canvas { outline: none !important; } [aria-label="Điều khiển góc nhìn"], [data-navigation-mode], [aria-label="Sơ đồ mặt bằng phòng trưng bày"] { visibility: hidden !important; }' };
 
 test('opening and stopping the scene keep keyboard focus in the tour', async ({ page }) => {
   await page.goto('/tour');
@@ -118,15 +118,20 @@ test('focused keyboard navigation and reset work without trapping focus', async 
   const canvas = page.getByLabel('Phòng trưng bày 3D');
   await expect(canvas).toBeVisible(sceneReady);
   await canvas.focus();
+  // Compare the fully textured Home view, not an intermediate frame during startup.
+  await waitForGallerySurfaces(page);
+  await waitForRendererIdle(page);
   const initial = await canvas.screenshot(SCENE_CAPTURE);
   const readCamera = () => page.evaluate(() => { const camera = window.museumProbe.at(-1)!.camera!.deref()!; return [camera.position.toArray(), camera.quaternion.toArray()]; });
   const initialCamera = await readCamera();
   await canvas.press('ArrowLeft');
-  await expect.poll(async () => (await canvas.screenshot(SCENE_CAPTURE)).equals(initial)).toBe(false);
+  await expect.poll(readCamera).not.toEqual(initialCamera);
+  expect((await canvas.screenshot(SCENE_CAPTURE)).equals(initial)).toBe(false);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
   // Toolbar commands reach the camera through a React effect after the click.
   await expect.poll(readCamera).toEqual(initialCamera);
-  await expect.poll(async () => (await canvas.screenshot(SCENE_CAPTURE)).equals(initial)).toBe(true);
+  await waitForRendererIdle(page);
+  expect((await canvas.screenshot(SCENE_CAPTURE)).equals(initial)).toBe(true);
   await page.getByRole('button', { name: 'Thoát tham quan' }).focus();
   await page.keyboard.press('ArrowLeft');
   // Focus can scroll the canvas beneath a stationary pointer and change hover
