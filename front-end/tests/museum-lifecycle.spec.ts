@@ -11,6 +11,9 @@ test('idle scene stops GPU draw calls and repeated start/stop stays usable', asy
   test.setTimeout(60_000);
   await installRendererProbe(page);
   await page.addInitScript(() => {
+    // Balanced tier (DPR cap 1.5) regardless of the host: 4-core CI runners pick the low tier.
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
     Reflect.set(window, '__museumDraws', 0);
     const original = WebGL2RenderingContext.prototype.drawElements;
     WebGL2RenderingContext.prototype.drawElements = function (...args: Parameters<typeof original>) {
