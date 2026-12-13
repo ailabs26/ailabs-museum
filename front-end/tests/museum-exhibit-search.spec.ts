@@ -4,7 +4,7 @@ import { envelope, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { installXrSimulation } from './fixtures/museumXr';
 import { installFiveModels } from './fixtures/museumGlb';
-import { selectMuseumExhibit } from './fixtures/museumUi';
+import { openTourTools, selectMuseumExhibit } from './fixtures/museumUi';
 import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
 import { roomDetailSchema } from '../src/validations/roomSchema';
 import { getGalleryColliders } from '../src/helpers/gallerySlots';
@@ -25,6 +25,7 @@ async function open(page: Page, reduced = true) {
   await page.goto('/tour.html?room=sculpture');
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await openTourTools(page);
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
 }
 

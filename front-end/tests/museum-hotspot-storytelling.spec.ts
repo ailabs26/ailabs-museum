@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
-import { chooseTourRoom, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
+import { chooseTourRoom, museumHotspotButton, openTourTools, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { installXrSimulation } from './fixtures/museumXr';
 import { installFiveModels } from './fixtures/museumGlb';
@@ -411,6 +411,7 @@ test.describe('touch layout', () => {
     await setup(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
+    await openTourTools(page);
     await page.locator('[data-hotspots] summary').tap();
     await markerButton(page, 'Hoa văn').tap();
     await expect(chapter(page)).toContainText(annotations[2].body);

@@ -52,7 +52,14 @@ test('a room without exhibits still opens in 3D with exactly five empty plinths'
   await page.keyboard.down('Shift'); await page.keyboard.down('w');
   try {
     await expect.poll(() => cameraZ(page), { timeout: 45_000 }).toBeLessThan(1.46);
-    await page.waitForTimeout(500);
+    let previous = await cameraZ(page);
+    await expect.poll(async () => {
+      await page.waitForTimeout(1000);
+      const current = await cameraZ(page);
+      const delta = Math.abs(current - previous);
+      previous = current;
+      return delta;
+    }, { timeout: 10_000 }).toBeLessThan(.01);
     expect(await cameraZ(page)).toBeGreaterThanOrEqual(1.37 - 1e-6);
   } finally {
     await page.keyboard.up('w'); await page.keyboard.up('Shift');

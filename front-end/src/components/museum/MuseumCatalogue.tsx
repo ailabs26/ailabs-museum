@@ -22,14 +22,17 @@ export function MuseumCatalogue({ displays, selectedId, onSelect }: {
         <SimpleGrid component="ul" aria-label={t('ui.catalogue.list-aria', 'Các hiện vật')} cols={{ base: 1, sm: 2, lg: 3 }} p={0} m={0} style={{ listStyle: 'none' }}>
           {displays.map((display, index) => (
             <Card component="li" key={display.id} withBorder padding="lg" className={classes.card} data-selected={selectedId === display.id}>
-              <ExhibitImage image={display.image} sizes={IMAGE_SIZES.panel} shape={display.shape} color={display.color} className={classes.preview} />
+              {/* Fixed 4:3 frame (like ExhibitCard) so titles and actions line up across a row. */}
+              <div className={classes.media}>
+                <ExhibitImage image={display.image} sizes={IMAGE_SIZES.panel} shape={display.shape} color={display.color} className={classes.preview} />
+              </div>
               <Badge variant="light" color="gray" mb="md">{t('ui.collection.badge', 'Hiện vật {number}', { number: String(index + 1).padStart(2, '0') })}</Badge>
               <Title order={3} size="h4" mb="xs">{display.title}</Title>
               <Text size="sm" c="dimmed" mb="md">{display.description}</Text>
-              <Button mt="md" variant={selectedId === display.id ? 'filled' : 'light'} color="teal.9"
+              {display.isOutsideRoom && <Text size="sm" c="orange.8" mb="md">{t('ui.catalogue.outside-item', 'Hiện vật này nằm ngoài phạm vi phòng 3D. Bạn có thể đọc thông tin tại đây.')}</Text>}
+              <Button className={classes.detailButton} variant={selectedId === display.id ? 'filled' : 'light'} color="teal.9"
                 aria-label={t('ui.collection.details-aria', 'Xem chi tiết {name}', { name: display.title })} aria-pressed={selectedId === display.id}
                 onClick={() => onSelect(display.id)}>{selectedId === display.id ? t('ui.catalogue.viewing', 'Đang xem chi tiết') : t('ui.collection.details', 'Xem chi tiết')}</Button>
-              {display.isOutsideRoom && <Text size="sm" c="orange.8" mt="sm">{t('ui.catalogue.outside-item', 'Hiện vật này nằm ngoài phạm vi phòng 3D. Bạn có thể đọc thông tin tại đây.')}</Text>}
             </Card>
           ))}
         </SimpleGrid>

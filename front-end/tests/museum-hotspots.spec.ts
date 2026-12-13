@@ -1,7 +1,7 @@
 import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installFiveModels } from './fixtures/museumGlb';
-import { installRendererProbe, readRendererProbe } from './fixtures/museumProbe';
+import { installRendererProbe, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import type { Object3D } from 'three';
 import { fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -71,8 +71,20 @@ test.describe('touch hotspot controls', () => {
     await expect(page.getByText('Đã tải 4/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
     await selectMuseumHotspot(page, 'Điểm tương tác Hiện vật 2'); await page.keyboard.press('Escape');
     const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true }); await canvas.scrollIntoViewIfNeeded();
-    const point = await projectedPoint(page, exhibits[1].id, 'hotspot'); const box = (await canvas.boundingBox())!;
-    await page.touchscreen.tap(box.x + (point[0] + 1) * box.width / 2, box.y + (1 - point[1]) * box.height / 2);
+    // On a 390 px screen the tool panels overlay the centre of the scene; turn the camera
+    // (ArrowLeft moves the scene right) until the marker sits on uncovered canvas.
+    const box = (await canvas.boundingBox())!;
+    let target: [number, number] | undefined;
+    for (let turn = 0; turn < 12 && !target; turn++) {
+      const point = await projectedPoint(page, exhibits[1].id, 'hotspot');
+      const x = box.x + (point[0] + 1) * box.width / 2, y = box.y + (1 - point[1]) * box.height / 2;
+      const onCanvas = Math.abs(point[0]) < 0.9 && Math.abs(point[1]) < 0.9 && point[2] < 1
+        && await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName === 'CANVAS', [x, y]);
+      if (onCanvas) target = [x, y];
+      else { await canvas.focus(); await page.keyboard.press('ArrowLeft'); await waitForRendererIdle(page); }
+    }
+    expect(target, 'hotspot marker never reached uncovered canvas').toBeDefined();
+    await page.touchscreen.tap(...target!);
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[1].name);
     const button = museumHotspotButton(page, 'Điểm tương tác Hiện vật 3'); await button.focus(); await page.keyboard.press('Space');
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[2].description);

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
-import { chooseTourRoom } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
@@ -50,10 +50,9 @@ test('opening 3D from a deep link keeps the selected exhibit in the catalogue', 
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
 
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await page.locator('[data-catalogue] summary').click();
   await expect(page.locator('[data-selected="true"]')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: `Xem chi tiết ${exhibit.name}`, exact: true }))
-    .toHaveAttribute('aria-pressed', 'true');
+  // The immersive catalogue starts collapsed; its buttons stay in the DOM.
+  await expect(museumExhibitButton(page, `Xem chi tiết ${exhibit.name}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibit.name);
 });
 

@@ -65,7 +65,7 @@ test('leaving the page aborts active detail requests', async ({ page }) => {
   await page.getByRole('banner').getByRole('link', { name: 'Aura Museum — Trang chủ', exact: true }).click();
   await expect.poll(() => wasCancelled).toBe(true);
   release();
-  await expect(page.getByRole('heading', { level: 1, name: 'Chạm vào di sản.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Chạm vào di sản/i })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 

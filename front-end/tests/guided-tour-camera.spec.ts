@@ -5,6 +5,7 @@ import { roomA, roomB, envelope } from './fixtures/museumContent';
 import { installXrSimulation } from './fixtures/museumXr';
 import { createMuseumGlb, installFiveModels } from './fixtures/museumGlb';
 import { createHash } from 'node:crypto';
+import { openTourTools } from './fixtures/museumUi';
 import type { Object3D } from 'three';
 
 test.setTimeout(120_000);
@@ -19,6 +20,7 @@ async function open(page: Page, reduced = true, slug = 'sculpture', setup?: () =
   await page.goto(`/tour.html?room=${slug}`);
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await openTourTools(page);
   await expect(bar(page)).toBeVisible();
 }
 

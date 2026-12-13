@@ -4227,6 +4227,18 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.tour.tools-toggle",
+    context: "Nút thu gọn/mở bảng công cụ tham quan 3D trên mobile",
+    values: {
+      vi: "Công cụ tham quan",
+      en: "Tour tools",
+      fr: "Outils de visite",
+      zh: "参观工具",
+      ko: "관람 도구",
+      ja: "見学ツール",
+    },
+  },
+  {
     namespace: "ui.tour.room-select-page",
     context: "Tour, nhãn ô chọn phòng khi đang ở 3D",
     values: {

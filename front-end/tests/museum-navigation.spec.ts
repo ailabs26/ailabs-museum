@@ -14,6 +14,19 @@ async function cameraState(page: Page) {
     return camera ? { position: camera.position.toArray(), rotation: camera.quaternion.toArray() } : null;
   });
 }
+/** SwiftShader can render only a few frames per second, and movement per frame is capped,
+ *  so compare walking distances after the same number of rendered frames, not milliseconds. */
+async function holdKeysForFrames(page: Page, keys: string[], frames: number) {
+  const frameCount = () => page.evaluate(() => window.museumProbe.at(-1)?.frames ?? 0);
+  const start = await frameCount();
+  for (const key of keys) await page.keyboard.down(key);
+  try {
+    await expect.poll(frameCount, { timeout: 30_000, intervals: [25] }).toBeGreaterThanOrEqual(start + frames);
+  } finally {
+    for (const key of [...keys].reverse()) await page.keyboard.up(key);
+  }
+  return await frameCount() - start;
+}
 async function openTour(page: Page) {
   await installMuseumApi(page); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
@@ -31,7 +44,7 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   try {
     // A throttled software renderer can produce too few capped-delta frames in
     // 450 ms. Observe real movement while input is held; unit tests cover speed.
-    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 5000 }).toBeLessThan(before[2] - 0.3);
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before[2] - 0.3);
   } finally {
     await page.keyboard.up('w');
   }
@@ -73,11 +86,18 @@ test('walking cannot pass through the central plinth; manual movement interrupts
 test('Shift increases walking speed; narrow mouse viewport never shows a joystick', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const canvas = await openTour(page); await expect(page.getByRole('button', { name: 'Di chuyển bằng joystick' })).toHaveCount(0);
-  await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(700); await page.keyboard.up('d');
-  const walking = (await cameraState(page))!.position[0];
-  await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click(); await canvas.focus();
-  await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(700); await page.keyboard.up('d'); await page.keyboard.up('Shift');
-  expect((await cameraState(page))!.position[0]).toBeGreaterThan(walking * 1.35);
+  // Distance per held frame after coasting stops; long holds make the ramp-up negligible.
+  await canvas.focus();
+  const walkFrames = await holdKeysForFrames(page, ['d'], 16);
+  await waitForRendererIdle(page);
+  const walking = (await cameraState(page))!.position[0] / walkFrames;
+  expect(walking).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
+  await expect.poll(async () => (await cameraState(page))!.position[0]).toBe(0);
+  await waitForRendererIdle(page); await canvas.focus();
+  const sprintFrames = await holdKeysForFrames(page, ['Shift', 'd'], 16);
+  await waitForRendererIdle(page);
+  expect((await cameraState(page))!.position[0] / sprintFrames).toBeGreaterThan(walking * 1.35);
   await page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true }).click();
   await expect(page.locator('#navigation-instructions')).toBeVisible();
   await page.getByRole('button', { name: 'Ẩn hướng dẫn' }).click();
@@ -158,10 +178,9 @@ test.describe('touch exploration', () => {
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...left, y: left.y - 35 }] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...left, y: left.y - 35 }, right] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...left, y: left.y - 35 }, { ...right, x: right.x + 40, y: right.y - 20 }] });
-    await page.waitForTimeout(400);
-    const during = (await cameraState(page))!;
-    expect(during.position[2]).toBeLessThan(before.position[2] - 0.15);
-    expect(during.rotation).not.toEqual(before.rotation);
+    // Poll instead of a fixed wait: SwiftShader may render only a few capped frames per second.
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before.position[2] - 0.15);
+    await expect.poll(async () => (await cameraState(page))!.rotation, { timeout: 20_000 }).not.toEqual(before.rotation);
     await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     await waitForRendererIdle(page); const stopped = await cameraState(page); await page.waitForTimeout(200);
     expect(await cameraState(page)).toEqual(stopped);
@@ -201,8 +220,7 @@ test.describe('touch exploration', () => {
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...right, x: right.x + 35 }] });
       await expect.poll(async () => (await cameraState(page))!.rotation).not.toEqual(before.rotation);
     } else {
-      await page.waitForTimeout(300);
-      expect((await cameraState(page))!.position[2]).toBeLessThan(before.position[2] - 0.1);
+      await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before.position[2] - 0.1);
     }
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await waitForRendererIdle(page); const stopped = await cameraState(page); await page.waitForTimeout(200);

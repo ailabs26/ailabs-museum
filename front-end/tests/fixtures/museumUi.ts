@@ -4,7 +4,13 @@ import { expect, type Page } from '@playwright/test';
 export function museumExhibitButton(page: Page, name: string) {
   return page.locator('#museum-catalogue').getByRole('button', { name, exact: true, includeHidden: true });
 }
+/** On narrow screens the tour tools (search, guided tour, catalogue, hotspots) start collapsed. */
+export async function openTourTools(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Công cụ tham quan', exact: true });
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+}
 export async function openMuseumCatalogue(page: Page) {
+  await openTourTools(page);
   const menu = page.locator('[data-catalogue]');
   if (await menu.isVisible() && await menu.getAttribute('open') === null) await menu.locator('summary').click();
 }
@@ -17,6 +23,7 @@ export function museumHotspotButton(page: Page, name: string) {
   return page.locator('[data-hotspots]').getByRole('button', { name, exact: true, includeHidden: true });
 }
 export async function openMuseumHotspots(page: Page) {
+  await openTourTools(page);
   const catalogue = page.locator('[data-catalogue]');
   if (await catalogue.getAttribute('open') !== null) await catalogue.locator('summary').click();
   const menu = page.locator('[data-hotspots]');
