@@ -93,6 +93,11 @@
 
 .headerActions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .languageSelect select { min-height: 40px; border-color: var(--public-border); background: transparent; color: var(--public-ink); }
+/* Danh sách option native không kế thừa nền trong suốt của select: tô theo token theme để chữ
+   không bị sáng trên nền trắng khi app ở dark mode còn hệ điều hành ở light mode. */
+.languageSelect option { background-color: var(--public-paper); color: var(--public-ink); }
+:global([data-mantine-color-scheme='dark']) .languageSelect select { color-scheme: dark; }
+:global([data-mantine-color-scheme='light']) .languageSelect select { color-scheme: light; }
 .headerThemeToggle { flex: 0 0 auto; border-color: var(--public-border); background: var(--public-paper); color: var(--public-ink); }
 .headerThemeToggle:hover { background: var(--public-sand); }
 .vrButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--public-radius-control); background: var(--public-action-bg); color: var(--public-action-text); font: 700 14px/1.25 var(--public-font-body); transition: background-color 0.18s ease; }
