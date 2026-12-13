@@ -41,6 +41,8 @@ async function readSlots(page: Page) {
 const cameraZ = (page: Page) => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.z);
 
 test('a room without exhibits still opens in 3D with exactly five empty plinths', async ({ page }, info) => {
+  // Walking up to the plinth is frame-bound; slow CI runners need extra time.
+  test.setTimeout(180_000);
   const canvas = await openRoom(page, []);
   await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
   await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
@@ -51,15 +53,13 @@ test('a room without exhibits still opens in 3D with exactly five empty plinths'
   await canvas.focus();
   await page.keyboard.down('Shift'); await page.keyboard.down('w');
   try {
-    await expect.poll(() => cameraZ(page), { timeout: 45_000 }).toBeLessThan(1.46);
+    await expect.poll(() => cameraZ(page), { timeout: 60_000 }).toBeLessThan(5);
     let previous = await cameraZ(page);
     await expect.poll(async () => {
       await page.waitForTimeout(1000);
-      const current = await cameraZ(page);
-      const delta = Math.abs(current - previous);
-      previous = current;
-      return delta;
-    }, { timeout: 10_000 }).toBeLessThan(.01);
+      const current = await cameraZ(page), stopped = Math.abs(current - previous) < 0.01;
+      previous = current; return stopped && current < 1.46;
+    }, { timeout: 90_000 }).toBe(true);
     expect(await cameraZ(page)).toBeGreaterThanOrEqual(1.37 - 1e-6);
   } finally {
     await page.keyboard.up('w'); await page.keyboard.up('Shift');

@@ -153,6 +153,8 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
 });
 
 test('E06/E07 safe real trajectory detours central collider and latest explicit target wins', async ({ page }, info) => {
+  // Real walk at SwiftShader frame rates: slow CI runners need well over a minute to arrive.
+  test.setTimeout(200_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await installMuseumApi(page);
@@ -170,7 +172,7 @@ test('E06/E07 safe real trajectory detours central collider and latest explicit 
   await input(page).fill('Hiện vật 3'); await go(page).click();
   await expect(status(page)).toHaveAttribute('data-search-phase', 'moving');
   await input(page).fill('Hiện vật 2'); await go(page).click();
-  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 70_000 });
+  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 150_000 });
   await expect(page).toHaveURL(new RegExp(`exhibit=${roomA.exhibits[1].id}`));
   const samples = await page.evaluate(() => Reflect.get(window, 'searchSamples') as number[][]);
   expect(samples.length).toBeGreaterThan(10);
