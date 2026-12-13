@@ -1,29 +1,10 @@
 import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installFiveModels } from './fixtures/museumGlb';
-import { installRendererProbe, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
+import { installRendererProbe, projectedPoint, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import type { Object3D } from 'three';
 import { fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
-
-async function projectedPoint(page: import('@playwright/test').Page, artifactId: string, kind: 'hotspot' | 'fallback') {
-  // Closing the details panel resizes Canvas before R3F updates camera aspect.
-  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
-  await page.getByLabel('Phòng trưng bày 3D', { exact: true }).scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(() => {
-    const record = window.museumProbe.at(-1); const camera = record?.camera?.deref();
-    const canvas = document.querySelector('canvas');
-    return !!camera && !!canvas && 'aspect' in camera && Math.abs(Number(camera.aspect) - canvas.clientWidth / canvas.clientHeight) < 0.01;
-  })).toBe(true);
-  return page.evaluate(({ artifactId, kind }) => {
-    const record = window.museumProbe.at(-1)!; const scene = record.scene!.deref()!; const camera = record.camera!.deref()!;
-    let result: number[] | undefined; scene.updateMatrixWorld(true);
-    scene.traverse(object => {
-      if (object.userData.artifactId !== artifactId || !(kind === 'hotspot' ? object.userData.hotspotId : object.userData.artifactFallback)) return;
-      const point = object.position.clone().set(0, kind === 'fallback' ? 0.5 : 0, 0); result = object.localToWorld(point).project(camera).toArray();
-    }); return result!;
-  }, { artifactId, kind });
-}
 
 test('3D hotspot mouse picking shares selection, hover tooltip and drag rejection', async ({ page }, testInfo) => {
   // Five real picking/focus cycles exceeded 30s on the recorded loaded host.

@@ -132,6 +132,8 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
   const first = roomA.exhibits[0];
   await installMuseumApi(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Keep rendering and route transitions live, but measure dwell in browser time.
+  await page.clock.install();
   await page.goto(`/collection/sculpture/exhibits/${first.id}`);
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
 
@@ -144,16 +146,19 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   await expect(controls3d).toHaveAttribute('data-status', 'paused');
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).evaluate(button => button.click());
+  await page.clock.runFor(100);
   await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
-  await page.waitForTimeout(5_000);
+  await page.clock.fastForward(5_000);
 
-  await page.getByRole('button', { name: 'Tiếp tục trong 2D', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục trong 2D', exact: true }).evaluate(button => button.click());
+  await page.clock.resume();
   const controls2d = page.getByRole('region', { name: 'Điều khiển tham quan 2D', exact: true });
   await expect(page).toHaveURL(`/collection/sculpture/exhibits/${first.id}`);
   await expect(controls2d).toContainText('Đã tạm dừng');
   await expect(controls2d).toContainText('1/5');
-  await page.waitForTimeout(30_000);
+  await page.clock.fastForward(30_000);
   await expect(page).toHaveURL(new RegExp(`${first.id}$`));
   await expect(controls2d).toContainText('1/5');
 
@@ -161,10 +166,12 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(controls3d).toHaveAttribute('data-status', 'paused');
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).evaluate(button => button.click());
+  await page.clock.runFor(100);
   await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
-  await page.waitForTimeout(9_000);
+  await page.clock.fastForward(9_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', first.id);
-  await page.waitForTimeout(2_000);
+  await page.clock.fastForward(2_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', roomA.exhibits[1].id);
 });

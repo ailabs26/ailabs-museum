@@ -355,7 +355,11 @@ test('resume at an arrived pose completes on the first frame with reduced motion
   await page.clock.pauseAt(new Date('2026-11-09T00:01:00Z'));
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).evaluate(button => button.click());
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'focusing');
-  await page.clock.runFor(6000);
+  // The longer approach from the rotunda entrance can take more than 6 s.
+  // Stop advancing at arrival, before the 15 s dwell can expire.
+  for (let step = 0; step < 15 && await bar(page).getAttribute('data-phase') === 'moving'; step++) {
+    await page.clock.runFor(1000);
+  }
   await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
   const arrived = await position(page);
   await page.getByRole('button', { name: 'Tạm dừng', exact: true }).evaluate(button => button.click());

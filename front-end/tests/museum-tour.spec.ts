@@ -37,6 +37,8 @@ test('gallery resizes on mobile and caps the drawing buffer', async ({ page }, t
 });
 
 test('zoom stops at both safe boundaries', async ({ page }) => {
+  // Two full traversals use 46 real toolbar clicks, each waiting for a stable frame.
+  test.setTimeout(120_000);
   await installRendererProbe(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tour');
