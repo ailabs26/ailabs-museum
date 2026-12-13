@@ -105,8 +105,8 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: http://localhost:3001/api
 
-  # Playwright với API giả, không cần back-end hay secret. Các spec 3D, tour, audio chưa đưa vào
-  # vì còn lỗi trên runner; toàn bộ bộ test chạy tuần tự mất khoảng 26 phút.
+  # Playwright với API giả, không cần back-end hay secret. Spec tham quan 3D chạy ở job
+  # front-end-e2e-tour bên dưới; spec audio chưa đưa vào.
   front-end-e2e:
     name: Front-end E2E
     runs-on: ubuntu-latest
@@ -131,5 +131,36 @@ jobs:
         if: failure()
         with:
           name: playwright-traces
+          path: front-end/test-results/
+          retention-days: 7
+
+  # Tham quan 3D (museum-*, tour-*, guided-*): WebGL chạy bằng SwiftShader (CPU) nên chậm,
+  # tuần tự mất khoảng 45 phút; chia shard theo file để chạy song song. Spec *-live /
+  # benchmark tự skip khi không có biến môi trường tương ứng.
+  front-end-e2e-tour:
+    name: Front-end E2E tour (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: front-end
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front-end/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test museum- tour- guided- --shard=${{ matrix.shard }}/6
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-tour-${{ matrix.shard }}
           path: front-end/test-results/
           retention-days: 7
