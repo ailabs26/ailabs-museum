@@ -49,7 +49,7 @@ test('opening 3D from a deep link keeps the selected exhibit in the catalogue', 
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
 
-  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.locator('[data-catalogue] summary').click();
   await expect(page.locator('[data-selected="true"]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: `Xem chi tiết ${exhibit.name}`, exact: true }))

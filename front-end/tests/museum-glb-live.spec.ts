@@ -77,7 +77,7 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   const selectionEvidence = [];
   for (const exhibit of room.exhibits) {
     await selectMuseumExhibit(page, `Xem chi tiết ${exhibit.name}`);
-    await page.waitForTimeout(800);
+    await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 10_000 });
     const projected = (await readModels(page)).find(model => model.id === exhibit.id)!;
     expect(Math.abs(projected.screen[0])).toBeLessThan(0.08);
     expect(Math.abs(projected.screen[1])).toBeLessThan(0.08);
@@ -110,7 +110,7 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   const observedInteractionFps = frameTimes.length > 1 ? (frameTimes.length - 1) * 1000 / (frameTimes.at(-1)! - frameTimes[0]) : null;
   await page.setViewportSize({ width: 390, height: 844 });
   await selectMuseumExhibit(page, `Xem chi tiết ${room.exhibits[3].name}`);
-  await page.waitForTimeout(800);
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 10_000 });
   const portrait = (await readModels(page)).find(model => model.id === room.exhibits[3].id)!;
   expect(Math.abs(portrait.screen[0])).toBeLessThan(0.08);
   expect(Math.abs(portrait.screen[1])).toBeLessThan(0.08);
