@@ -1,6 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Group, Paper, Stack, Text } from '@mantine/core';
-import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume } from '@tabler/icons-react';
+import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume, IconVolume2, IconVolume3 } from '@tabler/icons-react';
 import { usePublicT, type Translator } from '@/core/i18n/public-locale';
 import { clampAudioTime, formatAudioTime, getSeekDuration } from '@/helpers/audioTime';
 import classes from './AudioPlayer.module.css';
@@ -41,6 +41,11 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
   const [subtitleFailed, setSubtitleFailed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState<number | null>(null);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  // Mức âm lượng khác 0 gần nhất: bật lại tiếng sau khi kéo về 0 thì quay về mức này.
+  const lastAudibleVolumeRef = useRef(1);
+  const isSilent = muted || volume === 0;
   const syncTimeline = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -73,6 +78,13 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
       audio.load();
     };
   }, [source]);
+
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+    audio.muted = isSilent;
+  }, [volume, isSilent]);
 
   useLayoutEffect(() => {
     const element = trackRef.current;
@@ -136,6 +148,17 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
     }
     syncTimeline();
   };
+  const handleVolumeChange = (value: number) => {
+    setVolume(value);
+    setMuted(false);
+    if (value > 0) lastAudibleVolumeRef.current = value;
+  };
+  const handleToggleMute = () => {
+    if (!isSilent) { setMuted(true); return; }
+    setMuted(false);
+    if (volume === 0) setVolume(lastAudibleVolumeRef.current);
+  };
+  const VolumeIcon = isSilent ? IconVolume3 : volume < 0.5 ? IconVolume2 : IconVolume;
   const buttonLabel = isError ? t('ui.common.retry', 'Thử lại')
     : isPlaying ? t('ui.audio.pause', 'Tạm dừng')
       : status === 'paused' ? t('ui.audio.resume', 'Tiếp tục') : t('ui.audio.play', 'Phát');
@@ -192,9 +215,14 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
             <Button variant="default" styles={{ root: { minHeight: 44 } }} onClick={handleStop} disabled={!source}>{t('ui.audio.stop', 'Dừng')}</Button>
           </Group>
           <div className={classes.volume}>
-            <label htmlFor={volumeId} className={classes.volumeLabel}><IconVolume size={20} aria-hidden="true" /><span className={classes.srOnly}>{t('ui.audio.volume', 'Âm lượng')}</span></label>
-            <input id={volumeId} type="range" min="0" max="1" step="0.1" defaultValue="1" disabled={!source}
-              onChange={event => { if (audioRef.current) audioRef.current.volume = Number(event.target.value); }} />
+            <ActionIcon variant="subtle" color="gray" size={44} disabled={!source} onClick={handleToggleMute}
+              aria-label={isSilent ? t('ui.audio.unmute', 'Bật tiếng') : t('ui.audio.mute', 'Tắt tiếng')} aria-pressed={isSilent}
+              aria-controls={volumeId} className={classes.muteButton}>
+              <VolumeIcon size={20} aria-hidden="true" />
+            </ActionIcon>
+            <input id={volumeId} type="range" min="0" max="1" step="0.1" value={isSilent ? 0 : volume} disabled={!source}
+              aria-label={t('ui.audio.volume', 'Âm lượng')} aria-valuetext={isSilent ? t('ui.audio.muted', 'Đã tắt tiếng') : `${Math.round(volume * 100)}%`}
+              onChange={event => handleVolumeChange(Number(event.currentTarget.value))} />
           </div>
         </div>
         {source && subtitleUrl && <div className={classes.captions}>
