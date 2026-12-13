@@ -38,3 +38,16 @@
 @media (max-width: 600px) and (min-height: 501px) {
   :global([data-immersive-tour]:has([data-exhibit-detail-title]):not(:has([data-search-open='true']))) .wayfinding { max-height: max(44px, calc(58dvh - 258px)); }
 }
+
+/* Mobile: tool panels (search, guided tour, catalogue, hotspots) collapse behind one toggle so
+   they do not cover the scene. A running/paused guided tour and an open search stay visible. */
+.toolsToggle { display: none; }
+@media (max-width: 600px) {
+  .toolsToggle { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; padding: 0 12px; color: #30392f; background: #f7f3eaf5; border: 1px solid #bdab8d; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+  .toolsToggle:focus-visible { outline: 2px solid #17665b; outline-offset: 2px; }
+  .toolsChevron { transition: transform .18s ease; }
+  .wayfinding[data-tools-open='true'] .toolsChevron { transform: rotate(180deg); }
+  .wayfinding[data-tools-open='false'] { overflow: visible; }
+  .wayfinding[data-tools-open='false'] > :not(.toolsToggle):not(:global(section[data-status='running'])):not(:global(section[data-status='paused'])):not(:global([data-search-open='true'])) { display: none; }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) { .toolsChevron { transition: none; } }

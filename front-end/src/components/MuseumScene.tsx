@@ -29,7 +29,7 @@ import { ArtifactDock } from '@/components/museum/ArtifactDock';
 import { PhotoCapture } from '@/components/museum/PhotoCapture';
 import { downloadScenePhoto } from '@/helpers/scenePhoto';
 import { notify } from '@/shared/components/feedback';
-import { IconCamera, IconFocus2, IconHome, IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import { IconCamera, IconFocus2, IconHome, IconAdjustmentsHorizontal, IconChevronDown, IconListSearch } from '@tabler/icons-react';
 import { MuseumXr } from '@/components/museum/MuseumXr';
 import type { XrSessionController, XrSnapshot } from '@/helpers/xrSession';
 import type { WebglStatus } from '@/helpers/webglRecovery';
@@ -129,6 +129,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
   const gestures = useMemo(() => new NavigationGestures(), []);
   const [mode, setMode] = useState<NavigationMode>('explore');
   const [isActive, setIsActive] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [hasTouch, setHasTouch] = useState(false);
   useEffect(() => { setHasTouch(navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches); }, []);
   const handleSceneSelect = (id: string) => { if (isWebInputEnabled && gestures.canSelect) onSelect(id); };
@@ -286,7 +287,13 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     </Group>
     {xrStatus.message && <Text className={classes.xrFeedback} size="xs" role="status">{xrMessage(xrStatus.message, t)}</Text>}
     {displays.some(display => !display.model) && <p className={classes.illustrationNote}>{t('ui.tour.shapes-note', 'Hình khối minh họa cho hiện vật chưa có mô hình')}</p>}
-    <div className={immersive ? classes.wayfinding : undefined}>
+    <div className={immersive ? classes.wayfinding : undefined} data-tools-open={toolsOpen} id="museum-wayfinding-tools">
+    {/* Mobile only (CSS): the tool panels would cover the scene, so they start collapsed. */}
+    {immersive && <button type="button" className={classes.toolsToggle} aria-expanded={toolsOpen} aria-controls="museum-wayfinding-tools"
+      onClick={() => setToolsOpen(open => !open)}>
+      <IconListSearch size={18} aria-hidden="true" /><span>{t('ui.tour.tools-toggle', 'Công cụ tham quan')}</span>
+      <IconChevronDown size={16} aria-hidden="true" className={classes.toolsChevron} />
+    </button>}
     {isSearchAvailable && search && roomSlug && <ExhibitSearchPanel query={query} onQueryChange={value => {
       setQuery(value); if (!normalizeExhibitSearch(value)) search.onCancel();
     }} results={searchResults} roomSlug={roomSlug} navigation={search} activeHotspotId={activeHotspotId} />}
