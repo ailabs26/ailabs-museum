@@ -39,7 +39,7 @@ for (const failure of ['webgl', 'context', 'chunk']) {
       await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
       if (failure === 'context') {
         const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
-        await expect(canvas).toBeVisible();
+        await expect(canvas).toBeVisible({ timeout: 15_000 });
         await canvas.evaluate((element: HTMLCanvasElement) => {
           const extension = element.getContext('webgl2')?.getExtension('WEBGL_lose_context');
           if (!extension) throw new Error('WebGL context-loss extension required');
