@@ -25,8 +25,8 @@ export class HealthController {
     try {
       const latencyMs = await this.health.pingDatabase();
       return { status: 'ok', db: 'up', latencyMs };
-    } catch (error) {
-      this.logger.warn(`Database không sẵn sàng: ${(error as Error).message}`);
+    } catch {
+      this.logger.warn('Database không sẵn sàng');
       throw new ServiceUnavailableException('Cơ sở dữ liệu không sẵn sàng');
     }
   }
