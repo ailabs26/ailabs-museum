@@ -50,6 +50,11 @@ class Environment {
   @IsString()
   DATABASE_URL: string = '';
 
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  DATABASE_POOL_MAX: number = 10;
+
   /** Bật TLS khi kết nối DB (bắt buộc với Supabase). Chuỗi 'true'/'false'. */
   @IsIn(['true', 'false'])
   DATABASE_SSL: string = 'false';
@@ -63,7 +68,7 @@ class Environment {
   @IsString()
   TRUST_PROXY?: string;
 
-  /** Đường dẫn file CA để xác thực chứng chỉ DB; bỏ trống thì không xác thực chứng chỉ. */
+  /** Đường dẫn file CA để xác thực chứng chỉ DB; bỏ trống ở production dùng CA của Node. */
   @IsOptional()
   @IsString()
   DATABASE_SSL_CA?: string;
@@ -232,12 +237,31 @@ export function validateEnvironment(
     invalidFields.push('TRUST_PROXY');
   }
   if (env.NODE_ENV === 'production') {
+    try {
+      const url = new URL(env.DATABASE_URL);
+      if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || url.search) {
+        invalidFields.push('DATABASE_URL');
+      }
+    } catch {
+      invalidFields.push('DATABASE_URL');
+    }
+    if (env.TRUST_PROXY?.trim() === 'true') invalidFields.push('TRUST_PROXY');
+    if (env.MEDIA_STORAGE_DRIVER === 'supabase') {
+      if (env.DATABASE_SSL !== 'true') invalidFields.push('DATABASE_SSL');
+      for (const key of ['SUPABASE_URL', 'FRONTEND_ORIGIN', 'MEDIA_PUBLIC_BASE_URL'] as const) {
+        const value = env[key];
+        if (!value?.startsWith('https://') || !URL.canParse(value) || new URL(value).origin !== value) {
+          invalidFields.push(key);
+        }
+      }
+      if (!/^[a-zA-Z0-9_-]+$/.test(env.SUPABASE_STORAGE_BUCKET)) invalidFields.push('SUPABASE_STORAGE_BUCKET');
+    }
     invalidFields.push(...weakProductionSecrets(input).filter((key) => !invalidFields.includes(key)));
   }
 
   // Chỉ nêu tên biến, không bao giờ in giá trị (có thể là khóa bí mật).
   if (invalidFields.length) {
-    throw new Error(`Invalid environment: ${invalidFields.join(', ')}`);
+    throw new Error(`Invalid environment: ${[...new Set(invalidFields)].join(', ')}`);
   }
 
   return env;
@@ -252,7 +276,7 @@ function weakProductionSecrets(input: Record<string, unknown>): string[] {
     const value = input[key];
     return (
       typeof value !== 'string' ||
-      value.length < PRODUCTION_SECRET_MIN_LENGTH ||
+      value.trim().length < PRODUCTION_SECRET_MIN_LENGTH ||
       PLACEHOLDER_SECRETS.has(value)
     );
   });
