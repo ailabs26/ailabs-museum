@@ -1,8 +1,10 @@
+import type { GalleryTheme } from '@/helpers/galleryTheme';
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
-import { MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Texture } from 'three';
+import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Texture } from 'three';
 
 interface GalleryMaterials {
+  theme: GalleryTheme;
   stone: MeshStandardMaterial; plaster: MeshStandardMaterial; walnut: MeshStandardMaterial;
   bronze: MeshStandardMaterial; charcoal: MeshStandardMaterial; grout: MeshStandardMaterial; contact: Texture;
   /** Dải sáng emissive tĩnh (cove, chân bục): không phải nguồn sáng runtime. */
@@ -13,7 +15,7 @@ interface GalleryMaterials {
 const GallerySurfaceContext = createContext<GalleryMaterials | null>(null);
 
 /** Committed room owner: no global cache and no shared model-material mutations. */
-export function GallerySurfaces({ children, anisotropy = 4 }: { children: ReactNode; anisotropy?: number }) {
+export function GallerySurfaces({ theme, children, anisotropy = 4 }: { theme: GalleryTheme; children: ReactNode; anisotropy?: number }) {
   const { gl, invalidate } = useThree();
   const [materials, setMaterials] = useState<GalleryMaterials | null>(null);
   useLayoutEffect(() => { if (materials) invalidate(); }, [materials, invalidate]);
@@ -21,22 +23,20 @@ export function GallerySurfaces({ children, anisotropy = 4 }: { children: ReactN
     let isDisposed = false;
     const textures: Texture[] = [];
     const loader = new TextureLoader();
-    const stone = new MeshStandardMaterial({ name: 'Gallery limestone', color: '#cac4b6', roughness: .76, normalScale: new Vector2(.07, .07) });
-    const plaster = new MeshStandardMaterial({ name: 'Gallery lime plaster', color: '#e5e0d5', roughness: .92, normalScale: new Vector2(.12, .12) });
-    const walnut = new MeshStandardMaterial({ name: 'Gallery walnut', color: '#533826', roughness: .48, normalScale: new Vector2(.12, .12) });
-    const bronze = new MeshStandardMaterial({ name: 'Gallery brushed bronze', color: '#a68b59', metalness: .72, roughness: .38 });
-    const charcoal = new MeshStandardMaterial({ name: 'Gallery charcoal stone', color: '#30342f', roughness: .62 });
-    const grout = new MeshStandardMaterial({ name: 'Gallery stone joints', color: '#aaa394', roughness: .95 });
-    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: '#8f8676', roughness: .52, normalScale: new Vector2(.05, .05) });
-    const glow = new MeshBasicMaterial({ name: 'Gallery amber cove', color: '#ffcf94' });
+    const stone = new MeshStandardMaterial({ name: 'Gallery limestone', color: theme.stone, roughness: .71, normalScale: new Vector2(.22, .22) });
+    const plaster = new MeshStandardMaterial({ name: 'Gallery lime plaster', color: theme.wall, roughness: .86, normalScale: new Vector2(.18, .18) });
+    const walnut = new MeshStandardMaterial({ name: 'Gallery walnut', color: '#dfc3ac', roughness: .48, normalScale: new Vector2(.12, .12) });
+    const bronze = new MeshStandardMaterial({ name: 'Gallery brushed bronze', color: theme.metal, metalness: .78, roughness: .33, side: DoubleSide });
+    const charcoal = new MeshStandardMaterial({ name: 'Gallery charcoal stone', color: '#232830', roughness: .62 });
+    const grout = new MeshStandardMaterial({ name: 'Gallery stone joints', color: theme.panel, roughness: .95 });
+    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: theme.floor, vertexColors: true, metalness: .17, roughness: .38, normalScale: new Vector2(.16, .16) });
+    const glow = new MeshBasicMaterial({ name: 'Gallery amber cove', color: theme.accent, toneMapped: false, side: DoubleSide });
     const load = (name: string, target: MeshStandardMaterial | MeshStandardMaterial[] | null, channel: 'map' | 'normalMap' | 'roughnessMap' = 'map', repeat = 1) => {
       const materials = !target ? [] : Array.isArray(target) ? target : [target];
       const texture = loader.load(`/textures/gallery/${name}.png`, () => {
         if (isDisposed) { texture.dispose(); return; }
         for (const material of materials) {
           material[channel] = texture;
-          // Sàn giữ màu nhân để trầm hơn tường/bục dù dùng chung ảnh.
-          if (channel === 'map' && material !== floor) material.color.set('#ffffff');
           material.needsUpdate = true;
         }
         // Publish async material changes through the committed R3F consumers.
@@ -57,16 +57,16 @@ export function GallerySurfaces({ children, anisotropy = 4 }: { children: ReactN
     load('limestone-roughness', [stone, floor], 'roughnessMap', 4);
     load('plaster-color', plaster, 'map', 2);
     load('plaster-normal', plaster, 'normalMap', 2);
-    load('walnut-color', walnut);
-    load('walnut-normal', walnut, 'normalMap');
+    load('walnut-color', walnut, 'map', 2);
+    load('walnut-normal', walnut, 'normalMap', 2);
     const contact = load('contact-shadow', null);
-    setMaterials({ stone, plaster, walnut, bronze, charcoal, grout, contact, glow, floor });
+    setMaterials({ theme, stone, plaster, walnut, bronze, charcoal, grout, contact, glow, floor });
     return () => {
       isDisposed = true;
       textures.forEach(texture => texture.dispose());
       [stone, plaster, walnut, bronze, charcoal, grout, glow, floor].forEach(material => material.dispose());
     };
-  }, [gl, invalidate, anisotropy]);
+  }, [gl, invalidate, anisotropy, theme]);
   return materials && <GallerySurfaceContext.Provider value={materials}>{children}</GallerySurfaceContext.Provider>;
 }
 

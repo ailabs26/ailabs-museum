@@ -3,14 +3,15 @@ import { useThree } from '@react-three/fiber';
 import { Object3D, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GALLERY_LIGHTING_PRESET as PRESET, GALLERY_SLOT_TARGETS, getGalleryAccents, getGallerySpots, type GalleryLightTarget } from '@/helpers/galleryLighting';
+import type { GalleryTheme } from '@/helpers/galleryTheme';
 import type { MuseumQuality } from '@/helpers/museumQuality';
 
 /**
  * Light rig «Heritage Warm» dùng cho mọi phòng (xem `galleryLighting`): một nguồn đổ bóng, đèn chiếu theo
  * `targets` (bục của template hoặc vị trí hiện vật thật của phòng legacy), độc lập với số hiện vật của CMS.
  */
-export function MuseumLighting({ shadowSize = 0, isRecovering = false, tier = 'balanced', targets = GALLERY_SLOT_TARGETS }: {
-  shadowSize?: number; isRecovering?: boolean; tier?: MuseumQuality['tier']; targets?: readonly GalleryLightTarget[];
+export function MuseumLighting({ theme, shadowSize = 0, isRecovering = false, tier = 'balanced', targets = GALLERY_SLOT_TARGETS }: {
+  theme: GalleryTheme; shadowSize?: number; isRecovering?: boolean; tier?: MuseumQuality['tier']; targets?: readonly GalleryLightTarget[];
 }) {
   const { gl, scene, invalidate } = useThree();
   // Chỉ dựng lại đèn khi vị trí cần chiếu đổi, không theo mỗi lần mảng `targets` được tạo mới.
@@ -37,20 +38,20 @@ export function MuseumLighting({ shadowSize = 0, isRecovering = false, tier = 'b
   }, [gl, scene, invalidate, isRecovering]);
   return <>
     <ambientLight color={PRESET.ambient.color} intensity={PRESET.ambient.intensity} />
-    <hemisphereLight args={[PRESET.hemisphere.sky, PRESET.hemisphere.ground, PRESET.hemisphere.intensity]} />
+    <hemisphereLight args={[theme.light, PRESET.hemisphere.ground, PRESET.hemisphere.intensity]} />
     {/* L1 — nguồn đổ bóng duy nhất. */}
-    <directionalLight position={PRESET.key.position} color={PRESET.key.color} intensity={PRESET.key.intensity}
+    <directionalLight position={PRESET.key.position} color={theme.light} intensity={PRESET.key.intensity}
       castShadow={shadowSize > 0} shadow-mapSize={[shadowSize || 512, shadowSize || 512]}
-      shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={10} shadow-camera-bottom={-10}
-      shadow-camera-near={.1} shadow-camera-far={25} shadow-bias={-.00025} shadow-normalBias={.035} shadow-radius={3} />
+      shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12}
+      shadow-camera-near={.1} shadow-camera-far={38} shadow-bias={-.00025} shadow-normalBias={.035} shadow-radius={3} />
     {/* L2 — đèn chiếu hiện vật, không đổ bóng. */}
     {spots.map(spot => <group key={spot.id}>
       <primitive object={spot.object} />
-      <spotLight position={spot.position} target={spot.object} color={spot.color} intensity={spot.intensity}
+      <spotLight position={spot.position} target={spot.object} color={theme.light} intensity={spot.intensity}
         angle={spot.angle} penumbra={spot.penumbra} distance={spot.distance} decay={2} />
     </group>)}
     {/* L4 — hắt tường phụ jade/xanh lam, không đổ bóng. */}
-    {accents.map(accent => <pointLight key={accent.id} position={accent.position} color={accent.color}
+    {accents.map(accent => <pointLight key={accent.id} position={accent.position} color={theme.accent}
       intensity={accent.intensity} distance={accent.distance} decay={2} />)}
   </>;
 }

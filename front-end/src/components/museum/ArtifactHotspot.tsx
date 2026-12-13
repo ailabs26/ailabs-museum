@@ -22,10 +22,10 @@ export function ArtifactHotspot({ hotspot, artifactTitle, isSelected, isStoryAct
     onPointerOver={event => { event.stopPropagation(); setIsHovered(true); }} onPointerOut={() => setIsHovered(false)}
     onClick={event => { event.stopPropagation(); if (event.delta <= 5) onSelect(); }}>
     <mesh scale={isStoryActive ? 1.35 : isHovered ? 1.2 : 1}>
-      <sphereGeometry args={[0.12, 12, 8]} /><meshBasicMaterial color={isSelected ? '#25645c' : isHovered ? '#b69761' : '#f7f3ea'} />
+      <sphereGeometry args={[hotspot.isDefault ? .044 : .085, 12, 8]} /><meshBasicMaterial color={isSelected ? '#25645c' : isHovered ? '#b69761' : '#e9c481'} />
     </mesh>
     {isStoryActive && <mesh raycast={() => {}}>
-      <sphereGeometry args={[0.192, 12, 8]} /><meshBasicMaterial side={BackSide} color="#f7f3ea" />
+      <sphereGeometry args={[0.14, 12, 8]} /><meshBasicMaterial side={BackSide} color="#f7f3ea" />
     </mesh>}
     {isHovered && <ArtifactCaption title={artifactTitle} subtitle={hotspot.isDefault ? t('ui.artifact.select-to-explore', 'Chọn để khám phá') : hotspot.label} position={[0, 0.4, 0]} />}
   </group>;

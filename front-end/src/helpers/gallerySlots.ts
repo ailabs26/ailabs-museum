@@ -1,5 +1,6 @@
-import { EXHIBIT_PLINTH_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
+import { EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y } from './artifactHotspots';
+import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
 
 export type GallerySlotId = 'S01' | 'S02' | 'S03' | 'S04' | 'S05';
 
@@ -36,6 +37,44 @@ export const GALLERY_SLOTS: readonly GallerySlotDefinition[] = [
   { id: 'S04', labelKey: 'ui.slot.front-left', label: 'Bục 04 – Trái trước', position: [-4.3, 0, 2.1], plinthKind: 'standard', footprintRadius: EXHIBIT_PLINTH_SIZE.roundRadius },
   { id: 'S05', labelKey: 'ui.slot.front-right', label: 'Bục 05 – Phải trước', position: [4.3, 0, 2.1], plinthKind: 'standard', footprintRadius: EXHIBIT_PLINTH_SIZE.roundRadius },
 ];
+
+/** Presentation only. S01 has a low dais, the four satellite plinths are higher. */
+const CENTRES: Record<GallerySlotId, GallerySlotDefinition['position']> = {
+  S01: [0, 0, -1], S02: [-5.35, 0, -6.4], S03: [5.35, 0, -6.4],
+  S04: [-5.95, 0, 1.5], S05: [5.95, 0, 1.5],
+};
+export const GALLERY_PLINTHS: readonly GallerySlotDefinition[] = GALLERY_SLOTS.map(slot => ({
+  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.12 : 1.55,
+}));
+
+export function getSlotPresentation(slot: GallerySlotDefinition, exhibit?: MuseumDisplay | null): ExhibitPresentation {
+  const hero = slot.plinthKind === 'hero';
+  return {
+    slotId: slot.id, scale: exhibit?.model ? (hero ? 1.6 : 1.4) : 1,
+    baseY: exhibit && !exhibit.model ? ARTIFACT_BASE_Y : hero ? .48 : .72,
+    footprintRadius: slot.footprintRadius,
+  };
+}
+
+/** Resolve once in API space, then project in displayOrder. No inverse matching of world coordinates. */
+export function presentGallery(source: readonly MuseumDisplay[]) {
+  const layout = resolveGalleryLayout(source);
+  if (layout.mode === 'legacy') {
+    // The original 1.22 m half-width contains a model up to 1.8 × 1.32 m across.
+    return { ...layout, displays: source.map(item => ({ ...item, presentation: {
+      footprintRadius: getPlinthRadius(item), baseY: item.model ? .72 : ARTIFACT_BASE_Y, scale: item.model ? 1.32 : 1,
+    } })) };
+  }
+  const byId = new Map<string, MuseumDisplay>();
+  const slots = layout.slots.map(({ exhibit }, index) => {
+    const slot = GALLERY_PLINTHS[index];
+    if (!exhibit) return { slot, exhibit: null };
+    const projected: MuseumDisplay = { ...exhibit, position: [...slot.position], presentation: getSlotPresentation(slot, exhibit) };
+    byId.set(exhibit.id, projected);
+    return { slot, exhibit: projected };
+  });
+  return { mode: layout.mode, slots, displays: source.map(item => byId.get(item.id)!) };
+}
 
 /** Sai số khi khớp tọa độ đã lưu với bục (mét). Không làm tròn rộng hơn để tránh nhận nhầm tọa độ tự do. */
 export const GALLERY_SLOT_TOLERANCE = 0.05;
@@ -75,7 +114,7 @@ export function snapDisplaysToSlots(displays: readonly MuseumDisplay[]): MuseumD
 }
 
 /** Vật cản của bục vật lý — bục trống vẫn chắn đường. */
-export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] = GALLERY_SLOTS): NavigationCollider[] {
+export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] = GALLERY_PLINTHS): NavigationCollider[] {
   return slots.map(({ position, footprintRadius }) => {
     const radius = footprintRadius + NAVIGATION.bodyRadius;
     return { minX: position[0] - radius, maxX: position[0] + radius, minZ: position[2] - radius, maxZ: position[2] + radius };
@@ -87,9 +126,13 @@ export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] 
  * `exceptId` bỏ vật cản của chính hiện vật đang được ngắm (kiểm tra tầm nhìn của tour).
  */
 export function getGalleryColliders(displays: readonly MuseumDisplay[], exceptId?: string): NavigationCollider[] {
-  const layout = resolveGalleryLayout(displays);
-  if (layout.mode === 'legacy') return getDisplayColliders(exceptId ? displays.filter(display => display.id !== exceptId) : displays);
-  return getGallerySlotColliders(layout.slots.filter(({ exhibit }) => !exceptId || exhibit?.id !== exceptId).map(({ slot }) => slot));
+  const first = displays[0]?.presentation;
+  if (first ? !first.slotId : resolveGalleryLayout(displays).mode === 'legacy') {
+    return getDisplayColliders(exceptId ? displays.filter(display => display.id !== exceptId) : displays);
+  }
+  const except = exceptId && displays.find(display => display.id === exceptId);
+  const excluded = except && (except.presentation?.slotId ?? matchGallerySlot(except.position)?.id);
+  return getGallerySlotColliders(GALLERY_PLINTHS.filter(slot => slot.id !== excluded));
 }
 
 /** Vị trí theo dạng payload của CMS/API. */

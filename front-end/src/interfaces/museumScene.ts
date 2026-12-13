@@ -1,5 +1,14 @@
-/** Fixed Day 1 shell; shared with placement checks. Camera bounds assume this size. */
-export const MUSEUM_ROOM_SIZE = { width: 14, depth: 16, height: 5 } as const;
+/** Persisted placement contract. Never infer publication bounds from the rendered shell. */
+export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
+export const MUSEUM_ROOM_SIZE = { width: 24, depth: 26, height: 8 } as const;
+
+export interface ExhibitPresentation {
+  slotId?: import('@/helpers/gallerySlots').GallerySlotId;
+  baseY: number;
+  scale: number;
+  footprintRadius: number;
+}
+
 /** Physical base footprint shared by rendered plinths and navigation proxies. */
 export const EXHIBIT_PLINTH_SIZE = { centerpieceRadius: 1.22, roundRadius: 0.76, squareWidth: 1.15 } as const;
 /** Shared billboard geometry: placement checks must include every orientation. */
@@ -19,6 +28,8 @@ export interface MuseumDisplay {
   /** GLB source-local coordinates; non-GLB annotations use display-local metres, Y up. */
   hotspots?: readonly { id: string; label: string; body: string; position?: [number, number, number] }[];
   position: [number, number, number];
+  /** Only set by the scene after resolving canonical slot occupancy. */
+  presentation?: ExhibitPresentation;
   shape: 'sphere' | 'torus' | 'cone' | 'cube' | 'icosahedron' | 'cylinder';
   color: string;
   model?: import('@/validations/roomSchema').PublicModel | null;

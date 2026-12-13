@@ -20,7 +20,7 @@ describe('safe gallery entrance', () => {
     }
   });
   it('skips animation instead of moving through a CMS plinth', () => {
-    const blocker: MuseumDisplay = { id: 'blocker', title: 'CMS object', description: '', color: '#888888', shape: 'torus', position: [0, 0, 6.2] };
+    const blocker: MuseumDisplay = { id: 'blocker', title: 'CMS object', description: '', color: '#888888', shape: 'torus', position: [0, 0, 11] };
     expect(getCinematicEntrance([blocker])).toBeNull();
     expect(getDisplayColliders([blocker])).toHaveLength(1);
   });

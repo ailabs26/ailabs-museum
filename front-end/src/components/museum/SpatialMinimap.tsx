@@ -2,7 +2,7 @@ import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import classes from './SpatialMinimap.module.css';
 import { usePublicT } from '@/core/i18n/public-locale';
-import { resolveGalleryLayout } from '@/helpers/gallerySlots';
+import type { ResolvedGallerySlot } from '@/helpers/gallerySlots';
 
 const PAD = 6;
 const VB_W = 100;
@@ -22,15 +22,15 @@ function toPlan(x: number, z: number) {
  * Mini-map 2D (radar) ở góc màn hình: sơ đồ mặt bằng phòng + chấm sáng từng hiện vật,
  * chấm được chọn phát hào quang. Click vào chấm để chọn hiện vật đó.
  */
-export function SpatialMinimap({ displays, selectedId, onSelect, searchMatchIds, searchTargetId }: {
+export function SpatialMinimap({ slots, displays, selectedId, onSelect, searchMatchIds, searchTargetId }: {
+  slots: readonly ResolvedGallerySlot[];
   displays: readonly MuseumDisplay[]; selectedId: string | null; onSelect: (id: string) => void;
   searchMatchIds?: ReadonlySet<string>; searchTargetId?: string;
 }) {
   const t = usePublicT();
   const inRoom = displays.filter((d) => !d.isOutsideRoom);
-  const layout = resolveGalleryLayout(displays);
   // Bục trống chỉ là mốc không gian: không có tên, không bấm được, không tính vào số hiện vật.
-  const emptySlots = layout.mode === 'slotted' ? layout.slots.filter((item) => !item.exhibit).map((item) => item.slot) : [];
+  const emptySlots = slots.filter((item) => !item.exhibit).map((item) => item.slot);
   if (inRoom.length === 0 && emptySlots.length === 0) return null;
 
   return (

@@ -1,4 +1,3 @@
-import { ARTIFACT_BASE_Y } from '@/helpers/artifactHotspots';
 import { ArtifactCaption } from './ArtifactCaption';
 import { usePublicT } from '@/core/i18n/public-locale';
 
@@ -6,7 +5,7 @@ import { usePublicT } from '@/core/i18n/public-locale';
 export function ArtifactFallback3D({ artifactId, isLoading = false }: { artifactId: string; isLoading?: boolean }) {
   const t = usePublicT();
   const color = isLoading ? '#85745b' : '#a45b28';
-  return <group position={[0, ARTIFACT_BASE_Y, 0]} userData={{ artifactId, artifactFallback: true, isLoading }}>
+  return <group userData={{ artifactId, artifactFallback: true, isLoading }}>
     <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <torusGeometry args={[0.34, 0.035, 8, 24]} /><meshStandardMaterial color={color} roughness={0.7} />
     </mesh>
@@ -16,7 +15,7 @@ export function ArtifactFallback3D({ artifactId, isLoading = false }: { artifact
     <mesh position={[0, 0.5, 0]}>
       <octahedronGeometry args={[0.4, 0]} /><meshBasicMaterial color={color} wireframe />
     </mesh>
-    <ArtifactCaption title={isLoading ? t('ui.artifact.loading-model', 'Đang tải mô hình 3D') : t('ui.artifact.model-unavailable', 'Mô hình 3D không khả dụng')}
-      subtitle={t('ui.artifact.select-to-read', 'Chọn để đọc thông tin hiện vật')} position={[0, 1, 0]} width={1.5} />
+    {!isLoading && <ArtifactCaption title={t('ui.artifact.model-unavailable', 'Mô hình 3D không khả dụng')}
+      subtitle={t('ui.artifact.select-to-read', 'Chọn để đọc thông tin hiện vật')} position={[0, 1, 0]} width={1.5} />}
   </group>;
 }

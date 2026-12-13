@@ -1,4 +1,4 @@
-import { Canvas, events } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Group, Text } from '@mantine/core';
 import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
@@ -6,7 +6,8 @@ import { MuseumRoom } from '@/components/museum/MuseumRoom';
 import { ExhibitionDisplay } from '@/components/museum/ExhibitionDisplay';
 import { GallerySlots } from '@/components/museum/GallerySlots';
 import type { ExhibitRenderProps } from '@/components/museum/GallerySlotView';
-import { resolveGalleryLayout } from '@/helpers/gallerySlots';
+import { getGalleryTheme } from '@/helpers/galleryTheme';
+import { presentGallery } from '@/helpers/gallerySlots';
 import { GALLERY_SLOT_TARGETS } from '@/helpers/galleryLighting';
 import { MuseumLighting } from '@/components/museum/MuseumLighting';
 import { MuseumControls, type CameraAction } from '@/components/museum/MuseumControls';
@@ -42,14 +43,6 @@ import type { ExhibitSearchBinding } from '@/hooks/useExhibitSearchNavigation';
 import { ExhibitSearchPanel } from '@/components/museum/ExhibitSearchPanel';
 import { createExhibitSearchIndex, normalizeExhibitSearch, searchExhibits } from '@/helpers/exhibitSearch';
 
-// Labels render over solid geometry. Picking follows that same visual order;
-// intersecting labels still use nearest-first ordering within their layer.
-const createMuseumEvents: typeof events = (store) => ({
-  ...events(store),
-  filter: (hits) => [...hits].sort((left, right) =>
-    Number(right.object.userData.museumLabel === true) - Number(left.object.userData.museumLabel === true) || left.distance - right.distance),
-});
-
 /** Thông báo VR sinh ở `xrSession` (không có React) bằng tiếng Việt: dịch lúc hiển thị. */
 const XR_MESSAGES = [
   { key: 'ui.tour.xr.restarting', label: 'Đang khởi tạo lại phần hiển thị sau lỗi VR.' },
@@ -62,7 +55,7 @@ function xrMessage(message: string, t: Translator): string {
   return known ? t(known.key, known.label) : message;
 }
 
-export function MuseumScene({ displays, navigationDisplays = displays, roomName, selectedId, onSelect, onClear, activeHotspotId, onSelectHotspot, hotspotRequest,
+export function MuseumScene({ displays: source, navigationDisplays: navigationSource = source, roomName, selectedId, onSelect, onClear, activeHotspotId, onSelectHotspot, hotspotRequest,
   fallback, immersive = false, onXrChange, guided, modelLodSets = [], search, roomSlug, wayfinding }: {
   displays: readonly MuseumDisplay[]; selectedId: string | null; onSelect: (id: string) => void; onClear: () => void;
   activeHotspotId?: string; onSelectHotspot?: SelectHotspot; hotspotRequest?: HotspotStorySelection;
@@ -79,6 +72,11 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
 }) {
   const t = usePublicT();
   const quality = useMuseumQuality();
+  const theme = getGalleryTheme(roomSlug);
+  const layout = useMemo(() => presentGallery(source), [source]);
+  const { displays } = layout;
+  // Localising titles must not restart camera motion.
+  const navigationDisplays = useMemo(() => presentGallery(navigationSource).displays, [navigationSource]);
   const commandHandler = useRef<((action: CameraAction) => void) | null>(null);
   const [webglStatus, setWebglStatus] = useState<WebglStatus>('ready');
   const [xrOwner, setXrOwner] = useState<XrSessionController | null>(null);
@@ -136,8 +134,6 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     if (isWebInputEnabled && gestures.canSelect) onSelectHotspot(exhibitId, hotspotId);
   });
   const { models, retry, selectLod, retainModel } = useRoomModels(displays, modelLodSets);
-  // Phòng rỗng/khớp đủ bục dùng Gallery Template; phòng tọa độ tự do giữ nguyên cách dựng cũ.
-  const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
   // Phòng legacy: đèn chiếu vào vị trí hiện vật thật thay vì 5 bục của template.
   const lightTargets = useMemo(() => layout.mode === 'slotted' ? GALLERY_SLOT_TARGETS
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
@@ -212,14 +208,13 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
   };
   if (webglStatus === 'failed') return fallback;
   return (
-    <div className={`${classes.scene} ${immersive ? classes.immersive : ''}`} data-guided-session={guided?.hasSession || undefined} data-gallery-layout={layout.mode} data-quality-tier={quality.tier} data-webgl-status={webglStatus} data-xr-phase={xrStatus.phase}>
+    <div className={`${classes.scene} ${immersive ? classes.immersive : ''}`} data-guided-session={guided?.hasSession || undefined} data-gallery-theme={theme.motif} data-gallery-layout={layout.mode} data-quality-tier={quality.tier} data-webgl-status={webglStatus} data-xr-phase={xrStatus.phase}>
     <div className={classes.canvasFrame}
       onPointerDownCapture={event => { gestures.start(event.pointerId, event.clientX, event.clientY); if (event.pointerType === 'touch') setHasTouch(true); }}
       onPointerMoveCapture={event => gestures.move(event.pointerId, event.clientX, event.clientY)}
       onPointerUpCapture={event => gestures.end(event.pointerId)}
       onPointerCancelCapture={() => gestures.cancel()}>
     {!isRendererRestarting && <Canvas key={canvasEpoch}
-      events={createMuseumEvents}
       frameloop="demand"
       dpr={[1, quality.dpr]}
       shadows={quality.shadowSize ? { type: PCFSoftShadowMap } : false}
@@ -231,7 +226,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
       onCreated={({ camera }) => camera.lookAt(...INITIAL_CAMERA_TARGET)}
     >
       <color attach="background" args={['#eee9df']} />
-      <MuseumLighting shadowSize={quality.shadowSize} isRecovering={webglStatus === 'recovering'} tier={quality.tier} targets={lightTargets} />
+      <MuseumLighting theme={theme} shadowSize={quality.shadowSize} isRecovering={webglStatus === 'recovering'} tier={quality.tier} targets={lightTargets} />
       <SceneLifecycle onStatus={handleWebglStatus} auditWorkload={new URLSearchParams(window.location.search).get('museumAudit') === '1' ? { roomId: displays[0]?.roomId ?? 'empty', exhibits: displays.length,
         visibleExhibits: displays.filter(display => !display.isOutsideRoom).length,
         expectedGlb: displays.filter(display => display.model && !display.isOutsideRoom).length,
@@ -248,7 +243,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
         search={search} searchBounds={searchBounds} onReady={setIsCameraReady}
         activeHotspotId={activeHotspotId} hotspotRequest={hotspotRequest} hotspotTarget={hotspotTarget} handledHotspotFocus={handledHotspotFocus}
         displays={navigationDisplays} input={input} gestures={gestures} onModeChange={setMode} onActiveChange={setIsActive} guided={guided} guidedBounds={guidedBounds} guidedModelFailed={guidedModelFailed} />
-      <GallerySurfaces anisotropy={quality.anisotropy}>
+      <GallerySurfaces theme={theme} anisotropy={quality.anisotropy}>
       <MuseumRoom roomName={roomName} hasHeroHalo={layout.mode === 'slotted'} />
       {layout.mode === 'slotted' ? <GallerySlots slots={layout.slots} getExhibitProps={getExhibitProps} />
         : displays.filter((display) => !display.isOutsideRoom).map((display) => <ExhibitionDisplay key={display.id} display={display} {...getExhibitProps(display)} />)}
@@ -257,7 +252,7 @@ export function MuseumScene({ displays, navigationDisplays = displays, roomName,
     {isRendererRestarting && <div className={classes.recovering} role="status">{t('ui.tour.xr.restarting', 'Đang khởi tạo lại phần hiển thị sau lỗi VR.')}</div>}
     {webglStatus !== 'ready' && <div className={classes.recovering} role="status">{t('ui.tour.recovering', 'Đang khôi phục không gian 3D. Bạn có thể tiếp tục đọc danh mục.')}</div>}
     {isWebInputEnabled && <NavigationHud input={input} mode={mode} isActive={isActive} hasTouch={hasTouch} immersive={immersive} />}
-    {isWebInputEnabled && <SpatialMinimap displays={displays} selectedId={selectedId} onSelect={onSelect} searchMatchIds={searchMatchIds} searchTargetId={search?.targetId} />}
+    {isWebInputEnabled && <SpatialMinimap slots={layout.mode === 'slotted' ? layout.slots : []} displays={displays} selectedId={selectedId} onSelect={onSelect} searchMatchIds={searchMatchIds} searchTargetId={search?.targetId} />}
     {isWebInputEnabled && <ArtifactDock displays={displays} selectedId={selectedId} onSelect={onSelect} onFocus={() => handleCommand('focus')} />}
     </div>
     <Group className={classes.toolbar} gap="xs" aria-label={t('ui.tour.view-controls', 'Điều khiển góc nhìn')}>

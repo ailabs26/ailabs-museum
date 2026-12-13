@@ -61,7 +61,7 @@ test('E05/E07 repeated target after manual movement issues a new route and selec
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await go(page).click(); await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
-  expect(await position(page)).not.toEqual([0, 2.6, 5.8]);
+  expect(await position(page)).not.toEqual([0, 2.18, 10.4]);
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();
   await expect(page.locator('[data-search-target="true"]')).toHaveCount(0);
@@ -173,7 +173,7 @@ test('E06/E07 safe real trajectory detours central collider and latest explicit 
   expect(samples.length).toBeGreaterThan(10);
   const colliders = getGalleryColliders(mapRoomDisplays(roomDetailSchema.parse(detourRoom)));
   const [lastX, , lastZ] = samples.at(-1)!;
-  expect(isNavigationSegmentSafe({ x: 0, y: 5.8 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
+  expect(isNavigationSegmentSafe({ x: 0, y: 10.4 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
   for (let i = 1; i < samples.length; i++) {
     expect(isNavigationSegmentSafe({ x: samples[i - 1][0], y: samples[i - 1][2] },
       { x: samples[i][0], y: samples[i][2] }, MUSEUM_ROOM_SIZE, colliders)).toBe(true);

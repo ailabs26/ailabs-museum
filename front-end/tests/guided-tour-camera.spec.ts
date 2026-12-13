@@ -99,8 +99,8 @@ test('normal travel detours colliders, pauses at actual pose, replans on Next an
   const samples = await page.evaluate(() => Reflect.get(window, 'guidedSamples') as number[][]);
   expect(samples.length).toBeGreaterThan(10);
   for (const [x, , z] of samples) {
-    expect(Math.abs(x)).toBeLessThanOrEqual(6.55);
-    expect(Math.abs(z)).toBeLessThanOrEqual(7.55);
+    expect(Math.abs(x)).toBeLessThanOrEqual(11.55);
+    expect(Math.abs(z)).toBeLessThanOrEqual(12.55);
     expect(Math.abs(x) < 1.47 && Math.abs(z) < 1.47).toBe(false);
   }
   const orientation = await page.evaluate(() => ({ rotations: Reflect.get(window, 'guidedRotations') as number[][], rolls: Reflect.get(window, 'guidedRolls') as number[] }));
@@ -284,12 +284,12 @@ test('a reset command finishes in its DOM action before subsequent manual moveme
   await open(page);
   await page.locator('summary[aria-label="Thêm điều khiển"]').click();
   await page.getByRole('button', { name: 'Lùi xa', exact: true }).click();
-  expect((await position(page))[2]).toBeGreaterThan(5.8);
+  expect((await position(page))[2]).toBeGreaterThan(10.4);
   const reset = await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).evaluate(button => {
     button.click();
     return window.museumProbe.at(-1)!.camera!.deref()!.position.toArray();
   });
-  expect(reset).toEqual([0, 2.6, 5.8]);
+  expect(reset).toEqual([0, 2.18, 10.4]);
   const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
   await canvas.focus();
   await page.keyboard.down('Shift'); await page.keyboard.down('d');

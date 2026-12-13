@@ -30,15 +30,16 @@ export function applyLook(look: NavigationLook, dx: number, dy: number, sensitiv
   look.pitch = Math.max(-NAVIGATION.pitchLimit, Math.min(NAVIGATION.pitchLimit, look.pitch - dy * sensitivity));
 }
 
-/** The normalized GLB envelope (1.8 m) fits inside its 2.44 m plinth.
- * Conservative XZ proxies also protect low bases and failed/loading models. */
+export function getPlinthRadius(display: Pick<MuseumDisplay, 'model' | 'shape'>) {
+  if (display.model || display.shape === 'torus') return EXHIBIT_PLINTH_SIZE.centerpieceRadius;
+  if (display.shape === 'sphere' || display.shape === 'cylinder') return EXHIBIT_PLINTH_SIZE.roundRadius;
+  return Math.max(EXHIBIT_PLINTH_SIZE.squareWidth / 2, display.shape === 'icosahedron' ? .64 : 0);
+}
+
+/** The same footprint protects loaded, failed and pending models. */
 export function getDisplayColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
   return displays.filter(display => !display.isOutsideRoom).map(display => {
-    const isCenterpiece = !!display.model || display.shape === 'torus';
-    const halfSize = isCenterpiece ? EXHIBIT_PLINTH_SIZE.centerpieceRadius
-      : display.shape === 'sphere' || display.shape === 'cylinder' ? EXHIBIT_PLINTH_SIZE.roundRadius
-        : Math.max(EXHIBIT_PLINTH_SIZE.squareWidth / 2, display.shape === 'icosahedron' ? 0.64 : 0);
-    const radius = halfSize + NAVIGATION.bodyRadius;
+    const radius = (display.presentation?.footprintRadius ?? getPlinthRadius(display)) + NAVIGATION.bodyRadius;
     return { minX: display.position[0] - radius, maxX: display.position[0] + radius,
       minZ: display.position[2] - radius, maxZ: display.position[2] + radius };
   });

@@ -10,6 +10,7 @@ test.setTimeout(60_000);
 
 // Gallery Template V1 — khớp `GALLERY_SLOTS` (S01…S05).
 const SLOTS: [number, number][] = [[0, -2], [-4.3, -4.2], [4.3, -4.2], [-4.3, 2.1], [4.3, 2.1]];
+const PRESENTED = [[0, -1], [-5.35, -6.4], [5.35, -6.4], [-5.95, 1.5], [5.95, 1.5]];
 function onSlots(count: number) {
   // Thứ tự trưng bày đảo ngược so với số bục: bục do tọa độ quyết định.
   return Array.from({ length: count }, (_, index) => ({
@@ -42,15 +43,20 @@ const cameraZ = (page: Page) => page.evaluate(() => window.museumProbe.at(-1)!.c
 test('a room without exhibits still opens in 3D with exactly five empty plinths', async ({ page }, info) => {
   const canvas = await openRoom(page, []);
   await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
-  await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
+  await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
   await expect(page.getByText('Phòng này chưa có hiện vật được xuất bản.')).toBeAttached();
   await expect(page.locator('#museum-catalogue li')).toHaveCount(0);
   await expect(page.locator('audio')).toHaveCount(0);
-  // Bục trống vẫn là vật cản: đi thẳng từ lối vào không xuyên qua bục trung tâm (mép trước z = -0.53).
+  // Bục trống vẫn là vật cản: đi thẳng từ lối vào không xuyên qua bục trung tâm (mép trước z = 1.37).
   await canvas.focus();
-  await page.keyboard.down('w'); await page.waitForTimeout(4500); await page.keyboard.up('w');
-  expect(await cameraZ(page)).toBeGreaterThan(-0.54);
-  expect(await cameraZ(page)).toBeLessThan(5);
+  await page.keyboard.down('Shift'); await page.keyboard.down('w');
+  try {
+    await expect.poll(() => cameraZ(page), { timeout: 45_000 }).toBeLessThan(1.46);
+    await page.waitForTimeout(500);
+    expect(await cameraZ(page)).toBeGreaterThanOrEqual(1.37 - 1e-6);
+  } finally {
+    await page.keyboard.up('w'); await page.keyboard.up('Shift');
+  }
   // Bấm vào bục trống không mở chi tiết nào.
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   const box = (await canvas.boundingBox())!;
@@ -63,7 +69,7 @@ for (const count of [1, 2, 5]) {
   test(`${count} assigned exhibit(s) sit on their own plinths and the others stay`, async ({ page }, info) => {
     await openRoom(page, onSlots(count));
     await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
-    await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) =>
+    await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) =>
       [`S0${index + 1}`, x, z, index < count ? exhibit(index + 1).id : null]));
     await expect(page.locator('#museum-catalogue li')).toHaveCount(count);
     await selectMuseumExhibit(page, `Xem chi tiết Hiện vật ${count}`);
@@ -84,7 +90,7 @@ test('unassigning an exhibit keeps its plinth', async ({ page }) => {
   exhibits = exhibits.slice(1);
   await page.locator('[data-catalogue] summary').click();
   await page.locator('[data-catalogue]').getByRole('button', { name: 'Làm mới' }).click();
-  await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) =>
+  await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) =>
     [`S0${index + 1}`, x, z, index === 1 ? exhibit(2).id : null]));
 });
 

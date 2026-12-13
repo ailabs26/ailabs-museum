@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { GALLERY_SLOTS, getGalleryColliders, getGallerySlotColliders, getSlotOccupancy, matchGallerySlot, pickFreeSlot, resolveGalleryLayout, snapDisplaysToSlots } from './gallerySlots';
+import { GALLERY_PLINTHS, presentGallery, GALLERY_SLOTS, getGalleryColliders, getGallerySlotColliders, getSlotOccupancy, matchGallerySlot, pickFreeSlot, resolveGalleryLayout, snapDisplaysToSlots } from './gallerySlots';
 import { CINEMATIC_START_POSITION, getCinematicEntrance } from './cinematicIntro';
 import { INITIAL_CAMERA_POSITION } from './museumCamera';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
@@ -94,9 +94,9 @@ describe('getGalleryColliders', () => {
   it('blocks all five plinths even when the room is empty', () => {
     const colliders = getGalleryColliders([]);
     expect(colliders).toHaveLength(5);
-    for (const slot of GALLERY_SLOTS) expect(isNavigationPositionSafe(slot.position[0], slot.position[2], MUSEUM_ROOM_SIZE, colliders)).toBe(false);
+    for (const slot of GALLERY_PLINTHS) expect(isNavigationPositionSafe(slot.position[0], slot.position[2], MUSEUM_ROOM_SIZE, colliders)).toBe(false);
     const hero = colliders[0];
-    expect([hero.minX, hero.maxX, hero.minZ, hero.maxZ].map(value => +value.toFixed(6))).toEqual([-1.47, 1.47, -3.47, -0.53]);
+    expect([hero.minX, hero.maxX, hero.minZ, hero.maxZ].map(value => +value.toFixed(6))).toEqual([-2.37, 2.37, -3.37, 1.37]);
   });
 
   it('uses the slot footprint, not the exhibit shape, in slotted rooms', () => {
@@ -122,6 +122,21 @@ describe('getGalleryColliders', () => {
       { x: INITIAL_CAMERA_POSITION[0], y: INITIAL_CAMERA_POSITION[2] }, MUSEUM_ROOM_SIZE, getGalleryColliders([]))).toHaveLength(2);
     expect(getCinematicEntrance([])).not.toBeNull();
   });
+});
+
+it('resolves canonical occupancy before presentation, preserving tour order and legacy positions', () => {
+  const input = [onSlot('first', 4), at('second', [.03, 0, -2])];
+  const room = presentGallery(input);
+  expect(room.displays.map(d => [d.id, d.position])).toEqual([['first', [5.95, 0, 1.5]], ['second', [0, 0, -1]]]);
+  expect(input[1].position).toEqual([.03, 0, -2]);
+  expect(getGalleryColliders(room.displays)).toEqual(getGalleryColliders([]));
+  expect(getGalleryColliders(room.displays, 'first')).toEqual(getGalleryColliders([]).slice(0, 4));
+  const mixed = [...input, at('free', [0, 0, -1])];
+  expect(presentGallery(mixed).displays.map(d => d.position)).toEqual(mixed.map(d => d.position));
+  for (const a of GALLERY_PLINTHS) for (const b of GALLERY_PLINTHS) if (a !== b) {
+    const gap = Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) - a.footprintRadius - b.footprintRadius;
+    expect(gap).toBeGreaterThanOrEqual(2.2);
+  }
 });
 
 describe('CMS slot occupancy', () => {

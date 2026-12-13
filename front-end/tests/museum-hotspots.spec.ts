@@ -105,8 +105,8 @@ test('multiple published annotations preserve coordinates and bind their labels 
     window.museumProbe.at(-1)!.scene!.deref()!.traverse(object => { if (object.userData.artifactId?.endsWith('000002') && object.userData.hotspotId) points[object.userData.hotspotId] = object.position.toArray(); });
     return points;
   });
-  expect(points[annotations[0].id][1]).toBeCloseTo(1.14 + 0.6 * 1.8);
-  expect(points[annotations[0].id][2]).toBeCloseTo(0.4 * 1.8);
+  expect(points[annotations[0].id][1]).toBeCloseTo(.72 + 0.6 * 1.8 * 1.32);
+  expect(points[annotations[0].id][2]).toBeCloseTo(0.4 * 1.8 * 1.32);
   for (const annotation of annotations) {
     await selectMuseumHotspot(page, `Điểm tương tác Hiện vật 2: ${annotation.label}`);
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(annotation.body);

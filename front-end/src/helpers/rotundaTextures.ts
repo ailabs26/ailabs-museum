@@ -1,113 +1,150 @@
+import type { GalleryTheme } from './galleryTheme';
+
 /** Hoạ tiết kiến trúc vẽ bằng Canvas 2D: không tải thêm ảnh, không mô phỏng hiện vật có thật. */
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
   return { canvas, context: canvas.getContext('2d') };
 }
 
-/** Dải sáng hắt tường: trắng, alpha mạnh ở đáy (v = 0) rồi tắt dần — màu do material quyết định. */
-export function drawWash(): HTMLCanvasElement {
-  const { canvas, context } = canvasOf(8, 256);
-  if (context) {
-    const gradient = context.createLinearGradient(0, 256, 0, 0);
-    gradient.addColorStop(0, 'rgba(255,255,255,1)'); gradient.addColorStop(.35, 'rgba(255,255,255,.45)');
-    gradient.addColorStop(.75, 'rgba(255,255,255,.08)'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
-    context.fillStyle = gradient; context.fillRect(0, 0, 8, 256);
+const TAU = Math.PI * 2;
+
+/** Small deterministic variations in the cast finish and star field, without animation. */
+function flecks(ctx: CanvasRenderingContext2D, count: number, stars = false) {
+  let seed = 83;
+  const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+  for (let i = 0; i < count; i++) {
+    ctx.fillStyle = random() > .5 || stars ? '#ffffff' : '#000000';
+    ctx.globalAlpha = random() * (stars ? .9 : .08);
+    const size = stars ? 1 + random() ** 6 * 3 : 2;
+    ctx.fillRect(random() * ctx.canvas.width, random() * ctx.canvas.height, size, size);
   }
+  ctx.globalAlpha = 1;
+}
+
+function circle(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, TAU); ctx.stroke();
+}
+
+export function drawSkylight(theme: GalleryTheme) {
+  const { canvas, context: ctx } = canvasOf(1024, 1024);
+  if (!ctx) return canvas;
+  const sky = ctx.createRadialGradient(512, 512, 30, 512, 512, 512);
+  sky.addColorStop(0, '#fffef7'); sky.addColorStop(.55, '#c2dcf5');
+  sky.addColorStop(.86, theme.light); sky.addColorStop(1, theme.metal);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 1024, 1024);
+  flecks(ctx, 24000);
+  ctx.strokeStyle = theme.panel;
+  for (let i = 0; i < 36; i++) {
+    const a = i * TAU / 36;
+    ctx.lineWidth = i % 3 ? 3 : 9;
+    ctx.beginPath(); ctx.moveTo(512 + Math.cos(a) * 106, 512 + Math.sin(a) * 106);
+    ctx.lineTo(512 + Math.cos(a) * 512, 512 + Math.sin(a) * 512); ctx.stroke();
+  }
+  for (const r of [107, 118, 307, 488, 500]) circle(ctx, 512, 512, r);
   return canvas;
 }
 
-/** Quầng sáng tròn quanh chân bục trung tâm. */
-export function drawHalo(): HTMLCanvasElement {
-  const { canvas, context } = canvasOf(256, 256);
-  if (context) {
-    const gradient = context.createRadialGradient(128, 128, 60, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(255,255,255,0)'); gradient.addColorStop(.18, 'rgba(255,255,255,.9)');
-    gradient.addColorStop(.5, 'rgba(255,255,255,.25)'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
-    context.fillStyle = gradient; context.fillRect(0, 0, 256, 256);
-  }
-  return canvas;
+/** Light falls off inside each recessed wall bay. The centre panel carries localised type. */
+function panel(ctx: CanvasRenderingContext2D, theme: GalleryTheme, background: string) {
+  const { width, height } = ctx.canvas;
+  ctx.fillStyle = background; ctx.fillRect(0, 0, width, height);
+  const light = ctx.createRadialGradient(width / 2, 80, 0, width / 2, 200, height);
+  light.addColorStop(0, theme.accent + '66'); light.addColorStop(.4, theme.accent + '12');
+  light.addColorStop(1, '#100c0a66');
+  ctx.fillStyle = light; ctx.fillRect(0, 0, width, height);
+  const edges = ctx.createLinearGradient(0, 0, width, 0);
+  edges.addColorStop(0, '#000a'); edges.addColorStop(.12, '#0000');
+  edges.addColorStop(.88, '#0000'); edges.addColorStop(1, '#000a');
+  ctx.fillStyle = edges; ctx.fillRect(0, 0, width, height);
+  flecks(ctx, 45000);
 }
 
-/** Giếng trời giả lập: mặt kính mờ phát sáng với nan chia, không vẽ cảnh ngoài trời. */
-export function drawSkylight(): HTMLCanvasElement {
-  const { canvas, context } = canvasOf(512, 512);
-  if (context) {
-    const glow = context.createRadialGradient(256, 256, 20, 256, 256, 256);
-    glow.addColorStop(0, '#fffdf6'); glow.addColorStop(.7, '#fbf1dc'); glow.addColorStop(1, '#e9d6b2');
-    context.fillStyle = glow; context.fillRect(0, 0, 512, 512);
-    context.strokeStyle = 'rgba(122,96,58,.55)'; context.lineWidth = 3;
-    for (let i = 0; i < 16; i++) {
-      const angle = i * Math.PI / 8;
-      context.beginPath(); context.moveTo(256 + Math.cos(angle) * 58, 256 + Math.sin(angle) * 58);
-      context.lineTo(256 + Math.cos(angle) * 256, 256 + Math.sin(angle) * 256); context.stroke();
+function lotus(ctx: CanvasRenderingContext2D) {
+  ctx.translate(256, 690);
+  for (let i = -3; i <= 3; i++) {
+    ctx.save(); ctx.rotate(i * .39);
+    const h = 360 - Math.abs(i) * 49;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-55, -h * .5, -82, -h * .65, 0, -h);
+    ctx.bezierCurveTo(82, -h * .65, 55, -h * .5, 0, 0);
+    ctx.fillStyle = '#d4b37b30'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath(); ctx.ellipse(0, 18 + i * 18, 90 + i * 25, 12, 0, 0, TAU); ctx.stroke();
+  }
+}
+
+function aerospace(ctx: CanvasRenderingContext2D, orbit: boolean) {
+  if (orbit) {
+    flecks(ctx, 480, true);
+    ctx.shadowColor = '#61cfff'; ctx.shadowBlur = 22;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.ellipse(256, 510, 225, 82, -.55 + i * 1.08, 0, TAU); ctx.stroke();
     }
-    for (const radius of [58, 150]) { context.beginPath(); context.arc(256, 256, radius, 0, Math.PI * 2); context.stroke(); }
+    circle(ctx, 256, 510, 44);
+    ctx.lineWidth = 7; circle(ctx, 420, 1560, 762);
+  } else {
+    for (const sign of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const y = 490 + i * 24;
+      ctx.beginPath(); ctx.moveTo(256 + sign * 58, y);
+      ctx.lineTo(256 + sign * (218 - i * 21), y - 84 + i * 10);
+      ctx.lineTo(256 + sign * (193 - i * 21), y - 54 + i * 9);
+      ctx.closePath(); ctx.stroke();
+    }
+    circle(ctx, 256, 550, 50); circle(ctx, 256, 550, 39);
+    for (let i = 0; i < 8; i++) circle(ctx, 256, 1650, 850 + i * 10);
   }
-  return canvas;
 }
 
-/** Phù điêu hình học trừu tượng (vòng đồng tâm, sóng nước, chữ V, hồi văn) trên nền trong suốt. */
-export function drawFrieze(): HTMLCanvasElement {
-  const { canvas, context } = canvasOf(256, 1024);
-  if (context) {
-    context.strokeStyle = '#d9b36f'; context.lineWidth = 2.5; context.lineCap = 'round';
-    context.strokeRect(14, 14, 228, 996);
-    const meander = (y: number) => {
-      context.beginPath();
-      for (let x = 26; x < 226; x += 24) {
-        context.moveTo(x, y + 18); context.lineTo(x, y); context.lineTo(x + 16, y); context.lineTo(x + 16, y + 12);
-        context.lineTo(x + 7, y + 12); context.lineTo(x + 7, y + 6);
-        context.moveTo(x, y + 18); context.lineTo(x + 24, y + 18);
-      }
-      context.stroke();
-    };
-    const waves = (y: number) => {
-      for (let row = 0; row < 3; row++) {
-        context.beginPath();
-        for (let x = 26; x <= 230; x += 2) {
-          const py = y + row * 12 + Math.sin((x - 26) / 204 * Math.PI * 6) * 5;
-          if (x === 26) context.moveTo(x, py); else context.lineTo(x, py);
+export function drawFrieze(theme: GalleryTheme) {
+  const { canvas, context: ctx } = canvasOf(512, 1024);
+  if (!ctx) return canvas;
+  panel(ctx, theme, theme.motif === 'imperial' ? '#86503b' : theme.panel);
+  ctx.strokeStyle = theme.motif === 'lotus' ? '#debd86' : theme.accent;
+  ctx.lineWidth = 2; ctx.shadowColor = '#0009'; ctx.shadowOffsetY = 3;
+  ctx.save();
+  switch (theme.motif) {
+    case 'lotus': lotus(ctx); break;
+    case 'orbit': case 'wing': aerospace(ctx, theme.motif === 'orbit'); break;
+    case 'relief': case 'imperial': {
+      const imperial = theme.motif === 'imperial';
+      ctx.translate(256, 532);
+      for (const r of [59, 68, 105, 148, 155, 188, 196]) circle(ctx, 0, 0, r);
+      for (let i = 0; i < 48; i++) {
+        ctx.rotate(TAU / 48); ctx.lineWidth = i % 2 ? 1 : 4;
+        ctx.strokeRect(-4, 160, 8, 20);
+        ctx.beginPath(); ctx.moveTo(-7, 107); ctx.lineTo(0, 145); ctx.lineTo(7, 107); ctx.stroke();
+        if (!imperial) {
+          ctx.fillStyle = i % 2 ? '#c69a5026' : '#04040426';
+          ctx.fillRect(-6, 206, 12, 400);
         }
-        context.stroke();
       }
-    };
-    const chevrons = (y: number) => {
-      for (let row = 0; row < 3; row++) {
-        context.beginPath();
-        for (let x = 26; x < 230; x += 34) { context.moveTo(x, y + row * 14 + 14); context.lineTo(x + 17, y + row * 14); context.lineTo(x + 34, y + row * 14 + 14); }
-        context.stroke();
+      if (imperial) for (const y of [-375, -297, 255, 333]) for (let x = -216; x < 210; x += 54) {
+        ctx.strokeRect(x, y, 44, 44); ctx.strokeRect(x + 9, y + 9, 26, 26);
       }
-    };
-    const rings = (y: number, radius: number) => {
-      for (let r = radius; r > 8; r -= radius / 5) { context.beginPath(); context.arc(128, y, r, 0, Math.PI * 2); context.stroke(); }
-      for (let i = 0; i < 24; i++) {
-        const angle = i * Math.PI / 12;
-        context.beginPath(); context.moveTo(128 + Math.cos(angle) * (radius + 6), y + Math.sin(angle) * (radius + 6));
-        context.lineTo(128 + Math.cos(angle) * (radius + 16), y + Math.sin(angle) * (radius + 16)); context.stroke();
-      }
-    };
-    meander(34); waves(84); rings(250, 84); chevrons(382); meander(446);
-    rings(600, 70); waves(712); chevrons(772); rings(888, 62); meander(972);
+      break;
+    }
+    case 'aura':
+      for (let i = 0; i < 14; i++) circle(ctx, 256, 530 + i * 9, 49 + i * 11);
   }
+  ctx.restore();
   return canvas;
 }
 
-/** Biển trên vách trung tâm: nhận diện bảo tàng + tên phòng lấy từ CMS (đã theo ngôn ngữ của khách). */
-export function drawRotundaSign(roomName?: string): HTMLCanvasElement {
-  const { canvas, context } = canvasOf(1024, 512);
-  if (context) {
-    context.textAlign = 'center'; context.fillStyle = '#7a5a2c';
-    // Chữ dồn lên nửa trên của biển để không bị hiện vật ở bục trung tâm che.
-    context.font = '104px Georgia, "Times New Roman", serif'; context.fillText('A U R A', 512, 118);
-    context.fillRect(380, 158, 60, 2); context.fillRect(584, 158, 60, 2);
-    context.font = '30px Georgia, "Times New Roman", serif'; context.fillText('M U S E U M', 512, 169);
-    const name = roomName?.trim();
-    if (name) {
-      context.fillStyle = '#4f4636';
-      let size = 42;
-      do { context.font = `${size}px Georgia, "Times New Roman", serif`; size -= 2; } while (size > 20 && context.measureText(name).width > 900);
-      context.fillText(context.measureText(name).width > 900 ? `${name.slice(0, 44).trimEnd()}…` : name, 512, 238);
-    }
-  }
+export function drawRotundaSign(theme: GalleryTheme, roomName?: string) {
+  const { canvas, context: ctx } = canvasOf(1024, 896);
+  if (!ctx) return canvas;
+  panel(ctx, theme, theme.motif === 'lotus' ? theme.wall : theme.panel);
+  ctx.textAlign = 'center'; ctx.fillStyle = theme.ink;
+  ctx.shadowColor = '#0006'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 4;
+  ctx.font = '106px Georgia, serif'; ctx.fillText('A U R A', 512, 172);
+  ctx.font = '36px Georgia, serif'; ctx.fillText('M U S E U M', 512, 229);
+  ctx.fillRect(296, 216, 72, 2); ctx.fillRect(656, 216, 72, 2);
+  const name = roomName?.trim() ?? '';
+  ctx.font = '42px "Times New Roman", serif';
+  const middle = name.lastIndexOf(' ', Math.ceil(name.length / 2));
+  const lines = ctx.measureText(name).width > 890 && middle > 0 ? [name.slice(0, middle), name.slice(middle + 1)] : [name];
+  lines.forEach((line, i) => ctx.fillText(line, 512, 312 + i * 52, 900));
   return canvas;
 }

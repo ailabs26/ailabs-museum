@@ -66,12 +66,12 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   for (const exhibit of room.exhibits) {
     const model = models.find(model => model.id === exhibit.id)!;
     expect(model).toBeTruthy();
-    expect(model.min[1]).toBeCloseTo(1.14, 3);
+    expect(model.min[1]).toBeCloseTo(.72, 3);
     expect((model.min[0] + model.max[0]) / 2).toBeCloseTo(exhibit.positionX!, 3);
     expect((model.min[2] + model.max[2]) / 2).toBeCloseTo(exhibit.positionZ!, 3);
-    expect(model.size[0]).toBeLessThanOrEqual(1.8001);
-    expect(model.size[1]).toBeLessThanOrEqual(2.2001);
-    expect(model.size[2]).toBeLessThanOrEqual(1.8001);
+    expect(model.size[0]).toBeLessThanOrEqual(1.8 * 1.32 + .0001);
+    expect(model.size[1]).toBeLessThanOrEqual(2.2 * 1.32 + .0001);
+    expect(model.size[2]).toBeLessThanOrEqual(1.8 * 1.32 + .0001);
   }
   await canvas.screenshot({ path: testInfo.outputPath('five-live-glbs.png') });
   const selectionEvidence = [];

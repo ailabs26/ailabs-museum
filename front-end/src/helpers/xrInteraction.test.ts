@@ -14,7 +14,7 @@ it('resolves nested artifact/hotspot identity and respects solid occluders', () 
 it('teleports only along clear floor segments within room and away from plinths', () => {
   const colliders = [{ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }];
   expect(canTeleport(new Vector3(0, 1.7, 4), new Vector3(2, 0, 4), MUSEUM_ROOM_SIZE, colliders)).toBe(true);
-  for (const point of [new Vector3(0, 0, 0), new Vector3(8, 0, 4), new Vector3(0, 0, -4), new Vector3(2, 1, 4)]) {
+  for (const point of [new Vector3(0, 0, 0), new Vector3(8.1, 0, 4), new Vector3(0, 0, -4), new Vector3(2, 1, 4)]) {
     expect(canTeleport(new Vector3(0, 1.7, 4), point, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
   }
 });
