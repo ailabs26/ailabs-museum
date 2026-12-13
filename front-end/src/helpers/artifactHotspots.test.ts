@@ -1,3 +1,4 @@
+import { presentGallery } from './gallerySlots';
 import { expect, it } from 'vitest';
 import { mapRoomDisplays } from './mapRoomDisplays';
 import { getArtifactHotspots, getArtifactFocusBounds, getHotspotWorldTarget } from './artifactHotspots';
@@ -67,4 +68,16 @@ it('preserves API hotspot coordinates and order in the room mapper', () => {
   }] });
   expect(result[0].revisionId).toBe('20000000-0000-4000-8000-000000000001');
   expect(result[0].hotspots?.[0]).toMatchObject({ id: 'h', position: [1, 2, 3] });
+});
+
+it('applies the same presentation factor to the source pivot, world target and camera sphere', () => {
+  const normalized = normalizeModel(new Mesh(new BoxGeometry(2, 4, 2)));
+  const item = presentGallery([{ ...display, position: [0, 0, -2],
+    hotspots: [{ id: 'a', label: '', body: '', position: [0, 2, 0] }] }]).displays[0];
+  const world = getHotspotWorldTarget(item, 'a', normalized)!;
+  expect(world[1]).toBeCloseTo(.48 + 2.2 * 1.6);
+  expect(world[2]).toBe(-1);
+  expect(getArtifactFocusBounds(item, normalized).radius).toBeCloseTo(normalized.radius * 1.6);
+  expect(getArtifactFocusBounds(item, normalized).center[1]).toBeCloseTo(.48 + 1.1 * 1.6);
+  expect(normalized.size).toEqual([1.1, 2.2, 1.1]);
 });

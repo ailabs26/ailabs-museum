@@ -35,7 +35,7 @@ test('rapid switching cancels the obsolete request and late data cannot replace 
   await page.goto('/tour');
   await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
   await expect.poll(() => started).toBe(true);
   await expect(page.getByRole('listitem')).toHaveCount(0);
@@ -74,7 +74,7 @@ test('failed refresh hides cached detail and allows manual recovery', async ({ p
   await page.goto('/tour');
   await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Server unavailable' }, 503));
   await refreshMuseum(page);
   await expect(page.getByRole('dialog', { name: 'Tham quan bảo tàng' }).getByRole('alert')).toContainText('Không tải được phòng trưng bày');

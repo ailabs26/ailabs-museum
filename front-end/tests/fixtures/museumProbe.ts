@@ -90,7 +90,7 @@ export async function waitForGallerySurfaces(page: Page) {
       }
     });
     return maps.size;
-  })).toBe(8);
+  }), { timeout: 15_000 }).toBe(8);
 }
 
 export async function waitForRendererIdle(page: Page) {
@@ -104,4 +104,25 @@ export async function waitForRendererIdle(page: Page) {
     await page.waitForTimeout(1000); // Longer than a software renderer's active frame interval.
     expect((await readRendererProbe(page)).at(-1)!.frames).toBe(frames);
   }).toPass({ timeout: 20_000, intervals: [100, 200] });
+}
+
+export async function projectedPoint(page: Page, artifactId: string, kind: 'hotspot' | 'fallback' | 'plaque') {
+  // Closing the details panel resizes Canvas before R3F updates camera aspect.
+  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
+  await page.getByLabel('Phòng trưng bày 3D', { exact: true }).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => {
+    const record = window.museumProbe.at(-1); const camera = record?.camera?.deref();
+    const canvas = document.querySelector('canvas');
+    return !!camera && !!canvas && 'aspect' in camera && Math.abs(Number(camera.aspect) - canvas.clientWidth / canvas.clientHeight) < 0.01;
+  })).toBe(true);
+  return page.evaluate(({ artifactId, kind }) => {
+    const record = window.museumProbe.at(-1)!; const scene = record.scene!.deref()!; const camera = record.camera!.deref()!;
+    let result: number[] | undefined; scene.updateMatrixWorld(true);
+    scene.traverse(object => {
+      if (kind === 'plaque') {
+        if (!object.userData.museumLabel || object.parent?.userData.artifactId !== artifactId) return;
+      } else if (object.userData.artifactId !== artifactId || !(kind === 'hotspot' ? object.userData.hotspotId : object.userData.artifactFallback)) return;
+      const point = object.position.clone().set(0, kind === 'fallback' ? 0.5 : 0, 0); result = object.localToWorld(point).project(camera).toArray();
+    }); return result!;
+  }, { artifactId, kind });
 }

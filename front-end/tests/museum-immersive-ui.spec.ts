@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { installMuseumApi } from './fixtures/museumApi';
+import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
+import { envelope, exhibit, roomA } from './fixtures/museumContent';
 import { openTourTools } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => {
@@ -10,11 +11,13 @@ test.beforeEach(async ({ page }) => {
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`immersive controls remain reachable at ${viewport.width}x${viewport.height}`, async ({ page }, info) => {
+    // Cold software WebGL startup plus two screenshots can exceed 30 s.
+    test.setTimeout(60_000);
     await page.setViewportSize(viewport);
     await page.goto('/tour');
     await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
     const canvas = page.getByLabel('Phòng trưng bày 3D');
-    await expect(canvas).toBeVisible();
+    await expect(canvas).toBeVisible({ timeout: 30_000 });
     expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
     await expect(page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true })).toHaveAttribute('aria-expanded', 'false');
     for (const name of ['Thoát tham quan', 'Góc nhìn ban đầu', 'Chụp ảnh']) {
@@ -30,6 +33,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
       })).toBe(true);
     }
     await page.screenshot({ path: info.outputPath('immersive.png') });
+    await openTourTools(page);
+    const search = page.getByRole('button', { name: 'Tìm trong phòng', exact: true });
+    await search.click();
+    await expect(page.getByRole('textbox', { name: 'Tìm hiện vật trong phòng' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeFocused();
     await page.getByRole('button', { name: 'Lia camera tới Hiện vật 2', exact: true }).click();
     const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
     await expect(panel).toBeVisible();
@@ -58,4 +67,26 @@ test('report modal owns Escape before exhibit and tour', async ({ page }) => {
   await expect(modal).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+});
+
+test('legacy dock scrolls to the last exhibit without selecting on keyboard focus', async ({ page }) => {
+  const exhibits = [...roomA.exhibits, { ...exhibit(6), positionX: 0, positionZ: -5.2 }];
+  await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits })));
+  await page.goto('/tour?room=sculpture');
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  const dock = page.getByRole('group', { name: 'Chọn nhanh hiện vật' });
+  const items = dock.getByRole('button');
+  await expect(items).toHaveCount(6);
+  await items.first().press('End');
+  await expect(items.last()).toBeFocused();
+  await expect(items.last()).toBeInViewport({ ratio: .95 });
+  await expect(dock.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await items.last().press('Enter');
+  await expect(items.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Đi tới Hiện vật 6', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await items.last().press('Home');
+  await expect(items.first()).toBeFocused();
+  await items.first().press('ArrowRight');
+  await expect(items.nth(1)).toBeFocused();
 });

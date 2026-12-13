@@ -62,7 +62,7 @@ test('E05/E07 repeated target after manual movement issues a new route and selec
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await go(page).click(); await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
-  expect(await position(page)).not.toEqual([0, 2.6, 5.8]);
+  expect(await position(page)).not.toEqual([0, 2.18, 10.4]);
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();
   await expect(page.locator('[data-search-target="true"]')).toHaveCount(0);
@@ -72,6 +72,7 @@ test('a previously auto-focused selection cannot cancel a new search route', asy
   await installMuseumApi(page); await open(page);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect');
+  await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await input(page).fill('Hiện vật 2'); await go(page).click();
   await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
   await expect(page).toHaveURL(new RegExp(`exhibit=${roomA.exhibits[1].id}`));
@@ -81,6 +82,7 @@ test('search arrival detail link follows its exhibit while the paused guided tou
   await installMuseumApi(page); await open(page);
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).click();
   await expect(tour(page)).toHaveAttribute('data-phase', 'viewing');
+  await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await input(page).fill('Hiện vật 2'); await go(page).click();
   await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
   await expect(tour(page)).toHaveAttribute('data-exhibit', roomA.exhibits[0].id);
@@ -144,7 +146,7 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
   await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
   const alignment = await page.evaluate(() => {
     const camera = window.museumProbe.at(-1)!.camera!.deref()!;
-    const toFallback = camera.position.clone().set(0, 1.64, -2).sub(camera.position).normalize();
+    const toFallback = camera.position.clone().set(0, .72 + .5 * 1.32, -2).sub(camera.position).normalize();
     return camera.getWorldDirection(camera.position.clone()).dot(toFallback);
   });
   expect(alignment).toBeGreaterThan(0.999);
@@ -176,7 +178,7 @@ test('E06/E07 safe real trajectory detours central collider and latest explicit 
   expect(samples.length).toBeGreaterThan(10);
   const colliders = getGalleryColliders(mapRoomDisplays(roomDetailSchema.parse(detourRoom)));
   const [lastX, , lastZ] = samples.at(-1)!;
-  expect(isNavigationSegmentSafe({ x: 0, y: 5.8 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
+  expect(isNavigationSegmentSafe({ x: 0, y: 10.4 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
   for (let i = 1; i < samples.length; i++) {
     expect(isNavigationSegmentSafe({ x: samples[i - 1][0], y: samples[i - 1][2] },
       { x: samples[i][0], y: samples[i][2] }, MUSEUM_ROOM_SIZE, colliders)).toBe(true);
@@ -198,6 +200,7 @@ test('E08 typing leaves tour running; navigation pauses dwell and explicit Resum
   await installMuseumApi(page); await open(page);
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).click();
   await expect(tour(page)).toHaveAttribute('data-phase', 'viewing');
+  await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await input(page).fill('Hiện vật 3');
   await expect(tour(page)).toHaveAttribute('data-status', 'running');
   await go(page).click(); await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
@@ -280,6 +283,7 @@ test('manual wheel takeover stops the route; room refresh removes stale search r
   await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits: roomA.exhibits.slice(2) })));
   await page.locator('details[data-catalogue] summary').click();
   await page.getByRole('button', { name: 'Làm mới', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await expect(panel(page)).toContainText('Không tìm thấy hiện vật');
   expect(await position(page)).toEqual(stopped);
 });

@@ -9,14 +9,16 @@ export interface ArtifactHotspot {
 }
 
 export function getArtifactFocusBounds(display: MuseumDisplay, normalization?: ModelNormalization) {
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
   const bounds = normalization ?? FALLBACK_MODEL_BOUNDS;
-  return { center: [display.position[0] + bounds.center[0], display.position[1] + ARTIFACT_BASE_Y + bounds.center[1], display.position[2] + bounds.center[2]] as [number, number, number], radius: bounds.radius };
+  return { center: [display.position[0] + bounds.center[0] * scale, display.position[1] + baseY + bounds.center[1] * scale, display.position[2] + bounds.center[2] * scale] as [number, number, number], radius: bounds.radius * scale };
 }
 
 function getAuthoredPosition(display: MuseumDisplay, source?: ArtifactHotspot['position'], normalization?: ModelNormalization): ArtifactHotspot['position'] | null {
   if (!source || (display.model && !normalization)) return null;
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
   const position = normalization && display.model
-    ? source.map((value, axis) => (value + normalization.offset[axis]) * normalization.scale + (axis === 1 ? ARTIFACT_BASE_Y : 0)) as ArtifactHotspot['position']
+    ? source.map((value, axis) => (value + normalization.offset[axis]) * normalization.scale * scale + (axis === 1 ? baseY : 0)) as ArtifactHotspot['position']
     : [...source] as ArtifactHotspot['position'];
   const [x, y, z] = position.map((value, axis) => value + display.position[axis]);
   if (![x, y, z].every(Number.isFinite) || Math.abs(x) > MUSEUM_ROOM_SIZE.width / 2 - 0.2
@@ -35,7 +37,8 @@ export function getHotspotWorldTarget(display: MuseumDisplay, hotspotId: string,
 export function getArtifactHotspots(display: MuseumDisplay, normalization?: ModelNormalization): ArtifactHotspot[] {
   const stories = display.hotspots?.length ? display.hotspots : undefined;
   const annotations = stories ?? [{ id: `${display.id}:default`, label: display.title, body: display.description }];
-  const top = display.model ? ARTIFACT_BASE_Y + (normalization ?? FALLBACK_MODEL_BOUNDS).size[1] : display.shape === 'torus' ? 3.16 : 2.4;
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
+  const top = display.model ? baseY + (normalization ?? FALLBACK_MODEL_BOUNDS).size[1] * scale : display.shape === 'torus' ? 3.16 : 2.4;
   return annotations.map((annotation, index) => {
     const position = getAuthoredPosition(display, annotation.position, normalization)
       ?? [(index - (annotations.length - 1) / 2) * Math.min(0.42, 1.2 / annotations.length),

@@ -57,7 +57,7 @@ export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumD
   const radius = Math.max(minimumDistance, Math.hypot(preferred[0] - target[0], preferred[2] - target[2]));
   for (let ring = 0; ring < 4; ring++) for (let i = 0; i < 48; i++) {
     const angle = i * Math.PI / 24, r = radius + ring * 0.4;
-    candidates.push([target[0] + Math.sin(angle) * r, Math.max(0.45, Math.min(4.55, view.position[1])), target[2] + Math.cos(angle) * r]);
+    candidates.push([target[0] + Math.sin(angle) * r, Math.max(0.45, Math.min(MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin, view.position[1])), target[2] + Math.cos(angle) * r]);
   }
   const position = candidates.filter(safe).sort((a, b) =>
     Math.hypot(...a.map((v, i) => v - preferred[i])) - Math.hypot(...b.map((v, i) => v - preferred[i])))[0];

@@ -1,4 +1,5 @@
-import { EXHIBIT_PLINTH_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
+import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
+import { getPlinthRadius } from './museumNavigation';
 import { ARTIFACT_BASE_Y } from './artifactHotspots';
 
 /**
@@ -10,19 +11,18 @@ import { ARTIFACT_BASE_Y } from './artifactHotspots';
  * Decal sát sàn (dày ≤ 1 cm: hoạ tiết, quầng sáng) không chiếm chỗ.
  */
 export const ROTUNDA_CLEARANCE = {
-  sideWallX: 6.88, endWallZ: 7.86, wallTrimTopY: 4.5,
-  upperSideWallX: 6.7, upperEndWallZ: 7.7, ceilingY: 4.71,
+  sideWallX: MUSEUM_ROOM_SIZE.width / 2 - .4, endWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .4, wallTrimTopY: 6.5,
+  upperSideWallX: MUSEUM_ROOM_SIZE.width / 2 - .9, upperEndWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .9,
+  ceilingY: MUSEUM_ROOM_SIZE.height - 1.35,
   floorDecalTopY: 0.011,
 } as const;
 
 /** Khối vật lý của một hiện vật đặt ở tọa độ tự do: bục + mô hình/khối tạm (không tính nhãn, hotspot, decal). */
-export function getDisplayPhysicalBounds(display: Pick<MuseumDisplay, 'position' | 'shape' | 'model'>) {
+export function getDisplayPhysicalBounds(display: Pick<MuseumDisplay, 'position' | 'shape' | 'model' | 'presentation'>) {
   const [x, y, z] = display.position;
-  const isCenterpiece = !!display.model || display.shape === 'torus';
-  const isRound = isCenterpiece || display.shape === 'sphere' || display.shape === 'cylinder';
-  const radius = isCenterpiece ? EXHIBIT_PLINTH_SIZE.centerpieceRadius : isRound ? EXHIBIT_PLINTH_SIZE.roundRadius : EXHIBIT_PLINTH_SIZE.squareWidth / 2;
-  // Mô hình chuẩn hóa ≤ 1,8 × 2,2 × 1,8 m trên mặt bục; khối tạm theo `ExhibitPlaceholder`.
-  const top = display.model ? ARTIFACT_BASE_Y + 2.2 : display.shape === 'torus' ? 2.16 + 1 : 1.73 + 0.64;
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
+  const radius = display.presentation?.footprintRadius ?? getPlinthRadius(display);
+  const top = display.model ? baseY + 2.2 * scale : baseY + (display.shape === 'torus' ? 2 : 1.28);
   return { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius, minY: y, maxY: y + top };
 }
 

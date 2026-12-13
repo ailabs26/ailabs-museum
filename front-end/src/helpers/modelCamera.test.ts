@@ -47,7 +47,7 @@ it('wall-constrained model orbit preserves distance and stops emitting change ev
     constrainCameraToRoom(camera.position, lastSafe);
     camera.lookAt(controls.target); changes++;
   });
-  camera.position.set(8, 2.6, 0);
+  camera.position.set(13, 2.6, 0);
   for (let step = 0; step < 1000; step++) controls.update();
   expect(camera.position.x).toBeLessThan(6.6);
   expect(camera.position.distanceTo(controls.target)).toBeGreaterThanOrEqual(1.8);

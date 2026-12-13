@@ -121,6 +121,7 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/tour.html?room=sculpture'); await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.camera?.deref())).toBe(true);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await waitForRendererIdle(page);
@@ -135,7 +136,8 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.renderer.deref()!.xr.getCamera().cameras.length)).toBe(2);
   // The in-world panel has native ray targets and real texture data.
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)!.scene!.deref()!.getObjectByName('xr-details'))).toBe(true);
-  await aimXr(page, [1.8, 3.16, 2]);
+  // Published fixture is legacy. Aim at the default marker above the scaled GLB.
+  await aimXr(page, [1.8, .72 + 1.8 * 1.32 + .22, 2]);
   await page.evaluate(() => window.museumXrFixture.select());
   await expect(museumExhibitButton(page, 'Xem chi tiết Hiện vật 5')).toHaveAttribute('aria-pressed', 'true');
   // Move the target clear of the detail panel and away from exhibit proxies.

@@ -1,4 +1,4 @@
-import { museumExhibitButton } from './fixtures/museumUi';
+import { museumExhibitButton, sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -65,7 +65,7 @@ test('canvas exhibit plaque draws the Vietnamese title using the same serif font
   });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible(sceneReady);
   await expect.poll(() => page.evaluate((title) => {
     const calls = Reflect.get(window, '__museumLabelText') as { text: string; font: string }[];
     return calls.filter((call) => call.text === title).map((call) => call.font);

@@ -36,15 +36,15 @@ export function ModelLoadingStatus({ displays, models, onRetry, renderStates = {
     const state = models[display.model!.checksumSha256];
     return sum + (state?.status === 'ready' ? 1 : state?.status === 'loading' ? (state.progress ?? 0) * 0.9 : 0);
   }, 0) / available.length * 100;
-  return <Stack gap="xs" py="sm" aria-label={t('ui.models.aria', 'Trạng thái mô hình 3D')}>
-    <Text role="status" size="sm">{t('ui.models.loaded', 'Đã tải {ready}/{total} mô hình 3D', { ready, total: available.length })}</Text>
-    {ready < available.length && <Progress value={progress} aria-label={t('ui.models.progress-aria', 'Tiến độ tải mô hình')} />}
+  return <Stack gap={4} py={6} data-ready={ready === available.length} aria-label={t('ui.models.aria', 'Trạng thái mô hình 3D')}>
+    <Text role="status" size="xs">{t('ui.models.loaded', 'Đã tải {ready}/{total} mô hình 3D', { ready, total: available.length })}</Text>
+    {ready < available.length && <Progress color="teal.5" size={3} value={progress} aria-label={t('ui.models.progress-aria', 'Tiến độ tải mô hình')} />}
     {available.map(display => {
       const state = models[display.model!.checksumSha256]; const renderState = renderStates[display.id];
       if (state?.status !== 'error' && !failedRender(display)) return null;
       const retriesRemaining = state?.status === 'error' ? state.retriesRemaining : 3 - renderState.attempts;
       const isCoolingDown = state?.status === 'error' && state.retryAt > Math.max(now, Date.now());
-      return <Group key={display.id} gap="sm"><Text size="sm" c="red.8">{t('ui.models.failed', 'Không tải được mô hình: {name}.', { name: display.title })} {state?.status === 'error' ? modelMessage(state.message, t) : t('ui.models.render-error', 'Lỗi hiển thị mô hình.')}</Text>
+      return <Group key={display.id} gap="sm"><Text size="sm" c="var(--model-error, var(--mantine-color-red-8))">{t('ui.models.failed', 'Không tải được mô hình: {name}.', { name: display.title })} {state?.status === 'error' ? modelMessage(state.message, t) : t('ui.models.render-error', 'Lỗi hiển thị mô hình.')}</Text>
         <Button size="xs" variant="light" disabled={retriesRemaining === 0 || isCoolingDown}
           onClick={() => state?.status === 'error' ? onRetry(display.model!.checksumSha256) : onRetryRender?.(display.id)}>{t('ui.models.retry', 'Thử lại {name}', { name: display.title })}</Button>
         <Text size="xs">{retriesRemaining === 0 ? t('ui.models.no-retries', 'Đã hết lượt thử. Vui lòng mở lại 3D hoặc liên hệ quản trị.')

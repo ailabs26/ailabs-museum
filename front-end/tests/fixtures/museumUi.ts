@@ -1,5 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+// Cold imports and software WebGL can exceed Playwright's 5 s assertion deadline.
+export const sceneReady = { timeout: 30_000 };
+
 /** Select the active catalogue; the inert page keeps its geometry for scroll restoration. */
 export function museumExhibitButton(page: Page, name: string) {
   return page.locator('#museum-catalogue').getByRole('button', { name, exact: true, includeHidden: true });

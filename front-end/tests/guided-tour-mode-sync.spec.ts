@@ -1,3 +1,4 @@
+import { sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -43,7 +44,7 @@ test('a blocked 3D step transfers to its matching paused 2D detail', async ({ pa
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing');
+  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', sceneReady);
   await page.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true }).click();
   await expect(controls3d).toHaveAttribute('data-phase', 'blocked');
 
@@ -132,6 +133,8 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
   const first = roomA.exhibits[0];
   await installMuseumApi(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Keep rendering and route transitions live, but measure dwell in browser time.
+  await page.clock.install();
   await page.goto(`/collection/sculpture/exhibits/${first.id}`);
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
 
@@ -142,29 +145,36 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
 
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
-  await expect(controls3d).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
-  await page.waitForTimeout(5_000);
+  async function resumeIn3d() {
+    await expect(controls3d).toHaveAttribute('data-status', 'paused');
+    const resume = page.getByRole('button', { name: 'Tiếp tục', exact: true });
+    await expect(resume).toBeEnabled();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await resume.evaluate(button => button.click());
+    // React can schedule the camera effect after the first animation frame.
+    await expect.poll(async () => {
+      await page.clock.runFor(16);
+      return controls3d.getAttribute('data-phase');
+    }, { timeout: 30_000, intervals: [50, 100, 200] }).toBe('viewing');
+  }
+  await resumeIn3d();
+  await page.clock.fastForward(5_000);
 
-  await page.getByRole('button', { name: 'Tiếp tục trong 2D', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục trong 2D', exact: true }).evaluate(button => button.click());
+  await page.clock.resume();
   const controls2d = page.getByRole('region', { name: 'Điều khiển tham quan 2D', exact: true });
   await expect(page).toHaveURL(`/collection/sculpture/exhibits/${first.id}`);
   await expect(controls2d).toContainText('Đã tạm dừng');
   await expect(controls2d).toContainText('1/5');
-  await page.waitForTimeout(30_000);
+  await page.clock.fastForward(30_000);
   await expect(page).toHaveURL(new RegExp(`${first.id}$`));
   await expect(controls2d).toContainText('1/5');
 
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
-  await page.waitForTimeout(9_000);
+  await resumeIn3d();
+  await page.clock.fastForward(9_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', first.id);
-  await page.waitForTimeout(2_000);
+  await page.clock.fastForward(2_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', roomA.exhibits[1].id);
 });

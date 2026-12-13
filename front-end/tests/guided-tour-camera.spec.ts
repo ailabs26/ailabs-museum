@@ -5,7 +5,7 @@ import { roomA, roomB, envelope } from './fixtures/museumContent';
 import { installXrSimulation } from './fixtures/museumXr';
 import { createMuseumGlb, installFiveModels } from './fixtures/museumGlb';
 import { createHash } from 'node:crypto';
-import { openTourTools } from './fixtures/museumUi';
+import { openTourTools, sceneReady } from './fixtures/museumUi';
 import type { Object3D } from 'three';
 
 test.setTimeout(120_000);
@@ -60,7 +60,8 @@ test('arrival selects in CMS order, dwell pauses with time remaining, completes 
 });
 
 test('normal travel detours colliders, pauses at actual pose, replans on Next and yields to WASD', async ({ page }, info) => {
-  // Keep software-rendered travel within the timeout while retaining real RAF motion.
+  // Longest detour uses real RAF motion, capped at 50 ms of travel per frame.
+  test.setTimeout(210_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await open(page, false);
@@ -89,7 +90,7 @@ test('normal travel detours colliders, pauses at actual pose, replans on Next an
   expect(await position(page)).toEqual(paused);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   try {
-    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 90_000 });
+    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 160_000 });
   } finally {
     await info.attach('guided-camera-samples.json', { contentType: 'application/json', body: JSON.stringify(await page.evaluate(() => ({
       samples: Reflect.get(window, 'guidedSamples'), rotations: Reflect.get(window, 'guidedRotations'), frames: window.museumProbe.at(-1)!.frames,
@@ -101,8 +102,8 @@ test('normal travel detours colliders, pauses at actual pose, replans on Next an
   const samples = await page.evaluate(() => Reflect.get(window, 'guidedSamples') as number[][]);
   expect(samples.length).toBeGreaterThan(10);
   for (const [x, , z] of samples) {
-    expect(Math.abs(x)).toBeLessThanOrEqual(6.55);
-    expect(Math.abs(z)).toBeLessThanOrEqual(7.55);
+    expect(Math.abs(x)).toBeLessThanOrEqual(11.55);
+    expect(Math.abs(z)).toBeLessThanOrEqual(12.55);
     expect(Math.abs(x) < 1.47 && Math.abs(z) < 1.47).toBe(false);
   }
   const orientation = await page.evaluate(() => ({ rotations: Reflect.get(window, 'guidedRotations') as number[][], rolls: Reflect.get(window, 'guidedRolls') as number[] }));
@@ -140,7 +141,7 @@ test('XR and actual context loss pause without auto-resume or replacing the Canv
     const record = window.museumProbe.at(-1)!;
     return { origin: record.camera!.deref()!.parent!.position.toArray(), frames: record.frames };
   });
-  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.frames)).toBeGreaterThan(tracked.frames + 3);
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.frames), { timeout: 15_000 }).toBeGreaterThan(tracked.frames + 3);
   expect(await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.toArray())).toEqual(tracked.origin);
   await page.evaluate(() => window.museumXrFixture.session!.end());
   await expect(page.locator('[data-xr-phase="idle"]')).toBeVisible();
@@ -217,6 +218,13 @@ test.describe('mobile guided controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('reduced motion and touch takeover retain usable controls and readable details', async ({ page }, info) => {
     await open(page);
+    const dock = page.getByRole('group', { name: 'Chọn nhanh hiện vật', exact: true });
+    const offset = () => dock.evaluate(list => list.scrollLeft);
+    await page.getByRole('button', { name: 'Cuộn danh sách hiện vật sang phải', exact: true }).tap();
+    await expect.poll(offset).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Cuộn danh sách hiện vật sang trái', exact: true }).tap();
+    await expect.poll(offset).toBe(0);
+    await expect(dock.locator('[aria-pressed="true"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).tap();
     await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
     await page.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true }).tap();
@@ -230,7 +238,11 @@ test.describe('mobile guided controls', () => {
     await page.screenshot({ path: info.outputPath('guided-mobile.png') });
     const controls = await bar(page).boundingBox(), exit = await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).boundingBox();
     expect(controls!.y).toBeGreaterThan(exit!.y + exit!.height);
-    await page.getByRole('button', { name: 'Di chuyển bằng joystick', exact: true }).tap();
+    const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick', exact: true });
+    const stick = (await joystick.boundingBox())!;
+    const detail = (await page.getByRole('complementary', { name: 'Chi tiết hiện vật' }).boundingBox())!;
+    expect(detail.x).toBeGreaterThanOrEqual(stick.x + stick.width);
+    await joystick.tap();
     await expect(bar(page)).toHaveAttribute('data-status', 'paused');
   });
 });
@@ -254,13 +266,13 @@ test('late translated canvas label never strands a moving request', async ({ pag
 test('native fullscreen close and immediate reopen preserve explicit tour ownership', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).click();
-  await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
+  await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', sceneReady);
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
     await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
     await expect(bar(page)).toHaveAttribute('data-status', 'paused');
     await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
+    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', sceneReady);
     await waitForRendererIdle(page);
     await expect(page.locator('canvas')).toHaveCount(1);
   }
@@ -286,12 +298,12 @@ test('a reset command finishes in its DOM action before subsequent manual moveme
   await open(page);
   await page.locator('summary[aria-label="Thêm điều khiển"]').click();
   await page.getByRole('button', { name: 'Lùi xa', exact: true }).click();
-  expect((await position(page))[2]).toBeGreaterThan(5.8);
+  expect((await position(page))[2]).toBeGreaterThan(10.4);
   const reset = await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).evaluate(button => {
     button.click();
     return window.museumProbe.at(-1)!.camera!.deref()!.position.toArray();
   });
-  expect(reset).toEqual([0, 2.6, 5.8]);
+  expect(reset).toEqual([0, 2.18, 10.4]);
   const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
   await canvas.focus();
   await page.keyboard.down('Shift'); await page.keyboard.down('d');
@@ -335,6 +347,7 @@ test('a replacement GLB clears an obsolete render failure for the same exhibit',
 });
 
 test('resume at an arrived pose completes on the first frame with reduced motion off', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   const clockStart = new Date('2026-11-09T00:00:00Z');
@@ -344,7 +357,11 @@ test('resume at an arrived pose completes on the first frame with reduced motion
   await page.clock.pauseAt(new Date('2026-11-09T00:01:00Z'));
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).evaluate(button => button.click());
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'focusing');
-  await page.clock.runFor(6000);
+  // Advance one frame per 50 ms (the navigation delta cap) on software WebGL.
+  // The resume assertion below still allows only one 16 ms frame.
+  for (let frame = 0; frame < 300 && await bar(page).getAttribute('data-phase') === 'moving'; frame++) {
+    await page.clock.fastForward(50);
+  }
   await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
   const arrived = await position(page);
   await page.getByRole('button', { name: 'Tạm dừng', exact: true }).evaluate(button => button.click());

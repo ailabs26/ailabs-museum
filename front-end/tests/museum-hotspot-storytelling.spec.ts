@@ -144,8 +144,9 @@ test('refetch preserves the same hotspot with current copy, then clears removed 
 });
 
 test('focus frames the selected marker along a safe route and returns to demand rendering', async ({ page }, info) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 800, height: 600 });
+  // Each rendered frame advances at most 50 ms. Preserve every path sample on software WebGL.
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 640, height: 480 });
   await setup(page);
   await installRendererProbe(page);
   await open(page);
@@ -165,7 +166,7 @@ test('focus frames the selected marker along a safe route and returns to demand 
   await markerButton(page, 'Chất liệu').click();
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'focusing');
   await expect(chapter(page)).toContainText(annotations[1].body);
-  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 60_000 });
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 135_000 });
   await waitForRendererIdle(page);
   const samples = await page.evaluate(() => Reflect.get(window, 'storyCameraSamples') as number[][]);
   const projection = await page.evaluate(hotspotId => {

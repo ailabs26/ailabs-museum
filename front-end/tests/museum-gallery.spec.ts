@@ -1,16 +1,21 @@
+import { sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installMuseumApi } from './fixtures/museumApi';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
+
+test.setTimeout(60_000);
 
 test('gallery uses local PBR finishes and shared instanced architecture', async ({ page }, info) => {
   await installMuseumApi(page); await installRendererProbe(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await waitForGallerySurfaces(page);
-  await expect.poll(async () => (await readRendererProbe(page)).at(-1)?.textures ?? 0).toBeGreaterThanOrEqual(14);
+  // Texture assignment precedes GPU upload on the next demand frame.
+  await waitForRendererIdle(page);
+  expect((await readRendererProbe(page)).at(-1)!.textures).toBeGreaterThanOrEqual(14);
   const finishes = await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const materials = new Set<string>(); let instances = 0;
@@ -49,7 +54,7 @@ test('contact shadow outside the plinth leaves walkable floor unselected', async
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.camera?.deref())).toBe(true);
   await page.evaluate(() => {
     const record = window.museumProbe.at(-1)!, camera = record.camera!.deref()!;
@@ -67,7 +72,7 @@ test('photo exports a PNG matching the fullscreen drawing buffer', async ({ page
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible(); await waitForGallerySurfaces(page);
+  await expect(canvas).toBeVisible(sceneReady); await waitForGallerySurfaces(page);
   const buffer = await canvas.evaluate((node: HTMLCanvasElement) => ({ width: node.width, height: node.height }));
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Chụp ảnh', exact: true }).click();
@@ -89,7 +94,7 @@ test('decoded gallery finishes reach the GPU without a camera action', async ({ 
   });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await waitForGallerySurfaces(page); await waitForRendererIdle(page);
   expect((await readRendererProbe(page)).at(-1)!.textures).toBeGreaterThanOrEqual(14);
 });
@@ -107,7 +112,7 @@ test('late surface downloads repaint an idle room without camera input', async (
     await page.goto('/tour');
     await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
     const canvas = page.getByLabel('Phòng trưng bày 3D');
-    await expect(canvas).toBeVisible();
+    await expect(canvas).toBeVisible(sceneReady);
     await expect.poll(async () => (await readRendererProbe(page)).at(-1)?.calls ?? 0).toBeGreaterThan(0);
     await waitForRendererIdle(page);
     const before = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL());

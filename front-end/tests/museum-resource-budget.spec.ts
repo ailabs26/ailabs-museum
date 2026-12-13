@@ -23,6 +23,10 @@ test('static gallery stays within the reduced draw and resource budgets', async 
 
 test('repeated room switches release previous contexts and keep current-room resources bounded', async ({ page }) => {
   test.setTimeout(90_000);
+  // Keep the seven switches inside the 30 s query freshness window, even on software WebGL.
+  // Only Date is fixed. Animation frames, timers and renderer teardown run in real time.
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
   const requests = await installMuseumApi(page);
   await installRendererProbe(page);
   await page.goto('/tour');
@@ -54,11 +58,12 @@ test('repeated room switches release previous contexts and keep current-room res
     else budgets.set(slug, current);
     await expect(page.locator('#museum-catalogue li')).toHaveCount(slug === 'sculpture' ? 5 : 1);
   }
-  // Room details are cached (staleTime 30 s), so revisits reuse them; a slow software
-  // renderer may outlive that window once, but never refetch on every one of the 4/3 visits.
-  expect(requests.filter((path) => path === '/api/rooms/sculpture').length).toBeLessThan(4);
-  expect(requests.filter((path) => path === '/api/rooms/ceramics').length).toBeLessThan(3);
+  expect(requests.filter(path => path === '/api/rooms/sculpture')).toHaveLength(1);
+  expect(requests.filter(path => path === '/api/rooms/ceramics')).toHaveLength(1);
   expect(requests).not.toContain('/api/rooms/empty');
+  await page.clock.setFixedTime(now + 31_000);
+  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await expect.poll(() => requests.filter(path => path === '/api/rooms/ceramics')).toHaveLength(2);
   await page.getByRole('button', { name: 'Thoát tham quan' }).click();
   await expect.poll(async () => (await readRendererProbe(page)).filter((item) => item.live).length).toBe(0);
 });
