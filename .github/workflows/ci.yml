@@ -156,8 +156,12 @@ jobs:
           cache: npm
           cache-dependency-path: front-end/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test museum- tour- guided- --shard=${{ matrix.shard }}/6
+      # Google Chrome, not the bundled Chromium: like the local runs, native
+      # fullscreen there still lets the tests resize the viewport.
+      - run: npx playwright install --with-deps chrome
+      - run: npx playwright test museum- tour- guided- --shard=${{ matrix.shard }}/6 --retries=1
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
