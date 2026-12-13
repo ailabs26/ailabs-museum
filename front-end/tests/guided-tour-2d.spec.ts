@@ -191,7 +191,9 @@ test('controls stay in the viewport and support keyboard navigation on a narrow 
   await page.screenshot({ path: testInfo.outputPath('guided-tour-2d-390.png'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: testInfo.outputPath('guided-tour-2d-desktop.png'), fullPage: true });
-  await page.evaluate(() => { document.documentElement.style.zoom = '200%'; });
+  // 200% browser zoom of a 1440×900 window = a 720×450 CSS viewport. CSS `zoom` on <html>
+  // would not trigger the responsive media queries that real browser zoom does.
+  await page.setViewportSize({ width: 720, height: 450 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const next = controls.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true });
   await next.focus();
