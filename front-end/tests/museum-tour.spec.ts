@@ -5,13 +5,17 @@ import { installRendererProbe } from './fixtures/museumProbe';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
+// Match museum-navigation on cold software WebGL. Recovery and interaction assertions keep their own deadlines.
+test.setTimeout(60_000);
+const sceneReady = { timeout: 30_000 };
+
 // Compare rendered scene pixels, excluding focus outlines and the DOM toolbar.
 const SCENE_CAPTURE = { style: 'canvas { outline: none !important; } [aria-label="Điều khiển góc nhìn"], [data-navigation-mode] { visibility: hidden !important; }' };
 
 test('opening and stopping the scene keep keyboard focus in the tour', async ({ page }) => {
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeAttached({ timeout: 15_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeAttached(sceneReady);
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeFocused();
   await page.getByRole('button', { name: 'Thoát tham quan' }).click();
   await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
@@ -21,7 +25,7 @@ test('gallery resizes on mobile and caps the drawing buffer', async ({ page }, t
   await page.goto('/tour.html');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: testInfo.outputPath('gallery-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -33,14 +37,12 @@ test('gallery resizes on mobile and caps the drawing buffer', async ({ page }, t
 });
 
 test('zoom stops at both safe boundaries', async ({ page }) => {
-  // Many real clicks + pixel captures can exceed 30s on software WebGL.
-  test.setTimeout(60_000);
   await installRendererProbe(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await expect(canvas).toBeVisible(sceneReady);
   // At 0.55 m per click the expanded aisle needs more than 20 steps to the rear wall.
   for (const [label, stop] of [['Đến gần', 1.47], ['Lùi xa', 12.55]] as const) {
     await openMuseumTools(page);
@@ -58,7 +60,7 @@ test('reduced motion stops camera inertia when the drag ends', async ({ page }) 
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 100);
   await page.mouse.down();
@@ -72,7 +74,7 @@ test('unrecovered context exits the renderer after its deadline and focuses a re
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   await canvas.evaluate((element: HTMLCanvasElement) => {
     const context = element.getContext('webgl2');
     const extension = context?.getExtension('WEBGL_lose_context');
@@ -114,7 +116,7 @@ test('focused keyboard navigation and reset work without trapping focus', async 
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await expect(canvas).toBeVisible(sceneReady);
   await canvas.focus();
   const initial = await canvas.screenshot(SCENE_CAPTURE);
   const readCamera = () => page.evaluate(() => { const camera = window.museumProbe.at(-1)!.camera!.deref()!; return [camera.position.toArray(), camera.quaternion.toArray()]; });
@@ -139,7 +141,7 @@ test('mouse navigation changes the rendered view', async ({ page }) => {
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.locator('canvas');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   const before = await canvas.screenshot(SCENE_CAPTURE);
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -166,7 +168,7 @@ test('scene starts on demand and releases canvas when stopped', async ({ page })
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/tour.html');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible(sceneReady);
   await page.getByRole('button', { name: 'Thoát tham quan' }).click();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Trong phòng trưng bày' })).toBeVisible();
