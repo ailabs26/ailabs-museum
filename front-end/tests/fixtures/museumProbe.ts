@@ -9,13 +9,22 @@ interface ObservedRenderer {
   times: number[];
 }
 declare global {
-  interface Window { museumProbe: ObservedRenderer[] }
+  interface Window { museumProbe: ObservedRenderer[]; museumPendingFrames: Set<number> }
 }
 
 /** Test-only Three devtools observer. Weak references do not retain old scenes. */
 export async function installRendererProbe(page: Page) {
   await page.addInitScript(() => {
     window.museumProbe = [];
+    // SwiftShader can delay an already-scheduled R3F frame by more than a second;
+    // track pending animation frames so "idle" never means "a frame is still queued".
+    const pending = window.museumPendingFrames = new Set<number>();
+    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => {
+      const id: number = raf((time) => { pending.delete(id); callback(time); });
+      pending.add(id); return id;
+    };
+    window.cancelAnimationFrame = (id) => { pending.delete(id); caf(id); };
     const devtools = new EventTarget();
     Reflect.set(window, '__THREE_DEVTOOLS__', devtools);
     devtools.addEventListener('observe', (event) => {
@@ -87,7 +96,12 @@ export async function waitForGallerySurfaces(page: Page) {
 export async function waitForRendererIdle(page: Page) {
   await expect(async () => {
     const frames = (await readRendererProbe(page)).at(-1)!.frames;
+    // Let every animation frame already queued run (a delayed R3F frame included);
+    // unrelated rAF loops keep re-queuing new ids, so they do not block this check.
+    const queued = await page.evaluate(() => [...window.museumPendingFrames]);
+    await expect.poll(() => page.evaluate(ids => ids.some(id => window.museumPendingFrames.has(id)), queued),
+      { timeout: 5_000 }).toBe(false);
     await page.waitForTimeout(1000); // Longer than a software renderer's active frame interval.
     expect((await readRendererProbe(page)).at(-1)!.frames).toBe(frames);
-  }).toPass({ timeout: 10_000, intervals: [100, 200] });
+  }).toPass({ timeout: 20_000, intervals: [100, 200] });
 }
