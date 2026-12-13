@@ -217,6 +217,13 @@ test.describe('mobile guided controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('reduced motion and touch takeover retain usable controls and readable details', async ({ page }, info) => {
     await open(page);
+    const dock = page.getByRole('group', { name: 'Chọn nhanh hiện vật', exact: true });
+    const offset = () => dock.evaluate(list => list.scrollLeft);
+    await page.getByRole('button', { name: 'Cuộn danh sách hiện vật sang phải', exact: true }).tap();
+    await expect.poll(offset).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Cuộn danh sách hiện vật sang trái', exact: true }).tap();
+    await expect.poll(offset).toBe(0);
+    await expect(dock.locator('[aria-pressed="true"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).tap();
     await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
     await page.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true }).tap();
@@ -230,7 +237,11 @@ test.describe('mobile guided controls', () => {
     await page.screenshot({ path: info.outputPath('guided-mobile.png') });
     const controls = await bar(page).boundingBox(), exit = await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).boundingBox();
     expect(controls!.y).toBeGreaterThan(exit!.y + exit!.height);
-    await page.getByRole('button', { name: 'Di chuyển bằng joystick', exact: true }).tap();
+    const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick', exact: true });
+    const stick = (await joystick.boundingBox())!;
+    const detail = (await page.getByRole('complementary', { name: 'Chi tiết hiện vật' }).boundingBox())!;
+    expect(detail.x).toBeGreaterThanOrEqual(stick.x + stick.width);
+    await joystick.tap();
     await expect(bar(page)).toHaveAttribute('data-status', 'paused');
   });
 });
