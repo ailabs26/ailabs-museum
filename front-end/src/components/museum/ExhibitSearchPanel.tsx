@@ -8,21 +8,21 @@ import type { ExhibitSearchBinding } from '@/hooks/useExhibitSearchNavigation';
 import classes from './ExhibitSearchPanel.module.css';
 
 /** Normal list/buttons deliberately avoid incomplete combobox keyboard semantics. */
-export function ExhibitSearchPanel({ query, onQueryChange, results, roomSlug, navigation, activeHotspotId }: {
+export function ExhibitSearchPanel({ isOpen, setIsOpen, query, onQueryChange, results, roomSlug, navigation, activeHotspotId }: {
+  isOpen: boolean; setIsOpen: (open: boolean) => void;
   query: string; onQueryChange: (query: string) => void; results: readonly MuseumDisplay[];
   roomSlug: string; navigation: ExhibitSearchBinding;
   activeHotspotId?: string;
 }) {
   const { locale, t } = usePublicLocale();
   const text = (key: string, vi: string, en: string, params?: Record<string, string | number>) => t(`ui.room-search.${key}`, locale === 'vi' ? vi : en, params);
-  const [isOpen, setIsOpen] = useState(false);
   const [limit, setLimit] = useState(6);
   const opener = useRef<HTMLButtonElement>(null), input = useRef<HTMLInputElement>(null);
   const id = useId();
   const close = () => { setIsOpen(false); opener.current?.focus(); };
   useEffect(() => { setLimit(6); }, [query, results]);
   useEffect(() => { if (isOpen) input.current?.focus({ preventScroll: true }); }, [isOpen]);
-  useEffect(() => { if (activeHotspotId) setIsOpen(false); }, [activeHotspotId]);
+  useEffect(() => { if (activeHotspotId) setIsOpen(false); }, [activeHotspotId, setIsOpen]);
   useEffect(() => {
     if (!isOpen) return;
     const host = opener.current?.closest<HTMLElement>('[data-immersive-tour]');
@@ -36,23 +36,23 @@ export function ExhibitSearchPanel({ query, onQueryChange, results, roomSlug, na
     };
     host.addEventListener('keydown', escape);
     return () => host.removeEventListener('keydown', escape);
-  }, [isOpen]);
+  }, [isOpen, setIsOpen]);
   useEffect(() => {
     if (navigation.phase === 'arrived') {
       setIsOpen(false);
       opener.current?.focus();
     }
-  }, [navigation.phase]);
+  }, [navigation.phase, setIsOpen]);
   const phaseText = navigation.phase === 'moving' ? text('moving', 'Đang đi tới hiện vật…', 'Moving to exhibit…')
     : navigation.phase === 'arrived' ? text('arrived', 'Đã đến hiện vật.', 'Arrived at exhibit.')
       : navigation.phase === 'blocked' ? text('blocked', 'Không có đường đi an toàn. Bạn có thể đọc chi tiết 2D.', 'No safe route. You can read the 2D details.')
         : navigation.phase === 'cancelled' ? text('cancelled', 'Đã dừng điều hướng.', 'Navigation stopped.') : '';
   return <section className={classes.panel} aria-label={text('title', 'Tìm trong phòng', 'Search this room')}
     data-exhibit-search data-search-open={isOpen} data-search-phase={navigation.phase}>
-    <Button ref={opener} variant="default" fullWidth leftSection={<IconSearch size={18} aria-hidden="true" />}
+    <Button ref={opener} variant="default" title={text('title', 'Tìm trong phòng', 'Search this room')} aria-label={text('title', 'Tìm trong phòng', 'Search this room')}
       aria-expanded={isOpen} aria-controls={id} onClick={() => {
         if (isOpen) close(); else setIsOpen(true);
-      }}>{text('title', 'Tìm trong phòng', 'Search this room')}</Button>
+      }}><IconSearch size={20} aria-hidden="true" /></Button>
     {isOpen && <div id={id} className={classes.content}>
       <TextInput ref={input} label={text('input', 'Tìm hiện vật trong phòng', 'Find an exhibit in this room')}
         placeholder={text('placeholder', 'Tên hoặc từ khóa…', 'Name or keyword…')} value={query}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
-import { envelope, exhibit, ROOM_C_ID, roomC } from './fixtures/museumContent';
+import { envelope, exhibit, ROOM_C_ID, roomA, roomC } from './fixtures/museumContent';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
 import { installFiveModels } from './fixtures/museumGlb';
@@ -281,4 +281,65 @@ test('legacy GLB room: Rotunda shell, spots aimed at the real exhibits, no colli
   if (tier === 'low') expect(spots).toHaveLength(3);
   else expect(spots).toEqual([[-3.6, -2], [-1.8, 2], [0, -2], [1.8, 2], [3.6, -2]]);
   await page.screenshot({ path: info.outputPath('rotunda-legacy-glb.png') });
+});
+
+test('neutral room minimap follows projected plinths, camera turn, inspection and Home', async ({ page }) => {
+  const canvas = await openRoom(page, onSlots(5));
+  await expect(page.locator('[data-gallery-theme]')).toHaveAttribute('data-gallery-theme', 'aura');
+  const map = page.getByRole('group', { name: 'Sơ đồ mặt bằng phòng trưng bày' });
+  const dots = map.locator('g[role="button"]');
+  await expect(dots).toHaveCount(5);
+  for (const [index, [x, z]] of PRESENTED.entries()) {
+    const dot = map.getByRole('button', { name: `Đi tới Hiện vật ${index + 1}`, exact: true }).locator('circle').first();
+    expect(Number(await dot.getAttribute('cx'))).toBeCloseTo(50 + x * 88 / 24);
+    expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(54 + z * 96 / 26);
+  }
+  const marker = map.locator('[data-visitor-marker]');
+  const pose = () => marker.evaluate(element => {
+    const transform = (element as SVGGElement).transform.baseVal;
+    return [transform[0].matrix.e, transform[0].matrix.f, transform[1].angle];
+  });
+  await expect(marker).toHaveAttribute('transform', /translate/);
+  const start = await pose();
+  expect(start[0]).toBeCloseTo(50);
+  expect(start[1]).toBeCloseTo(92.4);
+  expect(start[2]).toBeCloseTo(0);
+  await canvas.press('ArrowRight');
+  await expect.poll(async () => (await pose())[2]).toBeGreaterThan(0);
+  await dots.first().press('Enter');
+  await expect.poll(async () => (await pose())[1]).not.toBeCloseTo(start[1]);
+  await expect(dots.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
+  await expect.poll(pose).toEqual(start);
+});
+
+test('five parsed GLBs rest on the projected V1 plinths with their own scale and marker', async ({ page }, info) => {
+  const { exhibits } = await installFiveModels(page);
+  await installRendererProbe(page);
+  const assigned = exhibits.map((item, index) => ({ ...item, positionX: SLOTS[index][0], positionZ: SLOTS[index][1] }));
+  await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits: assigned })));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tour?room=sculpture');
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await waitForRendererIdle(page);
+  const world = await page.evaluate(() => {
+    const scene = window.museumProbe.at(-1)!.scene!.deref()!;
+    scene.updateMatrixWorld(true);
+    const positions: Record<string, number[]> = {};
+    scene.traverse(node => {
+      const { modelLoaded, artifactId, hotspotId } = node.userData;
+      if (modelLoaded || hotspotId) {
+        const point = node.getWorldPosition(node.position.clone());
+        positions[hotspotId ?? artifactId] = [...point.toArray(), node.getWorldScale(node.scale.clone()).x];
+      }
+    });
+    return positions;
+  });
+  for (const [index, item] of assigned.entries()) {
+    const [x, z] = PRESENTED[index], base = index ? .72 : .48, scale = index ? 1.4 : 1.6;
+    expect(world[item.id]).toEqual([x, base, z, scale]);
+    expect(world[item.id + ':default'][1]).toBeCloseTo(base + 1.8 * scale + .22);
+  }
+  await page.screenshot({ path: info.outputPath('slots-parsed.png') });
 });

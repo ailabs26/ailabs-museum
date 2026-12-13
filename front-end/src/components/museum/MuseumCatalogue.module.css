@@ -5,3 +5,11 @@
 .card button { margin-top: auto; color: #305f56; min-height: 44px; }
 .card[data-selected='true'] button { color: white; }
 .preview { --public-surface: #efe9de; --public-muted: #60695f; margin: -8px -8px 20px; border-radius: 8px; }
+
+:global([data-catalogue]) .card { --mantine-color-dimmed: #d8cdbd; padding: 14px; background: #fff6df0d; color: #fff7e8; border-color: #eacb9244; }
+:global([data-catalogue]) .card[data-selected='true'] { border-color: #e8bd7f; }
+:global([data-catalogue]) .card button { background: #28594d; color: white; }
+:global([data-catalogue]) .card h3 { font-size: 19px; }
+:global([data-catalogue]) .preview { max-height: 104px; margin: 0 0 10px; min-height: 0; }
+:global([data-catalogue]) .card p { font-size: 13px; }
+:global([data-catalogue]) .card :global(.mantine-Badge-root) { color: #ffe1ac; background: #d39c482b; }

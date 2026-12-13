@@ -1,3 +1,4 @@
+import { IconBook2, IconBuildingBank } from '@tabler/icons-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Container, Group, NativeSelect, Stack, Text, Title } from '@mantine/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -276,8 +277,10 @@ export function MuseumPage() {
               search={{ ...searchNavigation.binding, onNavigate: handleSearchNavigate }} roomSlug={detail.slug}
               wayfinding={<>
                 <GuidedTourBar controller={guided} title={displays.find(display => display.id === guided.tour.currentStep?.exhibitId)?.title} onContinue2D={handleContinue2d} />
-                <details data-catalogue className={classes.immersiveCatalogue} open={displays.length === 0 ? true : undefined}><summary>{t('ui.tour.catalogue-summary', 'Danh mục hiện vật')}</summary>
-                  <Button m="sm" variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>{catalogue}
+                <details name="tour-panels" data-catalogue className={classes.immersiveCatalogue}>
+                  <summary title={t('ui.tour.catalogue-summary', 'Danh mục hiện vật')}><IconBook2 size={20} aria-hidden="true" />{t('ui.tour.catalogue-summary', 'Danh mục hiện vật')}</summary>
+                  <div>
+                  <Button m="sm" variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>{catalogue}</div>
                 </details>
               </>}
               activeHotspotId={story?.hotspot.id} onSelectHotspot={handleSelectHotspot}
@@ -292,7 +295,8 @@ export function MuseumPage() {
           </Alert> : <MuseumLoading text={t('ui.tour.loading-room', 'Đang tải phòng trưng bày…')} />}
         </div>}
         <div className={classes.immersiveRoomSelect}>
-          <NativeSelect aria-label={t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''}
+          <IconBuildingBank size={20} aria-hidden="true" />
+          <NativeSelect title={t('ui.tour.room-select', 'Chọn phòng trưng bày')} aria-label={t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''}
             onChange={event => handleSelectRoom(event.currentTarget.value)} data={rooms.data?.map(item => ({ value: item.slug, label: item.name })) ?? []} />
         </div>
         <div className={`${classes.immersiveDetail} ${guided.camera.hasSession ? classes.guidedDetail : ''} ${story ? classes.storyDetail : ''}`}>{detailPanel}</div>

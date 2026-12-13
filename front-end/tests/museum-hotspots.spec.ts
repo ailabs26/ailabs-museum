@@ -232,7 +232,9 @@ for (const failure of [401, 403, 404, 500, 502, 'network', 'timeout', 'corrupt',
     }); return { models, fallbacks };
   });
   // Download status can precede the first canvas frame and probe observation.
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => Object.keys((await snapshot()).models)).toHaveLength(4);
+  if (failure === 404) await page.screenshot({ path: info.outputPath('model-failure.png') });
   const before = await snapshot(); expect(Object.keys(before.models)).toHaveLength(4); expect(before.fallbacks).toEqual([exhibits[1].id]);
   await selectMuseumHotspot(page, `Điểm tương tác ${exhibits[1].name}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[1].description);
