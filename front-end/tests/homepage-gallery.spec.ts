@@ -404,13 +404,19 @@ test('gallery slides right on a timer, supports manual controls and can be pause
   const left = stage.locator('[data-gallery-photo]').nth(1).getByRole('img');
   await expect(title).toHaveText('Slide exhibit 1');
   await expect(left).toHaveAttribute('alt', 'Alt 2');
+  // Focus trong gallery tạm dừng autoplay; dừng đồng hồ rồi blur để timer bắt đầu lại đúng mốc đã dừng.
+  const controls = page.getByRole('group', { name: 'Điều khiển trình chiếu hiện vật' });
+  await controls.getByRole('button', { name: 'Ảnh tiếp theo' }).focus();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
   // Ảnh ở ô trái trượt vào ô giữa sau mỗi lượt.
-  await page.clock.runFor(6_100);
+  await page.clock.runFor(3_900);
+  await expect(title).toHaveText('Slide exhibit 1');
+  await page.clock.runFor(200);
   await expect(title).toHaveText('Slide exhibit 2');
   await expect(stage.locator(primarySelector).getByRole('img')).toHaveAttribute('alt', 'Alt 2');
 
-  const controls = page.getByRole('group', { name: 'Điều khiển trình chiếu hiện vật' });
   await controls.getByRole('button', { name: 'Ảnh trước' }).click();
   await expect(title).toHaveText('Slide exhibit 1');
   await controls.getByRole('button', { name: 'Ảnh tiếp theo' }).click();
@@ -423,7 +429,7 @@ test('gallery slides right on a timer, supports manual controls and can be pause
   await expect(title).toHaveText('Slide exhibit 3');
   await controls.getByRole('button', { name: 'Tiếp tục trình chiếu' }).click();
   await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.clock.runFor(6_100);
+  await page.clock.runFor(4_100);
   await expect(title).toHaveText('Slide exhibit 4');
 });
 

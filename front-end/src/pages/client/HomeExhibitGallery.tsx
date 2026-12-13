@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActionIcon } from '@mantine/core';
 import { IconArrowRight, IconChevronLeft, IconChevronRight, IconPhoto, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
+import { env } from '@/core/config/env';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 import type { HomeHeroSlide } from '@/helpers/homeHeroSlides';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
@@ -10,8 +11,8 @@ import classes from './HomePage.module.css';
 
 const MOTION_QUERY = '(min-width: 64em) and (min-height: 42em) and (prefers-reduced-motion: no-preference)';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-/** Thời gian mỗi lượt trượt; đủ dài để đọc tên hiện vật trước khi ảnh đổi. */
-const AUTOPLAY_MS = 6000;
+/** Thời gian mỗi lượt trượt, cấu hình qua VITE_HOME_GALLERY_INTERVAL_SECONDS. */
+const AUTOPLAY_MS = env.homeGalleryIntervalSeconds * 1000;
 
 type Direction = 'next' | 'prev';
 
