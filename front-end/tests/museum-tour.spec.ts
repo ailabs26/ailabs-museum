@@ -175,7 +175,7 @@ test('HTML entry and SPA route expose the museum with public navigation', async 
   }
   await exitMuseumIfOpen(page);
   await page.getByRole('banner').getByRole('link', { name: 'Aura Museum — Trang chủ', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Chạm vào Di sản/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Chạm vào di sản\./ })).toBeVisible();
   await page.goto('/admin/login');
   await expect(page.locator('input[type="password"]')).toBeVisible();
 });
