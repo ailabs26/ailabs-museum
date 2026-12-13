@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
+import { openTourTools } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => {
   await installMuseumApi(page);
@@ -34,6 +35,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await expect(panel).toBeVisible();
     expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
     await panel.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).click();
+    await openTourTools(page);
     await page.getByText('Danh mục hiện vật', { exact: true }).click();
     await expect(page.getByRole('list', { name: 'Các hiện vật' })).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết Hiện vật 1', exact: true }).click();
