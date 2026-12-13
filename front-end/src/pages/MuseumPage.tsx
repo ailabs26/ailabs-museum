@@ -225,13 +225,6 @@ export function MuseumPage() {
             {detail && <Title order={2} className={classes.roomName} data-motion="enter">{detail.name}</Title>}
           </div>
           <div className={classes.toolbarActions}>
-            {rooms.data && rooms.data.length > 0 && (
-              <NativeSelect className={classes.roomSelect} label={isSceneOpen ? t('ui.tour.room-select-page', 'Phòng trưng bày (trang)') : t('ui.tour.room-select', 'Chọn phòng trưng bày')} value={selectedSlug ?? ''} onChange={(event) => handleSelectRoom(event.currentTarget.value)}
-                data={[
-                  ...(!selectedRoom ? [{ value: selectedSlug ?? '', label: t('ui.collection.room-unavailable', 'Phòng không khả dụng'), disabled: true }] : []),
-                  ...rooms.data.map((item) => ({ value: item.slug, label: item.name })),
-                ]} />
-            )}
             <Button variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>
           </div>
         </Group>

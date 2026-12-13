@@ -6,8 +6,6 @@
 .toolbarActions { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
 @media (max-width: 36em) { .toolbarActions { flex-wrap: wrap; } }
 .toolbar { padding: 18px 0; border-block: 1px solid var(--public-border); }
-.roomSelect { width: min(100%, 320px); }
-.roomSelect select { min-height: 44px; background: #fcfaf5; border-color: #c6bcaa; color: #263b36; color-scheme: light; }
 .introTitle { max-width: 15ch; font: 500 clamp(2.8rem, 6vw, 6rem)/.9 var(--public-font-display); letter-spacing: -.045em; color: inherit; text-wrap: balance; }
 .stage { display: grid; gap: 16px; min-width: 0; }
 .stageDetails { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
