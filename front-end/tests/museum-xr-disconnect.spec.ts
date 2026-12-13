@@ -76,16 +76,19 @@ for (const order of ['end-first', 'device-first'] as const) {
       // without repeating catalogue/focus setup in the web recovery interval.
       const selection = exhibits[[4, 2, 4][cycle]];
       await enter(page);
-      const point = await page.evaluate(id => {
+      // The front plinth hides the rear plaque from Home. Aim above that plinth for the rear model.
+      const point = await page.evaluate(({ id, rear }) => {
         const record = window.museumProbe.at(-1)!, scene = record.scene!.deref()!;
         scene.updateMatrixWorld(true);
         let point: number[] | undefined;
         scene.traverse(object => {
-          if (object.userData.museumLabel && object.parent?.userData.artifactId === id) point = object.getWorldPosition(record.camera!.deref()!.position.clone()).toArray();
+          const target = rear ? object.userData.hotspotId && object.userData.artifactId === id
+            : object.userData.museumLabel && object.parent?.userData.artifactId === id;
+          if (target) point = object.getWorldPosition(record.camera!.deref()!.position.clone()).toArray();
         });
-        if (!point) throw new Error('Expected a rendered exhibit label');
+        if (!point) throw new Error('Expected a rendered marker or plaque');
         return point;
-      }, selection.id);
+      }, { id: selection.id, rear: cycle === 1 });
       await aimXr(page, point);
       await page.evaluate(() => window.museumXrFixture.select());
       await expect(museumExhibitButton(page, `Xem chi tiết ${selection.name}`)).toHaveAttribute('aria-pressed', 'true');
@@ -139,7 +142,7 @@ for (const order of ['end-first', 'device-first'] as const) {
 test('F13 blurred visibility ignores select and snap-turn, hidden ends the session', async ({ page }) => {
   await installXrSimulation(page); await installFiveModels(page); await openRoom(page);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2'); await enter(page);
-  await aimXr(page, [1.8, 3.16, 2]);
+  await aimXr(page, [1.8, .72 + 1.8 * 1.32 + .22, 2]);
   const before = await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.rotation.y);
   await page.evaluate(() => { window.museumXrFixture.visibility('visible-blurred'); window.museumXrFixture.axes[2] = 0.9; window.museumXrFixture.select(); });
   // Two native scheduling boundaries demonstrate that frames continue while input is suspended.

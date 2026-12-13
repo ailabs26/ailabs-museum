@@ -51,6 +51,8 @@ it('faces the in-world panel toward the headset under a translated and rotated o
     const panel = new Group(); origin.add(panel);
     const pose = new Matrix4().makeTranslation(0.2, 1.7, -0.3);
     placeXrPanel(panel, pose); origin.updateMatrixWorld(true);
+    // Even the right edge of the 1.6 m wide panel clears a straight-ahead ray.
+    expect(panel.position.x + .8 * Math.cos(panel.rotation.y)).toBeLessThan(.2);
     const head = origin.localToWorld(new Vector3(0.2, 1.7, -0.3));
     const direction = head.sub(panel.getWorldPosition(new Vector3())).normalize();
     expect(panel.getWorldDirection(new Vector3()).dot(direction)).toBeGreaterThan(0.99);

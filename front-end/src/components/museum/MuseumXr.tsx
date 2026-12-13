@@ -33,13 +33,13 @@ export function MuseumXr({ available, displays, selectedId, activeHotspotId, onS
   const reticles = useRef<(Mesh | null)[]>([]);
   const runtime = useMemo(() => ({
     matrix: new Matrix4(), position: new Vector3(), direction: new Vector3(), rotation: new Quaternion(), scale: new Vector3(),
-    head: new Vector3(), ray: new Raycaster(), targets: new Map<XRInputSource, XrTarget | null>(),
+    head: new Vector3(), ray: new Raycaster(undefined, undefined, 0,
+      Math.hypot(MUSEUM_ROOM_SIZE.width, MUSEUM_ROOM_SIZE.depth, MUSEUM_ROOM_SIZE.height)), targets: new Map<XRInputSource, XrTarget | null>(),
     pressed: new Set<XRInputSource>(), snapLatched: new Set<XRInputSource>(), lastSnap: 0,
     hover: '', dwellKey: '', dwellStart: 0, dwellFired: false,
     forward: new Vector3(0, 0, -1),
     poseValid: false,
   }), []);
-  runtime.ray.far = 12;
   useEffect(() => { setPage(0); }, [selectedId, activeHotspotId]);
   useEffect(() => {
     let snapshot: { parent: typeof camera.parent; position: Vector3; quaternion: Quaternion; scale: Vector3; fov?: number; zoom: number } | null = null;

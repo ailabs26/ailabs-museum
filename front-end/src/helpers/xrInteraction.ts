@@ -46,6 +46,8 @@ export function placeXrPanel(panel: Group, referencePose: Matrix4) {
   const head = new Vector3().setFromMatrixPosition(referencePose);
   const forward = new Vector3(0, 0, -1).transformDirection(referencePose); forward.y = 0;
   if (forward.lengthSq() < 0.01) forward.set(0, 0, -1); forward.normalize();
+  // Keep the 1.6 m wide panel to the left of the entrance sightline and controller rays.
+  forward.applyAxisAngle(new Vector3(0, 1, 0), Math.PI / 4);
   panel.position.copy(head).addScaledVector(forward, 1.6); panel.position.y = head.y - 0.05;
   // Both pose and panel are origin-local; Object3D.lookAt takes world space.
   panel.rotation.set(0, Math.atan2(-forward.x, -forward.z), 0);
