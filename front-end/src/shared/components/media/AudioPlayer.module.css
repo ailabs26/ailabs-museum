@@ -14,14 +14,14 @@
   gap: 8px 16px;
 }
 .title { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.title svg, .volumeLabel svg { flex-shrink: 0; }
+.title svg { flex-shrink: 0; }
 .title p { min-width: 0; }
 .header > p { margin-left: auto; }
 .seek { display: block; width: 100%; }
 .times { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); font-variant-numeric: tabular-nums; }
 .playback { flex-shrink: 0; }
-.volume { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.volumeLabel { display: flex; align-items: center; }
+.volume { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.muteButton { flex-shrink: 0; color: var(--mantine-color-text); }
 .volume input { width: 120px; }
 .player input[type='range'] { min-height: 44px; margin: 0; accent-color: var(--mantine-primary-color-filled); cursor: pointer; }
 .player input:disabled { cursor: default; }

@@ -3951,6 +3951,42 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.audio.mute",
+    context: "Nút loa: tắt tiếng",
+    values: {
+      vi: "Tắt tiếng",
+      en: "Mute",
+      fr: "Couper le son",
+      zh: "静音",
+      ko: "음소거",
+      ja: "ミュート",
+    },
+  },
+  {
+    namespace: "ui.audio.unmute",
+    context: "Nút loa: bật lại tiếng",
+    values: {
+      vi: "Bật tiếng",
+      en: "Unmute",
+      fr: "Réactiver le son",
+      zh: "取消静音",
+      ko: "음소거 해제",
+      ja: "ミュート解除",
+    },
+  },
+  {
+    namespace: "ui.audio.muted",
+    context: "Giá trị đọc của thanh âm lượng khi tắt tiếng",
+    values: {
+      vi: "Đã tắt tiếng",
+      en: "Muted",
+      fr: "Son coupé",
+      zh: "已静音",
+      ko: "음소거됨",
+      ja: "ミュート中",
+    },
+  },
+  {
     namespace: "ui.audio.subtitles",
     context: "Tiêu đề phụ đề",
     values: {
