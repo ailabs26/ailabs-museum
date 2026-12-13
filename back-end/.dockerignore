@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!nest-cli.json
+!src/
+!src/**
+src/**/tests
+src/**/*.spec.ts
+src/database/scripts
+**/.env*
+**/*.pem
+**/*.key
+**/*.log
+**/node_modules
+**/.git
