@@ -393,3 +393,51 @@ test('supplemental images replace the one-image layout without leaving another p
   await scrollGallery(page, 1);
   await expect.poll(async () => (await stage.locator(primarySelector).boundingBox())!.width).toBeGreaterThan(1350);
 });
+
+test('gallery slides right on a timer, supports manual controls and can be paused', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await installHeroSlides(page, 'Slide', 4);
+  await page.goto('/');
+  const stage = page.locator(stageSelector);
+  const title = stage.locator('[data-gallery-caption] h2');
+  const left = stage.locator('[data-gallery-photo]').nth(1).getByRole('img');
+  await expect(title).toHaveText('Slide exhibit 1');
+  await expect(left).toHaveAttribute('alt', 'Alt 2');
+
+  // Ảnh ở ô trái trượt vào ô giữa sau mỗi lượt.
+  await page.clock.runFor(6_100);
+  await expect(title).toHaveText('Slide exhibit 2');
+  await expect(stage.locator(primarySelector).getByRole('img')).toHaveAttribute('alt', 'Alt 2');
+
+  const controls = page.getByRole('group', { name: 'Điều khiển trình chiếu hiện vật' });
+  await controls.getByRole('button', { name: 'Ảnh trước' }).click();
+  await expect(title).toHaveText('Slide exhibit 1');
+  await controls.getByRole('button', { name: 'Ảnh tiếp theo' }).click();
+  await controls.getByRole('button', { name: 'Ảnh tiếp theo' }).click();
+  await expect(title).toHaveText('Slide exhibit 3');
+
+  await controls.getByRole('button', { name: 'Tạm dừng trình chiếu' }).click();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.clock.runFor(20_000);
+  await expect(title).toHaveText('Slide exhibit 3');
+  await controls.getByRole('button', { name: 'Tiếp tục trình chiếu' }).click();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.clock.runFor(6_100);
+  await expect(title).toHaveText('Slide exhibit 4');
+});
+
+test('reduced motion keeps the gallery still and hides the pause control', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await installHeroSlides(page, 'Still', 4);
+  await page.goto('/');
+  const title = page.locator(`${stageSelector} [data-gallery-caption] h2`);
+  await expect(title).toHaveText('Still exhibit 1');
+  await page.clock.runFor(20_000);
+  await expect(title).toHaveText('Still exhibit 1');
+  await expect(page.getByRole('button', { name: 'Tạm dừng trình chiếu' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ảnh tiếp theo' }).click();
+  await expect(title).toHaveText('Still exhibit 2');
+});

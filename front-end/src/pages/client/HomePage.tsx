@@ -54,7 +54,7 @@ export function HomePage() {
             </div>
           </div>
         </div>
-        <HomeExhibitGallery exhibits={rooms.isSuccess && room.isSuccess ? heroSlides.slice(0, 3) : []} />
+        <HomeExhibitGallery exhibits={rooms.isSuccess && room.isSuccess ? heroSlides : []} />
       </section>
 
       <section className={classes.featured} aria-labelledby="featured-title">

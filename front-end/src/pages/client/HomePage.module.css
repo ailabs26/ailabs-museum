@@ -107,6 +107,52 @@
 }
 .galleryGrid[data-count='2'] .galleryTile:nth-child(2) { grid-row: 3 / 12; }
 .galleryImage { width: 100%; height: 100%; min-height: 0; }
+.gallerySlide { width: 100%; height: 100%; }
+/* Ảnh mới vào ô từ bên trái (lượt "tiếp theo") hoặc bên phải (lượt "trước"): cả dãy như trượt sang phải. */
+.gallerySlide[data-slide-enter] { animation: gallerySlideIn .7s cubic-bezier(.22, .7, .2, 1) both; }
+.gallerySlide[data-slide-enter='prev'] { --gallery-slide-from: 14%; }
+@keyframes gallerySlideIn {
+  from { opacity: 0; transform: translateX(var(--gallery-slide-from, -14%)) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.galleryControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, var(--public-content-max));
+  margin-inline: auto;
+  padding: 12px var(--public-gutter) 0;
+}
+.galleryControl {
+  border-color: var(--public-border);
+  background: var(--public-paper);
+  color: var(--public-ink);
+}
+.galleryControl:hover { background: var(--public-sand); }
+.galleryControl:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
+.galleryDots { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.galleryDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--public-border);
+  transition: width .3s ease, background-color .3s ease;
+}
+.galleryDot[data-active] { width: 22px; background: var(--public-bronze); }
+.galleryStage[data-gallery-motion] .galleryControls {
+  --public-focus: #9acffe;
+  position: absolute;
+  z-index: 2;
+  inset: auto auto 38px max(var(--public-gutter), 3vw);
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+.galleryStage[data-gallery-motion] .galleryControl { border-color: #d4b98d66; background: #271f17; color: #f5ede0; }
+.galleryStage[data-gallery-motion] .galleryControl:hover { background: #3a2e22; }
+.galleryStage[data-gallery-motion] .galleryDot { background: #f5ede055; }
+.galleryStage[data-gallery-motion] .galleryDot[data-active] { background: #d89765; }
 .galleryImage :global([data-shape]) { animation: none; }
 
 .galleryEmpty {
@@ -247,6 +293,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ctaPrimary, .ctaSecondary { transition: none; }
+  .gallerySlide[data-slide-enter] { animation: none; }
+  .galleryDot { transition: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

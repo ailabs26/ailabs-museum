@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { IconArrowRight, IconPhoto } from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActionIcon } from '@mantine/core';
+import { IconArrowRight, IconChevronLeft, IconChevronRight, IconPhoto, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 import type { HomeHeroSlide } from '@/helpers/homeHeroSlides';
@@ -8,14 +9,96 @@ import { IMAGE_SIZES } from '@/shared/components/media/responsive-image';
 import classes from './HomePage.module.css';
 
 const MOTION_QUERY = '(min-width: 64em) and (min-height: 42em) and (prefers-reduced-motion: no-preference)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+/** Thời gian mỗi lượt trượt; đủ dài để đọc tên hiện vật trước khi ảnh đổi. */
+const AUTOPLAY_MS = 6000;
+
+type Direction = 'next' | 'prev';
+
+/**
+ * Sắp ảnh vào 3 ô cố định theo `offset`: ô giữa = slides[offset], ô trái = ảnh kế tiếp,
+ * ô phải = ảnh trước đó. Tăng offset làm mọi ảnh "trượt sang phải": trái → giữa → phải.
+ * Các ô giữ nguyên phần tử DOM để hiệu ứng cuộn (Flip) vẫn đo đúng ô chính.
+ */
+function arrangeSlots(slides: readonly HomeHeroSlide[], offset: number) {
+  const count = slides.length;
+  if (count <= 1) return slides;
+  const at = (shift: number) => slides[(((offset + shift) % count) + count) % count];
+  return count === 2 ? [at(0), at(1)] : [at(0), at(1), at(-1)];
+}
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+function usePageVisible() {
+  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  return visible;
+}
 
 export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSlide[] }) {
   const { t } = usePublicLocale();
   const stageRef = useRef<HTMLDivElement>(null);
-  const [loadedImageUrl, setLoadedImageUrl] = useState<string>();
-  const [primary] = exhibits;
   const galleryKey = JSON.stringify(exhibits.map(({ key, imageUrl }) => [key, imageUrl]));
-  const canAnimate = !!primary && loadedImageUrl === primary.imageUrl;
+  // URL ảnh đã tải ở ô chính. Motion chỉ cần ảnh đầu của bộ đã tải một lần; xoay ảnh không dựng lại motion.
+  const [loadedUrls, setLoadedUrls] = useState<readonly string[]>([]);
+  // Vị trí trượt gắn với bộ ảnh hiện tại; bộ ảnh đổi thì quay về ảnh đầu.
+  const [rotation, setRotation] = useState<{ key: string; offset: number; direction: Direction; moved: boolean }>(
+    { key: galleryKey, offset: 0, direction: 'next', moved: false });
+  const current = rotation.key === galleryKey ? rotation : { key: galleryKey, offset: 0, direction: 'next' as Direction, moved: false };
+  const slots = arrangeSlots(exhibits, current.offset);
+  const [primary] = slots;
+  const canAnimate = !!primary && loadedUrls.includes(exhibits[0].imageUrl);
+  const canSlide = exhibits.length > 1;
+
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const pageVisible = usePageVisible();
+  const [userPaused, setUserPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const autoplay = canSlide && !reducedMotion && !userPaused;
+  const running = autoplay && pageVisible && !hovered && !focused;
+
+  const go = (direction: Direction) => setRotation({
+    key: galleryKey,
+    offset: current.offset + (direction === 'next' ? 1 : -1),
+    direction,
+    moved: true,
+  });
+
+  useEffect(() => {
+    if (!running) return;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        const stage = stageRef.current;
+        const headerHeight = document.querySelector('header')?.offsetHeight ?? 81;
+        // Đang cuộn để phóng to ảnh chính (stage bị ghim) thì giữ nguyên ảnh, chờ lượt sau.
+        if (stage?.dataset.galleryMotion && stage.getBoundingClientRect().top < headerHeight - 2) schedule();
+        else setRotation((state) => ({
+          key: galleryKey,
+          offset: (state.key === galleryKey ? state.offset : 0) + 1,
+          direction: 'next',
+          moved: true,
+        }));
+      }, AUTOPLAY_MS);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [running, galleryKey, current.offset]);
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -48,18 +131,26 @@ export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSl
   }, [canAnimate, galleryKey]);
 
   return (
-    <div ref={stageRef} className={classes.galleryStage} data-gallery-stage>
-      <div className={classes.galleryGrid} data-count={exhibits.length}>
-        {exhibits.map((exhibit, index) => (
-          <div key={exhibit.key} className={classes.galleryTile} data-gallery-photo={index === 0 ? 'primary' : 'supporting'}>
-            <ExhibitImage
-              image={{ url: exhibit.imageUrl, alt: exhibit.imageAlt, ...exhibit.imageResponsive }}
-              sizes={index === 0 ? IMAGE_SIZES.hero : IMAGE_SIZES.heroSupporting}
-              shape={exhibit.shape} color={exhibit.color} className={classes.galleryImage}
-              loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'low'}
-              onLoad={index === 0 ? () => setLoadedImageUrl(exhibit.imageUrl) : undefined}
-              onError={index === 0 ? () => setLoadedImageUrl(undefined) : undefined}
-            />
+    <div ref={stageRef} className={classes.galleryStage} data-gallery-stage
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
+      <div className={classes.galleryGrid} data-count={slots.length}
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
+        onPointerLeave={() => setHovered(false)}>
+        {slots.map((exhibit, index) => (
+          <div key={index} className={classes.galleryTile} data-gallery-photo={index === 0 ? 'primary' : 'supporting'}>
+            {/* Key theo hiện vật: đổi ảnh thì phần tử mới mount và chạy hiệu ứng trượt vào. */}
+            <div key={exhibit.key} className={classes.gallerySlide}
+              data-slide-enter={current.moved && !reducedMotion ? current.direction : undefined}>
+              <ExhibitImage
+                image={{ url: exhibit.imageUrl, alt: exhibit.imageAlt, ...exhibit.imageResponsive }}
+                sizes={index === 0 ? IMAGE_SIZES.hero : IMAGE_SIZES.heroSupporting}
+                shape={exhibit.shape} color={exhibit.color} className={classes.galleryImage}
+                loading={index === 0 || current.moved ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'low'}
+                onLoad={index === 0 ? () => setLoadedUrls((urls) => urls.includes(exhibit.imageUrl) ? urls : [...urls, exhibit.imageUrl]) : undefined}
+                onError={index === 0 ? () => setLoadedUrls((urls) => urls.filter((url) => url !== exhibit.imageUrl)) : undefined}
+              />
+            </div>
           </div>
         ))}
         {!primary && <div className={classes.galleryEmpty}>
@@ -70,13 +161,34 @@ export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSl
 
       {primary && <>
         <div className={classes.galleryTarget} data-gallery-target aria-hidden="true" />
-        <div className={classes.galleryCaption} data-gallery-caption>
+        <div className={classes.galleryCaption} data-gallery-caption aria-live={running ? 'off' : 'polite'}>
           <h2 className={classes.galleryTitle}>{primary.name}</h2>
           <Link className={classes.galleryDetailLink} to={primary.detailHref}
             aria-label={t('ui.collection.details-aria', 'Xem chi tiết {name}', { name: primary.name })}>
             {t('ui.collection.details', 'Xem chi tiết')} <IconArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
+        {canSlide && <div className={classes.galleryControls} role="group"
+          aria-label={t('ui.home.gallery.controls', 'Điều khiển trình chiếu hiện vật')}>
+          <ActionIcon variant="default" size={44} radius="xl" className={classes.galleryControl} onClick={() => go('prev')}
+            aria-label={t('ui.home.gallery.previous', 'Ảnh trước')}>
+            <IconChevronLeft size={20} aria-hidden="true" />
+          </ActionIcon>
+          {!reducedMotion && <ActionIcon variant="default" size={44} radius="xl" className={classes.galleryControl}
+            onClick={() => setUserPaused((paused) => !paused)} aria-pressed={userPaused}
+            aria-label={userPaused ? t('ui.home.gallery.play', 'Tiếp tục trình chiếu') : t('ui.home.gallery.pause', 'Tạm dừng trình chiếu')}>
+            {userPaused ? <IconPlayerPlay size={18} aria-hidden="true" /> : <IconPlayerPause size={18} aria-hidden="true" />}
+          </ActionIcon>}
+          <ActionIcon variant="default" size={44} radius="xl" className={classes.galleryControl} onClick={() => go('next')}
+            aria-label={t('ui.home.gallery.next', 'Ảnh tiếp theo')}>
+            <IconChevronRight size={20} aria-hidden="true" />
+          </ActionIcon>
+          <span className={classes.galleryDots} aria-hidden="true">
+            {exhibits.map((exhibit) => (
+              <span key={exhibit.key} className={classes.galleryDot} data-active={exhibit.key === primary.key || undefined} />
+            ))}
+          </span>
+        </div>}
       </>}
     </div>
   );
