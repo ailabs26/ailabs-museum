@@ -1,10 +1,12 @@
 .page { --mantine-color-dimmed: var(--public-muted); color: var(--public-ink); padding-inline: var(--public-gutter); }
 .page :global(.mantine-Button-root) { min-height: 44px; }
-.heading { font: 500 clamp(3rem, 7vw, 7rem)/.93 var(--public-font-display); letter-spacing: -.045em; overflow-wrap: anywhere; color: var(--public-ink); }
-.eyebrow { color: var(--public-bronze-text); letter-spacing: 0.14em; }
-.lead { color: var(--public-muted); }
+.lead { margin: 0; color: var(--public-muted); font-size: .875rem; }
+.roomInfo { display: grid; gap: 4px; min-width: 0; }
+.roomName { margin: 0; color: var(--public-ink); font: 500 clamp(1.8rem, 3.4vw, 2.9rem)/1.05 var(--public-font-display); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.toolbarActions { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
+@media (max-width: 36em) { .toolbarActions { flex-wrap: wrap; } }
 .toolbar { padding: 18px 0; border-block: 1px solid var(--public-border); }
-.roomSelect { width: min(100%, 360px); }
+.roomSelect { width: min(100%, 320px); }
 .roomSelect select { min-height: 44px; background: #fcfaf5; border-color: #c6bcaa; color: #263b36; color-scheme: light; }
 .introTitle { max-width: 15ch; font: 500 clamp(2.8rem, 6vw, 6rem)/.9 var(--public-font-display); letter-spacing: -.045em; color: inherit; text-wrap: balance; }
 .stage { display: grid; gap: 16px; min-width: 0; }
