@@ -144,12 +144,19 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
 
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
-  await expect(controls3d).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).evaluate(button => button.click());
-  await page.clock.runFor(100);
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
+  async function resumeIn3d() {
+    await expect(controls3d).toHaveAttribute('data-status', 'paused');
+    const resume = page.getByRole('button', { name: 'Tiếp tục', exact: true });
+    await expect(resume).toBeEnabled();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await resume.evaluate(button => button.click());
+    // React can schedule the camera effect after the first animation frame.
+    await expect.poll(async () => {
+      await page.clock.runFor(16);
+      return controls3d.getAttribute('data-phase');
+    }, { timeout: 30_000, intervals: [50, 100, 200] }).toBe('viewing');
+  }
+  await resumeIn3d();
   await page.clock.fastForward(5_000);
 
   await page.getByRole('button', { name: 'Tiếp tục trong 2D', exact: true }).evaluate(button => button.click());
@@ -164,12 +171,7 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
 
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
-  await expect(controls3d).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).evaluate(button => button.click());
-  await page.clock.runFor(100);
-  await expect(controls3d).toHaveAttribute('data-phase', 'viewing', { timeout: 30_000 });
+  await resumeIn3d();
   await page.clock.fastForward(9_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', first.id);
   await page.clock.fastForward(2_000);

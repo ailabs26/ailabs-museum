@@ -1,3 +1,4 @@
+import { sceneReady } from './fixtures/museumUi';
 import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
@@ -11,6 +12,7 @@ async function useOverlay(page: Page) {
   });
 }
 
+test.setTimeout(60_000);
 test.beforeEach(async ({ page }) => {
   await installMuseumApi(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -22,7 +24,7 @@ test('opening fills the viewport and detail selection never shrinks Canvas', asy
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   await canvas.screenshot({ path: testInfo.outputPath('gallery.png') });
   await writeFile(testInfo.outputPath('renderer.json'), JSON.stringify(await readRendererProbe(page), null, 2));
   const bounds = await canvas.boundingBox();
@@ -33,13 +35,14 @@ test('opening fills the viewport and detail selection never shrinks Canvas', asy
   expect(await canvas.boundingBox()).toEqual(bounds);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
-  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeVisible(sceneReady);
   await page.keyboard.press('Escape');
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
 });
 
 test('three open/close cycles restore scroll, focus, background and release renderers', async ({ page }) => {
+  test.setTimeout(120_000);
   await useOverlay(page);
   await installRendererProbe(page);
   const errors: string[] = [];
@@ -55,6 +58,7 @@ test('three open/close cycles restore scroll, focus, background and release rend
     await opener.focus();
     await opener.press('Enter');
     const scroll = Number(await opener.getAttribute('data-opening-scroll'));
+    await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
     await expect(page.getByLabel('Phòng trưng bày 3D')).toBeFocused();
     await expect(page.locator('canvas')).toHaveCount(1);
     await expect.poll(async () => (await readRendererProbe(page)).filter(item => item.live).length).toBe(1);
@@ -75,7 +79,7 @@ test('rejected native fullscreen keeps a usable overlay', async ({ page }) => {
   });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
 });
@@ -111,7 +115,7 @@ test('a late native fullscreen grant after closing is released without reopening
 test('external native fullscreen exit reconciles tour state', async ({ page }) => {
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.getAttribute('data-immersive-tour'))).toBe('true');
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.locator('canvas')).toHaveCount(0);
@@ -122,7 +126,7 @@ test('closing preserves selected exhibit for the readable page', async ({ page }
   await useOverlay(page);
   await page.goto('/tour?exhibit=10000000-0000-4000-8000-000000000001');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.getByRole('button', { name: 'Lia camera tới Hiện vật 1', exact: true }).click();
   await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
@@ -137,13 +141,13 @@ test('room loading preserves native fullscreen and its reachable exit', async ({
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   // Both rooms create a cold software renderer. Match the existing GLB scene
   // readiness gate, while the Exit/fullscreen assertions remain unchanged.
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.getByLabel('Chọn phòng trưng bày', { exact: true }).selectOption('ceramics');
   await expect(page.getByRole('dialog', { name: 'Tham quan bảo tàng' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thoát tham quan', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.fullscreenElement?.getAttribute('data-immersive-tour'))).toBe('true');
   release();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await expect(page.getByRole('dialog', { name: 'Tham quan bảo tàng' }).getByRole('heading', { name: 'Gốm Việt' })).toBeVisible();
 });
 

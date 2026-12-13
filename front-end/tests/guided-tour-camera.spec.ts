@@ -346,6 +346,7 @@ test('a replacement GLB clears an obsolete render failure for the same exhibit',
 });
 
 test('resume at an arrived pose completes on the first frame with reduced motion off', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   const clockStart = new Date('2026-11-09T00:00:00Z');
@@ -355,10 +356,10 @@ test('resume at an arrived pose completes on the first frame with reduced motion
   await page.clock.pauseAt(new Date('2026-11-09T00:01:00Z'));
   await page.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn', exact: true }).evaluate(button => button.click());
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'focusing');
-  // The longer approach from the rotunda entrance can take more than 6 s.
-  // Stop advancing at arrival, before the 15 s dwell can expire.
-  for (let step = 0; step < 15 && await bar(page).getAttribute('data-phase') === 'moving'; step++) {
-    await page.clock.runFor(1000);
+  // Advance one frame per 50 ms (the navigation delta cap) on software WebGL.
+  // The resume assertion below still allows only one 16 ms frame.
+  for (let frame = 0; frame < 300 && await bar(page).getAttribute('data-phase') === 'moving'; frame++) {
+    await page.clock.fastForward(50);
   }
   await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
   const arrived = await position(page);

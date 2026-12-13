@@ -1,4 +1,4 @@
-import { exitMuseumIfOpen, openMuseumTools } from './fixtures/museumUi';
+import { exitMuseumIfOpen, openMuseumTools, sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
 import { installRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
@@ -7,7 +7,6 @@ test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
 // Match museum-navigation on cold software WebGL. Recovery and interaction assertions keep their own deadlines.
 test.setTimeout(60_000);
-const sceneReady = { timeout: 30_000 };
 
 // Compare rendered scene pixels, excluding focus outlines and DOM overlays including the moving minimap marker.
 const SCENE_CAPTURE = { style: 'canvas { outline: none !important; } [aria-label="Điều khiển góc nhìn"], [data-navigation-mode], [aria-label="Sơ đồ mặt bằng phòng trưng bày"] { visibility: hidden !important; }' };
