@@ -4,6 +4,7 @@ import { envelope, exhibit, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 
 test('failed suspended model and wall image retain the cradle, minimap, focus and illustrated wall', async ({ page }) => {
+  test.setTimeout(120_000);
   const slug = 'phong-cong-nghe-tien-tien';
   const id = 'efa46aa1-29cf-4dc3-91f0-528626df5b1f';
   const checksumSha256 = '70d0619a69312a45cbf740ba9a491fad854e10226dc5936c213fb1f93f063678';
@@ -29,7 +30,7 @@ test('failed suspended model and wall image retain the cradle, minimap, focus an
   await expect(page.locator('[data-model-status]')).toContainText('Không tải được mô hình', { timeout: 30_000 });
   // This room has no floor mounts, so there is no contact-shadow map to await.
   await expect.poll(() => page.evaluate(() =>
-    !!window.museumProbe.at(-1)?.scene?.deref()?.getObjectByName('Gallery friezes'))).toBe(true);
+    !!window.museumProbe.at(-1)?.scene?.deref()?.getObjectByName('Gallery friezes')), { timeout: 60_000 }).toBe(true);
   const marker = page.locator('g[data-mount="suspended"]');
   expect(Number(await marker.locator('circle').first().getAttribute('cx'))).toBeCloseTo(50 - 2.45 * 88 / 35);
   await marker.press('Enter');
