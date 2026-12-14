@@ -1,7 +1,8 @@
 /** Persisted placement contract. Never infer publication bounds from the rendered shell. */
-export const ARTIFACT_BASE_Y = 1.14;
 export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
 export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
+
+export const ARTIFACT_BASE_Y = 1.14;
 
 export interface ExhibitPresentation {
   slotId?: import('@/helpers/gallerySlots').GallerySlotId;
@@ -10,6 +11,8 @@ export interface ExhibitPresentation {
   yaw?: number;
   /** Dimensions of the verified presentation in its local frame, metres. */
   size?: [number, number, number];
+  /** Local depth of the lowest measured contact, in presentation metres. */
+  sillZ?: number;
   isFocal?: boolean;
   baseY: number;
   scale: number;

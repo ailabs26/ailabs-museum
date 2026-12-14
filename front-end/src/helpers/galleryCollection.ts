@@ -8,6 +8,7 @@ interface Placement {
   scale: number;
   baseY: number;
   mode: NonNullable<ExhibitPresentation['mode']>;
+  contactZ?: number;
   isFocal?: boolean;
   checksum?: string;
   size?: [number, number, number];
@@ -68,7 +69,7 @@ const PLANS = new Map<string, ReadonlyMap<string, Placement>>([
   ['phong-cong-nghe-tien-tien', new Map<string, Placement>([
     // Kính viễn vọng không gian James Webb
     ['473342da-6ab4-49a7-bbfd-3f4bc801e62f', {
-      x: 7.8, z: -7.8, degrees: 54, scale: 2.72, baseY: 5.15, mode: 'suspended',
+      x: 7.8, z: -7.8, degrees: 54, scale: 2.72, baseY: 5.15, mode: 'suspended', contactZ: .11,
       checksum: 'ea4a53f71f1e7477d8b90e30d1299b2cb33faea18acdcaf831dc9d3ebf1b7750', size: [1.8, 0.7887, 0.97062],
     }],
     // Xe tự hành Mars 2020 Perseverance
@@ -88,7 +89,7 @@ const PLANS = new Map<string, ReadonlyMap<string, Placement>>([
     }],
     // Trạm Vũ trụ Quốc tế (ISS)
     ['efa46aa1-29cf-4dc3-91f0-528626df5b1f', {
-      x: -2.45, z: -1.6, degrees: -13, scale: 3.18, baseY: 4.75, mode: 'suspended', isFocal: true,
+      x: -2.45, z: -1.6, degrees: -13, scale: 3.18, baseY: 4.75, mode: 'suspended', contactZ: .295, isFocal: true,
       checksum: '70d0619a69312a45cbf740ba9a491fad854e10226dc5936c213fb1f93f063678', size: [1.8, 1.12177, 1.08034],
     }],
     // Kính viễn vọng không gian Nancy Grace Roman
@@ -175,7 +176,7 @@ const PLANS = new Map<string, ReadonlyMap<string, Placement>>([
     }],
     // Đài thờ Mỹ Sơn E1
     ['c7a067af-6e8b-4482-a5d1-772eff05261c', {
-      x: -6, z: -4, degrees: 28, scale: 2.08, baseY: 0.74, mode: 'pedestal',
+      x: -6, z: -4, degrees: 28, scale: 2.08, baseY: 0.74, mode: 'floor',
       checksum: 'cb814f7b724597c00c450f121ca8105aea7605bb5642c247249b1ad0cfc9a940', size: [1.8, 0.34153, 1.6472],
     }],
     // Liên Hoa Đài chùa Một Cột
@@ -209,6 +210,7 @@ export function curateDisplay(item: MuseumDisplay, slug: string): MuseumDisplay 
   const size = plan.size?.map(value => value * scale) as ExhibitPresentation['size'];
   const footprintRadius = size ? Math.max(.75, Math.max(size[0], size[2]) / 2 + .18) : getPlinthRadius(item);
   return { ...item, position: [x, 0, z], presentation: {
+    sillZ: plan.contactZ === undefined ? undefined : plan.contactZ * scale,
     mode, yaw: degrees * Math.PI / 180, size, isFocal, scale, baseY, footprintRadius,
   } };
 }

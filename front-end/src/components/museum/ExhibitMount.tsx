@@ -19,6 +19,7 @@ function Suspension({ mount, x }: { mount: ExhibitPresentation; x: number }) {
   const wires: Placement[] = [];
   for (const sign of SIDES) {
     const anchor = sign * bar;
+    frame.push({ position: [sign * .7, baseY - .2, 0], size: [.024, .36, .024] });
     frame.push({ position: [anchor, top, 0], size: [.14, .12, 2 * half.z] },
       { position: [anchor, baseY - CRADLE_DEPTH / 2, 0], size: [.09, CRADLE_DEPTH, 2 * half.z] });
     for (const z of [-half.z + .05, half.z - .05]) {
@@ -26,8 +27,10 @@ function Suspension({ mount, x }: { mount: ExhibitPresentation; x: number }) {
       for (const y of [baseY + .035, top - .08]) frame.push({ position: [anchor, y, z], size: [.072, .16, .072] });
     }
   }
-  // A continuous sill catches the lowest point even on asymmetric models.
-  frame.push({ position: [0, baseY - .035, 0], size: [2 * bar, .07, .15] });
+  // Centre rail also supports the fallback. A second rail meets the verified GLB's lowest vertices.
+  for (const z of mount.sillZ ? [0, mount.sillZ] : [0]) {
+    frame.push({ position: [0, baseY - .035, z], size: [2 * bar, .07, .15] });
+  }
   return <group name="Suspension" userData={{ xrIgnore: true }}>
     <Instances decorative material={charcoal} placements={[
       { position: [-x, RAIL_Y, 0], size: [24.6, .22, .2] },

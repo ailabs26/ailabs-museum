@@ -41,7 +41,7 @@ export function ExhibitLabel({ title, isSelected, mount }: { title: string; isSe
   const width = suspended ? (isSelected ? 2.6 : 1.95) : isSelected ? EXHIBIT_LABEL_SIZE.width : Math.min(mount.footprintRadius * 1.4, 1.17);
   const y = suspended ? baseY - .57 : mode === 'wall' ? baseY - .39 : Math.max(.22, baseY * .56);
   const depth = suspended ? 0 : mountExtents(mount).z + .04;
-  if (mode && !suspended) return <group rotation-y={yaw}>
+  if (mode) return <group rotation-y={yaw}>
     <mesh position={[0, y, depth]} userData={{ museumLabel: true }}>
       <planeGeometry args={[width, width / 4]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
