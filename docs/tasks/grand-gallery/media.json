@@ -41,16 +41,6 @@
   },
   {
     "room": "phong-lich-su-viet-nam",
-    "exhibit": "3c5142b7-1bf0-46c9-9834-b04bb0dee51e",
-    "title": "Trống đồng Đông Sơn / Trống đồng Cẩm Giang",
-    "media": "46121036-aa4a-42b7-bde9-1c9e524f0e2d",
-    "file": "fc1d0845-2635-4923-ba77-9018d6d691c7.png",
-    "source": "Wikimedia Commons, 'Bao tang LsTp, Co vat thoi Dong Son (trong dong) (3).jpg', tac gia Phuong Huy, giay phep CC0.",
-    "author": "Phuong Huy",
-    "license": "CC0"
-  },
-  {
-    "room": "phong-lich-su-viet-nam",
     "exhibit": "ace878c4-fff7-4899-b5d7-93a89eea0be9",
     "title": "Mộ thuyền Việt Khê (Bảo vật quốc gia)",
     "media": "460c3e7a-fe52-4264-84a5-f3f60c85a3c3",
@@ -97,16 +87,6 @@
     "file": "6b4c0eaa-41f4-4aa3-9d64-b8a121341459.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Pot,_Chu_Dau_kiln,_Hai_Duong_province,_Early_Le_dynasty,_15th_century_AD,_blue_and_white_glazed_ceramic_-_National_Museum_of_Vietnamese_History_-_Hanoi,_Vietnam_-_DSC05696.JPG",
     "author": "Daderot",
-    "license": "CC0 1.0"
-  },
-  {
-    "room": "phong-nghe-thuat-viet-nam",
-    "exhibit": "d4699fcd-5f34-462d-b5d0-e63d871155c7",
-    "title": "Liên Hoa Đài chùa Một Cột",
-    "media": "3234aff3-4a18-41bd-9264-0a7f72c9ac68",
-    "file": "1872c1b2-05c1-4c1a-81a4-182d6553e02b.jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:One_Pillar_Pagoda_-_Hanoi,_Vietnam_-_DSC03500.JPG",
-    "author": "Daderot, Wikimedia Commons",
     "license": "CC0 1.0"
   }
 ]
