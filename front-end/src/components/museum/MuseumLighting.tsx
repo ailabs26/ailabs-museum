@@ -15,7 +15,7 @@ export function MuseumLighting({ theme, shadowSize = 0, isRecovering = false, ti
 }) {
   const { gl, scene, invalidate } = useThree();
   // Chỉ dựng lại đèn khi vị trí cần chiếu đổi, không theo mỗi lần mảng `targets` được tạo mới.
-  const targetKey = targets.map(({ id, position, isHero }) => `${id}:${position.join(',')}:${isHero}`).join('|');
+  const targetKey = targets.map(({ id, position, isHero, targetY }) => `${id}:${position.join(',')}:${isHero}:${targetY}`).join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stableTargets = useMemo(() => targets, [targetKey]);
   const spots = useMemo(() => getGallerySpots(tier, stableTargets).map(spot => {

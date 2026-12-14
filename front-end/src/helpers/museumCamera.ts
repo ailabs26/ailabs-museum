@@ -1,5 +1,6 @@
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
+import { NAVIGATION } from './museumNavigation';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
 import type { Vector3 } from 'three';
 
@@ -39,6 +40,14 @@ export function getExhibitView(display: MuseumDisplay, bounds?: ModelFocusBounds
     const target = bounds.center;
     const halfFov = Math.min(fov * Math.PI / 360, Math.atan(Math.tan(fov * Math.PI / 360) * aspect));
     const distance = bounds.radius * 1.15 / Math.sin(halfFov);
+    const mount = display.presentation;
+    if (mount?.mode) {
+      const yaw = mount.yaw ?? 0;
+      const height = NAVIGATION.eyeHeight;
+      const vertical = target[1] - height;
+      const run = Math.max(2.6, Math.abs(vertical) * .94, Math.sqrt(Math.max(0, distance ** 2 - vertical ** 2)));
+      return { target, position: [target[0] + Math.sin(yaw) * run, height, target[2] + Math.cos(yaw) * run] };
+    }
     const length = Math.hypot(target[0], target[2]);
     const direction: Point = [length ? -target[0] / length : 0, 0.18, length ? -target[2] / length : 1];
     const directionLength = Math.hypot(...direction);

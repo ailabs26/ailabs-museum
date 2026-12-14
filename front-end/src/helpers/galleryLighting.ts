@@ -30,16 +30,18 @@ const SPOT_HEIGHT = MUSEUM_ROOM_SIZE.height - .84;
 /** Đèn chiếu treo trong trần, không sát tường trước/sau. */
 const SPOT_Z_LIMIT = MUSEUM_ROOM_SIZE.depth / 2 - .8;
 /** Điểm cần chiếu sáng: tâm bục (phòng theo template) hoặc vị trí thật của hiện vật (phòng legacy). */
-export interface GalleryLightTarget { id: string; position: readonly [number, number, number]; isHero: boolean }
+export interface GalleryLightTarget { id: string; position: readonly [number, number, number]; isHero: boolean; targetY?: number }
 
 /** Bục của Gallery Template là điểm chiếu mặc định. */
 export const GALLERY_SLOT_TARGETS: readonly GalleryLightTarget[] = GALLERY_PLINTHS.map(slot =>
   ({ id: slot.id, position: slot.position, isHero: slot.plinthKind === 'hero' }));
 
-function aimAt({ id, position: [x, y, z], isHero }: GalleryLightTarget): GallerySpot {
+function aimAt({ id, position: [x, y, z], isHero, targetY = y + 1.5 }: GalleryLightTarget): GallerySpot {
   // Đèn đặt lệch về phía lối vào và tâm phòng: mặt hiện vật hướng ra khách được chiếu, không ngược sáng.
   const spotZ = Math.max(-SPOT_Z_LIMIT, Math.min(SPOT_Z_LIMIT, z + 2.2));
-  return { id, position: [x * .78, SPOT_HEIGHT, spotZ], target: [x, y + 1.5, z], ...GALLERY_LIGHTING_PRESET[isHero ? 'hero' : 'slot'] };
+  const preset = GALLERY_LIGHTING_PRESET[isHero ? 'hero' : 'slot'];
+  return { ...preset, id, position: [x * .78, SPOT_HEIGHT, spotZ], target: [x, targetY, z],
+    intensity: targetY > 4 ? preset.intensity * .36 : preset.intensity };
 }
 
 /** Tier thấp hoặc quá nhiều hiện vật: một đèn trung tâm + hai đèn rộng cho hai dãy bên, không tăng theo số hiện vật. */
@@ -53,6 +55,12 @@ function broadSpots(): GallerySpot[] {
  * Phòng legacy truyền vị trí hiện vật thật; trên 5 điểm thì dùng bộ đèn rộng.
  */
 export function getGallerySpots(tier: MuseumQuality['tier'], targets: readonly GalleryLightTarget[] = GALLERY_SLOT_TARGETS): GallerySpot[] {
+  const focal = targets.find(target => target.isHero && target.targetY !== undefined);
+  if (focal && (tier === 'low' || targets.length > GALLERY_PLINTHS.length)) {
+    const secondary = targets.filter(t => t !== focal && t.targetY !== undefined)
+      .sort((a, b) => b.targetY! - a.targetY! || a.id.localeCompare(b.id)).slice(0, 2);
+    return [aimAt(focal), ...broadSpots().slice(1), ...(tier === 'low' ? [] : secondary.map(aimAt))];
+  }
   return tier === 'low' || targets.length > GALLERY_PLINTHS.length ? broadSpots() : targets.map(aimAt);
 }
 

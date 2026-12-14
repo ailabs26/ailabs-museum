@@ -1,5 +1,5 @@
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { getPlinthRadius } from './museumNavigation';
+import { CRADLE_DEPTH, physicalFootprint } from './museumNavigation';
 import { ARTIFACT_BASE_Y } from './artifactHotspots';
 
 /**
@@ -21,9 +21,11 @@ export const ROTUNDA_CLEARANCE = {
 export function getDisplayPhysicalBounds(display: Pick<MuseumDisplay, 'position' | 'shape' | 'model' | 'presentation'>) {
   const [x, y, z] = display.position;
   const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
-  const radius = display.presentation?.footprintRadius ?? getPlinthRadius(display);
-  const top = display.model ? baseY + 2.2 * scale : baseY + (display.shape === 'torus' ? 2 : 1.28);
-  return { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius, minY: y, maxY: y + top };
+  const half = physicalFootprint(display);
+  const p = display.presentation;
+  const top = display.model ? baseY + (p?.size?.[1] ?? 2.2 * scale) : baseY + (display.shape === 'torus' ? 2 : 1.28);
+  return { minX: x - half.x, maxX: x + half.x, minZ: z - half.z, maxZ: z + half.z,
+    minY: p?.mode === 'suspended' ? y + baseY - CRADLE_DEPTH : y, maxY: y + top };
 }
 
 /** Khối vật lý có nằm trọn trong vùng trống của vỏ Rotunda không. */

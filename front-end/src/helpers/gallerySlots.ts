@@ -1,4 +1,5 @@
 import { EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
+import { curateDisplay } from './galleryCollection';
 import { ARTIFACT_BASE_Y } from './artifactHotspots';
 import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
 
@@ -57,11 +58,11 @@ export function getSlotPresentation(slot: GallerySlotDefinition, exhibit?: Museu
 }
 
 /** Resolve once in API space, then project in displayOrder. No inverse matching of world coordinates. */
-export function presentGallery(source: readonly MuseumDisplay[]) {
+export function presentGallery(source: readonly MuseumDisplay[], slug = '') {
   const layout = resolveGalleryLayout(source);
   if (layout.mode === 'legacy') {
-    // The original 1.22 m half-width contains a model up to 1.8 × 1.32 m across.
-    return { ...layout, displays: source.map(item => ({ ...item, presentation: {
+    // Keep unreviewed assets on the existing legacy supports in authored space.
+    return { ...layout, displays: source.map(item => curateDisplay(item, slug) ?? ({ ...item, presentation: {
       footprintRadius: getPlinthRadius(item), baseY: item.model ? .72 : ARTIFACT_BASE_Y, scale: item.model ? 1.32 : 1,
     } })) };
   }

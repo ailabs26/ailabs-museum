@@ -66,7 +66,7 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
           const active = d.id === selectedId;
           return (
             <g key={d.id} className={active ? classes.dotActive : classes.dot} onClick={() => onSelect(d.id)}
-              data-search-match={searchMatchIds?.has(d.id) || undefined} data-search-target={searchTargetId === d.id || undefined}
+              data-mount={d.presentation?.mode} data-search-match={searchMatchIds?.has(d.id) || undefined} data-search-target={searchTargetId === d.id || undefined}
               role="button" tabIndex={0} aria-label={t('ui.minimap.go-to', 'Đi tới {name}', { name: d.title })} aria-pressed={active}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.id); } }}>
               <circle cx={cx} cy={cy} r="5" className={classes.hitArea} />
@@ -74,6 +74,8 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
               {searchTargetId === d.id && <circle cx={cx} cy={cy} r="9" className={classes.searchTarget} />}
               {active && <circle cx={cx} cy={cy} r="7" className={classes.halo} />}
               <circle cx={cx} cy={cy} r={active ? 3.4 : 2.4} />
+              {d.presentation?.mode === 'suspended' && <path d="M-3 -5L0 -8L3 -5" transform={`translate(${cx} ${cy})`}
+                fill="none" stroke="#b4ecff" strokeWidth="1.5" strokeLinecap="round" />}
               <title>{d.title}</title>
             </g>
           );

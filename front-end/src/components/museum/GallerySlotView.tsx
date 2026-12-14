@@ -14,7 +14,8 @@ import { ArtifactModel } from './ArtifactModel';
 import { ArtifactModelBoundary } from './ArtifactModelBoundary';
 import { ExhibitLabel } from './ExhibitLabel';
 import { ExhibitPlaceholder } from './ExhibitPlaceholder';
-import { GalleryPedestal, type PedestalKind } from './GalleryPedestal';
+import { ExhibitMount } from './ExhibitMount';
+import type { PedestalKind } from './GalleryPedestal';
 
 export interface ExhibitRenderProps {
   isSearchMatch?: boolean; isSearchTarget?: boolean;
@@ -30,28 +31,32 @@ function ExhibitContent({ display, isHovered, isSelected, isSearchMatch, isSearc
   activeHotspotId, onSelectHotspot, modelState, renderAttempt = 0, hasRenderError = false, onRenderError, onRetainModel }:
   ExhibitRenderProps & { display: MuseumDisplay; isHovered: boolean }) {
   const { baseY, scale, footprintRadius: radius } = display.presentation!;
+  const wall = display.presentation?.mode === 'wall';
+  const ringY = display.presentation?.mode === 'suspended' ? baseY - .19 : 0;
   return <>
-    {(isSearchMatch || isSearchTarget) && <group userData={{ searchMatch: !!isSearchMatch, searchTarget: !!isSearchTarget, exhibitId: display.id, xrIgnore: true }}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} raycast={() => {}}>
-        <ringGeometry args={[radius + .26, radius + .34, 40]} />
-        <meshBasicMaterial color={isSearchTarget ? '#87551e' : '#17665b'} depthWrite={false} />
-      </mesh>
-      {isSearchTarget && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => {}}>
-        <ringGeometry args={[radius + .42, radius + .5, 40, 1, 0, Math.PI * 1.7]} />
-        <meshBasicMaterial color="#87551e" depthWrite={false} />
-      </mesh>}
+    <group position-y={ringY} scale={wall ? .28 : 1}>
+      {(isSearchMatch || isSearchTarget) && <group userData={{ searchMatch: !!isSearchMatch, searchTarget: !!isSearchTarget, exhibitId: display.id, xrIgnore: true }}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} raycast={() => {}}>
+          <ringGeometry args={[radius + .26, radius + .34, 40]} />
+          <meshBasicMaterial color={isSearchTarget ? '#87551e' : '#17665b'} depthWrite={false} />
+        </mesh>
+        {isSearchTarget && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => {}}>
+          <ringGeometry args={[radius + .42, radius + .5, 40, 1, 0, Math.PI * 1.7]} />
+          <meshBasicMaterial color="#87551e" depthWrite={false} />
+        </mesh>}
     </group>}
     {(isHovered || isSelected) && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.009, 0]} raycast={() => {}} userData={{ xrIgnore: true }}>
       <ringGeometry args={[radius + .08, radius + .15, 32]} />
       <meshBasicMaterial color={isSelected ? '#b89b5e' : '#b69761'} transparent opacity={isSelected ? .65 : .4} depthWrite={false} />
     </mesh>}
+    </group>
     {display.model ? <group position={[0, baseY, 0]} rotation-y={display.presentation?.yaw ?? 0} scale={scale}>{modelState?.status === 'ready' ?
-      <ArtifactModelBoundary key={`${display.model.checksumSha256}:${renderAttempt}`} onError={onRenderError} fallback={<ArtifactFallback3D artifactId={display.id} />}>
+      <ArtifactModelBoundary key={`${display.model.checksumSha256}:${renderAttempt}`} onError={onRenderError} fallback={<ArtifactFallback3D wall={wall} artifactId={display.id} />}>
         <ArtifactModel asset={modelState.asset} artifactId={display.id} onRetain={onRetainModel} />
       </ArtifactModelBoundary> :
-      <ArtifactFallback3D artifactId={display.id} isLoading={modelState?.status !== 'error'} />
+      <ArtifactFallback3D wall={wall} artifactId={display.id} isLoading={modelState?.status !== 'error'} />
     }</group> : <ExhibitPlaceholder shape={display.shape} color={display.color} isSelected={isSelected} isHovered={isHovered} />}
-    <ExhibitLabel title={display.title} isSelected={isSelected || isHovered} radius={radius} baseY={baseY} />
+    <ExhibitLabel title={display.title} isSelected={isSelected || isHovered} mount={display.presentation!} />
     {getArtifactHotspots(display, !hasRenderError && modelState?.status === 'ready' ? modelState.asset.normalization : undefined).map(hotspot =>
       <ArtifactHotspot key={hotspot.id} hotspot={hotspot} artifactTitle={display.title}
         isSelected={isSelected && (hotspot.isDefault || !onSelectHotspot || hotspot.id === activeHotspotId)}
@@ -104,7 +109,7 @@ export function GallerySlotView({ position, pedestal, exhibit, slotId, presentat
       onPointerOver={(event) => { event.stopPropagation(); if (exhibit) setIsHovered(true); }}
       onPointerOut={() => setIsHovered(false)}
       onClick={(event) => { if (event.delta > 5) return; event.stopPropagation(); if (exhibit) content.onSelect(exhibit.id); }}>
-      <GalleryPedestal kind={pedestal} presentation={presentation} />
+      <ExhibitMount x={position[0]} kind={pedestal} presentation={presentation} />
       {exhibit && <ExhibitContent display={exhibit} isHovered={isHovered} {...content} />}
     </group>
   );

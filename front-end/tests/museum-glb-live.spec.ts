@@ -1,10 +1,13 @@
+import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
+import { presentGallery } from '../src/helpers/gallerySlots';
+import { physicalFootprint } from '../src/helpers/museumNavigation';
 import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Mesh } from 'three';
 import { writeFile } from 'node:fs/promises';
 import { roomDetailSchema, roomResponseSchema } from '../src/validations/roomSchema';
-import { installRendererProbe, readRendererProbe } from './fixtures/museumProbe';
+import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test.use({ hasTouch: true });
 
@@ -63,15 +66,20 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   const loadMilliseconds = Date.now() - startedAt;
   const models = await readModels(page);
   expect(models).toHaveLength(5);
-  for (const exhibit of room.exhibits) {
-    const model = models.find(model => model.id === exhibit.id)!;
+  for (const display of presentGallery(mapRoomDisplays(room), room.slug).displays) {
+    const model = models.find(model => model.id === display.id)!;
     expect(model).toBeTruthy();
-    expect(model.min[1]).toBeCloseTo(.72, 3);
-    expect((model.min[0] + model.max[0]) / 2).toBeCloseTo(exhibit.positionX!, 3);
-    expect((model.min[2] + model.max[2]) / 2).toBeCloseTo(exhibit.positionZ!, 3);
-    expect(model.size[0]).toBeLessThanOrEqual(1.8 * 1.32 + .0001);
-    expect(model.size[1]).toBeLessThanOrEqual(2.2 * 1.32 + .0001);
-    expect(model.size[2]).toBeLessThanOrEqual(1.8 * 1.32 + .0001);
+    const { baseY, scale, yaw = 0 } = display.presentation!;
+    const [x, , z] = display.position, half = physicalFootprint(display);
+    expect(model.min[1]).toBeCloseTo(baseY, 3);
+    expect(model.min[0]).toBeGreaterThanOrEqual(x - half.x);
+    expect(model.max[0]).toBeLessThanOrEqual(x + half.x);
+    expect(model.min[2]).toBeGreaterThanOrEqual(z - half.z);
+    expect(model.max[2]).toBeLessThanOrEqual(z + half.z);
+    const extent = 1.8 * scale * (Math.abs(Math.sin(yaw)) + Math.abs(Math.cos(yaw)));
+    expect(model.size[0]).toBeLessThanOrEqual(extent + .0001);
+    expect(model.size[1]).toBeLessThanOrEqual(2.2 * scale + .0001);
+    expect(model.size[2]).toBeLessThanOrEqual(extent + .0001);
   }
   await canvas.screenshot({ path: testInfo.outputPath('five-live-glbs.png') });
   const selectionEvidence = [];
@@ -142,7 +150,9 @@ test('reopening the actual five-model room releases old contexts and keeps GPU r
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
     await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 120_000 });
-    await page.waitForTimeout(800);
+    await waitForGallerySurfaces(page);
+    await expect.poll(async () => (await readModels(page)).length).toBe(5);
+    await waitForRendererIdle(page);
     const current = (await readRendererProbe(page)).at(-1)!;
     profiles.push({ geometries: current.geometries, textures: current.textures, calls: current.calls, triangles: current.triangles });
     expect((await readRendererProbe(page)).filter(value => value.live)).toHaveLength(1);

@@ -9,7 +9,7 @@ export function GalleryPedestal({ kind, presentation }: { kind: PedestalKind; pr
   const { footprintRadius: radius, baseY } = presentation;
   const layer = (extent: number, height: number) => kind === 'square'
     ? <boxGeometry args={[extent * 2, height, extent * 2]} />
-    : <cylinderGeometry args={[extent, extent, height, 48]} />;
+    : <cylinderGeometry args={[extent, extent, height, 36]} />;
   return <>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .007, 0]} raycast={() => {}} userData={{ xrIgnore: true }}>
       <planeGeometry args={[radius * 4, radius * 4]} />

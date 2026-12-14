@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconArrowUp, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
@@ -46,7 +46,7 @@ export function ArtifactDock({ displays, selectedId, onSelect, onFocus }: {
             list.current?.querySelectorAll('button')[index]?.focus();
           }}
           onClick={() => { onSelect(d.id); if (d.id === selectedId) onFocus(); }}>
-          <span className={classes.num}>{String(i + 1).padStart(2, '0')}</span>
+          <span className={classes.num}>{String(i + 1).padStart(2, '0')}{d.presentation?.mode === 'suspended' && <IconArrowUp aria-hidden size={13} />}</span>
           <span className={classes.thumb} aria-hidden="true">
             <ExhibitImage image={d.image} sizes="52px" color={d.color} shape={d.shape} />
           </span>

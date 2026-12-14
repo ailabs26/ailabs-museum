@@ -1,35 +1,17 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useState } from 'react';
 import { useThree } from '@react-three/fiber';
-import { CanvasTexture, Euler, Matrix4, MeshBasicMaterial, Shape, ShapeGeometry, SRGBColorSpace, Vector3,
-  type InstancedMesh, type Material, type Vector3Tuple } from 'three';
+import { CanvasTexture, MeshBasicMaterial, Shape, ShapeGeometry, SRGBColorSpace, type Material, type Vector3Tuple } from 'three';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import { GALLERY_PLINTHS } from '@/helpers/gallerySlots';
 import type { GalleryTheme } from '@/helpers/galleryTheme';
 import { drawFrieze, drawRotundaSign, drawSkylight } from '@/helpers/rotundaTextures';
 import { useGallerySurfaces } from './GallerySurfaces';
+import { Instances, type Placement } from './Instances';
 
-type Placement = { position: Vector3Tuple; yaw?: number; roll?: number; size?: Vector3Tuple };
 const { width, depth, height: H } = MUSEUM_ROOM_SIZE;
 const X = width / 2, Z = depth / 2, HALF_PI = Math.PI / 2;
 const [, , CZ] = GALLERY_PLINTHS[0].position;
 const SIDES = [-1, 1];
-
-function Instances({ placements, material, children }: { placements: Placement[]; material: Material; children?: ReactNode }) {
-  const meshRef = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = meshRef.current!;
-    const matrix = new Matrix4(), euler = new Euler(), scale = new Vector3();
-    placements.forEach(({ position, yaw = 0, roll = 0, size = [1, 1, 1] }, i) => {
-      matrix.makeRotationFromEuler(euler.set(0, yaw, roll)).scale(scale.set(...size)).setPosition(...position);
-      mesh.setMatrixAt(i, matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [placements]);
-  return <instancedMesh ref={meshRef} args={[undefined, undefined, placements.length]} material={material} receiveShadow>
-    {children ?? <boxGeometry />}
-  </instancedMesh>;
-}
 
 function archGeometry(motif: GalleryTheme['motif']) {
   const shape = new Shape();

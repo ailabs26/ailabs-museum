@@ -1,11 +1,12 @@
 import { useLayoutEffect, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import { EXHIBIT_LABEL_SIZE } from '@/interfaces/museumScene';
+import { mountExtents } from '@/helpers/museumNavigation';
+import { EXHIBIT_LABEL_SIZE, type ExhibitPresentation } from '@/interfaces/museumScene';
 import { fitLabelTitle } from '@/helpers/fitLabelTitle';
 
 /** System-font plaque: no font download, DOM overlay or external texture. */
-export function ExhibitLabel({ title, isSelected, radius, baseY }: { title: string; isSelected: boolean; radius: number; baseY: number }) {
+export function ExhibitLabel({ title, isSelected, mount }: { title: string; isSelected: boolean; mount: ExhibitPresentation }) {
 
   const [texture, setTexture] = useState<CanvasTexture | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -35,8 +36,19 @@ export function ExhibitLabel({ title, isSelected, radius, baseY }: { title: stri
     texture.needsUpdate = true;
     invalidate();
   }, [texture, title, isSelected, invalidate]);
-  const width = isSelected ? EXHIBIT_LABEL_SIZE.width : Math.min(radius * 1.2, .96);
-  return <sprite renderOrder={1} userData={{ museumLabel: true }} position={[0, baseY * .54, radius + .02]} scale={[width, width / 4, 1]}>
+  const { mode, baseY, yaw = 0 } = mount;
+  const suspended = mode === 'suspended';
+  const width = suspended ? (isSelected ? 2.6 : 1.95) : isSelected ? EXHIBIT_LABEL_SIZE.width : Math.min(mount.footprintRadius * 1.4, 1.17);
+  const y = suspended ? baseY - .57 : mode === 'wall' ? baseY - .39 : Math.max(.22, baseY * .56);
+  const depth = suspended ? 0 : mountExtents(mount).z + .04;
+  if (mode && !suspended) return <group rotation-y={yaw}>
+    <mesh position={[0, y, depth]} userData={{ museumLabel: true }}>
+      <planeGeometry args={[width, width / 4]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  </group>;
+  return <sprite renderOrder={1} userData={{ museumLabel: true }}
+    position={[Math.sin(yaw) * depth, y, Math.cos(yaw) * depth]} scale={[width, width / 4, 1]}>
     <spriteMaterial map={texture} toneMapped={false} depthTest depthWrite={false} />
   </sprite>;
 }

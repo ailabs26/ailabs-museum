@@ -74,10 +74,10 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
   const t = usePublicT();
   const quality = useMuseumQuality();
   const theme = getGalleryTheme(roomSlug);
-  const layout = useMemo(() => presentGallery(source), [source]);
+  const layout = useMemo(() => presentGallery(source, roomSlug), [source, roomSlug]);
   const { displays } = layout;
   // Localising titles must not restart camera motion.
-  const navigationDisplays = useMemo(() => presentGallery(navigationSource).displays, [navigationSource]);
+  const navigationDisplays = useMemo(() => presentGallery(navigationSource, roomSlug).displays, [navigationSource, roomSlug]);
   const marker = useRef<SVGGElement>(null);
   const commandHandler = useRef<((action: CameraAction) => void) | null>(null);
   const [webglStatus, setWebglStatus] = useState<WebglStatus>('ready');
@@ -148,7 +148,8 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
   // Phòng legacy: đèn chiếu vào vị trí hiện vật thật thay vì 5 bục của template.
   const lightTargets = useMemo(() => layout.mode === 'slotted' ? GALLERY_SLOT_TARGETS
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
-      isHero: !!display.model || display.shape === 'torus' })), [layout, displays]);
+      targetY: display.presentation?.size ? display.presentation.baseY + display.presentation.size[1] / 2 : undefined,
+      isHero: display.presentation?.mode ? !!display.presentation.isFocal : !!display.model || display.shape === 'torus' })), [layout, displays]);
   const selectedDisplay = displays.find((display) => display.id === selectedId);
   const navigationDisplay = navigationDisplays.find(display => display.id === selectedId);
   const selection = useMemo(() => ({ id: selectedId, issuedAt: performance.now() }), [selectedId]);
