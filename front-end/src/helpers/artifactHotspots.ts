@@ -1,6 +1,6 @@
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
-import type { ModelNormalization } from './modelNormalization';
+import { normalizedPoint, type ModelNormalization } from './modelNormalization';
 
 export const ARTIFACT_BASE_Y = 1.14;
 export const FALLBACK_MODEL_BOUNDS = { center: [0, 0.5, 0], size: [0.8, 1, 0.8], radius: Math.hypot(0.8, 1, 0.8) / 2 } as const;
@@ -17,9 +17,13 @@ export function getArtifactFocusBounds(display: MuseumDisplay, normalization?: M
 function getAuthoredPosition(display: MuseumDisplay, source?: ArtifactHotspot['position'], normalization?: ModelNormalization): ArtifactHotspot['position'] | null {
   if (!source || (display.model && !normalization)) return null;
   const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
-  const position = normalization && display.model
-    ? source.map((value, axis) => (value + normalization.offset[axis]) * normalization.scale * scale + (axis === 1 ? baseY : 0)) as ArtifactHotspot['position']
-    : [...source] as ArtifactHotspot['position'];
+  let position: ArtifactHotspot['position'] = [...source];
+  if (normalization && display.model) {
+    const point = normalizedPoint(source, normalization).multiplyScalar(scale);
+    const yaw = display.presentation?.yaw ?? 0;
+    position = [point.x * Math.cos(yaw) + point.z * Math.sin(yaw), baseY + point.y,
+      point.z * Math.cos(yaw) - point.x * Math.sin(yaw)];
+  }
   const [x, y, z] = position.map((value, axis) => value + display.position[axis]);
   if (![x, y, z].every(Number.isFinite) || Math.abs(x) > MUSEUM_ROOM_SIZE.width / 2 - 0.2
     || Math.abs(z) > MUSEUM_ROOM_SIZE.depth / 2 - 0.2 || y < 0.2 || y > MUSEUM_ROOM_SIZE.height - 0.2) return null;

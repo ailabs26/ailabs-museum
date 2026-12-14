@@ -1,7 +1,8 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, Euler, Group, Vector3 } from 'three';
 import type { Object3D } from 'three';
 
 export interface ModelNormalization {
+  rotation?: [number, number, number];
   scale: number;
   offset: [number, number, number];
   size: [number, number, number];
@@ -28,4 +29,18 @@ export function normalizeModel(scene: Object3D, verifiedScale?: number): ModelNo
     scale, offset: [-center.x, -bounds.min.y, -center.z], size: size.toArray(),
     center: [0, size.y / 2, 0], radius: size.length() / 2,
   };
+}
+
+/** CMS XYZ radians act on source coordinates before grounding. Never rotate the shared scene. */
+export function orientedNormalization(scene: Group, rotation: [number, number, number]): ModelNormalization {
+  const pivot = new Group();
+  pivot.rotation.set(...rotation);
+  pivot.add(scene.clone());
+  return { ...normalizeModel(pivot), rotation };
+}
+
+export function normalizedPoint(source: [number, number, number], normalization: ModelNormalization) {
+  const point = new Vector3(...source);
+  if (normalization.rotation) point.applyEuler(new Euler(...normalization.rotation));
+  return point.add(new Vector3(...normalization.offset)).multiplyScalar(normalization.scale);
 }

@@ -198,9 +198,9 @@ export const RotundaArchitecture = memo(function RotundaArchitecture({ roomName,
     <group name="Floor inlay" userData={{ xrIgnore: true }}>
       <Instances placements={JOINTS} material={grout} />
       {hasHeroHalo && <group position={[0, .005, CZ]} rotation={[-HALF_PI, 0, 0]}>
-        <mesh material={bronze}><ringGeometry args={[2.31, 2.45, 96]} /></mesh>
-        <mesh material={glow}><ringGeometry args={[2.46, 2.51, 96]} /></mesh>
-        <mesh material={bronze}><ringGeometry args={[3.27, 3.3, 96]} /></mesh>
+        <mesh material={bronze}><ringGeometry args={[2.93, 3.05, 96]} /></mesh>
+        <mesh material={glow}><ringGeometry args={[3.06, 3.11, 96]} /></mesh>
+        <mesh material={bronze}><ringGeometry args={[3.86, 3.89, 96]} /></mesh>
       </group>}
     </group>
   </group>;

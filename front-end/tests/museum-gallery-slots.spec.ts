@@ -10,7 +10,7 @@ test.setTimeout(60_000);
 
 // Gallery Template V1 — khớp `GALLERY_SLOTS` (S01…S05).
 const SLOTS: [number, number][] = [[0, -2], [-4.3, -4.2], [4.3, -4.2], [-4.3, 2.1], [4.3, 2.1]];
-const PRESENTED = [[0, -1], [-5.35, -6.4], [5.35, -6.4], [-5.95, 1.5], [5.95, 1.5]];
+const PRESENTED = [[0, -1.6], [-7.8, -9.4], [8.4, -7.2], [-9.1, 2.5], [7.6, 4.4]];
 function onSlots(count: number) {
   // Thứ tự trưng bày đảo ngược so với số bục: bục do tọa độ quyết định.
   return Array.from({ length: count }, (_, index) => ({
@@ -344,7 +344,7 @@ test('five parsed GLBs rest on the projected V1 plinths with their own scale and
     return positions;
   });
   for (const [index, item] of assigned.entries()) {
-    const [x, z] = PRESENTED[index], base = index ? .72 : .48, scale = index ? 1.4 : 1.6;
+    const [x, z] = PRESENTED[index], base = index ? .72 : .48, scale = index ? 1.7 : 2.1;
     expect(world[item.id]).toEqual([x, base, z, scale]);
     expect(world[item.id + ':default'][1]).toBeCloseTo(base + 1.8 * scale + .22);
   }

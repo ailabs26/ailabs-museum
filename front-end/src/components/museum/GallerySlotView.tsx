@@ -45,7 +45,7 @@ function ExhibitContent({ display, isHovered, isSelected, isSearchMatch, isSearc
       <ringGeometry args={[radius + .08, radius + .15, 32]} />
       <meshBasicMaterial color={isSelected ? '#b89b5e' : '#b69761'} transparent opacity={isSelected ? .65 : .4} depthWrite={false} />
     </mesh>}
-    {display.model ? <group position={[0, baseY, 0]} scale={scale}>{modelState?.status === 'ready' ?
+    {display.model ? <group position={[0, baseY, 0]} rotation-y={display.presentation?.yaw ?? 0} scale={scale}>{modelState?.status === 'ready' ?
       <ArtifactModelBoundary key={`${display.model.checksumSha256}:${renderAttempt}`} onError={onRenderError} fallback={<ArtifactFallback3D artifactId={display.id} />}>
         <ArtifactModel asset={modelState.asset} artifactId={display.id} onRetain={onRetainModel} />
       </ArtifactModelBoundary> :

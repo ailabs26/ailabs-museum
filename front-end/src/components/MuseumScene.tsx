@@ -15,6 +15,7 @@ import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { SceneLifecycle } from '@/components/museum/SceneLifecycle';
 import { INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET } from '@/helpers/museumCamera';
 import classes from './MuseumScene.module.css';
+import { orientedNormalization } from '@/helpers/modelNormalization';
 import { useRoomModels } from '@/hooks/useRoomModels';
 import { ModelLoadingStatus } from '@/components/museum/ModelLoadingStatus';
 import { ArtifactHotspotControls } from '@/components/museum/ArtifactHotspotControls';
@@ -137,6 +138,13 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     if (isWebInputEnabled && gestures.canSelect) onSelectHotspot(exhibitId, hotspotId);
   });
   const { models, retry, selectLod, retainModel } = useRoomModels(displays, modelLodSets);
+  // Two consumers of the same checksum may carry different authored orientations.
+  const displayModels = useMemo(() => new Map(displays.map(display => {
+    const state = display.model ? models[display.model.checksumSha256] : undefined;
+    if (state?.status !== 'ready' || !display.rotation?.some(Boolean)) return [display.id, state] as const;
+    const normalization = orientedNormalization(state.asset.scene, display.rotation);
+    return [display.id, { ...state, asset: { ...state.asset, normalization } }] as const;
+  })), [displays, models]);
   // Phòng legacy: đèn chiếu vào vị trí hiện vật thật thay vì 5 bục của template.
   const lightTargets = useMemo(() => layout.mode === 'slotted' ? GALLERY_SLOT_TARGETS
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
@@ -144,7 +152,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
   const selectedDisplay = displays.find((display) => display.id === selectedId);
   const navigationDisplay = navigationDisplays.find(display => display.id === selectedId);
   const selection = useMemo(() => ({ id: selectedId, issuedAt: performance.now() }), [selectedId]);
-  const selectedModel = selectedDisplay?.model ? models[selectedDisplay.model.checksumSha256] : undefined;
+  const selectedModel = selectedDisplay?.model ? displayModels.get(selectedDisplay.id) : undefined;
   const selectedRenderState = renderStates[selectedDisplay?.id ?? ''];
   const selectedAsset = selectedModel?.status === 'ready' && !(selectedRenderState?.checksum === selectedDisplay?.model?.checksumSha256 && selectedRenderState?.failed) ? selectedModel.asset : undefined;
   const focusBounds = useMemo(() => navigationDisplay?.model ? getArtifactFocusBounds(navigationDisplay, selectedAsset?.normalization)
@@ -154,13 +162,13 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     : undefined;
   const guidedDisplay = navigationDisplays.find(display => display.id === guided?.request?.exhibitId);
   const searchDisplay = navigationDisplays.find(display => display.id === search?.request?.exhibitId);
-  const searchModel = searchDisplay?.model ? models[searchDisplay.model.checksumSha256] : undefined;
+  const searchModel = searchDisplay?.model ? displayModels.get(searchDisplay.id) : undefined;
   const searchRenderState = renderStates[searchDisplay?.id ?? ''];
   const searchAsset = searchModel?.status === 'ready' && !(searchRenderState?.checksum === searchDisplay?.model?.checksumSha256 && searchRenderState?.failed)
     ? searchModel.asset : undefined;
   const searchBounds = useMemo(() => searchDisplay?.model ? getArtifactFocusBounds(searchDisplay,
     searchAsset?.normalization) : undefined, [searchDisplay, searchAsset]);
-  const guidedModel = guidedDisplay?.model ? models[guidedDisplay.model.checksumSha256] : undefined;
+  const guidedModel = guidedDisplay?.model ? displayModels.get(guidedDisplay.id) : undefined;
   const guidedBounds = useMemo(() => guidedDisplay?.model ? getArtifactFocusBounds(guidedDisplay,
     guidedModel?.status === 'ready' ? guidedModel.asset.normalization : undefined) : undefined, [guidedDisplay, guidedModel]);
   const onGuidedReady = guided?.onReady;
@@ -188,7 +196,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     isFocused: display.id === guided?.request?.exhibitId || display.id === search?.targetId, onLodChange: selectLod, onRetainModel: retainModel,
     isSelected: display.id === selectedId, onSelect: handleSceneSelect,
     activeHotspotId, onSelectHotspot: handleMarkerSelect,
-    modelState: display.model ? models[display.model.checksumSha256] : undefined, renderAttempt: renderStates[display.id]?.attempts,
+    modelState: display.model ? displayModels.get(display.id) : undefined, renderAttempt: renderStates[display.id]?.attempts,
     hasRenderError: renderStates[display.id]?.checksum === display.model?.checksumSha256 && renderStates[display.id]?.failed,
     isXrHovered: xrHover?.artifactId === display.id, xrHoveredHotspotId: xrHover?.artifactId === display.id ? xrHover.hotspotId : undefined,
     onRenderError: () => handleRenderError(display),

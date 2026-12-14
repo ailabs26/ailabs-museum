@@ -20,6 +20,7 @@ export function mapRoomDisplays<Room extends Pick<RoomDetail, 'id' | 'exhibits'>
       id: exhibit.id,
       revisionId: exhibit.revisionId,
       roomId: room.id,
+      rotation: exhibit.rotation && [exhibit.rotation.x, exhibit.rotation.y, exhibit.rotation.z],
       title: exhibit.name,
       description: exhibit.description,
       transcript: localizedTranscript(exhibit, locale),

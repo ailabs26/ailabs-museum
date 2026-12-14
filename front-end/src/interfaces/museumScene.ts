@@ -4,6 +4,12 @@ export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
 
 export interface ExhibitPresentation {
   slotId?: import('@/helpers/gallerySlots').GallerySlotId;
+  mode?: 'pedestal' | 'floor' | 'suspended' | 'wall';
+  /** Radians about world Y after source normalization. */
+  yaw?: number;
+  /** Dimensions of the verified presentation in its local frame, metres. */
+  size?: [number, number, number];
+  isFocal?: boolean;
   baseY: number;
   scale: number;
   footprintRadius: number;
@@ -18,6 +24,7 @@ export const EXHIBIT_LABEL_SIZE = { width: 1.25, height: 0.3125, depth: 0.75, ce
 export interface MuseumDisplay {
   id: string;
   revisionId?: string;
+  rotation?: [number, number, number];
   roomId?: string;
   title: string;
   description: string;

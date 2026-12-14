@@ -40,17 +40,17 @@ export const GALLERY_SLOTS: readonly GallerySlotDefinition[] = [
 
 /** Presentation only. S01 has a low dais, the four satellite plinths are higher. */
 const CENTRES: Record<GallerySlotId, GallerySlotDefinition['position']> = {
-  S01: [0, 0, -1], S02: [-5.35, 0, -6.4], S03: [5.35, 0, -6.4],
-  S04: [-5.95, 0, 1.5], S05: [5.95, 0, 1.5],
+  S01: [0, 0, -1.6], S02: [-7.8, 0, -9.4], S03: [8.4, 0, -7.2],
+  S04: [-9.1, 0, 2.5], S05: [7.6, 0, 4.4],
 };
 export const GALLERY_PLINTHS: readonly GallerySlotDefinition[] = GALLERY_SLOTS.map(slot => ({
-  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.12 : 1.55,
+  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.72 : 2.2,
 }));
 
 export function getSlotPresentation(slot: GallerySlotDefinition, exhibit?: MuseumDisplay | null): ExhibitPresentation {
   const hero = slot.plinthKind === 'hero';
   return {
-    slotId: slot.id, scale: exhibit?.model ? (hero ? 1.6 : 1.4) : 1,
+    slotId: slot.id, scale: exhibit?.model ? (hero ? 2.1 : 1.7) : 1,
     baseY: exhibit && !exhibit.model ? ARTIFACT_BASE_Y : hero ? .48 : .72,
     footprintRadius: slot.footprintRadius,
   };
