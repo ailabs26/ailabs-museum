@@ -1,6 +1,6 @@
 import { Button, Title } from '@mantine/core';
 import { usePublicErrorText, usePublicLocale } from '@/core/i18n/public-locale';
-import { hasTranslation, localizedAltText, localizedTranscript, localizeExhibit, resolveAudioLocale } from '@/helpers/localizeExhibit';
+import { availableAudioLocales, hasTranslation, localizedAltText, localizeExhibit, resolveLocalizedTranscript, selectAudioTrack, type AudioTrackLocale } from '@/helpers/localizeExhibit';
 import { LOCALES } from '@/services/translations.service';
 import { IconChevronRight, IconCube } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +36,7 @@ export function ExhibitDetailPage() {
   const guidedMessages = GUIDED_TOUR_MESSAGES[locale] ?? GUIDED_TOUR_MESSAGES.vi;
   const errorText = usePublicErrorText();
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [audioOverride, setAudioOverride] = useState<{ key: string; locale: AudioTrackLocale } | null>(null);
   const favorites = useVisitorStore(favoritesStore);
   const reading = useVisitorStore(readingStore);
   const { roomSlug, exhibitId } = useParams<{ roomSlug: string; exhibitId: string }>();
@@ -85,17 +86,22 @@ export function ExhibitDetailPage() {
     recentStore.update(refs => rememberExhibit(refs, { roomId: validRoomId, exhibitId: validExhibitId }));
   }, [canRecordView, validRoomId, validExhibitId]);
   const credits = exhibit ? collectMediaCredits(exhibit) : [];
-  // Chọn bản thu theo ngôn ngữ UI (hiện có vi/en); fr/zh/ko/ja về tiếng Việt gốc.
-  const audioLocale = resolveAudioLocale(exhibit?.audio, locale);
-  const audio = exhibit?.audio?.[audioLocale] ?? exhibit?.audio?.vi;
+  // Chọn bản thu theo ngôn ngữ UI (hiện có vi/en) hoặc bản thu khách tự chọn.
+  const audioScopeKey = `${detail?.id ?? ''}:${exhibit?.id ?? ''}:${locale}`;
+  const activeOverride = audioOverride?.key === audioScopeKey ? audioOverride.locale : null;
+  const availableLocales = availableAudioLocales(exhibit?.audio);
+  const { track: audio, trackLocale: audioLocale } = selectAudioTrack(exhibit?.audio, locale, activeOverride);
   // Audio/phụ đề đang ở ngôn ngữ khác ngôn ngữ UI → báo khách để không hiểu nhầm.
   const audioLanguageNote = audio && audioLocale !== locale
     ? LOCALES.find((item) => item.code === audioLocale)?.label ?? null
     : null;
-  const transcript = exhibit ? localizedTranscript(exhibit, locale) : null;
+  const transcriptInfo = exhibit ? resolveLocalizedTranscript(exhibit, locale) : { text: null, locale: null, isFallback: false };
+  const overrideTranscript = transcriptInfo.isFallback && activeOverride ? audio?.transcript?.trim() || null : null;
+  const transcript = overrideTranscript ?? transcriptInfo.text;
+  const transcriptLocale = overrideTranscript ? audioLocale : transcriptInfo.locale;
   const description = exhibit?.description.trim();
-  const localeTranscript = (exhibit?.i18n as Partial<Record<string, { transcript?: string | null }>> | undefined)?.[locale]?.transcript;
-  const transcriptIsOriginal = Boolean(transcript) && !localeTranscript && locale !== 'vi';
+  const transcriptIsOriginal = Boolean(transcript?.trim()) && transcriptInfo.isFallback && transcriptLocale !== locale;
+  const transcriptFallbackLabel = LOCALES.find((item) => item.code === transcriptLocale)?.label ?? null;
 
   let statusTitle: string | undefined;
   let statusMessage: string | undefined;
@@ -197,7 +203,14 @@ export function ExhibitDetailPage() {
           onContinue3D={() => tour2d.continueIn3D(detail)} />}
         {recovery}
         <div className={classes.audioDock}>
-          <AudioPlayer key={`${detail.id}:${exhibit.id}:${audioLocale}`} src={audio?.audio.url} subtitleUrl={audio?.subtitle?.url} locale={audioLocale} />
+          <AudioPlayer
+            key={`${detail.id}:${exhibit.id}:${audioLocale}`}
+            src={audio?.audio.url}
+            subtitleUrl={audio?.subtitle?.url}
+            locale={audioLocale}
+            availableLocales={availableLocales}
+            onLocaleChange={(next) => setAudioOverride({ key: audioScopeKey, locale: next })}
+          />
           {audioLanguageNote && <p className={classes.note}>
             {t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: audioLanguageNote })}
           </p>}
@@ -212,7 +225,9 @@ export function ExhibitDetailPage() {
             {transcript?.trim() && <section aria-labelledby="exhibit-transcript-title">
               <Title order={2} id="exhibit-transcript-title" className={classes.sectionTitle}>{t('ui.exhibit.transcript', 'Bản thuyết minh')}</Title>
               {transcriptIsOriginal && <p className={classes.note}>
-                {t('ui.exhibit.transcriptOriginal', 'Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.')}
+                {transcriptLocale === 'vi'
+                  ? t('ui.exhibit.transcriptOriginal', 'Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.')
+                  : t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: transcriptFallbackLabel ?? 'English' })}
               </p>}
               <p className={classes.body}>{transcript}</p>
             </section>}

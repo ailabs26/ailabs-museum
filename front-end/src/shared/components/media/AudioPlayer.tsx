@@ -10,6 +10,9 @@ export interface AudioPlayerProps {
   label?: string;
   subtitleUrl?: string | null;
   locale?: 'vi' | 'en';
+  /** Các ngôn ngữ bản thu khả dụng; khi có từ 2 ngôn ngữ trở lên sẽ hiện nút chuyển trực tiếp. */
+  availableLocales?: readonly ('vi' | 'en')[];
+  onLocaleChange?: (locale: 'vi' | 'en') => void;
 }
 
 type PlayerStatus = 'empty' | 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
@@ -26,7 +29,10 @@ function statusText(status: PlayerStatus, t: Translator) {
   }
 }
 
-function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: string | null; label: string; subtitleUrl?: string | null; locale: 'vi' | 'en' }) {
+function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLocales, onLocaleChange }: {
+  source: string | null; label: string; subtitleUrl?: string | null; locale: 'vi' | 'en';
+  availableLocales?: readonly ('vi' | 'en')[]; onLocaleChange?: (locale: 'vi' | 'en') => void;
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const trackRef = useRef<HTMLTrackElement>(null);
   const volumeId = useId();
@@ -192,6 +198,20 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
             {statusText(status, t)}
           </Text>
         </div>
+        {availableLocales && availableLocales.length > 1 && onLocaleChange && (
+          <div className={classes.trackSwitch} role="group" aria-label={t('ui.audio.language-switch', 'Ngôn ngữ bản thu')}>
+            {availableLocales.map((code) => {
+              const active = code === locale;
+              return (
+                <Button key={code} size="compact-sm" variant={active ? 'filled' : 'default'}
+                  styles={{ root: { minHeight: 36 } }} aria-pressed={active}
+                  onClick={() => onLocaleChange(code)}>
+                  {code === 'vi' ? 'Tiếng Việt' : 'English'}
+                </Button>
+              );
+            })}
+          </div>
+        )}
         <div>
           <input type="range" aria-label={t('ui.audio.seek', 'Tua âm thanh')} min="0" max={duration ?? 0} step="1" value={currentTime}
             aria-valuetext={`${formatAudioTime(currentTime)} / ${duration === null ? '--:--' : formatAudioTime(duration)}`}
@@ -239,8 +259,18 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
   );
 }
 
-export function AudioPlayer({ src, label, subtitleUrl, locale = 'vi' }: AudioPlayerProps) {
+export function AudioPlayer({ src, label, subtitleUrl, locale = 'vi', availableLocales, onLocaleChange }: AudioPlayerProps) {
   const t = usePublicT();
   const source = src?.trim() || null;
-  return <AudioPlayerInstance key={JSON.stringify([source, subtitleUrl, locale])} source={source} label={label ?? t('ui.audio.default-label', 'Thuyết minh audio')} subtitleUrl={subtitleUrl} locale={locale} />;
+  return (
+    <AudioPlayerInstance
+      key={JSON.stringify([source, subtitleUrl, locale])}
+      source={source}
+      label={label ?? t('ui.audio.default-label', 'Thuyết minh audio')}
+      subtitleUrl={subtitleUrl}
+      locale={locale}
+      availableLocales={availableLocales}
+      onLocaleChange={onLocaleChange}
+    />
+  );
 }
