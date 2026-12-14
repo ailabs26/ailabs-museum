@@ -105,6 +105,10 @@ Các ca live cần API cục bộ kèm chính các mô hình đã kiểm kê. C�
 
 </details>
 
+### Kiểm tra bổ sung trên PR #314
+
+[Lượt CI đầu](https://github.com/ailabs26/ailabs-museum/actions/runs/49228586110) phát hiện ca thoát tour ở nhóm 4/6 kiểm tra nhãn canvas trước khi WebGL sẵn sàng. Tái hiện tại máy 3/3 lần. Ca này giờ đợi một renderer còn hoạt động vẽ được khung đầu tiên theo điều kiện `sceneReady` dùng chung, rồi mới kiểm tra nhãn, giải phóng context và quay về DOM. Giữ nguyên thời hạn toàn ca và các kiểm tra khi thoát. Chạy `npm test -- museum-lifecycle.spec.ts -g "leaving the tour" --repeat-each=3` đạt 3/3 sau sửa. Đây là ca thứ 70 có kết quả đạt tại máy.
+
 ## Giới hạn và review
 
 Thiếu máy bay và GLB quân sự, thiếu hotspot tác giả trên dữ liệu thực. Chưa kiểm tra headset, GPU vật lý, điện thoại thật, môi trường production hoặc toàn bộ bộ kiểm thử của kho. Chưa có đánh giá chuyên môn về trưng bày và tư liệu. Các điểm đứng và khoảng trống là kiểm tra hình học trong ứng dụng, không chứng nhận tiêu chuẩn công trình. PR nhắm `dev` và dừng để người phụ trách review trước khi merge.
