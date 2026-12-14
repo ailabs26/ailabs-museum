@@ -56,8 +56,7 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
     <div className={classes.map} role="group" aria-label={t('ui.minimap.aria', 'Sơ đồ mặt bằng phòng trưng bày')}>
       <p className={classes.caption}>{t('ui.minimap.caption', 'Sơ đồ phòng')}</p>
       <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className={classes.svg} aria-label={t('ui.minimap.svg-aria', 'Sơ đồ {count} hiện vật trong phòng', { count: inRoom.length })}>
-        <circle cx={VB_W / 2} cy={VB_H / 2} r="45" className={classes.room} />
-        <path d="M50 11v5 M50 92v5 M7 54h5 M88 54h5" className={classes.room} />
+        <rect x={PAD} y={PAD} width={VB_W - 2 * PAD} height={VB_H - 2 * PAD} rx="2" className={classes.room} />
         {emptySlots.map((slot) => {
           const { cx, cy } = toPlan(slot.position[0], slot.position[2]);
           return <circle key={slot.id} cx={cx} cy={cy} r={slot.plinthKind === 'hero' ? 3.4 : 2.4} className={classes.emptySlot} aria-hidden="true" />;
@@ -67,7 +66,7 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
           const active = d.id === selectedId;
           return (
             <g key={d.id} className={active ? classes.dotActive : classes.dot} onClick={() => onSelect(d.id)}
-              data-search-match={searchMatchIds?.has(d.id) || undefined} data-search-target={searchTargetId === d.id || undefined}
+              data-mount={d.presentation?.mode} data-search-match={searchMatchIds?.has(d.id) || undefined} data-search-target={searchTargetId === d.id || undefined}
               role="button" tabIndex={0} aria-label={t('ui.minimap.go-to', 'Đi tới {name}', { name: d.title })} aria-pressed={active}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.id); } }}>
               <circle cx={cx} cy={cy} r="5" className={classes.hitArea} />
@@ -75,6 +74,8 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
               {searchTargetId === d.id && <circle cx={cx} cy={cy} r="9" className={classes.searchTarget} />}
               {active && <circle cx={cx} cy={cy} r="7" className={classes.halo} />}
               <circle cx={cx} cy={cy} r={active ? 3.4 : 2.4} />
+              {d.presentation?.mode === 'suspended' && <path d="M-3 -5L0 -8L3 -5" transform={`translate(${cx} ${cy})`}
+                fill="none" stroke="#b4ecff" strokeWidth="1.5" strokeLinecap="round" />}
               <title>{d.title}</title>
             </g>
           );

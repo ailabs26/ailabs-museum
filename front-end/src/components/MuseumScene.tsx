@@ -15,6 +15,7 @@ import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { SceneLifecycle } from '@/components/museum/SceneLifecycle';
 import { INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET } from '@/helpers/museumCamera';
 import classes from './MuseumScene.module.css';
+import { createDisplayModels } from '@/helpers/displayModels';
 import { useRoomModels } from '@/hooks/useRoomModels';
 import { ModelLoadingStatus } from '@/components/museum/ModelLoadingStatus';
 import { ArtifactHotspotControls } from '@/components/museum/ArtifactHotspotControls';
@@ -73,10 +74,10 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
   const t = usePublicT();
   const quality = useMuseumQuality();
   const theme = getGalleryTheme(roomSlug);
-  const layout = useMemo(() => presentGallery(source), [source]);
+  const layout = useMemo(() => presentGallery(source, roomSlug), [source, roomSlug]);
   const { displays } = layout;
   // Localising titles must not restart camera motion.
-  const navigationDisplays = useMemo(() => presentGallery(navigationSource).displays, [navigationSource]);
+  const navigationDisplays = useMemo(() => presentGallery(navigationSource, roomSlug).displays, [navigationSource, roomSlug]);
   const marker = useRef<SVGGElement>(null);
   const commandHandler = useRef<((action: CameraAction) => void) | null>(null);
   const [webglStatus, setWebglStatus] = useState<WebglStatus>('ready');
@@ -137,14 +138,18 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     if (isWebInputEnabled && gestures.canSelect) onSelectHotspot(exhibitId, hotspotId);
   });
   const { models, retry, selectLod, retainModel } = useRoomModels(displays, modelLodSets);
+  // Two consumers of the same checksum may carry different authored orientations.
+  const resolveModels = useMemo(createDisplayModels, []);
+  const displayModels = useMemo(() => resolveModels(displays, models), [resolveModels, displays, models]);
   // Phòng legacy: đèn chiếu vào vị trí hiện vật thật thay vì 5 bục của template.
   const lightTargets = useMemo(() => layout.mode === 'slotted' ? GALLERY_SLOT_TARGETS
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
-      isHero: !!display.model || display.shape === 'torus' })), [layout, displays]);
+      targetY: display.presentation?.size ? display.presentation.baseY + display.presentation.size[1] / 2 : undefined,
+      isHero: display.presentation?.mode ? !!display.presentation.isFocal : !!display.model || display.shape === 'torus' })), [layout, displays]);
   const selectedDisplay = displays.find((display) => display.id === selectedId);
   const navigationDisplay = navigationDisplays.find(display => display.id === selectedId);
   const selection = useMemo(() => ({ id: selectedId, issuedAt: performance.now() }), [selectedId]);
-  const selectedModel = selectedDisplay?.model ? models[selectedDisplay.model.checksumSha256] : undefined;
+  const selectedModel = selectedDisplay?.model ? displayModels.get(selectedDisplay.id) : undefined;
   const selectedRenderState = renderStates[selectedDisplay?.id ?? ''];
   const selectedAsset = selectedModel?.status === 'ready' && !(selectedRenderState?.checksum === selectedDisplay?.model?.checksumSha256 && selectedRenderState?.failed) ? selectedModel.asset : undefined;
   const focusBounds = useMemo(() => navigationDisplay?.model ? getArtifactFocusBounds(navigationDisplay, selectedAsset?.normalization)
@@ -154,13 +159,13 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     : undefined;
   const guidedDisplay = navigationDisplays.find(display => display.id === guided?.request?.exhibitId);
   const searchDisplay = navigationDisplays.find(display => display.id === search?.request?.exhibitId);
-  const searchModel = searchDisplay?.model ? models[searchDisplay.model.checksumSha256] : undefined;
+  const searchModel = searchDisplay?.model ? displayModels.get(searchDisplay.id) : undefined;
   const searchRenderState = renderStates[searchDisplay?.id ?? ''];
   const searchAsset = searchModel?.status === 'ready' && !(searchRenderState?.checksum === searchDisplay?.model?.checksumSha256 && searchRenderState?.failed)
     ? searchModel.asset : undefined;
   const searchBounds = useMemo(() => searchDisplay?.model ? getArtifactFocusBounds(searchDisplay,
     searchAsset?.normalization) : undefined, [searchDisplay, searchAsset]);
-  const guidedModel = guidedDisplay?.model ? models[guidedDisplay.model.checksumSha256] : undefined;
+  const guidedModel = guidedDisplay?.model ? displayModels.get(guidedDisplay.id) : undefined;
   const guidedBounds = useMemo(() => guidedDisplay?.model ? getArtifactFocusBounds(guidedDisplay,
     guidedModel?.status === 'ready' ? guidedModel.asset.normalization : undefined) : undefined, [guidedDisplay, guidedModel]);
   const onGuidedReady = guided?.onReady;
@@ -188,7 +193,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     isFocused: display.id === guided?.request?.exhibitId || display.id === search?.targetId, onLodChange: selectLod, onRetainModel: retainModel,
     isSelected: display.id === selectedId, onSelect: handleSceneSelect,
     activeHotspotId, onSelectHotspot: handleMarkerSelect,
-    modelState: display.model ? models[display.model.checksumSha256] : undefined, renderAttempt: renderStates[display.id]?.attempts,
+    modelState: display.model ? displayModels.get(display.id) : undefined, renderAttempt: renderStates[display.id]?.attempts,
     hasRenderError: renderStates[display.id]?.checksum === display.model?.checksumSha256 && renderStates[display.id]?.failed,
     isXrHovered: xrHover?.artifactId === display.id, xrHoveredHotspotId: xrHover?.artifactId === display.id ? xrHover.hotspotId : undefined,
     onRenderError: () => handleRenderError(display),
@@ -221,7 +226,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
       frameloop="demand"
       dpr={[1, quality.dpr]}
       shadows={quality.shadowSize ? { type: PCFSoftShadowMap } : false}
-      camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: 0.1, far: 40 }}
+      camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: 0.1, far: 56 }}
       gl={{ antialias: true, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: true, outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping, toneMappingExposure: .96 }}
       // R3F mounts this inside <canvas> even when WebGL works; no failure callbacks here.
       fallback={t('ui.tour.canvas-fallback', 'Trình duyệt không hiển thị được canvas. Nội dung hiện vật vẫn có trong danh mục bên dưới.')}
@@ -248,7 +253,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         displays={navigationDisplays} input={input} gestures={gestures} onModeChange={setMode} onActiveChange={setIsActive} guided={guided} guidedBounds={guidedBounds} guidedModelFailed={guidedModelFailed} />
       <VisitorMarker marker={marker} />
       <GallerySurfaces theme={theme} anisotropy={quality.anisotropy}>
-      <MuseumRoom roomName={roomName} hasHeroHalo={layout.mode === 'slotted'} />
+      <MuseumRoom roomName={roomName} displays={displays} low={quality.tier === 'low'} hasHeroHalo={layout.mode === 'slotted'} />
       {layout.mode === 'slotted' ? <GallerySlots slots={layout.slots} getExhibitProps={getExhibitProps} />
         : displays.filter((display) => !display.isOutsideRoom).map((display) => <ExhibitionDisplay key={display.id} display={display} {...getExhibitProps(display)} />)}
       </GallerySurfaces>
@@ -309,7 +314,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         activeHotspotId={activeHotspotId} onSelectHotspot={onSelectHotspot} />
     </details>
     </div>
-    <div data-model-status className={classes.modelStatus}><ModelLoadingStatus displays={displays} models={models} onRetry={retry} renderStates={renderStates} onRetryRender={handleRetryRender} /></div>
+    <div data-model-status className={classes.modelStatus}><ModelLoadingStatus displays={displays} models={displayModels} onRetry={retry} renderStates={renderStates} onRetryRender={handleRetryRender} /></div>
     </div>
   );
 }

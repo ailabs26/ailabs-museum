@@ -20,12 +20,12 @@ test('decorative floor joints do not block teleport along the central aisle', as
   // Wait for both native-manager and scene input ownership before firing a
   // synchronous simulated trigger. React's input effect commits separately.
   await expect.poll(() => page.evaluate(() => window.museumXrFixture.listeners.at(-1)?.select)).toBe(2);
-  await aimXr(page, [0, 0, 4]);
-  await page.evaluate(() => window.museumXrFixture.select());
-  await expect.poll(() => page.evaluate(() => {
-    const camera = window.museumProbe.at(-1)!.camera!.deref()!;
-    return camera.parent!.position.z;
-  })).toBeCloseTo(4, 1);
+  // The expanded entrance is 10.4 m from the target. Keep each hop within the 8 m XR limit.
+  for (const z of [8, 4]) {
+    await aimXr(page, [0, 0, z]);
+    await page.evaluate(() => window.museumXrFixture.select());
+    await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(z, 1);
+  }
 });
 test('2D catalogue renders published images and permits deliberate 3D retry without refetch or selection loss', async ({ page }) => {
   let requests = 0;
@@ -141,12 +141,16 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   await page.evaluate(() => window.museumXrFixture.select());
   await expect(museumExhibitButton(page, 'Xem chi tiết Hiện vật 5')).toHaveAttribute('aria-pressed', 'true');
   // Move the target clear of the detail panel and away from exhibit proxies.
+  await aimXr(page, [4, 0, 8.5]);
+  await page.evaluate(() => window.museumXrFixture.select());
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(8.5, 1);
   await aimXr(page, [4, 0, 3.7]);
   await page.evaluate(() => window.museumXrFixture.select());
   await expect.poll(() => page.evaluate(() => {
     const camera = window.museumProbe.at(-1)!.camera!.deref()!;
     return camera.parent!.position.x;
   })).toBeCloseTo(4, 1);
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(3.7, 1);
   const before = await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.rotation.y);
   await page.evaluate(() => { window.museumXrFixture.axes[2] = 0.9; });
   await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.rotation.y)).toBeCloseTo(before - Math.PI / 6, 3);

@@ -18,7 +18,7 @@ it('frames an authored hotspot from its visible side and keeps camera travel out
   const path = buildGuidedPath({ x: 0, y: 5 }, { x: view!.position[0], y: view!.position[2] }, room, colliders);
   expect(path).not.toBeNull();
   expect(path!.points.every((point, i, points) => !i || isNavigationSegmentSafe(points[i - 1], point, room, colliders))).toBe(true);
-  expect(getGuidedView(display, [display], undefined, 1.7, 60, [13, 1, 0])).toBeNull();
+  expect(getGuidedView(display, [display], undefined, 1.7, 60, [18, 1, 0])).toBeNull();
   expect(getGuidedView(display, [display], undefined, 1.7, 60, [0, Infinity, 0])).toBeNull();
 });
 
@@ -62,7 +62,7 @@ describe('guided collision-safe arc-length motion', () => {
   });
 
   it('shrinks rounding in a narrow passage and falls back safely', () => {
-    const colliders = [{ ...obstacle, maxZ: 12.55 }, { minX: -11.55, maxX: 11.55, minZ: -12.55, maxZ: -1.54 }];
+    const colliders = [{ ...obstacle, maxZ: 17.55 }, { minX: -17.05, maxX: 17.05, minZ: -17.55, maxZ: -1.54 }];
     const path = buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, colliders)!;
     assertSafe(path, colliders);
     expect(path.points.some(point => point.y > -1.54 && point.y < -1.5)).toBe(true);
@@ -77,13 +77,13 @@ describe('guided collision-safe arc-length motion', () => {
   });
 
   it('handles walls, coincident endpoints and rejects invalid or unreachable endpoints', () => {
-    expect(buildGuidedPath({ x: -11.55, y: 12.55 }, { x: 11.55, y: -12.55 }, room, [])).not.toBeNull();
+    expect(buildGuidedPath({ x: -17.05, y: 17.55 }, { x: 17.05, y: -17.55 }, room, [])).not.toBeNull();
     const still = buildGuidedPath({ x: 4, y: 0 }, { x: 4, y: 0 }, room, [])!;
     expect(still.length).toBe(0);
     expect(sampleGuidedPath(still, 10)).toMatchObject({ x: 4, y: 0 });
     expect(buildGuidedPath({ x: NaN, y: 0 }, { x: 4, y: 0 }, room, [])).toBeNull();
     expect(buildGuidedPath({ x: -4, y: 0 }, { x: 0, y: 0 }, room, [obstacle])).toBeNull();
-    expect(buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [{ minX: -1, maxX: 1, minZ: -13, maxZ: 13 }])).toBeNull();
+    expect(buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [{ minX: -1, maxX: 1, minZ: -18, maxZ: 18 }])).toBeNull();
   });
 
   it('is time-based at 30/60/120 FPS, freezes on pause and caps background deltas', () => {

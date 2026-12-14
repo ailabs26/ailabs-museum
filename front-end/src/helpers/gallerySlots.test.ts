@@ -96,7 +96,7 @@ describe('getGalleryColliders', () => {
     expect(colliders).toHaveLength(5);
     for (const slot of GALLERY_PLINTHS) expect(isNavigationPositionSafe(slot.position[0], slot.position[2], MUSEUM_ROOM_SIZE, colliders)).toBe(false);
     const hero = colliders[0];
-    expect([hero.minX, hero.maxX, hero.minZ, hero.maxZ].map(value => +value.toFixed(6))).toEqual([-2.37, 2.37, -3.37, 1.37]);
+    expect([hero.minX, hero.maxX, hero.minZ, hero.maxZ].map(value => +value.toFixed(6))).toEqual([-2.97, 2.97, -4.57, 1.37]);
   });
 
   it('uses the slot footprint, not the exhibit shape, in slotted rooms', () => {
@@ -127,7 +127,7 @@ describe('getGalleryColliders', () => {
 it('resolves canonical occupancy before presentation, preserving tour order and legacy positions', () => {
   const input = [onSlot('first', 4), at('second', [.03, 0, -2])];
   const room = presentGallery(input);
-  expect(room.displays.map(d => [d.id, d.position])).toEqual([['first', [5.95, 0, 1.5]], ['second', [0, 0, -1]]]);
+  expect(room.displays.map(d => [d.id, d.position])).toEqual([['first', [7.6, 0, 4.4]], ['second', [0, 0, -1.6]]]);
   expect(input[1].position).toEqual([.03, 0, -2]);
   expect(getGalleryColliders(room.displays)).toEqual(getGalleryColliders([]));
   expect(getGalleryColliders(room.displays, 'first')).toEqual(getGalleryColliders([]).slice(0, 4));

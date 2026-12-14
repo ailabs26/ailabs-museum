@@ -36,7 +36,7 @@ test('gallery resizes on mobile and caps the drawing buffer', async ({ page }, t
 });
 
 test('zoom stops at both safe boundaries', async ({ page }) => {
-  // Two full traversals use 46 real toolbar clicks, each waiting for a stable frame.
+  // Two full traversals use 64 real toolbar clicks, each waiting for a stable frame.
   test.setTimeout(120_000);
   await installRendererProbe(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -44,10 +44,10 @@ test('zoom stops at both safe boundaries', async ({ page }) => {
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   const canvas = page.getByLabel('Phòng trưng bày 3D');
   await expect(canvas).toBeVisible(sceneReady);
-  // At 0.55 m per click the expanded aisle needs more than 20 steps to the rear wall.
-  for (const [label, stop] of [['Đến gần', 1.47], ['Lùi xa', 12.55]] as const) {
+  // At 0.55 m per click the expanded aisle needs 30 steps to the rear wall.
+  for (const [label, stop] of [['Đến gần', 1.47], ['Lùi xa', 17.55]] as const) {
     await openMuseumTools(page);
-    for (let i = 0; i < 22; i++) await page.getByRole('button', { name: label }).click();
+    for (let i = 0; i < 31; i++) await page.getByRole('button', { name: label }).click();
     const z = await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.z);
     expect(Math.abs(z - stop)).toBeLessThan(.08);
     const boundary = await canvas.screenshot(SCENE_CAPTURE);

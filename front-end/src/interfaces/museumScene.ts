@@ -1,9 +1,19 @@
 /** Persisted placement contract. Never infer publication bounds from the rendered shell. */
 export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
-export const MUSEUM_ROOM_SIZE = { width: 24, depth: 26, height: 8 } as const;
+export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
+
+export const ARTIFACT_BASE_Y = 1.14;
 
 export interface ExhibitPresentation {
   slotId?: import('@/helpers/gallerySlots').GallerySlotId;
+  mode?: 'pedestal' | 'floor' | 'suspended' | 'wall';
+  /** Radians about world Y after source normalization. */
+  yaw?: number;
+  /** Dimensions of the verified presentation in its local frame, metres. */
+  size?: [number, number, number];
+  /** Local depth of the lowest measured contact, in presentation metres. */
+  sillZ?: number;
+  isFocal?: boolean;
   baseY: number;
   scale: number;
   footprintRadius: number;
@@ -18,12 +28,14 @@ export const EXHIBIT_LABEL_SIZE = { width: 1.25, height: 0.3125, depth: 0.75, ce
 export interface MuseumDisplay {
   id: string;
   revisionId?: string;
+  rotation?: [number, number, number];
   roomId?: string;
   title: string;
   description: string;
   transcript?: string | null;
   audio?: NonNullable<import('@/validations/roomSchema').RoomDetail['exhibits'][number]['audio']>['vi'];
   audioLocale?: 'vi' | 'en';
+  imageId?: string;
   image?: import('@/shared/components/media/responsive-image').ResponsiveImage;
   /** GLB source-local coordinates; non-GLB annotations use display-local metres, Y up. */
   hotspots?: readonly { id: string; label: string; body: string; position?: [number, number, number] }[];

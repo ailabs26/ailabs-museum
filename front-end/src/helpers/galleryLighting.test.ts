@@ -9,7 +9,7 @@ describe('gallery light rig', () => {
     spots.forEach((spot, index) => {
       const [x, , z] = GALLERY_PLINTHS[index].position;
       expect([spot.target[0], spot.target[2]]).toEqual([x, z]);
-      expect(spot.position[1]).toBeLessThan(8);
+      expect(spot.position[1]).toBeLessThan(12);
       expect(spot.position[2]).toBeGreaterThan(z);
       expect(spot.color).toBe('#ffe8cc');
     });
@@ -50,7 +50,7 @@ describe('free-placement (legacy) rooms', () => {
   });
 
   it('drops a coloured accent that would tint a nearby exhibit', () => {
-    expect(getGalleryAccents('balanced', [at('near-jade', -10, -6)]).map(accent => accent.id)).toEqual(['midnight-blue']);
+    expect(getGalleryAccents('balanced', [at('near-jade', -16, -8)]).map(accent => accent.id)).toEqual(['midnight-blue']);
     expect(getGalleryAccents('balanced', [at('far', 0, 5)]).map(accent => accent.id)).toEqual(['jade', 'midnight-blue']);
   });
 });

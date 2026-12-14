@@ -1,8 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { ConeGeometry, IcosahedronGeometry, LatheGeometry, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { ARTIFACT_BASE_Y } from '@/helpers/artifactHotspots';
-import type { MuseumDisplay } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y, type MuseumDisplay } from '@/interfaces/museumScene';
 
 /** Explicit geometric illustration, never a fabricated historical reconstruction. */
 export function ExhibitPlaceholder({ shape, color, isSelected, isHovered }: {

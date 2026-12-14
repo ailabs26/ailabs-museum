@@ -11,7 +11,7 @@
 .btn:hover, .arrow:hover { background: #f6daad1c; }
 .btn[aria-pressed='true'] { background: linear-gradient(#95704544, #25645c66); box-shadow: inset 0 0 0 2px #ffe2a2, inset 0 0 16px #f9ce7d36; }
 .dockWrap button:focus-visible { outline: 3px solid #9df6dd; outline-offset: -4px; }
-.num { position: absolute; top: 8px; left: 10px; font: 13px Georgia, serif; color: #ebce99; }
+.num { display: flex; align-items: center; position: absolute; top: 8px; left: 10px; font: 13px Georgia, serif; color: #ebce99; }
 .thumb { width: 52px; height: 38px; overflow: hidden; border-radius: 4px; }
 .thumb img { height: 100%; }
 .thumb > div { background: transparent; min-height: 0; height: 38px; padding: 0; }
