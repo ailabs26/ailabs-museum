@@ -261,7 +261,7 @@ export function MuseumPage() {
         {!isSceneOpen && detailPanel}
         </div>
         <Text id={isSceneOpen ? undefined : 'museum-controls-help'} size="sm" c="dimmed">
-          {t('ui.tour.controls-help', 'Giữ và kéo chuột hoặc vuốt để nhìn · Joystick trái để đi trên thiết bị cảm ứng. Chọn hiện vật để xem chi tiết. Khi chọn khung 3D: WASD di chuyển, Shift đi nhanh, mũi tên xoay, +/− đến gần/lùi xa, F tập trung hiện vật đã chọn, Home về ban đầu. Escape đóng chi tiết · Tab để rời khung.')}
+          {t('ui.tour.controls-help', 'Giữ và kéo chuột hoặc vuốt để nhìn · Joystick trái để đi trên thiết bị cảm ứng. Chọn hiện vật để xem chi tiết. Khi chọn khung 3D: WASD di chuyển, E/Q hoặc Space/C nâng/hạ góc nhìn, Shift đi nhanh, mũi tên xoay, +/− đến gần/lùi xa, F tập trung hiện vật đã chọn, Home về ban đầu. Escape đóng chi tiết · Tab để rời khung.')}
         </Text>
         <div ref={catalogueContainerRef} style={{ height: isSceneOpen ? catalogueHeightRef.current : undefined }}>{!isSceneOpen && catalogue}</div>
         </>}
@@ -300,7 +300,7 @@ export function MuseumPage() {
             onChange={event => handleSelectRoom(event.currentTarget.value)} data={rooms.data?.map(item => ({ value: item.slug, label: item.name })) ?? []} />
         </div>
         <div className={`${classes.immersiveDetail} ${guided.camera.hasSession ? classes.guidedDetail : ''} ${story ? classes.storyDetail : ''}`}>{detailPanel}</div>
-        <p id="museum-controls-help" className={classes.srOnly}>{t('ui.tour.controls-help-short', 'WASD di chuyển, kéo chuột hoặc vuốt để nhìn, F tập trung, Home đặt lại. Escape đóng chi tiết rồi thoát tham quan.')}</p>
+        <p id="museum-controls-help" className={classes.srOnly}>{t('ui.tour.controls-help-short', 'WASD di chuyển, E/Q hoặc Space/C nâng/hạ góc nhìn, kéo chuột hoặc vuốt để nhìn, F tập trung, Home đặt lại. Escape đóng chi tiết rồi thoát tham quan.')}</p>
         {reportModal}
       </ImmersiveTour>}
       {!isSceneOpen && reportModal}

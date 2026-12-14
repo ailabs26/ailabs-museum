@@ -7,8 +7,14 @@
 .joystick[aria-pressed='true'] { cursor: grabbing; background: rgb(247 243 234 / 75%); }
 .thumb { position: absolute; width: 44px; height: 44px; top: 34px; left: 34px; border-radius: 50%; border: 2px solid #aa9169; background: rgb(49 79 69 / 80%); pointer-events: none; }
 .cross { opacity: 0.6; font-size: 22px; line-height: 36px; pointer-events: none; }
-.joystick:focus-visible, .help button:focus-visible { outline: 3px solid var(--aura-emerald-bright, #25645c); outline-offset: 3px; }
+.joystick:focus-visible, .help button:focus-visible, .elevation button:focus-visible { outline: 3px solid var(--aura-emerald-bright, #25645c); outline-offset: 3px; }
+.elevation { pointer-events: auto; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; padding: 4px; border: 1px solid var(--aura-glass-border, #c2b59b); border-radius: 12px; background: var(--aura-glass-strong, rgb(247 243 234 / 90%)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.6); }
+.elevation button { touch-action: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--aura-emerald, #243e38); cursor: pointer; user-select: none; }
+.elevation button:hover, .elevation button[aria-pressed='true'] { background: rgb(49 79 69 / 16%); }
 @media (max-height: 500px) { .help p { max-width: 300px; } }
+.immersive .elevation { right: var(--hud-gap, 12px); border-color: var(--hud-stroke); background: var(--hud-glass); color: var(--hud-ink); border-radius: 10px; }
+.immersive .elevation button { color: inherit; }
+.immersive .elevation button:hover, .immersive .elevation button[aria-pressed='true'] { background: rgb(255 233 190 / 20%); }
 .immersive .help { top: auto; bottom: 158px; left: var(--hud-gap); max-width: min(270px, 64vw); border: 1px solid var(--hud-stroke); border-radius: 8px; color: var(--hud-ink); padding: 0; background: var(--hud-glass); }
 .immersive .help button { display: grid; place-items: center; color: inherit; width: 44px; font-size: 0; }
 .immersive .help > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

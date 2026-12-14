@@ -104,6 +104,36 @@ test('Shift increases walking speed; narrow mouse viewport never shows a joystic
   await expect(page.locator('#navigation-instructions')).toHaveCount(0);
 });
 
+test('elevation keys and HUD controls raise/lower camera and walking preserves height', async ({ page }) => {
+  const canvas = await openTour(page); await canvas.focus();
+  await holdKeysForFrames(page, ['e'], 12);
+  await waitForRendererIdle(page);
+  const elevated = (await cameraState(page))!;
+  expect(elevated.position[1]).toBeGreaterThan(2.1);
+  // Walking forward must keep the elevated vantage instead of dropping back to eye level.
+  await holdKeysForFrames(page, ['w'], 10);
+  await waitForRendererIdle(page);
+  const afterWalk = (await cameraState(page))!;
+  expect(afterWalk.position[2]).toBeLessThan(elevated.position[2] - 0.15);
+  expect(afterWalk.position[1]).toBeCloseTo(elevated.position[1], 2);
+  // HUD elevation buttons step up and down cleanly.
+  await page.getByRole('button', { name: 'Nâng góc nhìn', exact: true }).click();
+  await waitForRendererIdle(page);
+  const higher = (await cameraState(page))!;
+  expect(higher.position[1]).toBeGreaterThan(afterWalk.position[1] + 0.5);
+  await page.getByRole('button', { name: 'Hạ góc nhìn', exact: true }).click();
+  await waitForRendererIdle(page);
+  const lower = (await cameraState(page))!;
+  expect(lower.position[1]).toBeLessThan(higher.position[1] - 0.5);
+  // Resetting height via the menu restores eye level at the current XZ location.
+  await page.getByLabel('Thêm điều khiển', { exact: true }).click();
+  await page.getByRole('button', { name: 'Về tầm mắt', exact: true }).click();
+  await waitForRendererIdle(page);
+  const atEyeLevel = (await cameraState(page))!;
+  expect(atEyeLevel.position[1]).toBeCloseTo(1.7, 2);
+  expect(atEyeLevel.position[2]).toBeCloseTo(lower.position[2], 2);
+});
+
 test('neutral viewport resize preserves focus instead of turning it into manual exploration', async ({ page }) => {
   await openTour(page);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');

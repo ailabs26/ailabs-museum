@@ -260,7 +260,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
     </Canvas>}
     {isRendererRestarting && <div className={classes.recovering} role="status">{t('ui.tour.xr.restarting', 'Đang khởi tạo lại phần hiển thị sau lỗi VR.')}</div>}
     {webglStatus !== 'ready' && <div className={classes.recovering} role="status">{t('ui.tour.recovering', 'Đang khôi phục không gian 3D. Bạn có thể tiếp tục đọc danh mục.')}</div>}
-    {isWebInputEnabled && <NavigationHud input={input} mode={mode} isActive={isActive} hasTouch={hasTouch} immersive={immersive} />}
+    {isWebInputEnabled && <NavigationHud input={input} mode={mode} isActive={isActive} hasTouch={hasTouch} immersive={immersive} onCommand={handleCommand} />}
     {isWebInputEnabled && <SpatialMinimap marker={marker} slots={layout.mode === 'slotted' ? layout.slots : []} displays={displays} selectedId={selectedId} onSelect={onSelect} searchMatchIds={searchMatchIds} searchTargetId={search?.targetId} />}
     {isWebInputEnabled && <ArtifactDock displays={displays} selectedId={selectedId} onSelect={onSelect} onFocus={() => handleCommand('focus')} />}
     </div>
@@ -277,6 +277,9 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         <div>
           <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('in')}>{t('ui.tour.closer', 'Đến gần')}</Button>
           <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('out')}>{t('ui.tour.back', 'Lùi xa')}</Button>
+          <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('elevateUp')}>{t('ui.tour.elevate-up', 'Lên cao')}</Button>
+          <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('elevateDown')}>{t('ui.tour.elevate-down', 'Hạ thấp')}</Button>
+          <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('resetHeight')}>{t('ui.tour.reset-height', 'Về tầm mắt')}</Button>
           <Text size="xs">{xrStatus.capability === 'checking' ? t('ui.tour.xr.checking', 'Đang kiểm tra VR…')
             : xrStatus.capability === 'unavailable' ? t('ui.tour.xr.unavailable', 'VR không khả dụng trong trình duyệt hoặc thiết bị này. Bạn vẫn có thể tham quan 3D.') : ''}</Text>
         </div>

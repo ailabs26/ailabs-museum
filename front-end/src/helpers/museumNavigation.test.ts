@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { applyLook, createNavigationInput, getDisplayColliders, getJoystickVector, moveWithCollisions, stepMovement, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe } from './museumNavigation';
+import { applyLook, createNavigationInput, getCameraHeightBounds, getDisplayColliders, getJoystickVector, moveElevation, moveWithCollisions, stepElevation, stepMovement, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe } from './museumNavigation';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 
 const room = { width: 14, depth: 16, height: 5 };
@@ -88,4 +88,47 @@ it('chooses the nearest free spawn/reset point when published placement occupies
   const safe = findSafeNavigationPoint({ x: 0, y: 0 }, room, colliders)!;
   expect(isNavigationPositionSafe(safe.x, safe.y, room, colliders)).toBe(true);
   expect(Math.hypot(safe.x, safe.y)).toBeLessThan(2.1);
+});
+
+describe('camera elevation controls', () => {
+  const grandRoom = { width: 35, depth: 36, height: 12 };
+
+  it('bounds camera height safely inside each room and moves in discrete steps', () => {
+    expect(getCameraHeightBounds(grandRoom)).toEqual({ min: 0.8, max: 10.5 });
+    expect(getCameraHeightBounds(room)).toEqual({ min: 0.8, max: 3.5 });
+    const position = new Vector3(0, 1.7, 5);
+    expect(moveElevation(position, 0.65, grandRoom)).toBe(true);
+    expect(position.y).toBeCloseTo(2.35);
+    expect(moveElevation(position, 100, grandRoom)).toBe(true);
+    expect(position.y).toBe(10.5);
+    expect(moveElevation(position, 1, grandRoom)).toBe(false);
+    expect(moveElevation(position, -100, grandRoom)).toBe(true);
+    expect(position.y).toBe(0.8);
+    expect(moveElevation(position, -1, grandRoom)).toBe(false);
+  });
+
+  it('integrates vertical elevation independently of FPS, supports sprint, sleeps at limits and preserves height while walking', () => {
+    const ascend = (fps: number, sprint = false) => {
+      const position = new Vector3(0, 1.7, 5), velocity = new Vector3();
+      for (let i = 0; i < fps; i++) stepElevation(position, velocity, 1, sprint, 1 / fps, grandRoom);
+      return position.y;
+    };
+    expect(ascend(30)).toBeCloseTo(ascend(120), 8);
+    expect(ascend(60, true)).toBeGreaterThan(ascend(60));
+
+    // Horizontal walking preserves elevated camera height and independent velocity axes.
+    const position = new Vector3(0, 4.2, 5), velocity = new Vector3();
+    for (let i = 0; i < 60; i++) {
+      stepMovement(position, velocity, { x: 0, y: 1 }, 0, false, 1 / 60, grandRoom, []);
+      stepElevation(position, velocity, 0, false, 1 / 60, grandRoom);
+    }
+    expect(position.z).toBeLessThan(4);
+    expect(position.y).toBeCloseTo(4.2);
+
+    // Ceiling clamp zeroes vertical velocity and allows demand-frame sleep.
+    position.y = 10.5; velocity.y = 2;
+    expect(stepElevation(position, velocity, 1, false, 1 / 60, grandRoom)).toBe(false);
+    expect(position.y).toBe(10.5);
+    expect(velocity.y).toBe(0);
+  });
 });

@@ -66,3 +66,20 @@ it('stops look when focus moves to overlay UI during a drag', () => {
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 100, clientY: 100, pointerType: 'mouse' });
   expect(s.input.look.x).toBe(0); expect(s.capture.size).toBe(0); s.detach();
 });
+it('claims elevation keys on focused canvas, triggers PageUp/PageDown actions and resets elevation on blur', () => {
+  const s = setup();
+  for (const code of ['KeyE', 'KeyQ', 'Space', 'KeyC']) {
+    expect(send(s.canvas, 'keydown', { code }).defaultPrevented).toBe(true);
+    expect(s.input.keys.has(code)).toBe(true);
+    send(s.view, 'keyup', { code });
+    expect(s.input.keys.has(code)).toBe(false);
+  }
+  expect(send(s.canvas, 'keydown', { code: 'PageUp' }).defaultPrevented).toBe(true);
+  expect(send(s.canvas, 'keydown', { code: 'PageDown' }).defaultPrevented).toBe(true);
+  expect(s.action).toHaveBeenCalledWith('elevateUp');
+  expect(s.action).toHaveBeenCalledWith('elevateDown');
+  s.input.elevation = 1;
+  send(s.view, 'blur');
+  expect(s.input.elevation).toBe(0);
+  s.detach();
+});

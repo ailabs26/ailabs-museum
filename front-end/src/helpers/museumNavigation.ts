@@ -3,8 +3,10 @@ import type { ExhibitPresentation, MuseumDisplay } from '@/interfaces/museumScen
 import { EXHIBIT_PLINTH_SIZE } from '@/interfaces/museumScene';
 
 export const NAVIGATION = {
-  walkSpeed: 2, sprintSpeed: 3.6, damping: 12, maxDelta: 0.05,
-  eyeHeight: 1.7, headClearance: 2.7, bodyRadius: 0.25, wallMargin: 0.45,
+  walkSpeed: 2, sprintSpeed: 3.6, verticalSpeed: 2.2, verticalSprintSpeed: 3.8,
+  damping: 12, maxDelta: 0.05,
+  eyeHeight: 1.7, minHeight: 0.8, ceilingMargin: 1.5, elevationStep: 0.65,
+  headClearance: 2.7, bodyRadius: 0.25, wallMargin: 0.45,
   mouseSensitivity: 0.003, touchSensitivity: 0.005, pitchLimit: 1.35,
 } as const;
 export interface NavigationVector { x: number; y: number }
@@ -12,11 +14,23 @@ export interface NavigationLook { yaw: number; pitch: number }
 export interface NavigationRoom { width: number; depth: number; height: number }
 export interface NavigationCollider { minX: number; maxX: number; minZ: number; maxZ: number }
 export interface NavigationInput {
-  keys: Set<string>; joystick: NavigationVector; look: NavigationVector;
+  keys: Set<string>; joystick: NavigationVector; look: NavigationVector; elevation: number;
   wake: () => void; invalidate: () => void; stop: () => void;
 }
 export function createNavigationInput(): NavigationInput {
-  return { keys: new Set(), joystick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, wake: () => {}, invalidate: () => {}, stop: () => {} };
+  return { keys: new Set(), joystick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, elevation: 0, wake: () => {}, invalidate: () => {}, stop: () => {} };
+}
+
+export function getCameraHeightBounds(room: NavigationRoom): { min: number; max: number } {
+  return { min: NAVIGATION.minHeight, max: Math.max(NAVIGATION.eyeHeight, room.height - NAVIGATION.ceilingMargin) };
+}
+
+export function moveElevation(position: Vector3, dy: number, room: NavigationRoom): boolean {
+  const { min, max } = getCameraHeightBounds(room);
+  const next = Math.max(min, Math.min(max, position.y + dy));
+  const changed = Math.abs(next - position.y) > 1e-6;
+  position.y = next;
+  return changed;
 }
 
 export function getJoystickVector(dx: number, dy: number, radius: number): NavigationVector {
@@ -157,6 +171,27 @@ export function stepMovement(position: Vector3, velocity: Vector3, input: Naviga
   velocity.x = targetX + (velocity.x - targetX) * decay;
   velocity.z = targetZ + (velocity.z - targetZ) * decay;
   moveWithCollisions(position, dx, dz, room, colliders);
-  if (!input.x && !input.y && velocity.lengthSq() < 1e-6) velocity.set(0, 0, 0);
-  return !!input.x || !!input.y || velocity.lengthSq() > 0;
+  const horizontalSpeedSq = velocity.x * velocity.x + velocity.z * velocity.z;
+  if (!input.x && !input.y && horizontalSpeedSq < 1e-6) { velocity.x = 0; velocity.z = 0; }
+  return !!input.x || !!input.y || velocity.x !== 0 || velocity.z !== 0;
+}
+
+/** Exact exponential vertical integration lets visitors raise/lower view smoothly within room bounds. */
+export function stepElevation(position: Vector3, velocity: Vector3, inputY: number, sprint: boolean,
+  rawDelta: number, room: NavigationRoom): boolean {
+  const delta = Math.max(0, Math.min(NAVIGATION.maxDelta, rawDelta));
+  const clampedInput = Math.max(-1, Math.min(1, inputY));
+  const speed = sprint ? NAVIGATION.verticalSprintSpeed : NAVIGATION.verticalSpeed;
+  const targetY = clampedInput * speed;
+  const decay = Math.exp(-NAVIGATION.damping * delta), integral = (1 - decay) / NAVIGATION.damping;
+  const dy = targetY * delta + (velocity.y - targetY) * integral;
+  velocity.y = targetY + (velocity.y - targetY) * decay;
+  const { min, max } = getCameraHeightBounds(room);
+  const desired = position.y + dy;
+  const next = Math.max(min, Math.min(max, desired));
+  if (next !== desired) velocity.y = 0;
+  position.y = next;
+  if (!clampedInput && Math.abs(velocity.y) < 1e-3) velocity.y = 0;
+  const canDrive = (clampedInput > 0 && position.y < max) || (clampedInput < 0 && position.y > min);
+  return canDrive || Math.abs(velocity.y) > 0;
 }

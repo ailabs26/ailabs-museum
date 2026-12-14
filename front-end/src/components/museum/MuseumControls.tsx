@@ -5,7 +5,7 @@ import { useReducedMotion } from '@mantine/hooks';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import { getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
-import { applyLook, findNavigationPath, findSafeNavigationPoint, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
+import { applyLook, findNavigationPath, findSafeNavigationPoint, moveElevation, moveWithCollisions, NAVIGATION, stepElevation, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
 import { getGalleryColliders } from '@/helpers/gallerySlots';
 import { attachNavigationInput, type NavigationAction } from '@/helpers/attachNavigationInput';
 import type { NavigationGestures } from '@/helpers/navigationGestures';
@@ -75,7 +75,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
   const runtime = useMemo(() => ({
     velocity: new Vector3(), euler: new Euler(0, 0, 0, 'YXZ'),
     look: { yaw: 0, pitch: 0 }, goal: { yaw: 0, pitch: 0 }, movement: { x: 0, y: 0 },
-    desired: new Vector3(), target: new Vector3(), direction: new Vector3(), isWalking: false,
+    desired: new Vector3(), target: new Vector3(), direction: new Vector3(),
     matrix: new Matrix4(), rotation: new Quaternion(), desiredEuler: new Euler(0, 0, 0, 'YXZ'),
   }), []);
   const callbacks = useRef({ onModeChange, onActiveChange, onReady }); callbacks.current = { onModeChange, onActiveChange, onReady };
@@ -100,8 +100,8 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       runtime.look.pitch = runtime.goal.pitch = runtime.euler.x;
     };
     const stop = () => {
-      input.keys.clear(); input.joystick.x = input.joystick.y = input.look.x = input.look.y = 0;
-      runtime.velocity.set(0, 0, 0); runtime.isWalking = false; syncLook();
+      input.keys.clear(); input.joystick.x = input.joystick.y = input.elevation = input.look.x = input.look.y = 0;
+      runtime.velocity.set(0, 0, 0); syncLook();
     };
     const explore = () => {
       manualInputAt.current = performance.now();
@@ -153,6 +153,10 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         if (action === 'in' || action === 'out') {
           const step = action === 'in' ? 0.55 : -0.55;
           moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, MUSEUM_ROOM_SIZE, collidersRef.current);
+        } else if (action === 'elevateUp' || action === 'elevateDown') {
+          moveElevation(camera.position, action === 'elevateUp' ? NAVIGATION.elevationStep : -NAVIGATION.elevationStep, MUSEUM_ROOM_SIZE);
+        } else if (action === 'resetHeight') {
+          camera.position.y = NAVIGATION.eyeHeight;
         } else {
           applyLook(runtime.goal, action === 'left' ? -40 : action === 'right' ? 40 : 0, action === 'up' ? -20 : action === 'down' ? 20 : 0, NAVIGATION.mouseSensitivity);
           // Discrete accessible commands finish in this action. Only continuous
@@ -360,11 +364,12 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       runtime.look.pitch += (runtime.goal.pitch - runtime.look.pitch) * blend;
       runtime.euler.set(runtime.look.pitch, runtime.look.yaw, 0, 'YXZ'); camera.quaternion.setFromEuler(runtime.euler);
     }
+    const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const verticalInput = Math.max(-1, Math.min(1,
+      Number(keys.has('KeyE') || keys.has('Space')) - Number(keys.has('KeyQ') || keys.has('KeyC')) + input.elevation));
     const hasMovement = stepMovement(camera.position, runtime.velocity, runtime.movement, runtime.look.yaw,
-      keys.has('ShiftLeft') || keys.has('ShiftRight'), delta, MUSEUM_ROOM_SIZE, collidersRef.current);
-    if (runtime.movement.x || runtime.movement.y) runtime.isWalking = true;
-    const hasHeight = runtime.isWalking && Math.abs(camera.position.y - NAVIGATION.eyeHeight) > 0.0001;
-    if (hasHeight) camera.position.y += (NAVIGATION.eyeHeight - camera.position.y) * (1 - Math.exp(-12 * delta));
+      sprint, delta, MUSEUM_ROOM_SIZE, collidersRef.current);
+    const hasHeight = stepElevation(camera.position, runtime.velocity, verticalInput, sprint, delta, MUSEUM_ROOM_SIZE);
     if (hasLook || hasMovement || hasHeight) invalidate();
   });
   return null;
