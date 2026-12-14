@@ -6,8 +6,8 @@ import type { Vector3 } from 'three';
 type Point = [number, number, number];
 export interface MuseumCameraView { target: Point; position: Point }
 export interface ModelFocusBounds { center: Point; radius: number }
-export const INITIAL_CAMERA_POSITION: Point = [0, 2.18, 10.4];
-export const INITIAL_CAMERA_TARGET: Point = [0, 2.02, -1];
+export const INITIAL_CAMERA_POSITION: Point = [0, 1.7, 14.4];
+export const INITIAL_CAMERA_TARGET: Point = [0, 3.55, -1];
 /** Preserve architectural context in portrait without moving CMS/camera coordinates. */
 export function getMuseumFov(aspect: number): number {
   if (!Number.isFinite(aspect) || aspect >= 1 || aspect <= 0) return 60;

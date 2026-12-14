@@ -78,7 +78,7 @@ test('walking cannot pass through the central plinth; manual movement interrupts
   await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(200); await page.keyboard.up('d');
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'explore');
   await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
-  await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 2.18, 10.4]);
+  await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
 });

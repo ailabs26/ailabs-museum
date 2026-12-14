@@ -221,7 +221,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
       frameloop="demand"
       dpr={[1, quality.dpr]}
       shadows={quality.shadowSize ? { type: PCFSoftShadowMap } : false}
-      camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: 0.1, far: 40 }}
+      camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: 0.1, far: 56 }}
       gl={{ antialias: true, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: true, outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping, toneMappingExposure: .96 }}
       // R3F mounts this inside <canvas> even when WebGL works; no failure callbacks here.
       fallback={t('ui.tour.canvas-fallback', 'Trình duyệt không hiển thị được canvas. Nội dung hiện vật vẫn có trong danh mục bên dưới.')}

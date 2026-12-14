@@ -11,7 +11,7 @@ import { ARTIFACT_BASE_Y } from './artifactHotspots';
  * Decal sát sàn (dày ≤ 1 cm: hoạ tiết, quầng sáng) không chiếm chỗ.
  */
 export const ROTUNDA_CLEARANCE = {
-  sideWallX: MUSEUM_ROOM_SIZE.width / 2 - .4, endWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .4, wallTrimTopY: 6.5,
+  sideWallX: MUSEUM_ROOM_SIZE.width / 2 - .4, endWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .4, wallTrimTopY: MUSEUM_ROOM_SIZE.height - 2,
   upperSideWallX: MUSEUM_ROOM_SIZE.width / 2 - .9, upperEndWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .9,
   ceilingY: MUSEUM_ROOM_SIZE.height - 1.35,
   floorDecalTopY: 0.011,

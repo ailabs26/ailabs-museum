@@ -298,8 +298,8 @@ test('neutral room minimap follows projected plinths, camera turn, inspection an
   await expect(dots).toHaveCount(5);
   for (const [index, [x, z]] of PRESENTED.entries()) {
     const dot = map.getByRole('button', { name: `Đi tới Hiện vật ${index + 1}`, exact: true }).locator('circle').first();
-    expect(Number(await dot.getAttribute('cx'))).toBeCloseTo(50 + x * 88 / 24);
-    expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(54 + z * 96 / 26);
+    expect(Number(await dot.getAttribute('cx'))).toBeCloseTo(50 + x * 88 / 35);
+    expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(51.5 + z * 91 / 36);
   }
   const marker = map.locator('[data-visitor-marker]');
   const pose = () => marker.evaluate(element => {
@@ -309,7 +309,7 @@ test('neutral room minimap follows projected plinths, camera turn, inspection an
   await expect(marker).toHaveAttribute('transform', /translate/);
   const start = await pose();
   expect(start[0]).toBeCloseTo(50);
-  expect(start[1]).toBeCloseTo(92.4);
+  expect(start[1]).toBeCloseTo(87.9);
   expect(start[2]).toBeCloseTo(0);
   await canvas.press('ArrowRight');
   await expect.poll(async () => (await pose())[2]).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 /** Persisted placement contract. Never infer publication bounds from the rendered shell. */
 export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
-export const MUSEUM_ROOM_SIZE = { width: 24, depth: 26, height: 8 } as const;
+export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
 
 export interface ExhibitPresentation {
   slotId?: import('@/helpers/gallerySlots').GallerySlotId;

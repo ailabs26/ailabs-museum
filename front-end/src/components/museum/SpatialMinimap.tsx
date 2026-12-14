@@ -56,8 +56,7 @@ export function SpatialMinimap({ marker, slots, displays, selectedId, onSelect, 
     <div className={classes.map} role="group" aria-label={t('ui.minimap.aria', 'Sơ đồ mặt bằng phòng trưng bày')}>
       <p className={classes.caption}>{t('ui.minimap.caption', 'Sơ đồ phòng')}</p>
       <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className={classes.svg} aria-label={t('ui.minimap.svg-aria', 'Sơ đồ {count} hiện vật trong phòng', { count: inRoom.length })}>
-        <circle cx={VB_W / 2} cy={VB_H / 2} r="45" className={classes.room} />
-        <path d="M50 11v5 M50 92v5 M7 54h5 M88 54h5" className={classes.room} />
+        <rect x={PAD} y={PAD} width={VB_W - 2 * PAD} height={VB_H - 2 * PAD} rx="2" className={classes.room} />
         {emptySlots.map((slot) => {
           const { cx, cy } = toPlan(slot.position[0], slot.position[2]);
           return <circle key={slot.id} cx={cx} cy={cy} r={slot.plinthKind === 'hero' ? 3.4 : 2.4} className={classes.emptySlot} aria-hidden="true" />;

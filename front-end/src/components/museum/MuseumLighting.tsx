@@ -42,8 +42,8 @@ export function MuseumLighting({ theme, shadowSize = 0, isRecovering = false, ti
     {/* L1 — nguồn đổ bóng duy nhất. */}
     <directionalLight position={PRESET.key.position} color={theme.light} intensity={PRESET.key.intensity}
       castShadow={shadowSize > 0} shadow-mapSize={[shadowSize || 512, shadowSize || 512]}
-      shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12}
-      shadow-camera-near={.1} shadow-camera-far={38} shadow-bias={-.00025} shadow-normalBias={.035} shadow-radius={3} />
+      shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24}
+      shadow-camera-near={.1} shadow-camera-far={60} shadow-bias={-.00025} shadow-normalBias={.035} shadow-radius={3} />
     {/* L2 — đèn chiếu hiện vật, không đổ bóng. */}
     {spots.map(spot => <group key={spot.id}>
       <primitive object={spot.object} />

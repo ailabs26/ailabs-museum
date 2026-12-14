@@ -19,15 +19,15 @@ function GalleryFloor() {
       const edge = Math.min(width / 2 - Math.abs(x), depth / 2 - Math.abs(z));
       const distance = Math.hypot(x, z - GALLERY_PLINTHS[0].position[2]);
       const wash = Math.exp(-((edge - 1.8) ** 2) / 2);
-      const shade = (.56 + .82 * Math.exp(-(distance ** 2) / 48) + .33 * Math.exp(-((distance - 7) ** 2))
-        + wash * (.46 + .27 * Math.cos((Math.abs(x) > Math.abs(z) ? z : x) * Math.PI / 3)))
+      const shade = (.56 + .82 * Math.exp(-(distance ** 2) / 96) + .33 * Math.exp(-((distance - 10) ** 2))
+        + wash * (.68 + .44 * Math.cos((Math.abs(x) > Math.abs(z) ? z : x) * Math.PI / 3)))
         * (1 - .84 * Math.exp(-edge * 1.6));
       colors.fill(shade, i * 3, i * 3 + 3);
     }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   }, [width, depth]);
   return <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ museumFloor: true }} material={floor} receiveShadow>
-    <planeGeometry ref={ref} args={[width, depth, 36, 39]} />
+    <planeGeometry ref={ref} args={[width, depth, 38, 40]} />
   </mesh>;
 }
 
