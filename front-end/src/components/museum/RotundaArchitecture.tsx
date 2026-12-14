@@ -4,7 +4,7 @@ import { CanvasTexture, MeshBasicMaterial, Shape, ShapeGeometry, SRGBColorSpace,
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import { GALLERY_PLINTHS } from '@/helpers/gallerySlots';
 import type { GalleryTheme } from '@/helpers/galleryTheme';
-import { drawFrieze, drawRotundaSign, drawSkylight } from '@/helpers/rotundaTextures';
+import { drawFrieze, drawSkylight } from '@/helpers/rotundaTextures';
 import { useGallerySurfaces } from './GallerySurfaces';
 import { Instances, type Placement } from './Instances';
 
@@ -30,17 +30,17 @@ function archGeometry(motif: GalleryTheme['motif']) {
   return geometry;
 }
 
-function createFinishes(theme: GalleryTheme, roomName?: string) {
+function createFinishes(theme: GalleryTheme) {
   const finish = (canvas: HTMLCanvasElement) => {
     const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     return new MeshBasicMaterial({ map, toneMapped: false });
   };
   const arch = archGeometry(theme.motif);
-  const skylight = finish(drawSkylight(theme)), panel = finish(drawFrieze(theme)), sign = finish(drawRotundaSign(theme, roomName));
-  return { arch, skylight, panel, sign, dispose() {
+  const skylight = finish(drawSkylight(theme)), panel = finish(drawFrieze(theme));
+  return { arch, skylight, panel, dispose() {
     arch.dispose();
-    for (const material of [skylight, panel, sign]) { material.map?.dispose(); material.dispose(); }
+    for (const material of [skylight, panel]) { material.map?.dispose(); material.dispose(); }
   } };
 }
 
@@ -150,17 +150,17 @@ const JOINTS: Placement[] = [
   ...Array.from({ length: 17 }, (_, i): Placement => ({ position: [0, .001, i * 2 - 16], size: [width, .002, .009] })),
 ];
 
-export const RotundaArchitecture = memo(function RotundaArchitecture({ roomName, hasHeroHalo = true }: { roomName?: string; hasHeroHalo?: boolean }) {
+export const RotundaArchitecture = memo(function RotundaArchitecture({ hasHeroHalo = true }: { hasHeroHalo?: boolean }) {
   const { theme, plaster, stone, bronze, walnut, charcoal, grout, glow } = useGallerySurfaces();
   const invalidate = useThree(state => state.invalidate);
   const [surfaces, setSurfaces] = useState<ReturnType<typeof createFinishes> | null>(null);
   useLayoutEffect(() => {
-    const next = createFinishes(theme, roomName); setSurfaces(next); invalidate();
+    const next = createFinishes(theme); setSurfaces(next); invalidate();
     return () => next.dispose();
-  }, [theme, roomName, invalidate]);
+  }, [theme, invalidate]);
   const walls = useMemo(() => wallDetails(theme), [theme]);
   if (!surfaces) return null;
-  return <group name="Rotunda architecture">
+  return <group name="Rotunda structure">
     <mesh position={[0, H + .12, 0]} material={plaster}><boxGeometry args={[width + .4, .24, depth + .4]} /></mesh>
     <CeilingOculus skylight={surfaces.skylight} />
     <group name="Wall bays">
@@ -173,9 +173,6 @@ export const RotundaArchitecture = memo(function RotundaArchitecture({ roomName,
       <Instances placements={walls.skirting} material={charcoal} />
       <Instances placements={walls.cornice} material={theme.motif === 'imperial' ? walnut : stone} />
       <Instances placements={walls.coves} material={glow} />
-    </group>
-    <group name="Gallery friezes">
-      <mesh position={[0, 4.75, -Z + .06]} material={surfaces.sign}><planeGeometry args={[8.9, 8.65]} /></mesh>
     </group>
     <group name="Floor inlay" userData={{ xrIgnore: true }}>
       <Instances placements={JOINTS} material={grout} />

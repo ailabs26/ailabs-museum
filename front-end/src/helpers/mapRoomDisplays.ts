@@ -26,7 +26,7 @@ export function mapRoomDisplays<Room extends Pick<RoomDetail, 'id' | 'exhibits'>
       transcript: localizedTranscript(exhibit, locale),
       audio: exhibit.audio?.vi ?? null,
       audioLocale: 'vi',
-      ...(exhibit.image ? { image: {
+      ...(exhibit.image ? { imageId: exhibit.image.id, image: {
         url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image),
       } } : {}),
       hotspots: [...exhibit.hotspots].sort((left, right) => left.displayOrder - right.displayOrder

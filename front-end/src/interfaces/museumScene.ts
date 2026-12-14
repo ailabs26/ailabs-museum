@@ -1,4 +1,5 @@
 /** Persisted placement contract. Never infer publication bounds from the rendered shell. */
+export const ARTIFACT_BASE_Y = 1.14;
 export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
 export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
 
@@ -31,6 +32,7 @@ export interface MuseumDisplay {
   transcript?: string | null;
   audio?: NonNullable<import('@/validations/roomSchema').RoomDetail['exhibits'][number]['audio']>['vi'];
   audioLocale?: 'vi' | 'en';
+  imageId?: string;
   image?: import('@/shared/components/media/responsive-image').ResponsiveImage;
   /** GLB source-local coordinates; non-GLB annotations use display-local metres, Y up. */
   hotspots?: readonly { id: string; label: string; body: string; position?: [number, number, number] }[];

@@ -211,6 +211,16 @@ async function measureRotundaFit(page: Page) {
       if (mesh.isInstancedMesh) {
         const matrix = mesh.matrixWorld.clone().identity();
         for (let index = 0; index < mesh.count; index++) { mesh.getMatrixAt(index, matrix); decor.push({ name: `${mesh.parent?.name}#${index}`, box: boxOf(mesh, matrix) }); }
+      } else if (mesh.parent?.name === 'Gallery friezes') {
+        // A single atlas mesh spans three walls. Measure every panel, including its world transform.
+        const vertices = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < vertices.count; i += 6) {
+          const box = boxOf(mesh).makeEmpty();
+          for (let j = 0; j < 6; j++) {
+            box.expandByPoint(mesh.position.clone().fromBufferAttribute(vertices, i + j).applyMatrix4(mesh.matrixWorld));
+          }
+          decor.push({ name: 'Wall panel ' + i / 6, box });
+        }
       } else decor.push({ name: mesh.parent?.name ?? '', box: boxOf(mesh) });
     });
     const outsideClearance = ({ box }: { box: Box }) => box.max.y <= c.floorDecalTopY || box.min.y >= c.ceilingY

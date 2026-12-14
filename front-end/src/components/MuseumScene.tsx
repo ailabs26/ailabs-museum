@@ -257,7 +257,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         displays={navigationDisplays} input={input} gestures={gestures} onModeChange={setMode} onActiveChange={setIsActive} guided={guided} guidedBounds={guidedBounds} guidedModelFailed={guidedModelFailed} />
       <VisitorMarker marker={marker} />
       <GallerySurfaces theme={theme} anisotropy={quality.anisotropy}>
-      <MuseumRoom roomName={roomName} hasHeroHalo={layout.mode === 'slotted'} />
+      <MuseumRoom roomName={roomName} displays={displays} low={quality.tier === 'low'} hasHeroHalo={layout.mode === 'slotted'} />
       {layout.mode === 'slotted' ? <GallerySlots slots={layout.slots} getExhibitProps={getExhibitProps} />
         : displays.filter((display) => !display.isOutsideRoom).map((display) => <ExhibitionDisplay key={display.id} display={display} {...getExhibitProps(display)} />)}
       </GallerySurfaces>
