@@ -148,6 +148,7 @@ test('a selected delayed GLB still reframes after resize and remains fully visib
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect');
   await expect.poll(async () => (await cameraState(page))!.position).not.toEqual(before);
+  await waitForRendererIdle(page);
   const extent = await page.evaluate(id => {
     const record = window.museumProbe.at(-1)!, scene = record.scene!.deref()!, camera = record.camera!.deref()!;
     let extent = 0; scene.updateMatrixWorld(true);

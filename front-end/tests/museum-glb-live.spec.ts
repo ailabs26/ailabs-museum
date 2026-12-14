@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import type { Mesh } from 'three';
 import { writeFile } from 'node:fs/promises';
 import { roomDetailSchema, roomResponseSchema } from '../src/validations/roomSchema';
-import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
+import { installRendererProbe, projectedPoint, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test.use({ hasTouch: true });
 
@@ -163,4 +163,37 @@ test('reopening the actual five-model room releases old contexts and keeps GPU r
   const evidencePath = testInfo.outputPath('live-resource-cycles.json');
   await writeFile(evidencePath, JSON.stringify(profiles, null, 2));
   await testInfo.attach('live-resource-cycles', { path: evidencePath, contentType: 'application/json' });
+});
+
+test('both verified suspended GLBs retain floor-level focus and ray-selectable default markers', async ({ page }) => {
+  test.skip(process.env.MUSEUM_LIVE_TEST !== '1', 'Requires the reviewed public space collection.');
+  test.setTimeout(180_000);
+  const slug = 'phong-cong-nghe-tien-tien';
+  const response = await page.request.get('http://localhost:3001/api/rooms/' + slug);
+  const room = roomResponseSchema(roomDetailSchema).parse(await response.json()).data;
+  const suspended = presentGallery(mapRoomDisplays(room), slug).displays.filter(d => d.presentation?.mode === 'suspended');
+  expect(suspended).toHaveLength(2);
+  await installRendererProbe(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tour.html?room=' + slug);
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await expect(page.getByText('Đã tải 7/7 mô hình 3D', { exact: true })).toBeVisible({ timeout: 120_000 });
+  const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
+  for (const display of suspended) {
+    const marker = page.getByRole('button', { name: 'Đi tới ' + display.title, exact: true });
+    await marker.press('Enter');
+    await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect');
+    await waitForRendererIdle(page);
+    const glb = (await readModels(page)).find(item => item.id === display.id)!;
+    expect(glb.min[1]).toBeCloseTo(display.presentation!.baseY, 3);
+    expect(glb.max[1]).toBeLessThan(10);
+    expect(Math.max(...glb.screenExtent)).toBeLessThan(1);
+    expect(await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.y)).toBeCloseTo(1.7);
+    await page.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).click();
+    const point = await projectedPoint(page, display.id, 'hotspot');
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + (point[0] + 1) * box.width / 2, box.y + (1 - point[1]) * box.height / 2);
+    await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(display.title);
+    await page.keyboard.press('Escape');
+  }
 });
