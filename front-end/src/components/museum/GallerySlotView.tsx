@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector3 } from 'three';
-import type { Group, PerspectiveCamera } from 'three';
+import type { PerspectiveCamera } from 'three';
 import { projectedModelPixels, selectModelLod } from '@/helpers/modelLod';
 import type { ModelLodLevel, ModelLodSet } from '@/helpers/modelLod';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import type { LoadedModel, ModelLoadState } from '@/helpers/roomModelAssets';
-import { getArtifactHotspots } from '@/helpers/artifactHotspots';
+import { getArtifactFocusBounds, getArtifactHotspots } from '@/helpers/artifactHotspots';
 import type { SelectHotspot } from '@/helpers/hotspotStory';
 import { ArtifactFallback3D } from './ArtifactFallback3D';
 import { ArtifactHotspot } from './ArtifactHotspot';
@@ -76,18 +75,17 @@ function ExhibitContent({ display, isHovered, isSelected, isSearchMatch, isSearc
 export function GallerySlotView({ position, pedestal, exhibit, slotId, presentation, ...content }: ExhibitRenderProps & {
   position: readonly [number, number, number]; pedestal: PedestalKind; exhibit: MuseumDisplay | null; slotId?: string; presentation: NonNullable<MuseumDisplay['presentation']>;
 }) {
-  const groupRef = useRef<Group>(null);
+  const lodBounds = useMemo(() => exhibit && content.lodSet && getArtifactFocusBounds(exhibit, content.lodSet.normalization),
+    [exhibit, content.lodSet]);
   const lodLevel = useRef<ModelLodLevel>();
-  const worldCenter = useRef(new Vector3());
   useEffect(() => { lodLevel.current = undefined; }, [exhibit?.id, exhibit?.model?.checksumSha256]);
   useFrame(({ camera, gl, size }) => {
-    if (!content.lodSet || !exhibit?.model || !groupRef.current) return;
-    const { center, radius } = content.lodSet.normalization;
-    const { baseY, scale } = presentation;
-    groupRef.current.localToWorld(worldCenter.current.set(center[0] * scale, center[1] * scale + baseY, center[2] * scale));
+    if (!content.lodSet || !exhibit?.model || !lodBounds) return;
+    const { center: [x, y, z], radius } = lodBounds;
+    const distance = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
     const perspective = camera as PerspectiveCamera;
     // Native XR cameras have per-eye projections. Full detail protects inspection there.
-    const pixels = perspective.isPerspectiveCamera ? projectedModelPixels(radius * scale, camera.position.distanceTo(worldCenter.current),
+    const pixels = perspective.isPerspectiveCamera ? projectedModelPixels(radius, distance,
       perspective.getEffectiveFOV(), size.height, gl.getPixelRatio()) : Infinity;
     const level = selectModelLod(pixels, lodLevel.current ?? 2, content.isSelected || !!content.isFocused || gl.xr.isPresenting, content.lodSet.thresholds);
     lodLevel.current = level;
@@ -105,7 +103,7 @@ export function GallerySlotView({ position, pedestal, exhibit, slotId, presentat
   const exhibitId = exhibit?.id;
   useEffect(() => { if (!exhibitId) setIsHovered(false); }, [exhibitId]);
   return (
-    <group ref={groupRef} position={[position[0], position[1], position[2]]} userData={exhibit ? { artifactId: exhibit.id, gallerySlot: slotId } : { gallerySlot: slotId }}
+    <group position={[position[0], position[1], position[2]]} userData={exhibit ? { artifactId: exhibit.id, gallerySlot: slotId } : { gallerySlot: slotId }}
       onPointerOver={(event) => { event.stopPropagation(); if (exhibit) setIsHovered(true); }}
       onPointerOut={() => setIsHovered(false)}
       onClick={(event) => { if (event.delta > 5) return; event.stopPropagation(); if (exhibit) content.onSelect(exhibit.id); }}>

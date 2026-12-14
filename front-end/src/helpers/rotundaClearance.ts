@@ -1,6 +1,5 @@
-import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y, MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
 import { CRADLE_DEPTH, physicalFootprint } from './museumNavigation';
-import { ARTIFACT_BASE_Y } from './artifactHotspots';
 
 /**
  * Vùng trống bên trong vỏ Rotunda (mét, gốc tại tâm phòng). Trang trí không có collider, nên mọi chi tiết phải nằm

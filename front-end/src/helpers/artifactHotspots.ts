@@ -1,8 +1,7 @@
-import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y, MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { normalizedPoint, type ModelNormalization } from './modelNormalization';
 
-export const ARTIFACT_BASE_Y = 1.14;
 export const FALLBACK_MODEL_BOUNDS = { center: [0, 0.5, 0], size: [0.8, 1, 0.8], radius: Math.hypot(0.8, 1, 0.8) / 2 } as const;
 export interface ArtifactHotspot {
   id: string; artifactId: string; label: string; body: string; position: [number, number, number]; isDefault: boolean;
@@ -11,7 +10,14 @@ export interface ArtifactHotspot {
 export function getArtifactFocusBounds(display: MuseumDisplay, normalization?: ModelNormalization) {
   const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
   const bounds = normalization ?? FALLBACK_MODEL_BOUNDS;
-  return { center: [display.position[0] + bounds.center[0] * scale, display.position[1] + baseY + bounds.center[1] * scale, display.position[2] + bounds.center[2] * scale] as [number, number, number], radius: bounds.radius * scale };
+  const [x, y, z] = bounds.center;
+  const yaw = display.presentation?.yaw ?? 0;
+  const center: MuseumDisplay['position'] = [
+    display.position[0] + (x * Math.cos(yaw) + z * Math.sin(yaw)) * scale,
+    display.position[1] + baseY + y * scale,
+    display.position[2] + (z * Math.cos(yaw) - x * Math.sin(yaw)) * scale,
+  ];
+  return { center, radius: bounds.radius * scale };
 }
 
 function getAuthoredPosition(display: MuseumDisplay, source?: ArtifactHotspot['position'], normalization?: ModelNormalization): ArtifactHotspot['position'] | null {

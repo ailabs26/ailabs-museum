@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import inventory from '../../../docs/tasks/grand-gallery/inventory.json';
 import { MUSEUM_ROOM_SIZE, PLACEMENT_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
 import { getGalleryColliders, presentGallery } from './gallerySlots';
+import type { ModelNormalization } from './modelNormalization';
+import { projectedModelPixels, selectModelLod } from './modelLod';
 import { getArtifactFocusBounds } from './artifactHotspots';
 import { getGuidedView } from './guidedCameraPath';
 import { findNavigationPath, isNavigationPositionSafe, NAVIGATION } from './museumNavigation';
@@ -66,6 +68,13 @@ it('only clears the floor below verified high slings, including during failure a
     const [x, , z] = d.position;
     expect(isNavigationPositionSafe(x, z, room, getGalleryColliders(displays))).toBe(true);
     expect(getGuidedView(d, displays, getArtifactFocusBounds(d))?.position[1]).toBe(1.7);
+    const p = d.presentation!;
+    const master: ModelNormalization = { center: [0, .5, 0], size: [1.8, 1, 1], scale: 1, offset: [0, 0, 0], radius: 1.1 };
+    const lod = getArtifactFocusBounds(d, master);
+    expect(lod.center).toEqual([x, p.baseY + .5 * p.scale, z]);
+    expect(lod.radius).toBeCloseTo(master.radius * p.scale);
+    const pixels = projectedModelPixels(lod.radius, lod.center[1] - NAVIGATION.eyeHeight, 60, 810, 1);
+    expect(selectModelLod(pixels, 2, false, { lod0Pixels: 480, lod1Pixels: 160, hysteresis: .15 })).toBe(0);
     const lowered = { ...d, presentation: { ...d.presentation!, baseY: 2.78 } };
     expect(isNavigationPositionSafe(x, z, room, getGalleryColliders([lowered]))).toBe(false);
     const original = source.find(item => item.id === d.id)!;
@@ -73,4 +82,13 @@ it('only clears the floor below verified high slings, including during failure a
     expect(presentGallery([changed], slug).displays[0].position).toEqual(original.position);
     expect(presentGallery([original], 'unknown').displays[0].presentation?.mode).not.toBe('suspended');
   }
+});
+
+it('does not superimpose a reviewed object and an unreviewed replacement', () => {
+  const i = inventory.findIndex(r => r.slug === 'bo-suu-tap-glb');
+  const drum = sources[i][0];
+  const replacement: MuseumDisplay = { ...sources[i][1], id: 'new', position: [0, 0, -2.7] };
+  const { displays } = presentGallery([drum, replacement], inventory[i].slug);
+  expect(displays.map(d => d.position)).toEqual([drum.position, replacement.position]);
+  expect(displays.every(d => d.presentation?.scale === 1.32)).toBe(true);
 });

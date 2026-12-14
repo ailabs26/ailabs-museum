@@ -1,6 +1,5 @@
-import { EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
 import { curateDisplay } from './galleryCollection';
-import { ARTIFACT_BASE_Y } from './artifactHotspots';
 import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
 
 export type GallerySlotId = 'S01' | 'S02' | 'S03' | 'S04' | 'S05';
@@ -62,9 +61,20 @@ export function presentGallery(source: readonly MuseumDisplay[], slug = '') {
   const layout = resolveGalleryLayout(source);
   if (layout.mode === 'legacy') {
     // Keep unreviewed assets on the existing legacy supports in authored space.
-    return { ...layout, displays: source.map(item => curateDisplay(item, slug) ?? ({ ...item, presentation: {
+    const legacy = (item: MuseumDisplay): MuseumDisplay => ({ ...item, presentation: {
       footprintRadius: getPlinthRadius(item), baseY: item.model ? .72 : ARTIFACT_BASE_Y, scale: item.model ? 1.32 : 1,
-    } })) };
+    } });
+    const displays = source.map(item => curateDisplay(item, slug) ?? legacy(item));
+    // A changed asset returns to its authored position. Never place a reviewed mount on top of it.
+    const reviewed = displays.filter(d => d.presentation?.mode);
+    if (reviewed.length && reviewed.length < displays.length) {
+      const mounts = getDisplayColliders(reviewed);
+      const fallback = getDisplayColliders(displays.filter(d => !d.presentation?.mode));
+      if (mounts.some(a => fallback.some(b => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ))) {
+        return { ...layout, displays: source.map(legacy) };
+      }
+    }
+    return { ...layout, displays };
   }
   const byId = new Map<string, MuseumDisplay>();
   const slots = layout.slots.map(({ exhibit }, index) => {
@@ -90,7 +100,7 @@ export function matchGallerySlot(position: readonly [number, number, number]): G
 
 /**
  * Phòng rỗng hoặc mọi hiện vật khớp duy nhất một bục → `slotted` (luôn đủ 5 bục).
- * Còn lại → `legacy`: giữ nguyên vị trí, kiến trúc và collider cũ; không ẩn, không cắt, không tự di dời.
+ * Còn lại → `legacy`: phân loại trước khi áp dụng bố cục riêng theo ID.
  */
 export function resolveGalleryLayout(displays: readonly MuseumDisplay[]): GalleryLayoutResolution {
   if (displays.length > GALLERY_SLOTS.length) return { mode: 'legacy', displays, reason: 'too-many-exhibits' };
