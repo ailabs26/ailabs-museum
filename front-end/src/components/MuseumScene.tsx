@@ -15,7 +15,7 @@ import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { SceneLifecycle } from '@/components/museum/SceneLifecycle';
 import { INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET } from '@/helpers/museumCamera';
 import classes from './MuseumScene.module.css';
-import { orientedNormalization } from '@/helpers/modelNormalization';
+import { createDisplayModels } from '@/helpers/displayModels';
 import { useRoomModels } from '@/hooks/useRoomModels';
 import { ModelLoadingStatus } from '@/components/museum/ModelLoadingStatus';
 import { ArtifactHotspotControls } from '@/components/museum/ArtifactHotspotControls';
@@ -139,12 +139,8 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
   });
   const { models, retry, selectLod, retainModel } = useRoomModels(displays, modelLodSets);
   // Two consumers of the same checksum may carry different authored orientations.
-  const displayModels = useMemo(() => new Map(displays.map(display => {
-    const state = display.model ? models[display.model.checksumSha256] : undefined;
-    if (state?.status !== 'ready' || !display.rotation?.some(Boolean)) return [display.id, state] as const;
-    const normalization = orientedNormalization(state.asset.scene, display.rotation);
-    return [display.id, { ...state, asset: { ...state.asset, normalization } }] as const;
-  })), [displays, models]);
+  const resolveModels = useMemo(createDisplayModels, []);
+  const displayModels = useMemo(() => resolveModels(displays, models), [resolveModels, displays, models]);
   // Phòng legacy: đèn chiếu vào vị trí hiện vật thật thay vì 5 bục của template.
   const lightTargets = useMemo(() => layout.mode === 'slotted' ? GALLERY_SLOT_TARGETS
     : displays.filter(display => !display.isOutsideRoom).map(display => ({ id: display.id, position: display.position,
@@ -318,7 +314,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         activeHotspotId={activeHotspotId} onSelectHotspot={onSelectHotspot} />
     </details>
     </div>
-    <div data-model-status className={classes.modelStatus}><ModelLoadingStatus displays={displays} models={models} onRetry={retry} renderStates={renderStates} onRetryRender={handleRetryRender} /></div>
+    <div data-model-status className={classes.modelStatus}><ModelLoadingStatus displays={displays} models={displayModels} onRetry={retry} renderStates={renderStates} onRetryRender={handleRetryRender} /></div>
     </div>
   );
 }
