@@ -51,11 +51,14 @@ function PublicLayoutContent() {
   };
   usePageDescription();
   const scrolled = useScrolled();
+  // Trang chủ: header trong suốt nằm đè lên hero tối, chuyển sang kính mờ khi bắt đầu cuộn.
+  const isHome = location.pathname === '/';
+  const headerState = isHome && !scrolled ? classes.headerOverlay : scrolled ? classes.headerScrolled : '';
 
   return (
-    <div className={classes.layout}>
+    <div className={`${classes.layout} ${isHome ? classes.layoutHome : ''}`}>
       <a className={classes.skipLink} href="#public-content">{t('ui.skip-link', 'Đến nội dung chính')}</a>
-      <header className={`${classes.header} ${scrolled ? classes.headerScrolled : ''}`}>
+      <header className={`${classes.header} ${headerState}`}>
         <Container size={1440} className={classes.headerInner}>
           <Link to="/" className={classes.brand} aria-label={t('ui.brand.home-aria', 'Aura Museum — Trang chủ')}>
             <span className={classes.brandMark}><img src={auraMark} width="26" height="26" alt="" /></span>
@@ -140,6 +143,8 @@ function PublicLayoutContent() {
               </div>
             </nav>
           </div>
+          {/* Wordmark trang trí khổ lớn ở chân trang; tên thương hiệu đã có ở liên kết phía trên. */}
+          <p className={classes.footerWordmark} aria-hidden="true">Aura<em>Museum</em></p>
           <div className={classes.footerBottom}>
             <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
           </div>
