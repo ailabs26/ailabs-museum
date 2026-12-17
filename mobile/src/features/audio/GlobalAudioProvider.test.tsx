@@ -42,7 +42,7 @@ const wrapper = ({ children }: { children: ReactNode }) => <GlobalAudioProvider>
 
 const claimFor = (id: string, extra: Partial<AudioClaim> = {}): AudioClaim => ({
   key: `${id}:vi`,
-  uri: `${id}.mp3`,
+  audio: { audio: { url: `${id}.mp3`, mimeType: 'audio/mpeg' }, subtitle: null, transcript: null },
   track: { exhibitId: id, roomSlug: 'gom', exhibitTitle: `Hiện vật ${id}`, locale: 'vi' },
   ...extra,
 });

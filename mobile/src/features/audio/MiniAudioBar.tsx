@@ -17,10 +17,11 @@ export function MiniAudioBar() {
   const router = useRouter();
 
   if (!audio?.activeTrack || !audio.started) return null;
-  const { activeTrack: track, state } = audio;
+  const { activeTrack: track, state, needsNetwork } = audio;
   const progress = state.durationMillis > 0 ? Math.max(0, Math.min(state.positionMillis / state.durationMillis, 1)) : 0;
   const playing = state.playRequested;
-  const canControl = state.isLoaded && !state.error;
+  // Mất mạng mà bản thu chưa tải về: còn tạm dừng được phần đã đệm, nhưng không phát lại từ stream.
+  const canControl = state.isLoaded && !state.error && (playing || !needsNetwork);
 
   return (
     <View testID="mini-audio-bar" style={styles.outer}>
@@ -49,9 +50,11 @@ export function MiniAudioBar() {
           )}
           <View style={styles.copy}>
             <Text numberOfLines={1} style={[styles.eyebrow, theme.type.label, { color: theme.champagne }]}>
-              {state.error
-                ? t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')
-                : t('ui.audio.default-label', 'Thuyết minh audio')}
+              {needsNetwork
+                ? t('ui.mobile.audio.offline', 'Cần kết nối mạng để nghe thuyết minh.')
+                : state.error
+                  ? t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')
+                  : t('ui.audio.default-label', 'Thuyết minh audio')}
             </Text>
             <Text numberOfLines={1} style={[styles.title, theme.type.title, { color: theme.onCharcoal }]}>
               {track.exhibitTitle}

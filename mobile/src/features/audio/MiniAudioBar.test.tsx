@@ -22,9 +22,11 @@ function audio(overrides: Partial<GlobalAudioValue> = {}): GlobalAudioValue {
       isLoaded: true, isPlaying: true, playRequested: true, hasEnded: false,
       positionMillis: 15_000, durationMillis: 60_000, error: false,
     },
+    needsNetwork: false,
     rate: 1,
     claim: jest.fn(),
     release: jest.fn(),
+    retry: jest.fn(),
     togglePlay: jest.fn(async () => undefined),
     seekBy: jest.fn(async () => undefined),
     setRate: jest.fn(async () => undefined),
@@ -82,4 +84,18 @@ it('offers play while paused and disables controls until the track loads', () =>
   expect(screen.queryByTestId('mini-audio-thumb')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Mở Bình gốm' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'a' } });
+});
+
+it('asks for a connection when the guide is not downloaded: pause still works, play does not', () => {
+  const state = { isLoaded: true, hasEnded: false, positionMillis: 15_000, durationMillis: 60_000, error: false };
+  mockAudio = audio({ needsNetwork: true, state: { ...state, isPlaying: true, playRequested: true } });
+  const { rerender } = view();
+  expect(screen.getByText('Cần kết nối mạng để nghe thuyết minh.')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Tạm dừng audio' }));
+  expect(mockAudio.togglePlay).toHaveBeenCalledTimes(1);
+
+  mockAudio = audio({ needsNetwork: true, state: { ...state, isPlaying: false, playRequested: false } });
+  rerender(<ThemeProvider><MiniAudioBar /></ThemeProvider>);
+  expect(screen.getByRole('button', { name: 'Phát audio' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Đóng trình phát thuyết minh' })).toBeEnabled();
 });
