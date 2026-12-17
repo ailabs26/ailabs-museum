@@ -26,7 +26,8 @@ test('the collection banner introduces the room and the shared gallery', async (
   await expect(room.getByText('5 hiện vật đã xuất bản')).toBeVisible();
   await expect(room.getByRole('link', { name: 'Tham quan phòng này trong 3D' })).toHaveAttribute('href', '/tour?room=sculpture');
   await expect(gallery.getByRole('heading', { level: 3 })).toHaveText(roomA.exhibits.map(({ name }) => name));
-  expect((await room.boundingBox())!.x).toBeLessThan((await gallery.boundingBox())!.x);
+  // Phần giới thiệu phòng là một hàng ngang toàn chiều rộng, nằm trên lưới hiện vật.
+  expect((await room.boundingBox())!.y).toBeLessThan((await gallery.boundingBox())!.y);
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(modelRequests).toEqual([]);
 });

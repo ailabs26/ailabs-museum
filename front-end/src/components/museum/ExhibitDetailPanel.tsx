@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
 import { IMAGE_SIZES } from '@/shared/components/media/responsive-image';
 import { AudioPlayer } from '@/shared/components/media/AudioPlayer';
+import { availableAudioLocales, selectAudioTrack, type AudioTrackLocale } from '@/helpers/localizeExhibit';
+import { LOCALES } from '@/services/translations.service';
 import { MediaCreditList } from './MediaCreditList';
 import { HotspotStory } from './HotspotStory';
 import type { resolveHotspotStory, SelectHotspot } from '@/helpers/hotspotStory';
@@ -26,6 +28,24 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
   const titleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const hasStory = !!story;
+  const displayLocale = display.displayLocale ?? display.audioLocale ?? 'vi';
+  const audioScopeKey = `${display.roomId ?? ''}:${display.id}:${displayLocale}`;
+  const [audioOverride, setAudioOverride] = useState<{ key: string; locale: AudioTrackLocale } | null>(null);
+  const activeOverride = audioOverride?.key === audioScopeKey ? audioOverride.locale : null;
+  const availableLocales = availableAudioLocales(display.audioTracks);
+  const resolvedAudio = display.audioTracks
+    ? selectAudioTrack(display.audioTracks, displayLocale, activeOverride)
+    : { track: display.audio ?? null, trackLocale: display.audioLocale ?? 'vi' as AudioTrackLocale };
+  const activeAudio = resolvedAudio.track;
+  const activeAudioLocale = resolvedAudio.trackLocale;
+  const audioLanguageNote = activeAudio && activeAudioLocale !== displayLocale
+    ? LOCALES.find((item) => item.code === activeAudioLocale)?.label ?? null
+    : null;
+  const overrideTranscript = display.transcriptIsOriginal && activeOverride ? activeAudio?.transcript?.trim() || null : null;
+  const shownTranscript = overrideTranscript ?? display.transcript ?? null;
+  const shownTranscriptLocale = overrideTranscript ? activeAudioLocale : (display.transcriptLocale ?? 'vi');
+  const showOriginalTranscriptNote = Boolean(shownTranscript?.trim()) && Boolean(display.transcriptIsOriginal) && shownTranscriptLocale !== displayLocale;
+  const transcriptFallbackLabel = LOCALES.find((item) => item.code === shownTranscriptLocale)?.label ?? null;
   useEffect(() => {
     if (!document.activeElement?.matches('[data-hotspot-control]') && !document.activeElement?.closest('[data-exhibit-search]')) titleRef.current?.focus();
   }, [display.id]);
@@ -44,15 +64,35 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
         {onReport && <Button variant="default" onClick={onReport}>{t('ui.common.report-content', 'Báo nội dung')}</Button>}
         <ExhibitImage image={display.image} sizes={IMAGE_SIZES.panel} shape={display.shape} color={display.color} className={classes.preview} />
         {display.model && <Text size="sm" c="teal.9">{t('ui.panel.model-hint', 'Khám phá mô hình hiện vật trong phòng 3D.')}</Text>}
-        <AudioPlayer key={`${display.roomId}:${display.id}:${display.audioLocale ?? 'vi'}`} src={display.audio?.audio.url}
-          subtitleUrl={display.audio?.subtitle?.url} locale={display.audioLocale} />
+        <div className={classes.audioBlock}>
+          <AudioPlayer
+            key={`${display.roomId}:${display.id}:${activeAudioLocale}`}
+            src={activeAudio?.audio.url}
+            subtitleUrl={activeAudio?.subtitle?.url}
+            locale={activeAudioLocale}
+            availableLocales={availableLocales}
+            onLocaleChange={(next) => setAudioOverride({ key: audioScopeKey, locale: next })}
+          />
+          {audioLanguageNote && (
+            <Text size="xs" c="dimmed" className={classes.note}>
+              {t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: audioLanguageNote })}
+            </Text>
+          )}
+        </div>
         <section aria-label={t('ui.panel.description-aria', 'Mô tả hiện vật')}>
           <Title order={3} size="h5" mb="xs">{t('ui.exhibit.story', 'Câu chuyện hiện vật')}</Title>
           <Text size="sm" className={classes.body}>{display.description || t('ui.common.no-description', 'Chưa có mô tả.')}</Text>
         </section>
-        {display.transcript && <section aria-label={t('ui.exhibit.transcript', 'Bản thuyết minh')}>
+        {shownTranscript?.trim() && <section aria-label={t('ui.exhibit.transcript', 'Bản thuyết minh')}>
           <Title order={3} size="h5" mb="xs">{t('ui.exhibit.transcript', 'Bản thuyết minh')}</Title>
-          <Text size="sm" className={classes.body}>{display.transcript}</Text>
+          {showOriginalTranscriptNote && (
+            <Text size="xs" c="dimmed" mb="xs" className={classes.note}>
+              {shownTranscriptLocale === 'vi'
+                ? t('ui.exhibit.transcriptOriginal', 'Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.')
+                : t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: transcriptFallbackLabel ?? 'English' })}
+            </Text>
+          )}
+          <Text size="sm" className={classes.body}>{shownTranscript}</Text>
         </section>}
         {!story && !!display.hotspots?.length && <section aria-label={t('ui.exhibit.hotspots', 'Điểm chú ý')}>
           <Title order={3} size="h5" mb="sm">{t('ui.exhibit.hotspots', 'Điểm chú ý')}</Title>

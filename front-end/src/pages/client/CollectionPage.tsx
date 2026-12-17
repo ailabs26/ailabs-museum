@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Button, Checkbox, Container, Text, TextInput, Title, VisuallyHidden } from '@mantine/core';
-import { IconArrowRight, IconSearch, IconX } from '@tabler/icons-react';
+import { IconArrowRight, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublicErrorText, usePublicLocale } from '@/core/i18n/public-locale';
@@ -145,8 +145,11 @@ export function CollectionPage() {
                     <IconX size={18} aria-hidden="true" />
                   </ActionIcon>
                 )} />
-              <Button variant="default" className={classes.refresh} disabled={rooms.isFetching || room.isFetching}
-                onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>
+              <ActionIcon variant="default" size={46} radius="xl" className={classes.refresh}
+                disabled={rooms.isFetching || room.isFetching} title={t('ui.collection.refresh', 'Làm mới')}
+                aria-label={t('ui.collection.refresh', 'Làm mới')} onClick={() => void refresh()}>
+                <IconRefresh size={18} aria-hidden="true" />
+              </ActionIcon>
             </div>
           </div>
         )}
@@ -155,12 +158,12 @@ export function CollectionPage() {
         <div key="room-gallery" className={detail ? classes.roomLayout : undefined}>
           {detail && (
             <section className={classes.roomPanel} data-motion="reveal" aria-labelledby="collection-room-title">
-              <div>
-                <Title order={2} id="collection-room-title" className={classes.roomTitle}>{detail.name}</Title>
-                {detail.description && <p className={classes.roomDescription}>{detail.description}</p>}
-                <p id="collection-room-count" className={classes.count}>
+              <div className={classes.roomCopy}>
+                <p id="collection-room-count" className={classes.roomCount}>
                   {t('ui.collection.count', '{total} hiện vật đã xuất bản', { total: exhibits.length })}
                 </p>
+                <Title order={2} id="collection-room-title" className={classes.roomTitle}>{detail.name}</Title>
+                {detail.description && <p className={classes.roomDescription}>{detail.description}</p>}
               </div>
               <div className={classes.roomActions}>
                 {canContinueTour ? <>
@@ -187,19 +190,20 @@ export function CollectionPage() {
             aria-describedby={detail ? 'collection-room-count' : undefined}>
             {detail && (
               <div className={classes.galleryHeader}>
-                <Title order={2} id="collection-gallery-title" className={classes.galleryTitle}>{galleryTitle}</Title>
-                {!isEmptyRoom && query.trim() && <p className={classes.count}>
-                  {t('ui.collection.count-matched', '{shown}/{total} hiện vật khớp tìm kiếm', { shown: filtered.length, total: exhibits.length })}
-                </p>}
+                <div>
+                  <Title order={2} id="collection-gallery-title" className={classes.galleryTitle}>{galleryTitle}</Title>
+                  {!isEmptyRoom && query.trim() && <p className={classes.count}>
+                    {t('ui.collection.count-matched', '{shown}/{total} hiện vật khớp tìm kiếm', { shown: filtered.length, total: exhibits.length })}
+                  </p>}
+                </div>
+                {!isEmptyRoom && <Checkbox className={classes.favoritesFilter} label={t('ui.collection.favorites-only', 'Chỉ hiện vật yêu thích trong phòng này')}
+                  checked={isFavoritesOnly} onChange={event => setIsFavoritesOnly(event.currentTarget.checked)} />}
               </div>
             )}
-            {isEmptyRoom ? (
+            {isEmptyRoom && (
               <p ref={emptyRoomRef} id="collection-room-empty" role="status" tabIndex={-1} className={`${classes.empty} ${classes.roomEmpty}`}>
                 {t('ui.rooms.no-exhibits', 'Phòng này chưa có hiện vật được xuất bản.')}
               </p>
-            ) : (
-              <Checkbox my="md" label={t('ui.collection.favorites-only', 'Chỉ hiện vật yêu thích trong phòng này')} checked={isFavoritesOnly}
-                onChange={event => setIsFavoritesOnly(event.currentTarget.checked)} />
             )}
             <VisitorStorageStatus error={favorites.error} />
             {(!isEmptyRoom || comparison.selection.length > 0) && (

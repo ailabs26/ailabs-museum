@@ -17,6 +17,7 @@
 .title svg { flex-shrink: 0; }
 .title p { min-width: 0; }
 .header > p { margin-left: auto; }
+.trackSwitch { display: flex; flex-wrap: wrap; gap: 6px; }
 .seek { display: block; width: 100%; }
 .times { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); font-variant-numeric: tabular-nums; }
 .playback { flex-shrink: 0; }

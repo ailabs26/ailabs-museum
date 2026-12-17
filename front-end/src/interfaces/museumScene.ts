@@ -33,8 +33,16 @@ export interface MuseumDisplay {
   title: string;
   description: string;
   transcript?: string | null;
+  /** `true` khi bản thuyết minh hiển thị là ngôn ngữ gốc dự phòng (chưa có bản dịch cho `displayLocale`). */
+  transcriptIsOriginal?: boolean;
+  /** Ngôn ngữ thực tế của bản thuyết minh đang hiển thị (để hiển thị ghi chú chính xác). */
+  transcriptLocale?: string | null;
+  /** Toàn bộ bản thu theo ngôn ngữ (vi/en) để người dùng có thể chuyển track ngay trong panel 3D. */
+  audioTracks?: import('@/validations/roomSchema').RoomDetail['exhibits'][number]['audio'];
   audio?: NonNullable<import('@/validations/roomSchema').RoomDetail['exhibits'][number]['audio']>['vi'];
   audioLocale?: 'vi' | 'en';
+  /** Ngôn ngữ giao diện đã dùng để dựng display (so sánh với `audioLocale` để báo ngôn ngữ bản thu). */
+  displayLocale?: string;
   imageId?: string;
   image?: import('@/shared/components/media/responsive-image').ResponsiveImage;
   /** GLB source-local coordinates; non-GLB annotations use display-local metres, Y up. */

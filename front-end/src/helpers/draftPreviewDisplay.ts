@@ -1,12 +1,14 @@
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import type { ExhibitDetail, RevisionMediaSlot } from '@/services/exhibits.service';
 import type { MediaItem } from '@/services/media.service';
+import { LOCALES, type OptionalContentLocale } from '@/services/translations.service';
 import type { PublicModel } from '@/validations/roomSchema';
-import { resolveBilingualText } from './exhibitHotspots';
+import { resolveBilingualText, resolveTranslations } from './exhibitHotspots';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
+import { selectAudioTrack } from './localizeExhibit';
 import { toMediaCredits } from './mediaCredits';
 
-export type PreviewLocale = 'vi' | 'en';
+export type PreviewLocale = 'vi' | 'en' | OptionalContentLocale;
 
 /** Slot media của revision theo thứ tự ghi công của tour (`collectMediaCredits`). */
 const CREDIT_SLOTS: { slot: RevisionMediaSlot; label: string }[] = [
@@ -38,7 +40,16 @@ const SHAPES: Record<string, MuseumDisplay['shape']> = {
 
 /** Chỉ đúng một ngôn ngữ — preview cần lộ ra chỗ còn thiếu bản dịch thay vì lấy ngôn ngữ kia thế vào. */
 function pick(value: unknown, locale: PreviewLocale): string {
-  return resolveBilingualText(value)[locale].trim();
+  return locale === 'vi' || locale === 'en'
+    ? resolveBilingualText(value)[locale].trim()
+    : resolveTranslations(value)[locale].trim();
+}
+
+function missingLabel(locale: PreviewLocale): string {
+  if (locale === 'vi') return '(Chưa có tiếng Việt)';
+  if (locale === 'en') return '(No English text yet)';
+  const language = LOCALES.find((item) => item.code === locale)?.label ?? locale;
+  return `(Chưa có bản dịch ${language})`;
 }
 
 /**
@@ -61,14 +72,26 @@ export function toPreviewModel(media: MediaItem): PublicModel {
  */
 export function toDraftDisplay(detail: ExhibitDetail, model: MediaItem | null, locale: PreviewLocale): MuseumDisplay {
   const { content } = detail;
-  const missing = locale === 'vi' ? '(Chưa có tiếng Việt)' : '(No English text yet)';
+  const missing = missingLabel(locale);
   const image = detail.media?.image;
-  const audio = detail.media?.[locale === 'vi' ? 'audioVi' : 'audioEn'];
-  const subtitle = detail.media?.[locale === 'vi' ? 'subtitleVi' : 'subtitleEn'];
-  const mediaDto = (media: NonNullable<typeof audio>) => ({
+  const mediaDto = (media: NonNullable<NonNullable<ExhibitDetail['media']>['audioVi']>) => ({
     id: media.id, url: media.url!, mimeType: media.mimeType, sizeBytes: media.sizeBytes,
     rights: { source: media.source, author: media.author, license: media.license },
   });
+  const buildTrack = (audioSlot: 'audioVi' | 'audioEn', subtitleSlot: 'subtitleVi' | 'subtitleEn', trackLocale: 'vi' | 'en') => {
+    const audioMedia = detail.media?.[audioSlot];
+    const subtitleMedia = detail.media?.[subtitleSlot];
+    return audioMedia?.url
+      ? { audio: mediaDto(audioMedia), subtitle: subtitleMedia?.url ? mediaDto(subtitleMedia) : null, transcript: pick(content.transcript, trackLocale) || null }
+      : null;
+  };
+  const viTrack = buildTrack('audioVi', 'subtitleVi', 'vi');
+  const enTrack = buildTrack('audioEn', 'subtitleEn', 'en');
+  const isStrictAudioLocale = locale === 'vi' || locale === 'en';
+  const optionalAudio = !isStrictAudioLocale ? selectAudioTrack({ vi: viTrack, en: enTrack }, locale) : null;
+  const audio = isStrictAudioLocale ? (locale === 'vi' ? viTrack : enTrack) : optionalAudio!.track;
+  const audioLocale = isStrictAudioLocale ? locale : optionalAudio!.trackLocale;
+  const audioTracks = !isStrictAudioLocale && (viTrack || enTrack) ? { vi: viTrack, en: enTrack } : undefined;
   const position = content.position ?? { x: 0, y: 0, z: 0 };
   const display: MuseumDisplay = {
     id: detail.id,
@@ -76,9 +99,11 @@ export function toDraftDisplay(detail: ExhibitDetail, model: MediaItem | null, l
     title: pick(content.name, locale) || missing,
     description: pick(content.description, locale),
     transcript: pick(content.transcript, locale) || null,
-    audio: audio?.url ? { audio: mediaDto(audio), subtitle: subtitle?.url ? mediaDto(subtitle) : null,
-      transcript: pick(content.transcript, locale) || null } : null,
-    audioLocale: locale,
+    transcriptLocale: locale,
+    ...(audioTracks ? { audioTracks } : {}),
+    audio,
+    audioLocale,
+    displayLocale: locale,
     ...(image?.url ? { image: { url: image.url, alt: pick(content.altText, locale) || missing } } : {}),
     hotspots: [...detail.hotspots]
       .sort((a, b) => a.displayOrder - b.displayOrder)

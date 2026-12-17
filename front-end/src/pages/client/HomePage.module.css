@@ -1,77 +1,211 @@
-.page { color: var(--public-ink); }
-
-.hero {
-  --hero-bronze: #edb38a;
-  --hero-frame: var(--public-sand);
+/*
+ * Trang chủ "Bảo tàng về đêm": hero điện ảnh toàn màn hình, dải chữ chạy, chỉ mục phòng kiểu
+ * tạp chí và thẻ trải nghiệm có ánh sáng theo con trỏ. Các vùng tối dùng màu cố định để giữ
+ * không khí như nhau ở cả light/dark mode; vùng sáng dùng token --public-*.
+ */
+.page {
+  --home-night: #0b0907;
+  --home-night-2: #15110d;
+  --home-cream: #f6efe2;
+  --home-cream-muted: #cdbfa9;
+  --home-gold: #e6b56f;
+  --home-gold-deep: #b8783a;
+  --home-line: rgba(246, 239, 226, 0.16);
+  color: var(--public-ink);
 }
 
+.hero { --hero-bronze: var(--home-gold); --hero-frame: #1a1611; background: var(--home-night); }
+
+/* ---------- Hero ---------- */
 .heroCover {
   --public-focus: #9acffe;
   position: relative;
   isolation: isolate;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  min-height: clamp(520px, 77svh, 810px);
-  color: #fffaf2;
-  background: #28201a;
+  min-height: max(640px, 100svh);
+  overflow: hidden;
+  color: var(--home-cream);
+  background: var(--home-night);
 }
-.coverImage, .heroCover::after {
+.coverImage, .heroCover::before, .heroCover::after {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.coverImage { z-index: -2; object-fit: cover; object-position: 63% center; }
-.heroCover::after {
+.coverImage { z-index: -3; object-fit: cover; object-position: 63% center; filter: saturate(1.08) contrast(1.05); }
+/* Hạt phim nhẹ phủ toàn hero, tạo chất "ảnh in" thay vì ảnh số phẳng. */
+.heroCover::before {
   z-index: -1;
   content: '';
-  background: linear-gradient(90deg, #160d07d9 0%, #160d077a 50%, transparent 76%),
-    linear-gradient(0deg, #160d075c, transparent 35%);
+  opacity: .16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.heroCover::after {
+  z-index: -2;
+  content: '';
+  background:
+    radial-gradient(90% 70% at 75% 40%, transparent 0%, rgba(11, 9, 7, 0.35) 55%, rgba(11, 9, 7, 0.92) 100%),
+    linear-gradient(90deg, rgba(11, 9, 7, 0.88) 0%, rgba(11, 9, 7, 0.45) 45%, transparent 75%),
+    linear-gradient(0deg, var(--home-night) 0%, rgba(11, 9, 7, 0.4) 22%, transparent 45%);
 }
 
 .heroIntro {
+  grid-column: 1 / -1;
+  grid-row: 1;
   width: min(100%, var(--public-content-max));
   margin-inline: auto;
-  padding: 64px var(--public-gutter) clamp(48px, 7vw, 108px);
+  padding: 140px var(--public-gutter) clamp(130px, 17vh, 190px);
 }
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 clamp(18px, 3vh, 30px);
+  color: var(--home-gold);
+  font: 600 12px/1.4 var(--public-font-body);
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+.heroEyebrowLine { width: 48px; height: 1px; background: currentColor; }
 .title {
-  max-width: 11ch;
-  margin: 0 0 24px;
-  font: 480 clamp(4rem, 10.3vw, 9.7rem)/.83 var(--public-font-display);
-  letter-spacing: -.055em;
+  max-width: 12ch;
+  margin: 0 0 clamp(22px, 4vh, 40px);
   color: inherit;
+  font: 400 clamp(4.2rem, 11.5vw, 11.5rem)/.9 var(--public-font-display);
+  letter-spacing: -.05em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.introduction { max-width: 41ch; margin: 0 0 20px; color: inherit; font: 400 1rem/1.6 var(--public-font-body); }
-.ctaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.titleWord, .titleAccent { display: inline-block; white-space: pre; }
+.titleAccent {
+  padding-right: .06em;
+  font-style: italic;
+  font-weight: 350;
+  color: var(--home-gold);
+  background: linear-gradient(100deg, #f6d29a 0%, var(--home-gold) 40%, var(--home-gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.heroActions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px clamp(24px, 4vw, 56px); }
+.introduction { max-width: 40ch; margin: 0; color: var(--home-cream-muted); font: 400 clamp(1rem, 1.2vw, 1.125rem)/1.65 var(--public-font-body); }
+.ctaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
 .ctaPrimary, .ctaSecondary {
   display: inline-flex;
-  min-height: 48px;
+  min-height: 52px;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 10px 15px;
+  gap: 10px;
+  padding: 12px 24px;
   border: 1px solid transparent;
   border-radius: var(--public-radius-control);
-  font: 650 .875rem/1.35 var(--public-font-body);
+  font: 650 .9rem/1.3 var(--public-font-body);
+  letter-spacing: .01em;
   text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: background-color .18s ease, border-color .18s ease;
 }
-.ctaPrimary { background: var(--public-bronze); color: var(--public-charcoal); }
-.heroCover .ctaPrimary { background: #f6e9d6; color: #2a201a; }
-.ctaPrimary:hover { filter: brightness(1.08); }
-.ctaSecondary { border-color: #fffaf28c; color: #fffaf2; background: #21150fa6; }
-.ctaSecondary:hover { border-color: var(--hero-bronze); }
-.ctaPrimary:focus-visible, .ctaSecondary:focus-visible, .galleryDetailLink:focus-visible {
+.ctaPrimary { background: var(--home-gold); color: #120f0b; box-shadow: 0 12px 40px -14px rgba(230, 181, 111, 0.65); }
+.ctaPrimary:hover { background: #f6d29a; }
+.ctaSecondary { border-color: rgba(246, 239, 226, 0.4); color: var(--home-cream); background: rgba(11, 9, 7, 0.35); backdrop-filter: blur(8px); }
+.ctaSecondary:hover { border-color: var(--home-gold); color: var(--home-gold); }
+.ctaPrimary:focus-visible, .ctaSecondary:focus-visible, .galleryDetailLink:focus-visible, .roomRow:focus-visible {
   outline: 3px solid var(--public-focus);
   outline-offset: 4px;
 }
 
-.galleryStage { position: relative; margin-top: clamp(30px, 6vw, 84px); padding-bottom: clamp(28px, 4vw, 56px); }
+.heroStats {
+  position: absolute;
+  right: max(var(--public-gutter), calc((100vw - var(--public-content-max)) / 2 + var(--public-gutter)));
+  bottom: 34px;
+  display: flex;
+  gap: clamp(24px, 3vw, 48px);
+  margin: 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--home-line);
+}
+.heroStats dt { color: var(--home-cream-muted); font: 600 11px/1.4 var(--public-font-body); letter-spacing: .2em; text-transform: uppercase; }
+.heroStats dd { margin: 2px 0 0; color: var(--home-cream); font: 400 clamp(2rem, 3vw, 2.8rem)/1 var(--public-font-display); letter-spacing: -.03em; }
+.heroStats dd span { margin-inline: .2em; color: var(--home-gold); }
+
+.scrollCue {
+  position: absolute;
+  left: max(var(--public-gutter), calc((100vw - var(--public-content-max)) / 2 + var(--public-gutter)));
+  bottom: 34px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--home-cream-muted);
+  font: 600 10px/1 var(--public-font-body);
+  letter-spacing: .3em;
+  text-transform: uppercase;
+}
+.scrollCueLine { position: relative; width: 72px; height: 1px; overflow: hidden; background: var(--home-line); }
+.scrollCueLine::after { content: ''; position: absolute; inset: 0; background: var(--home-gold); translate: -100% 0; }
+
+/* ---------- Dải chữ chạy ---------- */
+.marquee {
+  overflow: hidden;
+  padding-block: clamp(22px, 3.5vw, 44px);
+  border-block: 1px solid var(--home-line);
+  background: var(--home-night);
+  color: var(--home-cream);
+}
+.marqueeTrack { display: flex; width: max-content; }
+.marqueeGroup { display: flex; flex-shrink: 0; }
+.marqueeOutline, .marqueeSolid {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(22px, 3vw, 48px);
+  padding-right: clamp(22px, 3vw, 48px);
+  font: 400 clamp(3rem, 8vw, 7.5rem)/1 var(--public-font-display);
+  letter-spacing: -.04em;
+  white-space: nowrap;
+}
+.marqueeOutline { color: transparent; -webkit-text-stroke: 1px rgba(246, 239, 226, 0.5); }
+.marqueeSolid { font-style: italic; color: var(--home-gold); }
+.marqueeOutline i, .marqueeSolid i { color: var(--home-gold); font-size: .3em; font-style: normal; -webkit-text-stroke: 0; }
+
+/* ---------- Tiêu đề section kiểu tạp chí ---------- */
+.sectionHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 48px);
+  margin-bottom: clamp(32px, 5vw, 64px);
+}
+.sectionIndex {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--public-forest);
+  font: 400 clamp(3.5rem, 8vw, 7.5rem)/.8 var(--public-font-display);
+  letter-spacing: -.05em;
+}
+.eyebrow { margin: 0 0 14px; color: var(--public-forest); font: 700 12px/1.4 var(--public-font-body); letter-spacing: .2em; text-transform: uppercase; }
+.sectionTitle {
+  margin: 0 0 18px;
+  color: var(--public-ink);
+  font: 400 clamp(2.6rem, 6vw, 5.8rem)/.95 var(--public-font-display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.galleryStage {
+  --public-focus: #9acffe;
+  --public-ink: var(--home-cream);
+  --public-muted: var(--home-cream-muted);
+  --public-border: var(--home-line);
+  --public-bronze-text: var(--home-gold);
+  position: relative;
+  margin-top: clamp(24px, 4vw, 48px);
+  padding-bottom: clamp(48px, 6vw, 88px);
+  background: var(--home-night);
+  color: var(--home-cream);
+}
 .galleryGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr) minmax(0, .9fr);
@@ -89,8 +223,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--public-radius-card);
+  border-radius: 14px;
   background: var(--hero-frame);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(246, 239, 226, 0.06);
 }
 .galleryTile[data-gallery-photo='primary'] {
   z-index: 1;
@@ -125,11 +260,11 @@
   padding: 12px var(--public-gutter) 0;
 }
 .galleryControl {
-  border-color: var(--public-border);
-  background: var(--public-paper);
-  color: var(--public-ink);
+  border-color: var(--home-line);
+  background: #1a1611;
+  color: var(--home-cream);
 }
-.galleryControl:hover { background: var(--public-sand); }
+.galleryControl:hover { background: #2a231b; }
 .galleryControl:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 .galleryDots { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
 .galleryDot {
@@ -139,7 +274,7 @@
   background: var(--public-border);
   transition: width .3s ease, background-color .3s ease;
 }
-.galleryDot[data-active] { width: 22px; background: var(--public-bronze); }
+.galleryDot[data-active] { width: 28px; background: var(--home-gold); }
 .galleryStage[data-gallery-motion] .galleryControls {
   --public-focus: #9acffe;
   position: absolute;
@@ -179,7 +314,7 @@
 .galleryTitle {
   margin: 0;
   color: inherit;
-  font: 500 clamp(1.5rem, 2.6vw, 2.85rem)/1.12 var(--public-font-display);
+  font: italic 400 clamp(1.6rem, 2.8vw, 3rem)/1.1 var(--public-font-display);
   overflow-wrap: anywhere;
 }
 .galleryDetailLink {
@@ -225,50 +360,211 @@
 }
 .galleryStage[data-gallery-motion] .galleryCaption:focus-within { opacity: 1; }
 
-.content { padding-top: 24px; padding-bottom: 0; padding-inline: var(--public-gutter); }
-.featured > :global(.mantine-Container-root) { padding-inline: var(--public-gutter); }
-.featured { padding-block: clamp(44px, 6vw, 72px); border-top: 1px solid var(--public-border); background: var(--public-paper); }
-.featuredHeader { max-width: 70ch; margin-bottom: 28px; }
-.featuredIntro { max-width: 65ch; margin: 0; color: var(--public-muted); font: 400 16px/1.7 var(--public-font-body); }
-.eyebrow { margin: 0 0 12px; color: var(--public-forest); font: 700 12px/1.4 var(--public-font-body); letter-spacing: 0.14em; text-transform: uppercase; }
-.sectionTitle { margin: 0 0 24px; color: var(--public-ink); font: 500 clamp(2.3rem, 5.3vw, 5rem)/.96 var(--public-font-display); letter-spacing: -.04em; }
-.immersive { padding-block: 48px; border-top: 1px solid var(--public-border); }
-.immersiveGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: center; gap: clamp(32px, 5vw, 72px); }
-.immersiveCopy { min-width: 0; max-width: 68ch; }
-.immersiveTitle { margin: 0 0 16px; color: var(--public-ink); font: 500 clamp(2.3rem, 5.3vw, 5rem)/.96 var(--public-font-display); letter-spacing: -.04em; text-wrap: balance; }
-.immersiveIntro { max-width: 65ch; margin: 0; color: var(--public-muted); font: 400 16px/1.7 var(--public-font-body); }
-.storyPoints { display: grid; gap: 22px; margin: 28px 0; padding: 0; list-style: none; }
-.storyPoint { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 14px; color: var(--public-forest); }
-.storyPointTitle { margin: 0 0 4px; color: var(--public-ink); font: 600 17px/1.35 var(--public-font-display); }
-.storyPointText { margin: 0; color: var(--public-muted); font: 400 14px/1.6 var(--public-font-body); }
-.storyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.storyActions .textLink { margin-top: 0; }
-.storyArtwork {
-  display: block;
-  width: 100%;
-  height: min(46vw, 490px);
-  min-height: 300px;
-  object-fit: cover;
-  object-position: 72% center;
-  background: var(--public-charcoal);
-}
+/* ---------- Hiện vật nổi bật ---------- */
+.featured > :global(.mantine-Container-root),
+.rooms > :global(.mantine-Container-root),
+.immersive > :global(.mantine-Container-root) { padding-inline: var(--public-gutter); }
+.featured { padding-block: clamp(72px, 10vw, 140px); background: var(--public-paper); }
+.featuredHeader { max-width: 70ch; }
+.featuredIntro { max-width: 60ch; margin: 0; color: var(--public-muted); font: 400 17px/1.7 var(--public-font-body); }
 .featuredContent { margin-top: 0; }
-.featuredRoom { margin: 0 0 8px; color: var(--public-ink); font: 600 20px/1.3 var(--public-font-display); overflow-wrap: anywhere; }
-.textLink { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-top: 20px; padding: 10px 16px; border: 1px solid var(--public-border); border-radius: var(--public-radius-control); color: var(--public-forest); font: 600 14px/1.4 var(--public-font-body); text-decoration: none; }
-.textLink:hover { border-color: var(--public-forest); }
+.featuredRoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 28px;
+  color: var(--public-ink);
+  font: italic 400 clamp(1.3rem, 2vw, 1.7rem)/1.3 var(--public-font-display);
+  overflow-wrap: anywhere;
+}
+.featuredRoom::before { content: ''; width: 36px; height: 1px; background: var(--public-forest); }
+.textLink {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 32px;
+  padding: 12px 22px;
+  border: 1px solid var(--public-ink);
+  border-radius: var(--public-radius-control);
+  color: var(--public-ink);
+  font: 650 14px/1.4 var(--public-font-body);
+  text-decoration: none;
+}
+.textLink:hover { background: var(--public-ink); color: var(--public-paper); }
 .textLink:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 
+/* ---------- Chỉ mục phòng ---------- */
+.rooms { padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--public-border); background: var(--public-bg); }
+.roomList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--public-ink); }
+.roomList > li { border-bottom: 1px solid var(--public-border); }
+.roomRow {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 3vw, 40px);
+  min-height: 120px;
+  padding: 24px clamp(8px, 1.5vw, 20px);
+  color: var(--public-ink);
+  text-decoration: none;
+}
+/* Nền tràn từ dưới lên khi rê chuột: hàng như được "bật đèn". */
+.roomRow::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: var(--public-ink);
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+.roomNumber { color: var(--public-forest); font: 500 14px/1 var(--public-font-body); letter-spacing: .12em; }
+.roomName { font: 400 clamp(1.9rem, 4.2vw, 3.8rem)/1 var(--public-font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.roomDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--public-muted);
+  font: 400 15px/1.6 var(--public-font-body);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.roomArrow {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 1px solid var(--public-border);
+  border-radius: 50%;
+  color: var(--public-ink);
+}
+.roomRow:hover, .roomRow:focus-visible { color: var(--public-paper); }
+.roomRow:hover::before, .roomRow:focus-visible::before { transform: scaleY(1); }
+.roomRow:hover .roomNumber, .roomRow:focus-visible .roomNumber { color: var(--public-gold, var(--public-bronze)); }
+.roomRow:hover .roomDescription, .roomRow:focus-visible .roomDescription { color: color-mix(in srgb, var(--public-paper) 75%, transparent); }
+.roomRow:hover .roomArrow, .roomRow:focus-visible .roomArrow { border-color: transparent; background: var(--public-gold, var(--public-bronze)); color: #120f0b; transform: rotate(45deg); }
+.roomRow:hover .roomName, .roomRow:focus-visible .roomName { font-style: italic; }
+
+/* ---------- Hai cách khám phá ---------- */
+.immersive {
+  --public-forest: var(--home-gold);
+  --public-focus: #9acffe;
+  padding-block: clamp(72px, 10vw, 140px);
+  background: radial-gradient(80% 60% at 15% 0%, rgba(230, 181, 111, 0.12), transparent 60%), var(--home-night);
+  color: var(--home-cream);
+}
+.immersiveTitle {
+  margin: 0 0 16px;
+  color: var(--home-cream);
+  font: 400 clamp(2.6rem, 6vw, 5.8rem)/.95 var(--public-font-display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.immersiveIntro { max-width: 56ch; margin: 0; color: var(--home-cream-muted); font: 400 17px/1.7 var(--public-font-body); }
+.storyPoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); margin: 0; padding: 0; list-style: none; }
+.storyCard {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: clamp(380px, 38vw, 520px);
+  overflow: hidden;
+  padding: clamp(28px, 3.5vw, 48px);
+  border: 1px solid var(--home-line);
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--home-night-2), #0d0b08);
+}
+/* Quầng sáng vàng theo con trỏ. */
+.storyCard::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(230, 181, 111, 0.18), transparent 65%);
+  transition: opacity .4s ease;
+}
+.storyCard:hover::after { opacity: 1; }
+.storyCardImage { justify-content: flex-end; }
+.storyArtwork {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% center;
+  opacity: .55;
+  mask-image: linear-gradient(0deg, transparent 10%, #000 85%);
+}
+.storyCardImage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: linear-gradient(0deg, #0d0b08 25%, rgba(13, 11, 8, 0.2) 80%);
+}
+.storyIcon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: auto;
+  border: 1px solid rgba(230, 181, 111, 0.45);
+  border-radius: 50%;
+  background: rgba(11, 9, 7, 0.5);
+  color: var(--home-gold);
+  backdrop-filter: blur(6px);
+}
+.storyWave { display: flex; align-items: center; gap: 5px; height: 90px; margin: 24px 0 auto; }
+.storyWave i {
+  width: 3px;
+  height: var(--h, 50%);
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--home-gold), var(--home-gold-deep));
+  opacity: .8;
+  transform-origin: center;
+}
+.storyPointTitle { margin: 28px 0 10px; color: var(--home-cream); font: 400 clamp(1.8rem, 3vw, 2.8rem)/1.05 var(--public-font-display); letter-spacing: -.03em; }
+.storyPointText { max-width: 40ch; margin: 0 0 28px; color: var(--home-cream-muted); font: 400 15px/1.65 var(--public-font-body); }
+.immersive .textLink { margin-top: 0; border-color: rgba(246, 239, 226, 0.45); color: var(--home-cream); }
+.immersive .textLink:hover { border-color: var(--home-gold); background: var(--home-gold); color: #120f0b; }
+
+/* ---------- Responsive ---------- */
 @media (max-width: 62em) {
-  .immersiveGrid { grid-template-columns: minmax(0, 1fr); }
-  .storyArtwork { min-height: 300px; }
+  .storyPoints { grid-template-columns: minmax(0, 1fr); }
+  .roomRow { grid-template-columns: 3rem minmax(0, 1fr) auto; }
+  .roomDescription { grid-column: 2 / 3; grid-row: 2; }
+  .roomArrow { grid-row: 1 / span 2; grid-column: 3; }
 }
 @media (max-width: 47.99em) {
-  .heroCover { min-height: max(570px, 72svh); }
-  .coverImage { object-position: 88% center; }
-  .heroCover::after { background: linear-gradient(0deg, #160d07f2, #160d07a1 42%, transparent 75%); }
-  .heroIntro { padding-block: 40px 38px; }
-  .title { max-width: 12ch; font-size: clamp(3.25rem, 14vw, 5.8rem); }
-  .storyArtwork { height: auto; min-height: 0; aspect-ratio: 5 / 3; }
+  .heroCover { grid-template-columns: minmax(0, 1fr); min-height: max(620px, 100svh); }
+  .coverImage { object-position: 80% center; }
+  .heroCover::after { background: linear-gradient(0deg, var(--home-night) 8%, rgba(11, 9, 7, 0.75) 50%, rgba(11, 9, 7, 0.35) 100%); }
+  .heroIntro { padding-block: 120px 40px; }
+  .title { max-width: 11ch; font-size: clamp(3.4rem, 15vw, 5.8rem); }
+  .heroStats {
+    position: static;
+    display: grid;
+    grid-column: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 var(--public-gutter) 40px;
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--home-line);
+  }
+  .heroStats dt { font-size: 10px; letter-spacing: .12em; }
+  .scrollCue { display: none; }
+  .ctaRow, .ctaRow > * { width: 100%; }
+  .sectionHead { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .roomRow { grid-template-columns: 2.2rem minmax(0, 1fr) auto; min-height: 96px; padding-block: 18px; }
+  .roomArrow { width: 46px; height: 46px; }
+  .storyCard { min-height: 340px; border-radius: 16px; }
   .galleryGrid, .galleryGrid[data-count] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto;
@@ -286,9 +582,38 @@
   }
   .galleryGrid[data-count] .galleryTile:nth-child(n + 2) { aspect-ratio: 5 / 4; }
   .galleryCaption { padding-top: 16px; }
-  .storyActions { align-items: stretch; flex-direction: column; }
-  .storyActions > * { width: 100%; }
-  .featured { padding-block: 40px; }
+}
+
+/* ---------- Chuyển động ---------- */
+@keyframes homeKenBurns { from { scale: 1.02; } to { scale: 1.14; } }
+@keyframes homeWordIn {
+  from { opacity: 0; translate: 0 .35em; filter: blur(14px); }
+  to { opacity: 1; translate: none; filter: none; }
+}
+@keyframes homeMarquee { to { transform: translateX(-50%); } }
+@keyframes homeScrollCue { 0% { translate: -100% 0; } 60%, 100% { translate: 100% 0; } }
+@keyframes homeWave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .coverImage { animation: homeKenBurns 26s ease-in-out infinite alternate; }
+  .titleWord, .titleAccent { animation: homeWordIn 1.1s var(--aura-motion-out) calc(var(--i) * 110ms + 120ms) backwards; }
+  .marqueeTrack { animation: homeMarquee 38s linear infinite; }
+  .marquee:hover .marqueeTrack { animation-play-state: paused; }
+  .scrollCueLine::after { animation: homeScrollCue 2.4s var(--aura-motion-out) infinite; }
+  .storyWave i { animation: homeWave 1.6s ease-in-out calc(var(--i) * -70ms) infinite; }
+  .ctaPrimary, .ctaSecondary, .textLink {
+    transition: background-color var(--aura-motion-feedback) ease, border-color var(--aura-motion-feedback) ease,
+      color var(--aura-motion-feedback) ease, translate var(--aura-motion-feedback) var(--aura-motion-out);
+  }
+  .roomRow, .roomRow::before, .roomArrow, .roomNumber, .roomDescription {
+    transition: transform .55s var(--aura-motion-out), color .35s ease, background-color .35s ease, border-color .35s ease;
+  }
+  .storyCard { transition: border-color .4s ease, translate .5s var(--aura-motion-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .ctaPrimary:hover, .ctaSecondary:hover, .textLink:hover { translate: 0 -2px; }
+    .storyCard:hover { border-color: rgba(230, 181, 111, 0.4); translate: 0 -4px; }
+  }
+  .ctaPrimary:active, .ctaSecondary:active, .textLink:active { translate: 0 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -297,13 +622,8 @@
   .galleryDot { transition: none; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .ctaPrimary, .ctaSecondary, .textLink {
-    transition: background-color var(--aura-motion-feedback) ease, border-color var(--aura-motion-feedback) ease,
-      translate var(--aura-motion-feedback) var(--aura-motion-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .ctaPrimary:hover, .ctaSecondary:hover, .textLink:hover { translate: 0 -2px; }
-  }
-  .ctaPrimary:active, .ctaSecondary:active, .textLink:active { translate: 0 1px; }
+@media (forced-colors: active) {
+  .titleAccent { -webkit-text-fill-color: currentColor; }
+  .sectionIndex, .marqueeOutline { color: CanvasText; -webkit-text-stroke: 0; }
+  .roomRow::before { display: none; }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasTranslation, localizedAltText, localizedTranscript, localizeExhibit, localizeRoom, resolveAudioLocale } from './localizeExhibit';
+import { availableAudioLocales, hasTranslation, localizedAltText, localizedTranscript, localizeExhibit, localizeRoom, resolveAudioLocale, resolveLocalizedTranscript, selectAudioTrack } from './localizeExhibit';
 
 const exhibit = {
   name: 'Trống đồng', description: 'Mô tả',
@@ -46,6 +46,18 @@ describe('localizedTranscript', () => {
     expect(localizedTranscript({ transcript: 'Cũ' }, 'ja')).toBe('Cũ');
     expect(localizedTranscript({}, 'ja')).toBeNull();
   });
+
+  it('resolveLocalizedTranscript ưu tiên đúng ngôn ngữ, không tự đổi tiếng Việt sang tiếng Anh nhưng fallback cho ngôn ngữ khác', () => {
+    const enOnly = {
+      i18n: { vi: { ...copy, transcript: null }, en: { ...copy, transcript: 'English story' } },
+      audio: { vi: null, en: { transcript: 'English story' } },
+    };
+    expect(resolveLocalizedTranscript(enOnly, 'en')).toEqual({ text: 'English story', locale: 'en', isFallback: false });
+    expect(resolveLocalizedTranscript(enOnly, 'vi')).toEqual({ text: null, locale: null, isFallback: false });
+    expect(resolveLocalizedTranscript(enOnly, 'fr')).toEqual({ text: 'English story', locale: 'en', isFallback: true });
+    expect(resolveLocalizedTranscript({ i18n: { vi: { ...copy, transcript: 'Bản Việt' } } }, 'fr'))
+      .toEqual({ text: 'Bản Việt', locale: 'vi', isFallback: true });
+  });
 });
 
 describe('resolveAudioLocale', () => {
@@ -62,6 +74,23 @@ describe('resolveAudioLocale', () => {
   it('không có audio → vi', () => {
     expect(resolveAudioLocale(null, 'en')).toBe('vi');
     expect(resolveAudioLocale(undefined, 'ko')).toBe('vi');
+  });
+  it('chỉ có bản en: vi không tự fallback, ngôn ngữ khác (fr/zh/ko/ja) dùng bản en', () => {
+    const enOnly = { vi: null, en: { audio: { url: 'https://cdn/en.mp3' } } };
+    expect(resolveAudioLocale(enOnly, 'vi')).toBe('vi');
+    expect(resolveAudioLocale(enOnly, 'fr')).toBe('en');
+    expect(resolveAudioLocale(enOnly, 'ja')).toBe('en');
+  });
+  it('availableAudioLocales và selectAudioTrack hỗ trợ chuyển bản thu thủ công', () => {
+    const tracks = {
+      vi: { audio: { url: 'https://cdn/vi.mp3' } },
+      en: { audio: { url: 'https://cdn/en.mp3' } },
+    };
+    expect(availableAudioLocales(tracks)).toEqual(['vi', 'en']);
+    expect(availableAudioLocales({ vi: tracks.vi, en: null })).toEqual(['vi']);
+    expect(selectAudioTrack(tracks, 'fr')).toEqual({ track: tracks.vi, trackLocale: 'vi' });
+    expect(selectAudioTrack(tracks, 'fr', 'en')).toEqual({ track: tracks.en, trackLocale: 'en' });
+    expect(selectAudioTrack({ vi: tracks.vi, en: null }, 'fr', 'en')).toEqual({ track: tracks.vi, trackLocale: 'vi' });
   });
 });
 
