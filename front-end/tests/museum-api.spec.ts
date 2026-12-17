@@ -8,7 +8,7 @@ test('loads only selected public room, renders API exhibits and switches without
   await page.goto('/tour.html');
   await expect(tourRoomCard(page, 'Không gian của hình khối')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#museum-catalogue li')).toHaveCount(5);
-  await expect(page.getByText('Nội dung bảo tàng đã xuất bản', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chọn phòng để khám phá' })).toBeVisible();
   expect(requests.filter((path) => path !== '/api/rooms')).toEqual(['/api/rooms/sculpture']);
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.locator('canvas')).toBeVisible();

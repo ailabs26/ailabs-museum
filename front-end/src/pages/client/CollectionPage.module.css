@@ -1,180 +1,52 @@
 .page {
+  --bar-top: 75px;
+  --bar: 62px;
   --mantine-color-dimmed: var(--public-muted);
   --mantine-color-red-light-color: var(--public-error);
   background: var(--public-bg);
   color: var(--public-ink);
   font-family: var(--public-font-body);
 }
-.bannerInner, .content { padding-inline: var(--public-gutter); }
-.content { padding-block: 0 64px; }
-.intro {
-  /* Dải đầu trang tối, nối liền tông "bảo tàng về đêm" của trang chủ. */
-  --public-ink: #f6efe2;
-  --public-muted: #cdbfa9;
-  --public-bronze-text: #e6b56f;
-  --public-focus: #9acffe;
-  position: relative;
-  overflow: hidden;
-  margin-top: -1px;
-  border-bottom: 1px solid rgba(246, 239, 226, 0.12);
-  background: radial-gradient(70% 120% at 90% 0%, rgba(230, 181, 111, 0.16), transparent 60%), #0b0907;
-  color: var(--public-ink);
-}
-.intro::after {
-  content: 'Collection';
-  position: absolute;
-  right: -0.06em;
-  bottom: -0.22em;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(246, 239, 226, 0.09);
-  font: italic 400 clamp(6rem, 19vw, 19rem)/1 var(--public-font-display);
-  letter-spacing: -.05em;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.bannerInner {
-  position: relative;
-  z-index: 1;
-  min-height: clamp(300px, 42vh, 420px);
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
-  align-content: end;
-  align-items: end;
-  gap: 12px clamp(28px, 8vw, 116px);
-  padding-block: clamp(42px, 5vw, 82px) clamp(32px, 4vw, 58px);
-}
-.eyebrow {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--public-bronze-text);
-  font: 700 .75rem/1.4 var(--public-font-body);
-  letter-spacing: .22em;
-  text-transform: uppercase;
-}
-.title { margin: 0; color: inherit; font: 400 clamp(3.4rem, 9vw, 9.5rem)/.88 var(--public-font-display); letter-spacing: -.055em; }
-.title:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 4px; }
-.description { max-width: 38ch; margin: 0; color: var(--public-muted); font: 400 1.0625rem/1.65 var(--public-font-body); }
-.title, .description, .eyebrow { overflow-wrap: anywhere; }
+.content { width: min(100%, var(--public-content-max)); margin-inline: auto; padding-inline: var(--public-gutter); }
+/* Mục đang mở trên header đã ghi tên trang, nên tiêu đề chỉ dành cho trình đọc màn hình. */
+.title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Thanh công cụ dính dưới header kính: tab phòng dạng chữ + ô tìm kiếm gạch chân, tối giản. */
-.toolbar {
-  position: sticky;
-  top: 75px;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
-  align-items: center;
-  gap: 12px 40px;
-  margin: 0 calc(var(--public-gutter) * -1);
-  padding: 10px var(--public-gutter);
-  border-bottom: 1px solid var(--public-border);
-  background: color-mix(in srgb, var(--public-bg) 86%, transparent);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-}
-.pills {
-  display: flex;
-  gap: clamp(18px, 2.4vw, 36px);
-  min-width: 0;
-  padding: 4px 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-padding-inline: 4px;
-}
-.pills::-webkit-scrollbar { display: none; }
-/* Mép hàng tab mờ dần để chữ bị cắt trông có chủ ý, báo hiệu còn cuộn ngang được. */
-.pills { mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); padding-inline: 28px; scroll-padding-inline: 28px; }
-.pill {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--public-muted);
-  font: 400 clamp(1.05rem, 1.3vw, 1.2rem)/1.2 var(--public-font-display);
-  letter-spacing: -.01em;
-  overflow-wrap: anywhere;
-  transition: color .25s ease;
-}
-.pill::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 6px;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .45s var(--aura-motion-out);
-}
-button.pill { cursor: pointer; }
-button.pill:hover { color: var(--public-ink); }
-button.pill:hover::after { transform: scaleX(1); }
-.pillActive { color: var(--public-ink); font-style: italic; }
-.pillActive::after { height: 2px; background: var(--public-forest); transform: scaleX(1); }
 
+/* Dải thứ hai của header: cùng màu, cùng lề. Trong suốt khi nằm trên sân khấu, đặc lại khi cuộn. */
+.toolbar { position: sticky; top: var(--bar-top); z-index: 20; background: #0b0907; color: var(--public-ink); transition: background-color .3s ease; }
+.toolbar:has(+ [data-stage]) { background: none; }
+:global([data-scrolled]) .toolbar.toolbar { background: #0b0907; }
+.toolbar + [data-stage] { margin-top: calc(-1 * (var(--bar-top) + var(--bar))); padding-top: calc(var(--bar-top) + var(--bar)); }
+.toolbarInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 0 32px; height: var(--bar); padding: 0 var(--public-gutter) 10px; }
+.stageLoading { min-height: clamp(620px, 100svh, 1200px); background: #0b0907; }
 .toolbarRight { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .search { flex: 1; min-width: 0; }
 .searchInput {
   min-height: 46px;
   padding-left: 34px !important;
   border: 0;
-  border-bottom: 1px solid var(--public-border);
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--public-ink);
   font-size: 15px;
   transition: border-color .25s ease;
 }
-.searchInput:focus { border-bottom-color: var(--public-ink); }
+.searchInput:is(:hover, :focus) { border-bottom-color: currentColor; }
 .searchInput::placeholder { color: var(--public-muted); }
 .search :global(.mantine-Input-section[data-position='left']) { width: 28px; color: var(--public-muted); }
 .clearSearch { width: 44px; height: 44px; color: var(--public-ink); }
-.refresh { border-color: var(--public-border); background: transparent; color: var(--public-ink); }
+.refresh { color: var(--public-ink); }
 .refresh:hover:not(:disabled), .clearSearch:hover { background: var(--public-sand); }
-.pill:focus-visible, .searchInput:focus-visible, .clearSearch:focus-visible, .refresh:focus-visible {
+.searchInput:focus-visible, .clearSearch:focus-visible, .refresh:focus-visible {
   outline: 2px solid var(--public-focus);
   outline-offset: 2px;
 }
 .clearSearch:focus-visible { outline-offset: -3px; }
 
-/* Phần giới thiệu phòng: một hàng ngang rộng, chữ lớn, nhiều khoảng thở. */
-.roomLayout { display: grid; gap: 0; }
-.roomPanel {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 28px clamp(32px, 6vw, 96px);
-  padding-block: clamp(40px, 6vw, 80px) clamp(32px, 4vw, 48px);
-  border-bottom: 1px solid var(--public-border);
-}
-.roomCopy { min-width: 0; max-width: 62rem; }
-.roomCount {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 18px;
-  color: var(--public-forest);
-  font: 700 12px/1.4 var(--public-font-body);
-  letter-spacing: .2em;
-  text-transform: uppercase;
-}
-.roomCount::before { content: ''; width: 32px; height: 1px; background: currentColor; }
-.roomTitle {
-  margin: 0;
-  color: var(--public-ink);
-  font: 400 clamp(2.6rem, 5.4vw, 5.2rem)/.95 var(--public-font-display);
-  letter-spacing: -.045em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.roomDescription { max-width: 58ch; margin: 20px 0 0; color: var(--public-muted); font: 400 17px/1.7 var(--public-font-body); overflow-wrap: anywhere; }
+/* Tiêu đề khối "Ở các phòng khác" (GlobalExhibitSearch). */
+.roomTitle { margin: 0; color: var(--public-ink); font: 400 clamp(1.8rem, 3vw, 2.8rem)/1.05 var(--public-font-display); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .count { color: var(--public-muted); font-size: 14px; margin: 6px 0 0; }
-.roomActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
 .roomAction, .tourLink {
   min-height: 50px;
   height: auto;
@@ -202,9 +74,8 @@ button.pill:hover::after { transform: scaleX(1); }
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  margin: clamp(24px, 3vw, 36px) 0 clamp(20px, 2.5vw, 32px);
+  margin: clamp(24px, 3vw, 40px) 0 clamp(20px, 2.5vw, 32px);
 }
-.galleryTitle { margin: 0; color: var(--public-muted); font: 700 12px/1.4 var(--public-font-body); letter-spacing: .2em; text-transform: uppercase; }
 .favoritesFilter :global(.mantine-Checkbox-label) { color: var(--public-muted); font-size: 14px; }
 .favoritesFilter :global(.mantine-Checkbox-input) { border-color: var(--public-border); background: transparent; }
 .favoritesFilter :global(.mantine-Checkbox-input:checked) { border-color: var(--public-forest); background: var(--public-forest); }
@@ -225,23 +96,17 @@ button.pill:hover::after { transform: scaleX(1); }
 .roomEmpty:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 2px; }
 
 @media (max-width: 62em) {
-  .roomPanel { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .roomActions { justify-content: flex-start; }
+  .toolbarInner { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
 }
 
 @media (max-width: 48em) {
-  .content { padding-block: 0 48px; }
-  .bannerInner { grid-template-columns: minmax(0, 1fr); min-height: 240px; padding-block: 36px; }
-  .toolbar { top: 68px; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 6px 10px; }
-  .roomAction, .tourLink { flex: 1 1 100%; justify-content: center; }
-}
-
-@media (max-width: 30em) {
-  .toolbarRight { flex-wrap: nowrap; }
+  .page { --bar-top: 68px; --bar: 106px; }
+  .toolbarInner { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  .roomAction, .tourLink { flex: 1 1 auto; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill, .pill::after, .tourLink, .tourLink svg, .searchInput { transition: none; }
+  .tourLink, .tourLink svg, .searchInput { transition: none; }
 }
 
 .globalSearch { margin-block: 28px; }

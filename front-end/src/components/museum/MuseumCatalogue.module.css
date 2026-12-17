@@ -1,18 +1,30 @@
-.card { background: #fcfaf5; color: #263b36; --mantine-color-dimmed: #60695f; border-color: #d8d0c0; display: flex; flex-direction: column; min-width: 0; }
-.card[data-selected='true'] { background: #edf2ec; border-color: #30665c; }
-.card h3 { font-family: 'Times New Roman', serif; font-weight: 500; overflow-wrap: anywhere; }
+.heading { font: 400 clamp(1.8rem, 3vw, 2.8rem)/1.05 var(--public-font-display); letter-spacing: -.03em; }
+.card { padding: 0; overflow: visible; border-color: transparent; background: none; color: var(--public-ink); --mantine-color-dimmed: var(--public-muted); display: flex; flex-direction: column; min-width: 0; }
+.card[data-selected='true'] .media { outline: 3px solid var(--public-forest); outline-offset: 4px; }
+.card h3 { font: 400 1.5rem/1.15 var(--public-font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .card p { overflow-wrap: anywhere; }
 /* The action sits at the bottom of every card so buttons line up across a row. */
-.card button, .detailButton { margin-top: auto; color: #305f56; min-height: 44px; }
-.card[data-selected='true'] button { color: white; }
-.media { position: relative; overflow: hidden; aspect-ratio: 4 / 3; margin: -8px -8px 20px; border-radius: 8px; background: #efe9de; }
-.preview { --public-surface: #efe9de; --public-muted: #60695f; }
+.card button, .detailButton { align-self: flex-start; margin-top: auto; color: var(--public-ink); background: transparent; border: 1px solid var(--public-border); border-radius: 999px; min-height: 44px; }
+.card[data-selected='true'] button { background: var(--public-action-bg); color: var(--public-action-text); }
+.media { position: relative; overflow: hidden; aspect-ratio: 4 / 3; margin: 0 0 18px; background: var(--public-sand); }
 .media > :global(div) { position: absolute; inset: 0; }
 .media > .preview { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 
+/* Trên trang: cả thẻ bấm được (vùng bấm của nút phủ kín thẻ), ảnh nhích lên khi rê chuột. */
+:not([data-catalogue] *) > .card { position: relative; }
+:not([data-catalogue] *) > .card .detailButton { position: static; overflow: visible; }
+:not([data-catalogue] *) > .card .detailButton:active { transform: none; }
+:not([data-catalogue] *) > .card .detailButton::after { content: ''; position: absolute; inset: 0; }
+:not([data-catalogue] *) > .card .detailButton:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .media > .preview { transition: scale .9s var(--aura-motion-out); }
+  .card:hover .media > .preview { scale: 1.05; }
+}
+
 :global([data-catalogue]) .card { --mantine-color-dimmed: #d8cdbd; padding: 14px; background: #fff6df0d; color: #fff7e8; border-color: #eacb9244; }
 :global([data-catalogue]) .card[data-selected='true'] { border-color: #e8bd7f; }
-:global([data-catalogue]) .card button { background: #28594d; color: white; }
+:global([data-catalogue]) .card[data-selected='true'] .media { outline: 0; }
+:global([data-catalogue]) .card button { align-self: stretch; background: #28594d; color: white; border-color: transparent; border-radius: 8px; }
 :global([data-catalogue]) .card h3 { font-size: 19px; }
 :global([data-catalogue]) .media { max-height: 104px; margin: 0 0 10px; }
 :global([data-catalogue]) .card p { font-size: 13px; }

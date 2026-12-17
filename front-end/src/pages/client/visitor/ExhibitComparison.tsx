@@ -19,8 +19,11 @@ export function ExhibitComparison({ selection, rooms, message, onRemove, onClear
   const { t } = usePublicLocale();
   const { entries, isLoading, hasError } = useResolvedVisitorExhibits(selection, rooms);
   const available = entries.flatMap(entry => entry ? [entry] : []);
-  return <Paper component="section" aria-labelledby="comparison-tray-title" withBorder p="sm" my="md">
-    <div className={classes.trayHeader}>
+  const isEmpty = selection.length === 0;
+  // Chưa chọn gì thì chỉ giữ vùng thông báo cho trình đọc màn hình, không chiếm chỗ trên trang.
+  return <Paper component="section" aria-labelledby={isEmpty ? undefined : 'comparison-tray-title'} withBorder={!isEmpty} p="sm"
+    className={isEmpty ? classes.trayEmpty : classes.tray}>
+    {!isEmpty && <div className={classes.trayHeader}>
       <div>
         <Title order={2} size="h4" id="comparison-tray-title">{t('ui.compare.title', 'Lựa chọn so sánh')}</Title>
         <Text size="sm" c="dimmed">{t('ui.compare.hint', 'Chọn 2–3 hiện vật, có thể từ các phòng khác nhau.')}</Text>
@@ -28,12 +31,12 @@ export function ExhibitComparison({ selection, rooms, message, onRemove, onClear
       <Group gap="xs">
         <Button size="xs" disabled={isLoading || available.length < 2}
           onClick={() => setIsOpen(true)}>{t('ui.compare.open', 'Mở so sánh ({count})', { count: selection.length })}</Button>
-        <Button size="xs" variant="default" disabled={selection.length === 0}
+        <Button size="xs" variant="default"
           onClick={onClear}>{t('ui.compare.clear', 'Xóa lựa chọn so sánh')}</Button>
       </Group>
-    </div>
+    </div>}
     <Text role="status" aria-label={t('ui.compare.status-aria', 'Trạng thái so sánh')} size="sm">{message}</Text>
-    {selection.length > 0 && <Stack gap="xs" mt="sm">
+    {!isEmpty && <Stack gap="xs" mt="sm">
       {selection.map((ref, index) => {
         const name = entries[index]?.exhibit.name ?? (isLoading ? t('ui.compare.verifying', 'Đang xác minh hiện vật') : t('ui.compare.unavailable', 'Hiện vật không khả dụng'));
         return <Group key={exhibitRefKey(ref)} justify="space-between" wrap="wrap">

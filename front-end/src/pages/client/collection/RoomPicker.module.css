@@ -1,0 +1,41 @@
+.root { min-width: 0; }
+.trigger {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--public-ink); cursor: pointer;
+  font: 400 1.5rem/1.2 var(--public-font-display); letter-spacing: -.025em; transition: color .25s ease;
+}
+.trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trigger svg { flex-shrink: 0; transition: rotate .4s var(--aura-motion-out); }
+.trigger:hover { color: var(--public-forest); }
+.trigger[aria-expanded='true'] svg { rotate: 180deg; }
+
+/* Bảng phòng trải hết bề ngang, neo vào thanh công cụ đang dính dưới header. */
+.panel {
+  position: absolute; inset: 100% 0 auto; max-height: calc(100svh - var(--bar-top) - var(--bar)); overflow-y: auto; overscroll-behavior: contain;
+  border-bottom: 1px solid var(--public-border); background: #0b0907; box-shadow: 0 50px 90px -30px rgba(0, 0, 0, .55);
+}
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px 28px;
+  padding: 20px var(--public-gutter) 36px;
+}
+.room {
+  display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 20px; padding: 8px; border: 0; border-radius: 14px;
+  background: none; color: var(--public-ink); cursor: pointer; text-align: start; overflow-wrap: anywhere;
+  font: 400 1.3rem/1.2 var(--public-font-display); letter-spacing: -.02em; transition: background-color .25s ease;
+}
+.cover { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--public-sand); color: var(--public-muted); }
+.cover img { width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--aura-motion-out); }
+.room:hover { background: var(--public-paper); }
+.room:hover img { scale: 1.1; }
+.room[aria-pressed='true'] { font-style: italic; }
+.room[aria-pressed='true'] .cover { outline: 2px solid var(--public-forest); outline-offset: 3px; }
+.trigger:focus-visible, .room:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 2px; }
+
+@media (max-width: 48em) {
+  .trigger { width: 100%; justify-content: space-between; }
+  .grid { gap: 4px; padding-block: 12px 20px; }
+  .room { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; font-size: 1.12rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: rooms-open .45s var(--aura-motion-out); }
+  @keyframes rooms-open { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 0 -120px); } }
+}

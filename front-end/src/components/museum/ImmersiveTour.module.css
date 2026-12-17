@@ -1,4 +1,7 @@
 .immersive {
+  /* Portal ra <body>, ngoài PublicLayout, nên khai báo lại token mà danh mục và khung chi tiết dùng chung. */
+  --public-font-display: 'Newsreader Variable', Georgia, serif;
+  --public-ink: #fff7e8; --public-muted: #d8cdbd; --public-sand: #efe9de; --public-border: rgb(239 207 158 / 46%);
   --hud-glass: rgb(27 24 21 / 84%);
   --hud-panel: rgb(30 28 25 / 97%);
   --hud-stroke: rgb(239 207 158 / 46%);
@@ -7,6 +10,11 @@
   --hud-top: max(110px, calc(env(safe-area-inset-top) + 94px));
   position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 250; isolation: isolate; overflow: hidden;
   color: var(--hud-ink); background: #251d18; color-scheme: light;
+}
+/* Bước qua cửa: không gian 3D mở ra từ khe cửa giữa màn hình. */
+@keyframes step-through { from { clip-path: inset(8% 42%); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .immersive { animation: step-through .9s cubic-bezier(.5, 0, .12, 1) backwards; }
 }
 .immersive:fullscreen { width: 100%; height: 100%; }
 .header {

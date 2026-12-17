@@ -1,151 +1,198 @@
-/* Khu chọn phòng: sảnh tối ấm, ánh sáng từ trên xuống, thẻ phòng sáng nổi lên như bảng chỉ dẫn. */
-.picker {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: clamp(36px, 6vw, 72px) clamp(16px, 4vw, 48px) clamp(28px, 4vw, 48px);
-  border-radius: var(--public-radius-card);
-  background: #221812;
-  color: #fff6e8;
-  text-align: center;
-}
-.backdrop {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(ellipse 60% 55% at 50% 0%, #f3c98a40, transparent 70%),
-    linear-gradient(180deg, #1a100bcc 0%, #1a100b8c 45%, #1a100bf0 100%),
-    url('@/assets/aura-gallery.webp');
-  background-position: center;
-  background-size: cover;
-}
-@media (max-width: 48em) {
-  .backdrop {
-    background-image:
-      radial-gradient(ellipse 80% 45% at 50% 0%, #f3c98a3a, transparent 70%),
-      linear-gradient(180deg, #1a100bd9, #1a100bf2),
-      url('@/assets/aura-gallery-small.webp');
-  }
-}
+/*
+ * Sảnh chọn phòng: dãy cửa đôi sơn son, biển tên phía trên như hoành phi, chạy kín hai mép màn hình.
+ * Cửa mở rộng gấp --open lần cửa đóng; .welcome và vệt sáng trên sàn tính vị trí từ cùng tỉ lệ đó.
+ */
+@keyframes leaf-open { from { transform: none; } }
+@keyframes cover-light { from { opacity: 0; scale: 1.16; filter: brightness(1.8); } }
+@keyframes welcome-in { from { opacity: 0; translate: 0 26px; } }
+@keyframes floor-light { from { opacity: 0; } }
 
-.eyebrow {
-  margin: 0;
-  color: #efc59a;
-  font: 700 12px/1.4 var(--public-font-body);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.ornament {
+.picker {
+  --lacquer: #6e2213;
+  --gold: #e6b56f;
+  --open: 4;
+  --sign: 124px;
+  --floor: 64px;
+  --swing: 1.15s cubic-bezier(.5, 0, .12, 1);
   display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 6px;
-  color: #e9b98a;
+  flex-direction: column;
+  min-height: clamp(600px, calc(100svh - 75px), 1180px);
+  background: radial-gradient(70% 60% at 50% 0%, #3a2415, transparent 75%), #0d0907;
+  color: #fff3df;
 }
-.ornament::before, .ornament::after {
-  content: '';
-  width: clamp(48px, 10vw, 120px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e9b98aa6);
-}
-.ornament::after { transform: scaleX(-1); }
+.lintel { padding: clamp(22px, 3vw, 44px) var(--public-gutter); text-align: center; }
 .title {
-  margin: 0;
-  color: #fff6e8;
-  font: 500 clamp(2.4rem, 5.6vw, 5rem)/.98 var(--public-font-display);
-  letter-spacing: -.035em;
+  width: fit-content;
+  margin: 0 auto;
+  color: inherit;
+  font: 400 clamp(2.3rem, 4.6vw, 5rem)/1 var(--public-font-display);
+  letter-spacing: -.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .title:focus-visible { outline: 3px solid #9acffe; outline-offset: 6px; }
-.subtitle { max-width: 48ch; margin: 0; color: #eadcc8; font: 400 clamp(1rem, 1.4vw, 1.2rem)/1.6 var(--public-font-body); }
 
-.rail {
-  display: flex;
-  justify-content: safe center;
-  gap: clamp(12px, 1.6vw, 20px);
-  width: 100%;
-  margin: clamp(20px, 3vw, 36px) 0 0;
-  padding: 6px 4px 14px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-  scrollbar-color: #e9b98a66 transparent;
-}
-.card {
-  display: grid;
-  grid-template-rows: auto auto;
-  flex: 0 0 clamp(190px, 19vw, 250px);
-  scroll-snap-align: center;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #f5e6cf59;
-  border-radius: 10px;
-  background: #fbf5ea;
-  color: #2b221a;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 18px 40px -22px #000000cc;
-  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
-}
-.card:hover { transform: translateY(-4px); box-shadow: 0 26px 48px -22px #000000e6; }
-.card:focus-visible { outline: 3px solid #9acffe; outline-offset: 3px; }
-.card[aria-pressed='true'] { border-color: #d89765; box-shadow: 0 0 0 2px #d89765, 0 26px 48px -22px #000000e6; }
+.hall { flex: 1; display: grid; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #e6b56f80 transparent; }
+.row { position: relative; min-width: calc((var(--count) + var(--open) - 1) * 108px); padding-bottom: var(--floor); display: grid; }
+.doors { display: flex; min-width: 0; }
 
-.media {
+.door {
   position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: #3a2a1f;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: #120b07;
+  color: #f3d9ae;
+  cursor: pointer;
+  transition: flex-grow var(--swing);
 }
-.media[data-generic] {
-  background-image: linear-gradient(180deg, transparent 55%, #1a100b73), url('@/assets/aura-gallery-small.webp');
-  background-position: var(--cover-position, center);
-  background-size: 260% auto;
-}
-.media img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.media[data-generic], .media img { transition: transform .5s ease; }
-.card:hover .media img { transform: scale(1.04); }
-.index {
-  position: absolute;
-  left: 12px;
-  bottom: 8px;
-  color: #fff6e8;
-  font: 500 1.6rem/1 var(--public-font-display);
-  text-shadow: 0 2px 10px #000000b3;
-}
-.badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #9f3824;
-  color: #fffaf1;
-  font: 700 11px/1.5 var(--public-font-body);
-  letter-spacing: .04em;
-}
-.label {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 12px 14px;
-}
-.icon { color: #9f3824; }
-.name { font: 600 1rem/1.3 var(--public-font-body); overflow-wrap: anywhere; }
-.chevron { color: #814c38; transition: transform .25s ease; }
-.card:hover .chevron { transform: translateX(3px); }
+.door[aria-pressed='true'] { flex-grow: var(--open); cursor: default; }
+.door:focus-visible { z-index: 3; outline: 3px solid #9acffe; outline-offset: -5px; }
 
+/* Biển tên phòng. */
+.sign {
+  flex: 0 0 var(--sign);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-inline: 1px solid #0d0907;
+  background: linear-gradient(#2a1409, #190c06);
+  box-shadow: inset 0 0 0 5px #190c06, inset 0 0 0 6px #e6b56f59;
+  font: 500 clamp(.92rem, 1.05vw, 1.2rem)/1.22 var(--public-font-display);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: flex-basis var(--swing), opacity .4s ease, color .3s ease;
+}
+.door[aria-pressed='true'] .sign { flex-basis: 0; min-height: 0; padding-block: 0; overflow: hidden; opacity: 0; }
+
+.doorway {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  perspective: 1300px;
+  background: #3a2415 url('@/assets/aura-gallery.webp') center / cover;
+  box-shadow: inset 0 0 0 1px #0d0907;
+}
+
+/* Cánh cửa: ván đứng, hai khung chỉ vàng, nửa vòng đồng ghép lại thành một đĩa trống ở giữa. */
+.leaf {
+  position: absolute;
+  inset: 0 50% 0 0;
+  transform-origin: left;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 100% 50%, #0d0907 0 7px, #c08b4c 7px 9px, #4b2c17 9px 22px, #c08b4c 22px 23px, #3a2110 23px 36px, #d9a35e 36px 38px, transparent 38.5px),
+    linear-gradient(90deg, #ffffff12, transparent 12% 82%, #0000008c),
+    repeating-linear-gradient(90deg, #0000 0 22px, #0000002e 22px 23px),
+    linear-gradient(#83301b, var(--lacquer) 40%, #35100a);
+  transition: transform var(--swing), filter .4s ease;
+}
+.leaf::after {
+  content: '';
+  position: absolute;
+  inset: 16px 10px 16px 14px;
+  border: 1px solid #e6b56f6b;
+  mask-image: linear-gradient(#000 calc(50% - 58px), transparent 0 calc(50% + 58px), #000 0);
+}
+.leaf:last-child { inset: 0 0 0 50%; transform-origin: right; }
+.leaf:last-child {
+  background:
+    radial-gradient(circle at 0% 50%, #0d0907 0 7px, #c08b4c 7px 9px, #4b2c17 9px 22px, #c08b4c 22px 23px, #3a2110 23px 36px, #d9a35e 36px 38px, transparent 38.5px),
+    linear-gradient(270deg, #ffffff0d, transparent 12% 82%, #0000008c),
+    repeating-linear-gradient(90deg, #0000 0 22px, #0000002e 22px 23px),
+    linear-gradient(#7a2b18, #641e10 40%, #2e0e08);
+}
+.leaf:last-child::after { inset: 16px 14px 16px 10px; }
+.door[aria-pressed='true'] .leaf { transform: rotateY(-104deg); }
+.door[aria-pressed='true'] .leaf:last-child { transform: rotateY(104deg); }
+
+/* Phòng đang mở. */
+.cover { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; overflow: hidden; background: #0d0907; opacity: 0; }
+.cover[data-ready] { opacity: 1; }
+.ambient { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(48px) brightness(.72) saturate(1.3); }
+.photo {
+  position: relative;
+  width: min(136cqw, 100cqh * var(--ratio));
+  max-width: none;
+  aspect-ratio: var(--ratio);
+  justify-self: center;
+  margin-inline: -18cqw;
+  translate: 0 -7%;
+  object-fit: contain;
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent), linear-gradient(transparent, #000 20%, #000 80%, transparent);
+  mask-composite: intersect;
+}
+.welcome {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--floor);
+  left: calc(var(--active) / (var(--count) + var(--open) - 1) * 100%);
+  width: calc(var(--open) / (var(--count) + var(--open) - 1) * 100%);
+  padding: 120px clamp(20px, 2.4vw, 44px) clamp(24px, 2.6vw, 44px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  background: linear-gradient(transparent, #0d0907b8 45%, #0d0907eb);
+  pointer-events: none;
+}
+.welcome > * { pointer-events: auto; }
+.roomName {
+  margin: 0;
+  color: #fff6e8;
+  font: 400 clamp(2rem, 3.3vw, 4rem)/1.02 var(--public-font-display);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* Sàn: ánh sáng từ cửa mở đổ ra sảnh. */
+.floor { position: absolute; inset: auto 0 0; height: var(--floor); overflow: hidden; background: linear-gradient(#1d120b, #0d0907); }
+.row[data-open] .floor::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc((var(--active) - .5) / (var(--count) + var(--open) - 1) * 100%);
+  width: calc((var(--open) + 1) / (var(--count) + var(--open) - 1) * 100%);
+  background: linear-gradient(#f0bd7ac4, #e6b56f1f);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  filter: blur(5px);
+  transition: left var(--swing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Rê chuột: cửa hé, lọt khe sáng. */
+  .door[aria-pressed='false']:hover .leaf { transform: rotateY(-32deg); filter: brightness(1.25); }
+  .door[aria-pressed='false']:hover .leaf:last-child { transform: rotateY(32deg); }
+  .door[aria-pressed='false']:hover .sign { color: #fff3df; }
+}
+
+/* Màn hình hẹp: cửa xếp chồng, mỗi phòng là một dải ngang kín bề rộng. */
+@media (max-width: 62em) {
+  .picker { --band: 76px; --room: clamp(340px, 52svh, 460px); min-height: 0; }
+  .hall { overflow: visible; }
+  .row { min-width: 0; padding-bottom: 0; }
+  .doors { flex-direction: column; }
+  .door, .door[aria-pressed='true'] { flex: none; height: var(--band); transition: height var(--swing); }
+  .door[aria-pressed='true'] { height: var(--room); }
+  .sign { position: absolute; z-index: 1; inset: 0; border: 0; padding: 8px 20px; background: none; box-shadow: none; color: #fff0d6; font-size: 1.2rem; text-shadow: 0 1px 8px #2e0e08, 0 0 2px #2e0e08; }
+  .doorway { width: 100%; }
+  .leaf, .leaf:last-child { background: repeating-linear-gradient(90deg, #0000 0 22px, #0000002e 22px 23px), linear-gradient(#7a2b18, #4a170c); }
+  .leaf::after, .leaf:last-child::after { inset-block: 7px; mask-image: none; }
+  .leaf::after { border-right: 0; right: 0; }
+  .leaf:last-child::after { border-left: 0; left: 0; }
+  .welcome { left: 0; bottom: auto; top: calc(var(--active) * var(--band)); width: 100%; height: var(--room); justify-content: flex-end; gap: 16px; padding: 24px var(--public-gutter); background: linear-gradient(transparent 30%, #0d0907b8 62%, #0d0907eb); }
+  .floor { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .door[aria-pressed='true'] .leaf { animation: leaf-open var(--swing) backwards; }
+  .cover[data-ready] .photo { animation: cover-light 1.7s var(--aura-motion-out) backwards; }
+  .welcome { animation: welcome-in .8s .8s var(--aura-motion-out) backwards; }
+  .row[data-open] .floor::after { animation: floor-light 1s .3s ease backwards; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .card, .chevron, .media img { transition: none; }
-  .card:hover { transform: none; }
-  .card:hover .media img, .card:hover .chevron { transform: none; }
+  .door, .sign, .leaf, .row[data-open] .floor::after { transition: none; }
 }

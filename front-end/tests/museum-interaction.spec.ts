@@ -314,7 +314,7 @@ test('automatic dark scheme preserves contrast in the tour and warm detail surfa
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
   };
   expect(await page.getByRole('heading', { level: 1 }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
-  expect(await page.getByRole('heading', { name: 'Bước vào phòng trưng bày' }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+  expect(await page.getByRole('heading', { name: 'Trong phòng trưng bày' }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
   expect(await page.getByRole('complementary', { name: 'Chi tiết hiện vật' }).getByRole('heading', { name: 'Hiện vật 1', exact: true }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

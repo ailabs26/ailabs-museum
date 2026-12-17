@@ -168,7 +168,8 @@
   letter-spacing: -.04em;
   white-space: nowrap;
 }
-.marqueeOutline { color: transparent; -webkit-text-stroke: 1px rgba(246, 239, 226, 0.5); }
+/* Font variable có nét chồng nhau: vẽ viền trước rồi tô ruột trùng nền để che đường thừa bên trong. */
+.marqueeOutline { color: var(--home-night); paint-order: stroke fill; -webkit-text-stroke: 2px rgba(246, 239, 226, 0.5); }
 .marqueeSolid { font-style: italic; color: var(--home-gold); }
 .marqueeOutline i, .marqueeSolid i { color: var(--home-gold); font-size: .3em; font-style: normal; -webkit-text-stroke: 0; }
 
@@ -180,9 +181,12 @@
   gap: clamp(16px, 3vw, 48px);
   margin-bottom: clamp(32px, 5vw, 64px);
 }
+/* --index-fill: màu nền của section, che nét chồng của font variable (xem .marqueeOutline). */
 .sectionIndex {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--public-forest);
+  color: var(--index-fill);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px var(--public-forest);
+  mix-blend-mode: var(--index-blend, normal);
   font: 400 clamp(3.5rem, 8vw, 7.5rem)/.8 var(--public-font-display);
   letter-spacing: -.05em;
 }
@@ -364,7 +368,7 @@
 .featured > :global(.mantine-Container-root),
 .rooms > :global(.mantine-Container-root),
 .immersive > :global(.mantine-Container-root) { padding-inline: var(--public-gutter); }
-.featured { padding-block: clamp(72px, 10vw, 140px); background: var(--public-paper); }
+.featured { --index-fill: var(--public-paper); padding-block: clamp(72px, 10vw, 140px); background: var(--public-paper); }
 .featuredHeader { max-width: 70ch; }
 .featuredIntro { max-width: 60ch; margin: 0; color: var(--public-muted); font: 400 17px/1.7 var(--public-font-body); }
 .featuredContent { margin-top: 0; }
@@ -395,7 +399,7 @@
 .textLink:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 
 /* ---------- Chỉ mục phòng ---------- */
-.rooms { padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--public-border); background: var(--public-bg); }
+.rooms { --index-fill: var(--public-bg); padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--public-border); background: var(--public-bg); }
 .roomList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--public-ink); }
 .roomList > li { border-bottom: 1px solid var(--public-border); }
 .roomRow {
@@ -448,6 +452,9 @@
 
 /* ---------- Hai cách khám phá ---------- */
 .immersive {
+  /* Nền gradient: ruột đen + screen để không lộ mảng màu phẳng. */
+  --index-fill: #000;
+  --index-blend: screen;
   --public-forest: var(--home-gold);
   --public-focus: #9acffe;
   padding-block: clamp(72px, 10vw, 140px);
@@ -624,6 +631,6 @@
 
 @media (forced-colors: active) {
   .titleAccent { -webkit-text-fill-color: currentColor; }
-  .sectionIndex, .marqueeOutline { color: CanvasText; -webkit-text-stroke: 0; }
+  .sectionIndex, .marqueeOutline { color: CanvasText; -webkit-text-stroke: 0; mix-blend-mode: normal; }
   .roomRow::before { display: none; }
 }

@@ -97,6 +97,23 @@ test('refresh removes a room that is no longer public without retaining its cont
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
+test('opening a room that was just hidden refreshes the stale room list', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.goto('/collection');
+  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
+  await expect(rooms.getByRole('button')).toHaveCount(roomSummaries.length);
+  // Phòng bị ẩn trong CMS khi tab của khách vẫn đang mở.
+  await page.route('**/api/rooms', (route) => fulfillMuseum(route, envelope([roomSummaries[0]])));
+  await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route,
+    { success: false, data: null, message: 'Không tìm thấy phòng trưng bày' }, 404));
+  await rooms.getByRole('button', { name: roomB.name, exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Phòng được chọn không có trong danh sách công khai');
+  await expect(rooms.getByRole('button')).toHaveText([roomA.name]);
+  await rooms.getByRole('button', { name: roomA.name, exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeVisible();
+});
+
 test('room slugs are URL-encoded and never become query or path instructions', async ({ page }) => {
   await installMuseumApi(page);
   const slug = 'gốm / 01?name=test';

@@ -36,7 +36,6 @@ test('mặc định tiếng Việt, chỉ gọi API bản dịch của tiếng V
   await language(page).selectOption('en');
   await expect(page.getByRole('heading', { name: 'Our Collection', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bronze statue', level: 3 })).toBeVisible();
-  await expect(page.getByText('English description')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

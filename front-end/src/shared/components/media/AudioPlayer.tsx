@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume, IconVolume2, IconVolume3 } from '@tabler/icons-react';
 import { usePublicT, type Translator } from '@/core/i18n/public-locale';
@@ -171,7 +171,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
 
   return (
     <Paper component="section" aria-label={label} withBorder p="md" radius="md" className={classes.player}>
-      <Stack gap="sm">
+      <Stack gap="sm" className={classes.layout}>
         <audio
           ref={audioRef}
           data-guide-audio="true"
@@ -212,10 +212,11 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
             })}
           </div>
         )}
-        <div>
+        <div className={classes.timeline}>
           <input type="range" aria-label={t('ui.audio.seek', 'Tua âm thanh')} min="0" max={duration ?? 0} step="1" value={currentTime}
             aria-valuetext={`${formatAudioTime(currentTime)} / ${duration === null ? '--:--' : formatAudioTime(duration)}`}
             disabled={!source || isError || duration === null} className={classes.seek}
+            style={{ '--fill': `${duration ? currentTime / duration * 100 : 0}%` } as CSSProperties}
             onChange={event => handleSeek(Number(event.currentTarget.value))} />
           <Group justify="space-between" className={classes.times}>
             <span aria-label={t('ui.audio.current-time', 'Thời gian hiện tại')}>{formatAudioTime(currentTime)}</span>
@@ -225,6 +226,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
         <div className={classes.controls}>
           <Group gap="xs" className={classes.playback}>
             <Button
+              className={classes.play}
               styles={{ root: { minHeight: 44 } }}
               leftSection={isPlaying ? <IconPlayerPause size={18} aria-hidden="true" /> : <IconPlayerPlay size={18} aria-hidden="true" />}
               onClick={isPlaying ? handlePause : () => void handlePlay()}
@@ -232,7 +234,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
             >
               {buttonLabel}
             </Button>
-            <Button variant="default" styles={{ root: { minHeight: 44 } }} onClick={handleStop} disabled={!source}>{t('ui.audio.stop', 'Dừng')}</Button>
+            <Button variant="default" className={classes.stop} styles={{ root: { minHeight: 44 } }} onClick={handleStop} disabled={!source}>{t('ui.audio.stop', 'Dừng')}</Button>
           </Group>
           <div className={classes.volume}>
             <ActionIcon variant="subtle" color="gray" size={44} disabled={!source} onClick={handleToggleMute}
@@ -242,6 +244,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
             </ActionIcon>
             <input id={volumeId} type="range" min="0" max="1" step="0.1" value={isSilent ? 0 : volume} disabled={!source}
               aria-label={t('ui.audio.volume', 'Âm lượng')} aria-valuetext={isSilent ? t('ui.audio.muted', 'Đã tắt tiếng') : `${Math.round(volume * 100)}%`}
+              style={{ '--fill': `${(isSilent ? 0 : volume) * 100}%` } as CSSProperties}
               onChange={event => handleVolumeChange(Number(event.currentTarget.value))} />
           </div>
         </div>

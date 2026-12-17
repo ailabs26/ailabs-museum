@@ -17,7 +17,7 @@ import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { useGuidedTour2D } from '@/hooks/useGuidedTour2D';
 import { ExhibitGrid } from '@/shared/components/data/ExhibitGrid';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
-import { IMAGE_SIZES, responsiveFields } from '@/shared/components/media/responsive-image';
+import { IMAGE_SIZES, responsiveFields, smallestImageUrl } from '@/shared/components/media/responsive-image';
 import { AudioPlayer } from '@/shared/components/media/AudioPlayer';
 import { PublicReportModal } from '@/shared/components/feedback/PublicReportModal';
 import { favoritesStore, readingStore, recentStore, rememberExhibit } from '@/helpers/visitorState';
@@ -74,6 +74,7 @@ export function ExhibitDetailPage() {
     exhibit ? t('ui.meta.title', '{page} — Aura Museum', { page: exhibit.name }) : t('ui.meta.home-title', 'Aura Museum — Nghệ thuật và di sản'),
     exhibit?.description?.slice(0, 200) || t('ui.meta.description', 'Khám phá nghệ thuật và di sản cùng Aura Museum. Mỗi hiện vật mở ra một câu chuyện trong không gian bảo tàng số.'),
   );
+  const [imageRatio, setImageRatio] = useState(4 / 3);
   const viewedRef = useRef<string | null>(null);
   const validRoomId = exhibit?.roomId;
   const validExhibitId = exhibit?.id;
@@ -136,7 +137,8 @@ export function ExhibitDetailPage() {
 
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!isLoading) titleRef.current?.focus();
+    // Không để focus kéo trang xuống: ảnh ở đỉnh phải hiện trọn (PublicLayout lo vị trí cuộn).
+    if (!isLoading) titleRef.current?.focus({ preventScroll: true });
   }, [roomSlug, exhibitId, statusTitle, isLoading]);
 
   return (
@@ -148,6 +150,9 @@ export function ExhibitDetailPage() {
         {recovery}
         {!isLoading && <Link className={classes.backLink} to="/collection">{t('ui.exhibit.back-to-collection', 'Về bộ sưu tập')}</Link>}
       </div> : detail && exhibit ? <article aria-labelledby="exhibit-title">
+        <div className={classes.stage} data-vitrine data-under-header style={{ '--ratio': imageRatio } as CSSProperties}>
+        {exhibit.image && <img key={exhibit.image.url} className={classes.ambient} src={smallestImageUrl(exhibit.image.url, exhibit.image)} alt="" referrerPolicy="no-referrer"
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setImageRatio(naturalWidth / naturalHeight || 4 / 3)} />}
         <nav className={classes.breadcrumb} aria-label={t('ui.exhibit.breadcrumb', 'Đường dẫn hiện vật')}>
           <ol>
             <li><Link to="/collection">{t('ui.nav.collection', 'Bộ sưu tập')}</Link></li>
@@ -161,7 +166,6 @@ export function ExhibitDetailPage() {
         </nav>
         <header className={classes.hero}>
           <div className={classes.intro} data-motion="enter">
-            <p className={classes.roomName}>{detail.name}</p>
             <Title ref={titleRef} tabIndex={-1} order={1} id="exhibit-title" className={classes.title}>{exhibit.name}</Title>
             {description && <p className={classes.summary}>{description}</p>}
             {!hasTranslation(exhibit, locale) && (
@@ -185,16 +189,28 @@ export function ExhibitDetailPage() {
                 ? t('ui.guided2d.continue-3d', tourMessages.continue3d)
                 : t('ui.exhibit.view-3d', 'Xem trong không gian 3D')}
             </Link>}
-            <div className={classes.headerActions}>
-              <FavoriteButton target={{ roomId: detail.id, exhibitId: exhibit.id }} name={exhibit.name} />
-              <Button variant="default" onClick={() => setIsReportOpen(true)}>{t('ui.common.report-content', 'Báo nội dung')}</Button>
-            </div>
-            <VisitorStorageStatus error={favorites.error} />
-            {!tour2d.isSameRoom && <Button className={classes.startTour} variant="subtle" onClick={() => tour2d.startFromExhibit(detail, exhibit.id)}>
+            <FavoriteButton isIcon target={{ roomId: detail.id, exhibitId: exhibit.id }} name={exhibit.name} />
+            {!tour2d.isSameRoom && <Button className={classes.quiet} variant="transparent" onClick={() => tour2d.startFromExhibit(detail, exhibit.id)}>
               {t('ui.guided2d.start-from-exhibit', tourMessages.startFromExhibit)}
             </Button>}
+            <VisitorStorageStatus error={favorites.error} />
+          </div>
+          <div className={classes.audioDock}>
+            <AudioPlayer
+              key={`${detail.id}:${exhibit.id}:${audioLocale}`}
+              src={audio?.audio.url}
+              subtitleUrl={audio?.subtitle?.url}
+              locale={audioLocale}
+              availableLocales={availableLocales}
+              onLocaleChange={(next) => setAudioOverride({ key: audioScopeKey, locale: next })}
+            />
+            {audioLanguageNote && <p className={classes.note}>
+              {t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: audioLanguageNote })}
+            </p>}
           </div>
         </header>
+        </div>
+        <div className={classes.inset}>
         {tour2d.isCurrentRoute && tour2d.status !== 'idle' && <GuidedTour2DControls
           roomName={detail.name} exhibitName={exhibit.name} status={tour2d.status}
           currentIndex={tour2d.currentIndex} total={tour2d.total} canPrevious={tour2d.canPrevious}
@@ -202,19 +218,6 @@ export function ExhibitDetailPage() {
           onNext={tour2d.next} onExit={tour2d.exit} onRestart={() => tour2d.restart(detail)}
           onContinue3D={() => tour2d.continueIn3D(detail)} />}
         {recovery}
-        <div className={classes.audioDock}>
-          <AudioPlayer
-            key={`${detail.id}:${exhibit.id}:${audioLocale}`}
-            src={audio?.audio.url}
-            subtitleUrl={audio?.subtitle?.url}
-            locale={audioLocale}
-            availableLocales={availableLocales}
-            onLocaleChange={(next) => setAudioOverride({ key: audioScopeKey, locale: next })}
-          />
-          {audioLanguageNote && <p className={classes.note}>
-            {t('ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.', { language: audioLanguageNote })}
-          </p>}
-        </div>
         <div className={`${classes.content} ${reading.value.enabled ? classes.reading : ''}`}
           style={{ '--reading-scale': reading.value.fontScale } as CSSProperties}>
           <div className={classes.sections}>
@@ -249,6 +252,7 @@ export function ExhibitDetailPage() {
           <div className={classes.tools}>
             <ReadingControls />
             <VisitorNotes key={`${detail.id}:${exhibit.id}`} target={{ roomId: detail.id, exhibitId: exhibit.id }} />
+            <Button className={classes.quiet} variant="transparent" onClick={() => setIsReportOpen(true)}>{t('ui.common.report-content', 'Báo nội dung')}</Button>
           </div>
         </div>
         {related.length > 0 && <section className={classes.related} aria-labelledby="exhibit-related-title">
@@ -257,6 +261,7 @@ export function ExhibitDetailPage() {
           </Title>
           <ExhibitGrid exhibits={related} roomSlug={detail.slug} />
         </section>}
+        </div>
       </article> : null}
       {exhibit && isReportOpen && <PublicReportModal key={`${exhibit.id}:${exhibit.revisionId}`} exhibitId={exhibit.id}
         reportedRevisionId={exhibit.revisionId} opened onClose={() => setIsReportOpen(false)} />}

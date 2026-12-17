@@ -1,5 +1,6 @@
 import { chooseTourRoom, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
+import { roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
 
@@ -95,8 +96,7 @@ test('[F04] missing WebGL cancels pending models and focuses collection after de
   await link.press('Enter');
   await expect(page).toHaveURL(/\/collection\?room=sculpture$/);
   await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1, exact: true })).toBeFocused();
-  await expect(page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-    .getByRole('button', { name: roomA.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomA.name}`);
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
