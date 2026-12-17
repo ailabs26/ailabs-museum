@@ -23,7 +23,7 @@ Ghi `PASS` khi có bằng chứng chạy đạt, `FAIL` kèm issue và bước t
 | --- | --- | --- | --- | --- | --- | --- |
 | Khởi động và visitor 2D | Chạy cold start, mở bốn tab, chọn đúng phòng → Catalogue → Detail. Back về đúng màn và giữ lựa chọn. | B268 | B268 | B268 | B268 | TV5, #273 |
 | Search / Settings | Đổi bộ lọc, mở kết quả, Back giữ truy vấn. Đổi locale/theme, tải lại app và kiểm tra cấu hình tương ứng. | B268 | B268 | B268 | B268 | TV3 + TV5, TV3 E14-03 |
-| Audio / transcript | Phát, tạm dừng, tua, đổi track, background/foreground. Kiểm tra audio dừng khi rời Detail và phát bản đã tải khi offline. | B268 | B268 | B268 | B268 | TV3 + TV2, #274 |
+| Audio / transcript | Phát, tạm dừng, tua, đổi track, background/foreground. Rời Detail vẫn nghe tiếp qua thanh mini, mở lại không phát lại từ đầu. Ngắt mạng khi đang nghe: bản đã tải phát tiếp đúng chỗ, bản chưa tải báo cần mạng và tắt nút Phát. | B268 | B268 | B268 | B268 | TV3 + TV2, #274 |
 | Offline và restart | Tải phòng, bật airplane mode và cold start. Phòng đã tải mở được, phòng chưa tải báo trạng thái. Tắt airplane mode rồi thử lại. | B268 | B268 | B268 | B268 | TV2 + TV5, #275 / #276 |
 | Safe area và font scale | Kiểm tra ở 1×, 1.3×, 2× và cả hai theme. Các nút chạm được, không che bởi system bars hoặc bàn phím. | B268 | B268 | B268 | B268 | TV5, #282 |
 | VoiceOver / TalkBack | Duyệt focus, nghe nhãn/trạng thái, xử lý loading/offline, mở và đóng modal, Back trả về đúng vị trí. | B268 | B268 | B268 | B268 | TV5, #282 |
