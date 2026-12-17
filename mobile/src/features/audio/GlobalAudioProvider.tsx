@@ -128,3 +128,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 export function useOptionalGlobalAudio(): GlobalAudioValue | null {
   return useContext(GlobalAudioContext);
 }
+
+/** Ngôn ngữ bản thu của hiện vật này mà khách đang nghe dở (kể cả đang tạm dừng); null khi không có. */
+export function useListeningLocale(exhibitId: string): string | null {
+  const audio = useOptionalGlobalAudio();
+  return audio?.started && audio.activeTrack?.exhibitId === exhibitId ? audio.activeTrack.locale : null;
+}

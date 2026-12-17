@@ -95,6 +95,10 @@ Mỗi checkpoint thực hiện các bước TDD chi tiết trong Plan §5; ghi R
 - [ ] Implement resolver + effective track theo scope mục 2.4; dịch heading, play/pause/seek/error và label fallback `{language}`; không đổi file cache hay subtitle engine.
 - [ ] `npm test -- --runInBand src/features/catalogue/audioLocale.test.ts src/features/catalogue/AudioGuidePlayer.test.tsx`; thêm seed cùng commit.
 
+**Cập nhật sau #300 (phiên phát chung toàn app):** mở lại trang của hiện vật đang nghe dở, kể cả đang tạm dừng, thì
+giữ đúng bản thu đang nghe dù app đã đổi ngôn ngữ, vì đổi bản thu sẽ ngắt bài. Khách chạm chọn bản khác thì đổi như
+thường. Chưa bấm Phát, đã đóng thanh mini hoặc mở hiện vật khác thì vẫn theo quy tắc ở trên.
+
 ### MI-09 — Chặn race và cleanup khi đổi track
 
 - [ ] Test deferred promise: load VI chưa xong rồi đổi EN, callback VI đến muộn không đổi EN state; VI→EN→VI, unmount trước resolve; assert unload đúng owner một lần và không autoplay; mock mỗi createAsync trả sound riêng.
