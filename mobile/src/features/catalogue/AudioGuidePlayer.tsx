@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
+import { useListeningLocale, useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { formatBytes } from '@/shared/format-bytes';
@@ -62,7 +62,9 @@ export function AudioGuidePlayer({
 
   // Discard an invalid override so it cannot return with an old scope or track.
   if (override && !hasOverride) setOverride(null);
-  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale);
+  // Mở lại trang khi đang nghe dở: giữ đúng bản đang nghe, vì đổi bản thu sẽ ngắt bài.
+  const listening = useListeningLocale(exhibitId);
+  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale, listening);
   const track = locale ? tracks[locale] : null;
   const offline = useOfflineAudio(track);
   const remote = track?.audio.url.trim() || undefined;
