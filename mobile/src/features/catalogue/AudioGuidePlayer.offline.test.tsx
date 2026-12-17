@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system';
+import { Fragment } from 'react';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { fileCache } from '@/core/cache/file-cache';
+import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
 import { notifyAudioCacheChanged } from './audioOfflineCache';
@@ -44,8 +46,6 @@ const track = (lang: string, id = `media-${lang}`): PublicExhibitAudioTrack => (
   transcript: null,
 });
 const LOCAL_VI = 'file:///cache/aura-file-cache/audio/media-vi.mp3';
-const open = (audio = { vi: track('vi'), en: track('en') as PublicExhibitAudioTrack | null }) =>
-  render(<ThemeProvider><AudioGuidePlayer exhibitId="x" audio={audio} /></ThemeProvider>);
 const loadedUris = () => Audio.Sound.createAsync.mock.calls.map(([source]) => (source as { uri: string }).uri);
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
@@ -58,7 +58,13 @@ beforeEach(async () => {
 });
 afterEach(() => act(() => onlineManager.setOnline(true)));
 
-describe('AudioGuidePlayer offline (MD-08)', () => {
+describe.each([
+  ['trình phát đơn lẻ', Fragment],
+  ['trong GlobalAudioProvider như app thật', GlobalAudioProvider],
+])('AudioGuidePlayer offline (MD-08): %s', (_name, Session) => {
+  const open = (audio = { vi: track('vi'), en: track('en') as PublicExhibitAudioTrack | null }) =>
+    render(<ThemeProvider><Session><AudioGuidePlayer exhibitId="x" audio={audio} /></Session></ThemeProvider>);
+
   it('không tự tải; khách bấm tải -> đã tải; bản đang nghe không bị mở lại', async () => {
     open();
     await settle();

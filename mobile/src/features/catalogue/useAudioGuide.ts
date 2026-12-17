@@ -30,6 +30,8 @@ type AudioOptions = {
 };
 type PlaybackSession = {
   identity: string;
+  /** Định danh bản thu, không gồm nguồn; vắng khi chưa có nguồn hoặc nơi gọi không đặt `sessionKey`. */
+  recording?: string;
   sound?: Audio.Sound;
   state: AudioGuideState;
   busy: boolean;
@@ -47,10 +49,11 @@ export const PLAYBACK_RATES = [0.8, 1, 1.25, 1.5] as const;
 export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
 /** Trạng thái nạp: giữ `{ shouldPlay: false }` ở tốc độ chuẩn, thêm tốc độ + giữ cao độ giọng khi khác 1×. */
-function initialStatus(rate: number, autoplay = false) {
-  if (rate === 1) return { shouldPlay: autoplay };
+function initialStatus(rate: number, shouldPlay: boolean, positionMillis: number) {
+  const start = positionMillis > 0 ? { shouldPlay, positionMillis } : { shouldPlay };
+  if (rate === 1) return start;
   return {
-    shouldPlay: autoplay, rate, shouldCorrectPitch: true,
+    ...start, rate, shouldCorrectPitch: true,
     pitchCorrectionQuality: Audio.PitchCorrectionQuality?.High,
   };
 }
@@ -63,7 +66,9 @@ export function useAudioGuide(
 ) {
   const source = active ? uri : undefined;
   const identity = JSON.stringify([source, sessionKey, retryKey]);
+  const recording = source && sessionKey ? JSON.stringify([sessionKey, retryKey]) : undefined;
   const owner = useRef<PlaybackSession | null>(null);
+  const previous = useRef<PlaybackSession | null>(null);
   const [snapshot, setSnapshot] = useState({ identity, state: IDLE });
   // Tốc độ là lựa chọn của khách cho cả phiên nghe: đổi track/thử lại vẫn giữ, không nạp lại bản thu.
   const [rate, setRateState] = useState<PlaybackRate>(1);
@@ -78,8 +83,13 @@ export function useAudioGuide(
   }
 
   useLayoutEffect(() => {
-    const session: PlaybackSession = { identity, state: IDLE, busy: false };
+    // Cùng bản thu, chỉ đổi nguồn (stream sang file đã tải khi mất mạng): nghe tiếp ở chỗ đang dở.
+    // Stream đã báo lỗi thì chỉ giữ vị trí, không tự phát: khách có thể đã thôi nghe từ lâu.
+    const last = previous.current;
+    const resume = recording && last?.sound && last.recording === recording ? last.state : undefined;
+    const session: PlaybackSession = { identity, recording, state: IDLE, busy: false };
     owner.current = session;
+    previous.current = session;
     publish(session, IDLE);
     let earlyStatus: AVPlaybackStatus | undefined;
 
@@ -114,7 +124,13 @@ export function useAudioGuide(
         await Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => undefined);
         if (owner.current !== session) return;
         const { sound, status } = await Audio.Sound.createAsync(
-          { uri: audioUri }, initialStatus(rateRef.current, autoplayRef.current), onStatus,
+          { uri: audioUri },
+          initialStatus(
+            rateRef.current,
+            resume ? resume.playRequested : autoplayRef.current,
+            resume && !resume.hasEnded ? resume.positionMillis : 0,
+          ),
+          onStatus,
         );
         if (owner.current !== session) {
           await disposeSound(sound);
@@ -134,7 +150,7 @@ export function useAudioGuide(
       owner.current = null;
       if (session.sound) void disposeSound(session.sound);
     };
-  }, [identity, source]);
+  }, [identity, recording, source]);
 
   async function command(run: (sound: Audio.Sound, state: AudioGuideState) => Promise<unknown>) {
     const session = owner.current;
