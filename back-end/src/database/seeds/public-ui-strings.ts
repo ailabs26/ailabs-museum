@@ -1559,12 +1559,12 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.collection.search",
     context: "Gợi ý ô tìm kiếm",
     values: {
-      vi: "Tìm hiện vật theo tên hoặc từ khóa…",
-      en: "Search exhibits by name or keyword…",
-      fr: "Rechercher un objet par nom ou mot-clé…",
-      zh: "按名称或关键词搜索展品…",
-      ko: "이름이나 키워드로 전시품 검색…",
-      ja: "名前やキーワードで展示品を検索…",
+      vi: "Tìm hiện vật…",
+      en: "Search exhibits…",
+      fr: "Rechercher un objet…",
+      zh: "搜索展品…",
+      ko: "전시품 검색…",
+      ja: "展示品を検索…",
     },
   },
   {
