@@ -64,6 +64,9 @@
     }
   }
 
-  /* Keep focus legible without moving a link between pointerdown and pointerup. */
-  [data-motion]:is(:focus, :focus-within) { opacity: 1 !important; animation: none !important; }
+  /*
+   * Focus bằng bàn phím thì hiện ngay cho dễ đọc. Chỉ áp cho :focus-visible: nếu tắt animation cả khi bấm chuột,
+   * thẻ đang trượt lên sẽ nhảy về chỗ cuối giữa pointerdown và pointerup, làm cú bấm trượt khỏi nút.
+   */
+  [data-motion]:is(:focus-visible, :has(:focus-visible)) { opacity: 1 !important; animation: none !important; }
 }
