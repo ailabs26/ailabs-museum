@@ -118,7 +118,8 @@ test('external native fullscreen exit reconciles tour state', async ({ page }) =
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.getAttribute('data-immersive-tour'))).toBe('true');
   await page.evaluate(() => document.exitFullscreen());
-  await expect(page.locator('canvas')).toHaveCount(0);
+  // Gỡ cảnh WebGL (SwiftShader) trên runner chậm có thể quá 5 giây.
+  await expect(page.locator('canvas')).toHaveCount(0, sceneReady);
   await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
 });
 

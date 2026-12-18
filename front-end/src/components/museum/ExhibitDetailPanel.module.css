@@ -82,7 +82,8 @@
   :global([data-zoom-dialog]) .audioBlock { animation-delay: .3s; }
   :global([data-zoom-dialog]) .panel section { animation-delay: .37s; }
 }
-@media (max-width: 800px) { :not([data-zoom-dialog]) > .panel { max-height: none; overflow: visible; padding: 20px; } }
+/* `:where` giữ độ ưu tiên như `.panel`: khung trong phòng 3D (`.immersiveDetail > aside`) vẫn tự giới hạn chiều cao và cuộn. */
+@media (max-width: 800px) { :where(:not([data-zoom-dialog])) > .panel { max-height: none; overflow: visible; padding: 20px; } }
 
 :global([data-immersive-tour]) .panel {
   color: var(--hud-ink); border-color: var(--hud-stroke); background: var(--hud-panel);
