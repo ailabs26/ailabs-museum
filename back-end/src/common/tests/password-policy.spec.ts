@@ -35,7 +35,7 @@ describe('checkPasswordPolicy', () => {
   });
 
   it('mật khẩu phổ biến và biến thể thêm số/ký tự → từ chối', () => {
-    for (const weak of ['Password2024!', 'password123456', 'Matkhau123456', 'admin@123456', 'Qwerty123456', '1q2w3e4r5t',
+    for (const weak of ['Password2024!', 'password123456', 'Matkhau123456', 'admin@123456', 'Qwerty123456', '1q2w3e4r5t', // gitleaks:allow (dữ liệu giả cho test)
       'a1234567890', 'aaaaaaaaaa1', 'Anhyeuem12345', 'Baotang2026!']) {
       assert.ok(codes(weak).includes('password_common'), weak);
     }

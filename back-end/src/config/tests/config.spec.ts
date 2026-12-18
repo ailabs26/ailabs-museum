@@ -95,7 +95,7 @@ describe('validateEnvironment', () => {
       ...BASE,
       MEDIA_STORAGE_DRIVER: 'supabase',
       SUPABASE_URL: 'https://ref.supabase.co',
-      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef',
+      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef', // gitleaks:allow (dữ liệu giả cho test)
     });
   });
 });

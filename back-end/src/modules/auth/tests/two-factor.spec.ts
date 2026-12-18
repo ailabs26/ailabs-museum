@@ -15,7 +15,7 @@ import type { RefreshSessionsRepository } from '../repositories/refresh-sessions
 import type { TwoFactorRepository, TwoFactorState } from '../repositories/two-factor.repository';
 import { hashRecoveryCode, TwoFactorService } from '../services/two-factor.service';
 
-const KEY = 'test-totp-encryption-key-0123456789';
+const KEY = 'test-totp-encryption-key-0123456789'; // gitleaks:allow (dữ liệu giả cho test)
 const USER: AuthUser = { id: 'u1', email: 'lan@aura.local', displayName: 'Lan', roles: [], permissions: [], sessionId: 'fam-current' };
 const T0 = Date.UTC(2026, 10, 3, 9, 0, 0); // ranh giới bước 30 giây
 const codeAt = (secret: string, ms: number) => authenticator.clone({ epoch: ms }).generate(secret);
