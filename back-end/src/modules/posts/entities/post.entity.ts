@@ -61,7 +61,7 @@ export class Post {
   coverMediaId!: string | null;
 
   @ManyToOne(() => Media, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'cover_media_id' })
+  @JoinColumn({ name: 'cover_media_id', foreignKeyConstraintName: 'FK_posts_cover_media' })
   cover!: Media | null;
 
   @Column({ type: 'varchar', length: 16, default: PostState.DRAFT })
@@ -78,14 +78,14 @@ export class Post {
   authorId!: string;
 
   @ManyToOne(() => User, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'author_id' })
+  @JoinColumn({ name: 'author_id', foreignKeyConstraintName: 'FK_posts_author' })
   author!: User;
 
   @Column({ name: 'reviewer_id', type: 'uuid', nullable: true })
   reviewerId!: string | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'reviewer_id' })
+  @JoinColumn({ name: 'reviewer_id', foreignKeyConstraintName: 'FK_posts_reviewer' })
   reviewer!: User | null;
 
   /** Lý do từ chối gần nhất (xóa khi gửi duyệt lại). */

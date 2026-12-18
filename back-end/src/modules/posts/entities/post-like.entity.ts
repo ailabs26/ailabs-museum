@@ -8,7 +8,7 @@ export class PostLike {
   postId!: string;
 
   @ManyToOne(() => Post, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'post_id' })
+  @JoinColumn({ name: 'post_id', foreignKeyConstraintName: 'FK_post_likes_post' })
   post!: Post;
 
   @PrimaryColumn({ name: 'visitor_hash', type: 'char', length: 64 })

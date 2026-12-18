@@ -14,14 +14,14 @@ export class PostMedia {
   postId!: string;
 
   @ManyToOne(() => Post, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'post_id' })
+  @JoinColumn({ name: 'post_id', foreignKeyConstraintName: 'FK_post_media_post' })
   post!: Post;
 
   @PrimaryColumn({ name: 'media_id', type: 'uuid' })
   mediaId!: string;
 
   @ManyToOne(() => Media, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'media_id' })
+  @JoinColumn({ name: 'media_id', foreignKeyConstraintName: 'FK_post_media_media' })
   media!: Media;
 
   @Column({ type: 'boolean', default: false })

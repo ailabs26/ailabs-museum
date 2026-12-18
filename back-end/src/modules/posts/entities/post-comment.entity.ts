@@ -31,7 +31,7 @@ export class PostComment {
   postId!: string;
 
   @ManyToOne(() => Post, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'post_id' })
+  @JoinColumn({ name: 'post_id', foreignKeyConstraintName: 'FK_post_comments_post' })
   post!: Post;
 
   @Column({ name: 'author_name', type: 'varchar', length: 80 })
@@ -51,7 +51,7 @@ export class PostComment {
   moderatedById!: string | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'moderated_by' })
+  @JoinColumn({ name: 'moderated_by', foreignKeyConstraintName: 'FK_post_comments_moderator' })
   moderatedBy!: User | null;
 
   @Column({ name: 'moderated_at', type: 'timestamptz', nullable: true })
