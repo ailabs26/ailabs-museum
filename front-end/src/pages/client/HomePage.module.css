@@ -364,10 +364,17 @@
 }
 .galleryStage[data-gallery-motion] .galleryCaption:focus-within { opacity: 1; }
 
+/*
+ * ---------- Tràn viền ----------
+ * Trang chủ không bó nội dung vào cột giữa: mọi khối căn theo đúng lề của header (--public-gutter) ở mọi bề rộng
+ * màn hình, nên hero, danh mục và thẻ thẳng một mép từ trên xuống dưới.
+ */
+.page { --public-content-max: 100vw; }
+
 /* ---------- Hiện vật nổi bật ---------- */
 .featured > :global(.mantine-Container-root),
 .rooms > :global(.mantine-Container-root),
-.immersive > :global(.mantine-Container-root) { padding-inline: var(--public-gutter); }
+.immersive > :global(.mantine-Container-root) { max-width: none; padding-inline: var(--public-gutter); }
 .featured { --index-fill: var(--public-paper); padding-block: clamp(72px, 10vw, 140px); background: var(--public-paper); }
 .featuredHeader { max-width: 70ch; }
 .featuredIntro { max-width: 60ch; margin: 0; color: var(--public-muted); font: 400 17px/1.7 var(--public-font-body); }
@@ -634,3 +641,11 @@
   .sectionIndex, .marqueeOutline { color: CanvasText; -webkit-text-stroke: 0; mix-blend-mode: normal; }
   .roomRow::before { display: none; }
 }
+
+/* Hiện vật nổi bật tràn viền: ảnh phủ kín khung vuông như poster triển lãm, rê chuột thì ảnh nhích lại gần. */
+.featuredContent [data-motion-media] { aspect-ratio: 1 / 1; border-radius: 4px; background: #15110d; }
+.featuredContent [data-motion-media] img { object-fit: cover !important; transition: scale 1.4s var(--aura-motion-out, ease); }
+@media (hover: hover) and (pointer: fine) {
+  .featuredContent li:hover [data-motion-media] img { scale: 1.06; }
+}
+
