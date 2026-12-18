@@ -1,19 +1,23 @@
 ---
-coverMediaId: f032d0e4-3133-4e51-8ab2-f56401e235c5
+coverMediaId: 42512cc1-34a4-4081-8120-081fc91312ce
 ---
 
-# Ba pho tượng đá chùa Linh Ứng và một cách nhìn thời gian
+# Ba pho tượng chùa Linh Ứng và những con rồng trong cánh sen
 
-_Quá khứ, hiện tại và tương lai cùng xuất hiện trước mắt người xem qua ba pho tượng Phật ngồi trên tòa sen._
+_Cùng ngồi trên tòa sen, ba pho tượng đá ở chùa Linh Ứng, Bắc Ninh, mang những dấu hiệu riêng ở bàn tay, nếp áo và từng tầng bệ._
 
-Ở chùa Linh Ứng, Bắc Ninh, bộ tượng Tam Thế bằng đá có niên đại thời Trần. Tên gọi Tam Thế gợi ba thời của thế giới trong quan niệm Phật giáo. Đặt ba pho tượng cạnh nhau, người xưa đã cho một ý niệm trừu tượng một hình thức có thể nhìn thấy.
+Bộ tượng Phật Tam Thế thời Trần gợi ba thời quá khứ, hiện tại và tương lai trong quan niệm Phật giáo. Khi nhìn cả ba pho cùng lúc, ta nhận ra trước tiên nhịp lặp của vai áo, dáng ngồi và những khối đá đặt ngang dưới thân tượng.
 
-## Đi từ bàn tay xuống tòa sen
+## Đọc từ bàn tay xuống chân bệ
 
-Hãy chọn một chi tiết duy nhất để so sánh, chẳng hạn vị trí hai bàn tay trên lòng. Nhìn lần lượt từ pho này sang pho kế bên. Sau đó hạ mắt xuống nơi những cánh sen xếp lớp quanh bệ.
+Ở pho thứ nhất theo trình tự mô tả của Bảo tàng Lịch sử Quốc gia, hai ngón tay phải đưa lên trong tư thế thuyết pháp, còn tay trái mở ngửa trước lòng. Trên chiếc áo rộng có hoa dây. Ở pho tiếp theo, bệ chia thành năm bậc, lần lượt hiện lên những dải rồng, sóng nước, mây và hoa.
 
-Khi nhìn cả bộ từ xa, dáng ngồi và đường cong của ba tòa sen tạo thành một nhịp đều. Đến gần, những khác biệt nhỏ ở tay tượng và cách chạm bệ mới dần hiện ra. Bạn nhận thấy nét riêng của pho nào trước tiên?
+Đến pho thứ ba, hãy tìm những cánh sen bao quanh tòa. Trên mỗi cánh trong số 16 cánh ấy, người thợ chạm một con rồng cuộn mình. Một chi tiết tưởng thuộc về đường viền của bức tượng lại là nơi tập trung cả một thế giới hình ảnh thu nhỏ.
 
 [Xem hiện vật trong bảo tàng](/e/d7c0616f-b926-4220-b7e2-14546c366678)
 
+## Nguồn và hình ảnh
+
 [Bảo tàng Lịch sử Quốc gia · Ba pho tượng đá chùa Linh Ứng](https://baotanglichsu.vn/vi/Articles/3101/15660/bao-vat-quoc-gia-ky-11-ba-pho-tuong-dja-chua-linh-ung.html)
+
+[Tư liệu bìa · Cục Di sản văn hóa](https://dsvh.gov.vn/ba-pho-tuong-tam-the-3052)

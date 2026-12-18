@@ -1,19 +1,23 @@
 ---
-coverMediaId: 8fca5f8e-4b5a-4199-9006-c34c3461d770
+coverMediaId: 7170ecdc-7139-4520-92ca-225abbb01e2e
 ---
 
-# Chú Tễu bước ra từ sau mành nước
+# Chú Tễu và lời chào mở màn trên mặt nước
 
-_Sân khấu còn vắng, mặt ao vừa gợn sóng. Một chú bé bụng tròn vung tay chào, và khán giả biết buổi diễn sắp bắt đầu._
+_Chỉ với một cái lắc mình và cánh tay vung lên, Chú Tễu có thể kéo sự chú ý của cả một bờ ao về phía mành tre._
 
-Trong nhiều phường rối nước, Tễu ra giáo đầu. Chú chào người xem, giới thiệu trò diễn, đôi khi pha một câu trêu đùa để đám đông đang chuyện trò cùng hướng về mặt nước. Việc đầu tiên của chú là làm quen với khán giả.
+Trong nhiều phường rối nước, Tễu đảm nhiệm trò giáo đầu. Chú bước ra chào người xem, giới thiệu buổi diễn và đùa vài câu trước khi các nhân vật khác xuất hiện. Người điều khiển đứng khuất sau mành, còn phần máy làm con rối chuyển động nằm dưới mặt nước.
 
-## Điệu bộ phải nhìn được từ bờ bên kia
+## Một nụ cười cho nhiều câu nói
 
-Một người ngồi xa khó thấy cái nháy mắt của con rối. Nhưng cánh tay đưa cao, cái bụng nhô ra và cả thân mình lắc lư thì rất dễ nhận ra. Gương mặt gỗ giữ nguyên nụ cười, còn nhịp tay và giọng nói thay nhau diễn tả cảm xúc.
+Khuôn mặt gỗ không đổi nét theo lời thoại. Để diễn tả khi hồ hởi, lúc tinh nghịch, nghệ nhân thay đổi nhịp nghiêng đầu, độ vung của tay và quãng dừng trước mỗi câu nói. Từ phía khán giả, dáng bụng tròn và nụ cười rộng giúp người ta nhận ra Tễu từ xa.
 
-Phía sau mành, người điều khiển giấu phần máy rối dưới mặt nước. Khi ngắm Tễu đứng yên, hãy thử nghĩ ra hai lời chào khác nhau cho cùng một khuôn mặt. Bạn sẽ cho chú cúi thật chậm hay vẫy tay liên hồi?
+Mô hình trong phòng được dựng theo hình ảnh con rối từng biểu diễn và xuất hiện tại triển lãm Sắc màu sau mành sáo năm 2015. Màu sơn và hình khối đã được giản lược. Phần đáng hình dung thêm khi nhìn chú đứng yên là nhịp đưa tay vừa khớp với tiếng chào.
 
 [Xem hiện vật trong bảo tàng](/e/aa39f203-c852-40cc-a256-5e516deaf1ef)
 
+## Nguồn và hình ảnh
+
 [Đại học Sư phạm Hà Nội 2 · Đặc trưng của nghệ thuật múa rối nước](https://philology.hpu2.edu.vn/doc/dac-trung-cua-nghe-thuat-mua-roi-nuoc.html)
+
+[Bìa dựng theo ảnh triển lãm Sắc màu sau mành sáo](https://baotanglichsu.vn/VI/Articles/3091/18410/trien-lam-sac-mau-sau-manh-sao-mot-y-tuong-bao-ton-va-phat-huy-gia-tri-nghe-thuat-roi-nuoc-cua-gioi-tre.html)

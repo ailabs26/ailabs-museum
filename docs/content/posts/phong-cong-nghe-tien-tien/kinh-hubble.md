@@ -1,19 +1,23 @@
 ---
-coverMediaId: 788e7aa3-50d5-4b0b-9031-628321044325
+coverMediaId: 2a864f23-d4c4-4419-a1fb-b314bc63f060
 ---
 
-# Hubble nhìn mười ngày vào một khoảng trời vắng
+# Mười ngày Hubble nhìn vào một khoảng trời gần như trống
 
-_Nếu chỉ có mười ngày dùng kính thiên văn, bạn sẽ chọn một đám sao rực sáng hay một khoảng trời trông gần như trống rỗng?_
+_Năm 1995, các nhà thiên văn dành mười ngày quan sát của Hubble cho một vùng trời rất ít sao sáng. Bức ảnh thu về chứa khoảng 3.000 thiên hà._
 
-Năm 1995, các nhà thiên văn hướng kính Hubble về một vùng trời nhỏ bé có rất ít sao sáng ở gần. Nhờ vậy, ánh sáng từ những vật thể gần chúng ta ít lấn át tín hiệu yếu ớt đến từ xa.
+Hai cánh pin dài hai bên thân kính đón nắng trong khi đầu ống kính hướng tới vùng trời đã chọn. Bay trên phần lớn khí quyển Trái Đất, Hubble có thể ghi lại những điểm sáng rất nhỏ mà sự nhiễu động của không khí thường làm nhòe đi.
 
-## Tích ánh sáng qua từng lần chụp
+## Nhiều lần phơi sáng cho một khung hình
 
-Máy ảnh thu thêm ánh sáng khi thời gian phơi sáng tăng lên. Hubble quay quanh Trái Đất, trở lại hướng ngắm đã chọn qua nhiều vòng quỹ đạo. Các nhà nghiên cứu ghép những lần quan sát trong mười ngày thành bức ảnh Hubble Deep Field.
+Một thiên hà xa chỉ gửi tới kính một lượng ánh sáng rất nhỏ. Hubble trở lại cùng hướng ngắm qua nhiều vòng quỹ đạo. Khi kết hợp những lần phơi sáng qua các kính lọc, các nhà nghiên cứu tạo nên bức ảnh trường sâu đầu tiên của Hubble, mang tên Hubble Deep Field.
 
-Khoảng trời tưởng như bỏ trống hiện ra với chừng 3.000 thiên hà. Có thiên hà xoắn thành những cánh rõ nét, có thiên hà chỉ là một vệt màu nhỏ. Khi lần theo từng đốm mờ, hãy nhớ rằng một đốm như thế có thể chứa vô số ngôi sao.
+Trong ảnh có những dải xoắn rõ cánh, những khối bầu dục và cả những đốm màu chỉ vừa đủ nhận ra. Ánh sáng từ mỗi thiên hà đã đi một quãng đường khác nhau. Trong cùng một khung trời, người xem bắt gặp nhiều thời kỳ phát triển của các thiên hà.
 
 [Xem hiện vật trong bảo tàng](/e/e4028588-5242-40da-be3b-da4d928246f7)
 
+## Nguồn và hình ảnh
+
 [NASA · Những bức ảnh trường sâu của Hubble](https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-deep-fields/)
+
+[Bìa dựng từ mô hình của NASA](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Hubble%20Space%20Telescope%20%28A%29)

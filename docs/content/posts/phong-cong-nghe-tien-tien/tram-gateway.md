@@ -1,19 +1,23 @@
 ---
-coverMediaId: c132cdef-cd21-4eab-87b5-93f6bc97dbd1
+coverMediaId: 0c797721-385a-423c-91dc-fbe6a5ba0a62
 ---
 
-# Gateway trong bản thiết kế một trạm quanh Mặt Trăng
+# Gateway qua bản thiết kế hai khoang quanh Mặt Trăng
 
-_Nếu chia một trạm không gian thành những phần có thể ghép lại, bạn sẽ dành phần nào cho con người và phần nào để giữ trạm trên quỹ đạo?_
+_Những tấm pin xòe ra ở một đầu, các cửa ghép tàu tập trung quanh một thân trụ ở đầu kia. Mô hình Gateway cho thấy hai nhu cầu đầu tiên của một trạm xa Trái Đất._
 
-Mô hình Gateway giới thiệu một phương án thiết kế trạm trên quỹ đạo Mặt Trăng. Hai chữ viết tắt thường gặp trong các bản vẽ của NASA là PPE và HALO. Tìm được hai bộ phận này, bạn sẽ dễ hình dung cách cả trạm làm việc.
+Trong phương án thiết kế của NASA, hai bộ phận tạo nên phần lõi của Gateway mang tên viết tắt PPE và HALO. Một bộ phận cung cấp năng lượng và lực đẩy. Bộ phận còn lại tạo không gian kín cho con người và hàng tiếp tế.
 
-## Điện, chuyển động và chỗ ở
+## Đi theo đường điện và đường đi của phi hành đoàn
 
-PPE là bộ phận cung cấp điện và lực đẩy. Các dàn pin mở rộng để thu ánh sáng Mặt Trời, còn hệ thống đẩy điện giúp điều chỉnh quỹ đạo. HALO là khoang kín dành cho sinh hoạt và hậu cần, với những điểm kết nối dành cho tàu và các khoang khác.
+Từ các dàn pin lớn, điện đi tới thiết bị trên trạm và hệ thống đẩy điện của PPE. Hệ thống này tạo lực đẩy nhỏ trong thời gian dài để điều chỉnh chuyển động của trạm trên quỹ đạo.
 
-Hãy lần theo đường đi tưởng tượng của một thùng hàng từ tàu tiếp tế vào khoang ở. Tàu sẽ ghép vào đâu, và người bên trong phải đi qua cửa nào? Với một trạm lắp từ nhiều phần, vị trí của mỗi cửa nối quyết định cả cách di chuyển trong trạm.
+Ở phía HALO, các cửa nối cho phép tàu ghép vào khoang. Qua đó, phi hành gia có thể chuyển hàng từ tàu tiếp tế vào khu sinh hoạt. Hai tuyến đường cùng hiện diện trên mô hình, một tuyến dành cho năng lượng, tuyến kia dành cho con người. Đây là hình dựng phương án thiết kế, chưa phải ảnh một trạm đang vận hành.
 
 [Xem hiện vật trong bảo tàng](/e/5130f839-bde6-47b3-a215-fbc4dea173ff)
 
+## Nguồn và hình ảnh
+
 [NASA · Thiết kế các mô-đun Gateway](https://www.nasa.gov/wp-content/uploads/2024/03/gateway-for-town-hall.pdf#page=22)
+
+[Bìa dựng từ mô hình của NASA](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Gateway)

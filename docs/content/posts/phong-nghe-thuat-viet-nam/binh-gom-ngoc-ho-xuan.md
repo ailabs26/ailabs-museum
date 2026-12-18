@@ -1,19 +1,25 @@
 ---
-coverMediaId: b0e240ce-bd3e-4905-ae74-2680561d7057
+coverMediaId: 80c2118c-1241-4da5-be43-a6d18ceff750
 ---
 
-# Vẽ bình ngọc hồ xuân bằng một nét
+# Bình ngọc hồ xuân và những ô hoa giữa nền sóng
 
-_Chỉ cần nửa đường viền, từ vành miệng đến chân đế, bạn đã có thể nhận ra dáng bình thường được ví với một quả lê._
+_Trên chiếc bình gốm Việt Nam cuối thế kỷ XV ở Minneapolis Institute of Art, các ô vẽ hoa nổi lên giữa một mạng đường lam nhỏ như sóng nước._
 
-Hãy dùng ngón tay vẽ trong không khí. Bắt đầu ở miệng bình hơi loe, đưa tay vào trong theo cổ thon. Khi xuống thấp, mở dần đường cong ra cho đến chỗ bụng nở nhất, rồi thu nhanh về phía chân. Đổi bên, lặp lại đường vừa vẽ theo chiều ngược lại.
+Chiếc bình mang số kiểm kê 2007.19.2, cao 26,99 xentimét. Miệng loe nhẹ, cổ dài thu vào rồi mở dần xuống phần bụng bầu. Vì chỗ rộng nhất nằm ở nửa dưới, dáng ngọc hồ xuân thường được ví với một quả lê.
 
-## Khoảng trống quanh cổ bình
+## Nét lam nằm ở đâu?
 
-Cái tên ngọc hồ xuân dùng để gọi một kiểu dáng. Vì thế, ngay cả khi che đi toàn bộ hoa văn, người xem vẫn có thể nhận ra bình qua tương quan giữa phần cổ dài và phần bụng tròn dồn xuống dưới.
+Trên cốt gốm sành, người thợ phủ một lớp áo rồi dùng màu lam cobalt vẽ hoa văn trước khi tráng men. Ở chỗ thân nở nhất, họ dành những ô rộng cho hoa lá, còn phần nền phủ kín bằng những nét sóng nhỏ sít nhau.
 
-Giờ hãy trả lại những nét lam trên nền men sáng. Cùng một dải hoa văn, nếu đặt ở cổ hẹp, nó nhanh chóng khuất sang hai bên. Chuyển xuống thân bầu, người thợ có thêm chỗ để kéo dài một cành lá. Bạn sẽ đặt bông hoa lớn nhất ở đâu?
+Bản quét do bảo tàng cung cấp cho phép nhìn một ô hoa từ lúc nó còn nằm ở mép bình đến khi xoay ra trước mắt. Khi ô hoa hiện trọn vẹn, dải sóng hai bên đã bắt đầu khuất đi. Chính độ cong của đồ gốm quyết định phần nào của bức vẽ hiện ra trong mỗi lần nhìn.
 
 [Xem hiện vật trong bảo tàng](/e/2e339ecb-cb83-41fd-bf38-284a7ddda022)
 
-[Bảo tàng Anh · Ví dụ so sánh về dáng bình ngọc hồ xuân, phòng 95](https://www.britishmuseum.org/sites/default/files/2021-05/large_print_guide_room_95_chinese_ceramics.pdf#page=88)
+## Nguồn và hình ảnh
+
+[Minneapolis Institute of Art · Hồ sơ 2007.19.2](https://collections.artsmia.org/art/102199/bottle-vase-vietnam)
+
+[Bìa dựng từ mô hình của Minneapolis Institute of Art](https://sketchfab.com/3d-models/vietnamese-bottle-vase-yu-hu-chun-15th-c-ce-49dc9488d3cd465ebc92f6b2d1bc1dc7)
+
+[Tư liệu gốc theo CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

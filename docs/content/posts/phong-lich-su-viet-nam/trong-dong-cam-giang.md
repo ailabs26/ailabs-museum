@@ -1,19 +1,23 @@
 ---
-coverMediaId: 46121036-aa4a-42b7-bde9-1c9e524f0e2d
+coverMediaId: 70779d8f-4e15-4805-b488-f44879269b37
 ---
 
-# Bốn chú vịt trên vành trống đồng Cẩm Giang
+# Bốn tượng vịt trên mặt trống Cẩm Giang I
 
-_Có một cách nhận ra chiếc trống Cẩm Giang I từ phía bên. Hãy để mắt ngang tầm mép trống và tìm bốn bóng nhỏ nhô lên._
+_Một buổi làm vườn ở thôn Phú Lai, Thanh Hóa, đã đưa lên mặt đất chiếc trống Đông Sơn có bốn con vịt bằng đồng đứng quanh vành._
 
-Giữa mặt trống là ngôi sao 16 cánh. Từ đó tỏa ra chín vòng hoa văn đồng tâm. Đi hết những vòng này, mắt ta chạm tới một chi tiết bứt hẳn lên khỏi mặt phẳng của đồng. Bốn khối tượng vịt đứng quanh vành.
+Ngày 30 tháng 9 năm 1992, ông Bùi Đức Tậu phát hiện chiếc trống tại xã Cẩm Giang, huyện Cẩm Thủy, Thanh Hóa. Hiện vật được lưu giữ ở Bảo tàng tỉnh Thanh Hóa. Giữa mặt trống là ngôi sao 16 cánh, bao quanh bởi chín vòng hoa văn.
 
-## Từ nét khắc đến tượng tròn
+## Khi hoa văn đứng dậy khỏi mặt đồng
 
-Một hình chim khắc trên mặt trống hiện rõ nhất khi nhìn từ trên xuống. Với con vịt đúc nổi thành khối, chỉ cần đổi chỗ đứng là dáng mỏ, thân và phần lưng lại hiện ra theo một cách khác. Bóng của nó cũng di chuyển khi ánh sáng đổi hướng.
+Trên nhiều trống đồng, những khối tượng nhỏ quanh vành mang hình cóc. Ở Cẩm Giang I, người thợ lại chọn vịt. Bốn con vật nổi hẳn lên trên mặt trống, tách khỏi những hình chim và họa tiết nằm trong các vành trang trí.
 
-Chiếc trống được phát hiện tại Cẩm Giang, Thanh Hóa, năm 1992. Khi so với những trống Đông Sơn khác, hãy thử lấy bốn con vịt làm dấu để chia mặt trống thành từng phần rồi tìm những nét lặp lại trong mỗi phần.
+Nhìn chếch từ bên cạnh trong ảnh tư liệu, ta nhận ra những dáng nhỏ nhô lên ở đường viền. Đây là chi tiết để phân biệt chiếc trống cụ thể với những mẫu trống Đông Sơn khác. Mô hình trong phòng giới thiệu hình dáng chung của loại trống này. Ảnh hồ sơ bảo vật là nơi để đối chiếu bốn tượng vịt của Cẩm Giang I.
 
 [Xem hiện vật trong bảo tàng](/e/3c5142b7-1bf0-46c9-9834-b04bb0dee51e)
 
-[Cục Di sản văn hóa · Trống đồng Cẩm Giang I](https://dsvh.gov.vn/trong-dong-cam-giang-i-3048)
+## Nguồn và hình ảnh
+
+[Bảo tàng Lịch sử Quốc gia · Câu chuyện phát hiện trống Cẩm Giang](https://baotanglichsu.vn/vi/Articles/3101/15616/bao-vat-quoc-gia-ky-4-trong-djong-cam-giang.html)
+
+[Tư liệu bìa · Cục Di sản văn hóa](https://dsvh.gov.vn/trong-dong-cam-giang-i-3048)

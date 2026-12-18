@@ -1,19 +1,27 @@
 ---
-coverMediaId: ac77c268-f5f8-45e2-b9b6-1f22d69942b7
+coverMediaId: b5f6a8e5-22c2-4b08-8a0e-b332b5c52e90
 ---
 
-# Đi dọc Vườn xuân Trung Nam Bắc của Nguyễn Gia Trí
+# Hai mươi năm trong Vườn xuân Trung Nam Bắc
 
-_Bức sơn mài dài 5,4 mét. Đứng đủ xa để thấy trọn khu vườn, bạn sẽ bỏ lỡ những chi tiết chỉ hiện lên khi đến gần._
+_Từ năm 1969 đến năm 1989, Nguyễn Gia Trí thực hiện một bức sơn mài dài 5,4 mét. Những nhóm thiếu nữ trong trang phục ba miền gặp nhau giữa một khu vườn mùa xuân._
 
-Nguyễn Gia Trí thực hiện Vườn xuân Trung Nam Bắc từ năm 1969 đến năm 1989. Hai mươi năm làm việc đọng lại trong một cảnh xuân, nơi những nhóm thiếu nữ, tán lá và tà áo nối tiếp nhau trên mặt tranh trải ngang.
+Tác phẩm cao hai mét, hiện được lưu giữ tại Bảo tàng Mỹ thuật Thành phố Hồ Chí Minh với số kiểm kê BTMT 06. Khổ ngang rất dài khiến người đứng gần phải bước dọc theo tranh mới nhìn hết được các nhóm nhân vật.
 
-## Hai khoảng cách để xem tranh
+## Khi một mảng sáng tách thành nhiều mảnh nhỏ
 
-Từ xa, thử đi theo một mảng sáng. Nó có thể bắt đầu ở tà áo, ngắt quãng sau một thân cây rồi trở lại giữa đám lá. Những khoảng sáng cách nhau dẫn mắt ta đi từ nhóm người này sang nhóm người khác.
+Từ xa, một khoảng sáng trên tà áo dường như tiếp tục qua thân cây rồi hiện lại giữa đám lá. Những mảng đỏ, vàng và đen đan vào nhau, lúc mở ra một khoảng vườn, lúc kéo mắt về một dáng người.
 
-Đến gần hơn, màu sáng ấy vỡ thành nhiều chi tiết nhỏ. Vỏ trứng, vàng và những lớp sơn được mài hiện ra với độ óng khác nhau. Khi lùi lại, từng mảnh nhỏ hòa thành khu vườn một lần nữa. Có mảng nào lúc đầu bạn tưởng là một màu duy nhất?
+Đến gần nguyên tác, người xem có thể phân biệt vỏ trứng, ánh kim và những lớp sơn được mài lộ ra ở các độ sâu khác nhau. Bản trưng bày số giữ lại bố cục toàn cảnh trên một mặt phẳng. Độ óng thay đổi theo bước chân người xem là một trải nghiệm riêng khi đứng trước bề mặt sơn mài thật.
 
 [Xem hiện vật trong bảo tàng](/e/6444cbb0-1e45-450b-96c5-8f78037a39a8)
 
+## Nguồn và hình ảnh
+
 [Cục Di sản văn hóa · Tranh Vườn xuân Trung Nam Bắc](https://dsvh.gov.vn/tranh-vuon-xuan-trung-nam-bac-3075)
+
+[Bảo tàng Mỹ thuật Thành phố Hồ Chí Minh · Hồ sơ tác phẩm](https://baotangmythuattphcm.com.vn/bao-vat-quoc-gia-vuon-xuan-trung-nam-bac)
+
+[Bìa dựng từ ảnh của Hungneo, đã cắt và chỉnh phối cảnh](https://commons.wikimedia.org/wiki/File:Vuon_Xuan_Bac_Trung_Nam.jpg)
+
+[Giấy phép CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)

@@ -1,19 +1,21 @@
 ---
-coverMediaId: 174b6f0e-8820-47db-b56a-0ef5eaebf0dd
+coverMediaId: 529c4627-f05f-4576-9317-056a9467fa83
 ---
 
-# Chân đèn và lư hương thời Mạc còn ghi tên ai?
+# Hai món đồ thờ thời Mạc cùng ghi một ngày chế tác
 
-_Trên đồ gốm, một hàng chữ nhỏ có thể cho biết điều mà màu men và kiểu dáng chỉ gợi ra được phần nào._
+_Một chân đèn ở đình Cự Trữ và một lư hương ở chùa Cổ Chất cùng mang dòng chữ chỉ ngày 20 tháng 8 năm Hưng Trị thứ ba, tức năm 1590._
 
-Chân đèn vươn cao để nâng ngọn lửa. Lư hương mở rộng phần thân để đón và giữ tro. Hai dáng gốm khác nhau cùng hiện diện trong không gian thờ tự, nơi ánh đèn hắt qua những đường nổi và khói hương lững lờ trên miệng lư.
+Chân đèn cao vượt lên bên cạnh lư hương. Gần cổ đèn, hai tai đèn mang hình rồng có cánh. Trên thân gốm có những phần nổi để mộc, tương phản với nét vẽ lam dưới men. Chiếc lư thấp hơn, phần bụng mở rộng rồi thắt lại ở chân.
 
-## Dấu tay của người thợ Bát Tràng
+## Hai mươi bảy dòng chữ trên chân lư
 
-Bộ đồ thờ thời Mạc được sưu tầm ở đình Cự Trữ và chùa Cổ Chất. Cả hai đều ghi cùng một ngày chế tác vào năm Hưng Trị thứ ba, tức năm 1590. Riêng trên chân lư hương, 27 dòng chữ Hán cho biết người làm lư là Đỗ Xuân Vi ở Bát Tràng, cùng tên những người cúng lư vào chùa.
+Người thợ dành một khoảng dày đặc chữ Hán trên chân lư hương để ghi lại ngày chế tác, tên mình và những người cúng lư vào chùa. Nhờ 27 dòng chữ ấy, ngày nay ta biết người làm lư là Đỗ Xuân Vi ở Bát Tràng.
 
-Khi ngắm chân đèn, hãy nhìn chỗ người thợ đắp nổi hình rồng rồi chuyển sang nét vẽ lam dưới men. Một bên tạo bóng thật trên bề mặt, một bên dùng nét đậm nhạt để gợi chiều sâu. Liệu chân đèn cũng do Đỗ Xuân Vi làm? Ngày chế tác trùng khớp là một manh mối, còn tên ông mới được xác nhận trên lư hương.
+Trên chân đèn cũng có ngày chế tác trùng khớp. Hai món đồ có thể đã được đặt làm cùng một đợt ở làng gốm. Còn để xác nhận người làm chân đèn, ta vẫn cần thêm chứng cứ ngoài ngày tháng. Chữ khắc cho phép gọi đích danh người thợ trên một món, đồng thời mở ra câu hỏi về món kia.
 
 [Xem hiện vật trong bảo tàng](/e/cd551632-8327-4729-a6d7-8ff8120f286e)
 
-[Cục Di sản văn hóa · Bộ chân đèn và lư hương](https://dsvh.gov.vn/bo-chan-den-va-lu-huong-3050)
+## Nguồn và hình ảnh
+
+[Cục Di sản văn hóa · Bộ chân đèn và lư hương · Tư liệu bìa](https://dsvh.gov.vn/bo-chan-den-va-lu-huong-3050)

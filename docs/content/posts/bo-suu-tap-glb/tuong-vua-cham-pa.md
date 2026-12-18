@@ -1,19 +1,25 @@
 ---
-coverMediaId: 688df960-9e87-4948-a0fa-a2210a12b7e0
+coverMediaId: 8d4bc647-2638-4f13-919b-627c266f52cc
 ---
 
-# Một vị vua Chăm Pa được nhớ đến như thế nào?
+# Vị vua Chăm ngồi thiền trong vòng lửa
 
-_Có những pho tượng vua vẫn được cộng đồng đến thăm và thờ phụng. Nơi đặt tượng cũng là một phần của câu chuyện về người được tạc._
+_Một pho tượng sa thạch cuối thế kỷ X tại Minneapolis Institute of Art khắc họa nhà vua trong tư thế thiền định, hai tay cầm hoa sen._
 
-Một khuôn mặt nhìn thẳng, một kiểu đội mũ hay cách đặt hai tay có thể gợi cho ta hình ảnh một vị vua. Để gọi đúng tên người ấy, người nghiên cứu còn tìm đến văn bia, nơi phát hiện và ký ức của cộng đồng gìn giữ tượng.
+Phía sau đầu nhân vật là một vầng lửa nhọn dần ở đỉnh. Hai đường cong từ đó tỏa xuống hai vai, ôm lấy khuôn mặt, chuỗi trang sức và đôi tay buông thấp. Ở phần dưới, chân xếp bằng tạo một đường ngang vững chãi trên bệ đá.
 
-## Khi chân dung nằm trong tháp thờ
+## Quyền lực qua tư thế ngồi
 
-Ở tháp Pô Klong Garai, hình nhà vua được tạc nổi trên trụ linga đặt trên bệ yoni. Người xem thấy một phần thân người hiện lên từ khối đá. Cách tạo hình ấy đặt chân dung nhà vua ngay trong một biểu tượng thiêng của tín ngưỡng Chăm.
+Hồ sơ của bảo tàng gọi tác phẩm là Deified King, nghĩa là vị vua được thần hóa. Trong nghệ thuật Chăm, chân dung lý tưởng hóa của một vị vua có thể được đưa vào đền thờ do triều đình bảo trợ. Ở đây, người tạc chọn khoảnh khắc nhà vua tập trung vào hơi thở.
 
-Tượng trong phòng mang tên chung là Tượng vua Chăm Pa. Hãy thử mô tả khuôn mặt và tư thế bằng những gì bạn quan sát được, rồi nghĩ xem mình còn muốn biết gì về nơi từng đặt tượng. Đó cũng là bước đầu để phân biệt một chân dung cụ thể với hình dung của ta về vương quyền.
+Chi tiết dễ bỏ qua là phần bụng hơi nhô dưới lồng ngực. Bảo tàng liên hệ hình dáng này với phép điều hòa hơi thở trong thiền. Đặt cạnh hai đóa sen và ánh mắt trầm tĩnh, đường cong nhỏ ấy giúp lý giải vì sao tác phẩm gợi đến trí tuệ của người trị vì.
 
 [Xem hiện vật trong bảo tàng](/e/74b719c0-4828-49d1-bb7b-000000200005)
 
-[Báo Nhân Dân · Tượng thờ vua Pô Klong Garai và các bảo vật Chăm](https://nhandan.vn/giu-gin-bao-vat-quoc-gia-gop-phan-thuc-day-du-lich-post922099.html)
+## Nguồn và hình ảnh
+
+[Minneapolis Institute of Art · Deified King](https://artsandculture.google.com/asset/deified-king/LQGEVAOzN0tO7w)
+
+[Bìa dựng từ mô hình của Minneapolis Institute of Art](https://sketchfab.com/3d-models/cham-deified-king-late-10th-c-ce-13bccb9ba9b6471891f01c78145906f5)
+
+[Tư liệu gốc theo CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

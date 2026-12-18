@@ -1,19 +1,25 @@
 ---
-coverMediaId: ad2da725-b9c5-4cdf-9e2a-93d0488ff8e0
+coverMediaId: e565f757-a47d-4d0d-acdd-cc544546908f
 ---
 
-# Tượng gỗ sơn thời Lê và những lớp màu trên thớ gỗ
+# Sắc đỏ trên tượng gỗ thời Lê
 
-_Một nếp áo trên tượng có thể trải qua đôi tay của cả người đục gỗ lẫn người làm sơn. Mỗi người định hình nó một lần._
+_Nhìn từ chính diện, hai cánh tay của pho tượng ngắn lại thành những khối gần sát ngực. Chỉ một góc nghiêng đã cho thấy chúng vươn xa đến đâu._
 
-Người thợ tạc lấy bớt gỗ để tạo chỗ lõm và giữ lại phần nhô lên thành nếp vải. Ở bước này, ánh sáng đã phân chia vùng sáng tối. Nhưng để có bề mặt nhẵn, sâu màu và bắt sáng, pho tượng còn đi qua nhiều công đoạn nữa.
+Trên mô hình tượng gỗ sơn thời Lê, nhân vật quỳ gối, phần thân hơi ngả và hai tay cùng đưa ra trước. Khuôn mặt nổi bật với hàng lông mày đậm và đôi mắt mở lớn. Phần thân dưới thu lại trên một bệ thấp có hoa văn.
 
-## Từ cốt gỗ đến lớp thếp
+## Hai công việc trên cùng một nếp cong
 
-Trong nghề sơn thếp truyền thống, người thợ chuẩn bị nền trên cốt gỗ, phủ sơn qua nhiều lượt rồi làm phẳng bề mặt. Ở những phần cần ánh kim, các lá vàng mỏng được đặt lên lớp sơn có độ dính vừa đủ. Một gờ áo hẹp giờ có thể hứng cả một vệt sáng.
+Người tạc dùng đục để lấy bớt gỗ, tạo những rãnh sâu và giữ lại các gờ cao. Trong nghề sơn gỗ truyền thống, người làm sơn tiếp tục chuẩn bị lớp nền, phủ nhiều lượt rồi làm nhẵn bề mặt. Màu sơn theo đường cong sẵn có, làm chỗ lồi bắt sáng và hốc sâu sẫm lại.
 
-Với pho tượng mang niên đại thời Lê trong phòng, hãy chọn một đường cong và nhìn dọc theo nó. Đến đâu mắt bạn nhận ra hình khối nhờ bóng đổ, đến đâu nhờ màu sơn? Hai dấu hiệu ấy cho ta hình dung công việc của từng người thợ.
+Hãy nhìn chỗ bàn tay gần chạm vào nhau, rồi lần theo cẳng tay đến khuỷu. Cùng một sắc đỏ chuyển từ sáng sang gần đen chỉ trong một đoạn ngắn. Góc nhìn ấy giúp ta hình dung công việc của cả người tạo khối và người hoàn thiện bề mặt.
 
 [Xem hiện vật trong bảo tàng](/e/11297e63-a925-4a82-afe1-21ada4079fd7)
 
+## Nguồn và hình ảnh
+
 [Bảo tàng Lịch sử Quốc gia · Đồ gỗ sơn thếp Việt Nam xưa và nay](https://baotanglichsu.vn/VI/Articles/3099/61832/djo-go-son-thep-viet-nam-xua-va-nay-phan-1.html)
+
+[Bìa dựng từ mô hình của Atlantic Truong | Vietnam 3D](https://sketchfab.com/3d-models/le-dynasty-lacquered-wooden-statue-38e10db168e74ef5a2d9dfaebc09c934)
+
+[Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

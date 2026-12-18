@@ -1,19 +1,23 @@
 ---
-coverMediaId: 460c3e7a-fe52-4264-84a5-f3f60c85a3c3
+coverMediaId: d50f22c0-68c0-48ab-b7e4-0ca541b84312
 ---
 
-# Mộ thuyền Việt Khê chứa những âm thanh gì?
+# Mộ thuyền Việt Khê và hơn một trăm vật tùy táng
 
-_Trong một thân cây khoét rỗng, các nhà khảo cổ tìm thấy cả đồ đựng, dụng cụ và nhạc cụ. Hãy thử hình dung tiếng động từ những món đồ nằm yên ấy._
+_Năm chiếc quan tài hình thuyền được phát hiện cùng một khu mộ ở Hải Phòng. Một chiếc trong số đó lưu giữ cả một sưu tập đồ đồng Đông Sơn._
 
-Năm 1961, tại Việt Khê, Thủy Nguyên, Hải Phòng, một khu mộ thuộc văn hóa Đông Sơn được khai quật. Chiếc quan tài gỗ lim dài hơn bốn mét có lòng rỗng và dáng thuôn như thuyền. Hơn một trăm món đồ tùy táng còn lại bên trong, phần lớn bằng đồng.
+Cuộc khai quật năm 1961 ở Việt Khê, Thủy Nguyên, cho thấy người xưa đã khoét rỗng những thân cây lớn để làm quan tài có nắp. Chiếc nổi tiếng nhất dài hơn bốn mét. Hai đầu thu lại, phần giữa mở rộng thành một khoang sâu, khiến người ta liên tưởng đến lòng thuyền.
 
-## Một chiếc chuông bên cạnh lưỡi đục
+## Những vật cùng đi với người mất
 
-Thử xếp đồ theo âm thanh. Một bên là tiếng chuông, tiếng trống và lục lạc. Một bên là tiếng rìu chạm gỗ, tiếng giũa miết trên bề mặt cứng. Rồi còn tiếng chạm khẽ của những chiếc âu, bình và chậu khi được đặt xuống.
+Trong số hơn một trăm món đồ còn lại có âu, thố, chậu, rìu, đục, giáo, chuông và cả dấu tích một chiếc trống đồng. Một phần mặt và tang trống vẫn đủ để nhận ra loại nhạc cụ vốn quen thuộc trong nghệ thuật Đông Sơn.
 
-Có một khoảng lặng trong danh sách ấy. Đồ đan và đồ dệt dễ mục hơn đồng nên chỉ còn lại ít dấu vết. Những thứ ta đếm được hôm nay mới là một phần của những gì người xưa từng đặt vào lòng mộ.
+Đồng bền hơn nhiều chất liệu khác trong môi trường chôn vùi. Đồ đan và đồ dệt cũng từng có mặt trong mộ, nhưng đã mục nát nhiều. Khi nhìn vào lòng quan tài hôm nay, những khoảng trống xen giữa đồ đồng nhắc ta về phần đời sống cách đây khoảng 2.500 năm mà khảo cổ học chỉ còn giữ được ít dấu vết.
 
 [Xem hiện vật trong bảo tàng](/e/ace878c4-fff7-4899-b5d7-93a89eea0be9)
 
-[Bảo tàng Lịch sử Quốc gia · Mộ thuyền Việt Khê](https://baotanglichsu.vn/VI/Articles/1001/75069/bao-vat-quoc-gia-mo-thuyen-viet-khe.html)
+## Nguồn và hình ảnh
+
+[Bảo tàng Lịch sử Quốc gia · Khu mộ Việt Khê](https://baotanglichsu.vn/vi/Articles/3101/15650/bao-vat-quoc-gia-ky-9-mo-thuyen-viet-khe.html)
+
+[Tư liệu bìa · Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/VI/Articles/1001/75069/bao-vat-quoc-gia-mo-thuyen-viet-khe.html)

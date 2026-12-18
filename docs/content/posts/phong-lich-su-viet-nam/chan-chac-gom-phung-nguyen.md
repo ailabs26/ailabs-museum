@@ -1,19 +1,23 @@
 ---
-coverMediaId: 1300aa29-33c1-44ca-ba8e-7f9f124a53a9
+coverMediaId: 14da5550-9c08-41b4-a9e6-a02aebf6a312
 ---
 
-# Chân chạc gốm Phùng Nguyên dùng làm gì?
+# Chân chạc gốm Phùng Nguyên và câu hỏi về một chiếc chân phụ
 
-_Một vật bằng đất nung có thể nằm gọn trong tủ trưng bày mà vẫn đặt ra câu hỏi khiến các nhà khảo cổ tranh luận suốt nhiều năm._
+_Một bên giống chiếc cốc, bên kia tựa mũi hài. Sự khác nhau giữa các chân chạc gốm đã khiến các nhà khảo cổ đưa ra nhiều cách giải thích về công dụng của chúng._
 
-Nghe chữ “chân”, ta dễ hình dung một vật dùng để kê đỡ. Chữ “chạc” lại gợi ra chỗ phân nhánh. Cả hai đều dẫn mắt người xem về dáng vật. Còn người làm ra nó muốn dùng vào việc gì thì đến nay vẫn có nhiều cách giải thích.
+Trong các di chỉ văn hóa Phùng Nguyên ở miền Bắc Việt Nam, cách nay khoảng 4.000 đến 3.500 năm, người ta tìm thấy những vật bằng đất nung có phần trên loe rộng. Dưới phần loe ấy, có chiếc mang một chân đặc kèm mấu phụ, có chiếc uốn cong khiến toàn bộ vật đứng hơi nghiêng.
 
-## Thử đặt một giả thuyết
+## Nhìn vào mặt cắt
 
-Chân chạc là loại đồ gốm đặc trưng của văn hóa Phùng Nguyên ở miền Bắc Việt Nam cách đây khoảng bốn nghìn năm. Giả sử một chiếc chạc từng dùng để kê vật khác, phần nào của nó thường xuyên chịu lực? Ta có thể mong tìm thấy vết mòn ở đâu?
+Trên bản vẽ khảo cổ, vùng gạch chéo chỉ phần đất nung mà mặt phẳng cắt đi qua. Nhờ đó, người xem có thể nhìn cùng lúc đường viền ngoài và độ sâu của lòng chạc. Ở một số kiểu khác, ngay dưới đáy phần giống cốc còn có lỗ tròn, lỗ bầu dục hoặc lỗ hình chữ nhật.
 
-Nhà khảo cổ có thể đem dự đoán ấy so với dấu tích trên nhiều chiếc chạc, rồi đối chiếu vị trí chúng nằm trong đất với những đồ vật tìm thấy bên cạnh. Lần sau nhìn thấy một mảnh gốm sứt, có lẽ bạn sẽ muốn biết vết sứt ấy xuất hiện khi nào.
+Những lỗ thủng khiến giả thuyết dùng mọi chiếc chạc làm cốc uống nước khó đứng vững. Có ý kiến liên hệ chúng với việc kê nồi hoặc giữ lửa. Muốn phân biệt các cách dùng ấy, cần tìm thêm dấu ám khói, vết mòn và vị trí từng chiếc trong tầng đất nơi chúng được phát hiện.
 
 [Xem hiện vật trong bảo tàng](/e/1626e561-a292-4e61-8abe-cdf97ec4280d)
 
+## Nguồn và hình ảnh
+
 [Bảo tàng Lịch sử Quốc gia · Chân chạc trong đồ gốm Phùng Nguyên](https://baotanglichsu.vn/VI/Articles/3101/70842/loai-hinh-chan-chac-trong-djo-gom-van-hoa-phung-nguyen.html)
+
+[Tư liệu bìa · Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/vi/Articles/3101/70842/loai-hinh-chan-chac-trong-djo-gom-van-hoa-phung-nguyen.html)
