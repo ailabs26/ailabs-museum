@@ -4,6 +4,10 @@ import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { AuditLog } from '../modules/audit/entities/audit-log.entity';
 import { ContentReport } from '../modules/content-reports/entities/content-report.entity';
+import { PostComment } from '../modules/posts/entities/post-comment.entity';
+import { PostLike } from '../modules/posts/entities/post-like.entity';
+import { PostMedia } from '../modules/posts/entities/post-media.entity';
+import { Post } from '../modules/posts/entities/post.entity';
 import { ExhibitRevision } from '../modules/exhibits/entities/exhibit-revision.entity';
 import { Exhibit } from '../modules/exhibits/entities/exhibit.entity';
 import { Hotspot } from '../modules/exhibits/entities/hotspot.entity';
@@ -51,6 +55,10 @@ export const dataSource = new DataSource({
     RolePermission,
     RefreshSession,
     ContentReport,
+    Post,
+    PostLike,
+    PostComment,
+    PostMedia,
     AuditLog,
     Translation,
     PartnerApiKey,
