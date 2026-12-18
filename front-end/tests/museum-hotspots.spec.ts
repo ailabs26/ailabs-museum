@@ -156,7 +156,7 @@ test('five parsed models expose identity-bound 3D and keyboard hotspots with one
   const { exhibits, requests } = await installFiveModels(page); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const markers = await page.evaluate(() => {
     const ids: string[] = []; window.museumProbe.at(-1)!.scene!.deref()!.traverse(object => { if (object.userData.hotspotId) ids.push(object.userData.artifactId); }); return ids;
   });
@@ -176,7 +176,7 @@ test('invalid optional mesh keeps its valid sibling and all five artifacts rende
   await installFiveModels(page, { invalidMesh: true }); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const meshCounts = await page.evaluate(() => {
     const counts: number[] = [];
     window.museumProbe.at(-1)!.scene!.deref()!.traverse(root => {
@@ -192,7 +192,7 @@ test('a model clone/render exception is contained per artifact and retries witho
   const { requests } = await installFiveModels(page, { gate }); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const prototype = Object.getPrototypeOf(Object.getPrototypeOf(scene)) as Object3D;
