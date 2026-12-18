@@ -149,7 +149,11 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
     await expect(controls3d).toHaveAttribute('data-status', 'paused');
     const resume = page.getByRole('button', { name: 'Tiếp tục', exact: true });
     await expect(resume).toBeEnabled();
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    // Đồng hồ có thể đang chạy theo thời gian thật: runner chậm có lúc trôi quá mốc vừa đọc trước khi kịp dừng,
+    // khi đó đọc lại mốc mới rồi dừng.
+    await expect(async () => {
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    }).toPass({ timeout: 15_000 });
     await resume.evaluate(button => button.click());
     // React can schedule the camera effect after the first animation frame.
     await expect.poll(async () => {

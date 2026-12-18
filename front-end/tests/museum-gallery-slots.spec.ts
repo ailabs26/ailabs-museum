@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, exhibit, ROOM_C_ID, roomA, roomC } from './fixtures/museumContent';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
-import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
+import { museumExhibitButton, sceneReady, selectMuseumExhibit } from './fixtures/museumUi';
 import { installFiveModels } from './fixtures/museumGlb';
 import { ROTUNDA_CLEARANCE } from '../src/helpers/rotundaClearance';
 
@@ -42,7 +42,10 @@ const cameraZ = (page: Page) => page.evaluate(() => window.museumProbe.at(-1)!.c
 
 test('a room without exhibits still opens in 3D with exactly five empty plinths', async ({ page }, info) => {
   // Walking up to the plinth is frame-bound; slow CI runners need extra time.
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
+  // Same 16:9 aspect as the default viewport (the 50%/55% click below lands on the same plinth) but a quarter of
+  // the pixels: SwiftShader draws each frame about twice as fast, so the frame-bound walk arrives sooner.
+  await page.setViewportSize({ width: 640, height: 360 });
   const canvas = await openRoom(page, []);
   await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
   await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
@@ -53,7 +56,7 @@ test('a room without exhibits still opens in 3D with exactly five empty plinths'
   await canvas.focus();
   await page.keyboard.down('Shift'); await page.keyboard.down('w');
   try {
-    await expect.poll(() => cameraZ(page), { timeout: 60_000 }).toBeLessThan(5);
+    await expect.poll(() => cameraZ(page), { timeout: 90_000 }).toBeLessThan(5);
     let previous = await cameraZ(page);
     await expect.poll(async () => {
       await page.waitForTimeout(1000);
@@ -321,13 +324,14 @@ test('neutral room minimap follows projected plinths, camera turn, inspection an
   expect(start[0]).toBeCloseTo(50);
   expect(start[1]).toBeCloseTo(87.9);
   expect(start[2]).toBeCloseTo(0);
+  // Sơ đồ chỉ cập nhật sau khung hình kế tiếp; SwiftShader trên runner CI có lúc mất vài giây cho một khung.
   await canvas.press('ArrowRight');
-  await expect.poll(async () => (await pose())[2]).toBeGreaterThan(0);
+  await expect.poll(async () => (await pose())[2], sceneReady).toBeGreaterThan(0);
   await dots.first().press('Enter');
-  await expect.poll(async () => (await pose())[1]).not.toBeCloseTo(start[1]);
+  await expect.poll(async () => (await pose())[1], sceneReady).not.toBeCloseTo(start[1]);
   await expect(dots.first()).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
-  await expect.poll(pose).toEqual(start);
+  await expect.poll(pose, sceneReady).toEqual(start);
 });
 
 test('five parsed GLBs rest on the projected V1 plinths with their own scale and marker', async ({ page }, info) => {
