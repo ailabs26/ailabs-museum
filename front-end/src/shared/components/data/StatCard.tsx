@@ -25,9 +25,9 @@ export function StatCard({ label, value, subtitle, icon, color = 'blue', delta, 
     <Paper withBorder radius="md" p="md" className={classes.card} style={accent ? { '--stat-accent': accent } as CSSProperties : undefined}>
       <Group justify="space-between" align="flex-start" wrap="nowrap">
         <div style={{ minWidth: 0 }}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{label}</Text>
+          <Text size="sm" c="dimmed" fw={500}>{label}</Text>
           <Group gap={8} align="baseline" mt={4} wrap="nowrap">
-            <Text fw={700} fz={28} lh={1.1}>{value}</Text>
+            <Text fw={600} fz={34} lh={1.05} className={classes.value}>{value}</Text>
             {delta !== undefined && (
               <span className={up ? classes.deltaUp : classes.deltaDown}>
                 {up ? <IconTrendingUp size={13} /> : <IconTrendingDown size={13} />}
@@ -37,7 +37,7 @@ export function StatCard({ label, value, subtitle, icon, color = 'blue', delta, 
           </Group>
           {subtitle && <Text size="xs" c="dimmed" mt={6}>{subtitle}</Text>}
         </div>
-        {icon && <ThemeIcon color={color} variant="light" size={44} radius="md">{icon}</ThemeIcon>}
+        {icon && <ThemeIcon color={color} variant="light" size={36} radius="xl">{icon}</ThemeIcon>}
       </Group>
       {spark && accent && <div className={classes.spark}><Sparkline data={spark} color={accent} /></div>}
     </Paper>

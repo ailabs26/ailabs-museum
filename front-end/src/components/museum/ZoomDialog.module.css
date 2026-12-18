@@ -1,0 +1,32 @@
+@keyframes zoom-backdrop { from { opacity: 0; } }
+
+.dialog {
+  isolation: isolate;
+  width: min(1280px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: #0f0b08;
+  color: var(--public-ink);
+  box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .75), 0 0 0 1px rgba(246, 239, 226, .14);
+}
+/* ::backdrop không thừa hưởng biến của trang ở mọi trình duyệt nên ghi màu trực tiếp. */
+.dialog::backdrop {
+  background: rgba(10, 7, 5, .66);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+.dialog[data-closing]::backdrop { opacity: 0; }
+/* Khóa cuộn trang nhưng giữ chỗ thanh cuộn, nội dung phía sau không bị xô ngang. */
+:global(html):has(.dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+@media (max-width: 48em) {
+  .dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog::backdrop { animation: zoom-backdrop .45s ease backwards; transition: opacity .38s ease; }
+}

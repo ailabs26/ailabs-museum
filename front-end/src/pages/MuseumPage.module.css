@@ -1,16 +1,27 @@
-.page { --mantine-color-dimmed: var(--public-muted); color: var(--public-ink); padding-inline: var(--public-gutter); }
+.page { --mantine-color-dimmed: var(--public-muted); color: var(--public-ink); }
+.content { padding: clamp(28px, 4vw, 60px) var(--public-gutter); }
 .page :global(.mantine-Button-root) { min-height: 44px; }
-.lead { margin: 0; color: var(--public-muted); font-size: .875rem; }
-.roomInfo { display: grid; gap: 4px; min-width: 0; }
-.roomName { margin: 0; color: var(--public-ink); font: 500 clamp(1.8rem, 3.4vw, 2.9rem)/1.05 var(--public-font-display); letter-spacing: -.025em; overflow-wrap: anywhere; }
-.toolbarActions { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
-@media (max-width: 36em) { .toolbarActions { flex-wrap: wrap; } }
-.toolbar { padding: 18px 0; border-block: 1px solid var(--public-border); }
-.introTitle { max-width: 15ch; font: 500 clamp(2.8rem, 6vw, 6rem)/.9 var(--public-font-display); letter-spacing: -.045em; color: inherit; text-wrap: balance; }
-.stage { display: grid; gap: 16px; min-width: 0; }
-.stageDetails { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+.page .enter { min-height: 56px; padding-inline: 30px; border-radius: 999px; background: #e6b56f; color: #1a0f08; transition: background .2s ease, box-shadow .4s ease; }
+.page .enter:hover { background: #f6cf94; box-shadow: 0 0 60px #e6b56f8c; }
+.enter:focus-visible { outline: 3px solid #9acffe; outline-offset: 3px; }
+.about { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 40px; }
+.about > div { flex: 1 1 280px; min-width: 0; }
+.description { max-width: 56ch; margin-bottom: 14px; color: var(--public-muted); font: italic 400 clamp(1.05rem, 1.3vw, 1.25rem)/1.6 var(--public-font-display); overflow-wrap: anywhere; }
+/* Lời dẫn phòng: một đoạn trích nghiêng nhạt màu + chú thích nhỏ, ngăn với danh mục bằng một đường tóc. */
+.about { padding-bottom: clamp(28px, 4vw, 48px); margin-bottom: clamp(8px, 2vw, 24px); border-bottom: 1px solid color-mix(in srgb, var(--public-ink) 10%, transparent); }
+.caption { display: inline-flex; align-items: center; gap: 12px; color: var(--public-muted); font: 500 11px/1 var(--public-font-body); letter-spacing: .2em; text-transform: uppercase; opacity: .8; }
+.caption::before { content: ''; width: 28px; height: 1px; background: currentColor; opacity: .6; }
+.refresh { color: var(--public-muted); opacity: .55; transition: opacity .3s ease, rotate .6s var(--aura-motion-out); }
+.refresh:hover, .refresh:focus-visible { opacity: 1; color: var(--public-ink); background: color-mix(in srgb, var(--public-ink) 8%, transparent); }
+.refresh:hover svg { rotate: 180deg; transition: rotate .6s var(--aura-motion-out); }
+.help { max-width: 90ch; }
+.stage { display: grid; gap: clamp(20px, 3vw, 40px); min-width: 0; align-items: start; }
+.stageDetails { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
+/* Chi tiết đứng trước danh mục trong DOM (đọc ngay sau khi chọn) nhưng nằm bên phải và đi theo khi cuộn. */
+.stageDetails > aside { grid-area: 1 / 2; position: sticky; top: 95px; max-height: calc(100svh - 115px); }
 @media (max-width: 800px) {
   .stageDetails { grid-template-columns: minmax(0, 1fr); }
+  .stageDetails > aside { grid-area: auto; position: static; max-height: none; }
 }
 
 .viewport {
@@ -30,31 +41,6 @@
 
 @media (max-width: 800px) {
   .viewport { min-height: max(440px, 64svh); }
-}
-
-.intro {
-  min-height: clamp(400px, 57svh, 660px);
-  padding: clamp(24px, 6vw, 88px);
-  position: relative;
-  isolation: isolate;
-  color: #fff9ec;
-  background: #382a22;
-}
-.introBackdrop {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(90deg, #1a100bdd, #1a100b66 60%, #1a100b26),
-    linear-gradient(0deg, #1a100bcc, transparent 75%), url('@/assets/aura-gallery.webp');
-  background-position: center;
-  background-size: cover;
-}
-@media (max-width: 48em) {
-  .introBackdrop {
-    background-image: linear-gradient(0deg, #1a100bf2, #1a100b66 65%, #1a100b33), url('@/assets/aura-gallery-small.webp');
-    background-position: 69% center;
-  }
 }
 
 .immersiveRoomSelect {

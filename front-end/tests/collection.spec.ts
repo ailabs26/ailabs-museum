@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRooms, roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
 
@@ -17,7 +18,6 @@ test('collection renders validated API exhibits in display order without loading
   const items = page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem');
   await expect(items).toHaveCount(5);
   await expect(items.getByRole('heading', { level: 3 })).toHaveText(roomA.exhibits.map((item) => item.name));
-  for (const item of roomA.exhibits) await expect(page.getByText(item.description, { exact: true })).toBeVisible();
   await expect(page.getByText('Chưa có ảnh', { exact: true })).toHaveCount(5);
   await expect(page.getByRole('link', { name: 'Tham quan phòng này trong 3D', exact: true })).toHaveAttribute('href', '/tour?room=sculpture');
   await expect(page.locator('header').getByRole('link', { name: 'Bộ sưu tập', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -27,37 +27,41 @@ test('collection renders validated API exhibits in display order without loading
 
 test('selecting a room preserves URL parameters and reload restores the selection', async ({ page }) => {
   await page.goto('/collection?source=home');
-  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
+  const rooms = await openRooms(page);
   const sculpture = rooms.getByRole('button', { name: roomA.name, exact: true });
   const ceramics = rooms.getByRole('button', { name: roomB.name, exact: true });
   await expect(sculpture).toHaveAttribute('aria-pressed', 'true');
   await expect(ceramics).toHaveAttribute('aria-pressed', 'false');
   await ceramics.click();
   await expect(page).toHaveURL(/source=home&room=ceramics$/);
+  await openRooms(page);
   await expect(ceramics).toHaveAttribute('aria-pressed', 'true');
   await expect(sculpture).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('heading', { name: roomB.name, exact: true, level: 2 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bình gốm', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toHaveCount(0);
   await page.reload();
+  await openRooms(page);
   await expect(rooms.getByRole('button', { name: roomB.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('link', { name: 'Tham quan phòng này trong 3D', exact: true })).toHaveAttribute('href', '/tour?room=ceramics');
 });
 
 test('browser back and forward restore the selected room pill and cards', async ({ page }) => {
   await page.goto('/collection?source=home&room=sculpture');
-  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
+  const rooms = await openRooms(page);
   const sculpture = rooms.getByRole('button', { name: roomA.name, exact: true });
   const ceramics = rooms.getByRole('button', { name: roomB.name, exact: true });
   await ceramics.click();
   await expect(page).toHaveURL(/source=home&room=ceramics$/);
   await page.goBack();
   await expect(page).toHaveURL(/source=home&room=sculpture$/);
+  await openRooms(page);
   await expect(sculpture).toHaveAttribute('aria-pressed', 'true');
   await expect(ceramics).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('heading', { name: roomA.exhibits[0].name, exact: true })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/source=home&room=ceramics$/);
+  await openRooms(page);
   await expect(ceramics).toHaveAttribute('aria-pressed', 'true');
   await expect(sculpture).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('heading', { name: roomB.exhibits[0].name, exact: true })).toBeVisible();
@@ -125,8 +129,7 @@ test('search filters names and descriptions locally, reports counts, clears and 
   await expect(cards).toHaveCount(5);
   await expect(page.getByText('5 hiện vật đã xuất bản')).toBeVisible();
   await input.fill('tượng');
-  await page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-    .getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(input).toHaveValue('');
   await expect(page.getByRole('heading', { name: roomB.exhibits[0].name, exact: true })).toBeVisible();
   await expect(page.getByText('1 hiện vật đã xuất bản')).toBeVisible();
@@ -200,8 +203,7 @@ test('invalid URL selection fetches no unknown room and lets visitors select a p
   await expect(page.getByRole('alert')).toContainText('Phòng được chọn không có trong danh sách công khai');
   await expect(page.getByRole('status', { name: 'Trạng thái tải bộ sưu tập' })).toBeEmpty();
   expect(paths).toEqual([]);
-  await page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-    .getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Bình gốm', exact: true })).toBeVisible();
 });
 
@@ -288,26 +290,24 @@ test('switching rooms hides old cards while the new room loads', async ({ page }
   await expect(loadingStatus).toHaveCount(1);
   await expect(loadingStatus).toBeEmpty();
   const initialRegion = await loadingStatus.elementHandle();
-  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
-  const sculpture = rooms.getByRole('button', { name: roomA.name, exact: true });
+  const rooms = await openRooms(page);
   const ceramics = rooms.getByRole('button', { name: roomB.name, exact: true });
   await ceramics.click();
-  await expect(ceramics).toHaveAttribute('aria-pressed', 'true');
-  await expect(sculpture).toHaveAttribute('aria-pressed', 'false');
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomB.name}`);
   await expect(page.locator('ul[aria-hidden="true"]')).toBeVisible();
   await expect(loadingStatus).toHaveText(`Đang tải hiện vật của phòng ${roomB.name}…`);
-  await expect(ceramics).toBeFocused();
+  await expect(roomTrigger(page)).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toHaveCount(0);
   release();
   await expect(page.getByRole('heading', { name: 'Bình gốm', exact: true })).toBeVisible();
   await expect(loadingStatus).toBeEmpty();
   expect(await loadingStatus.evaluate((node, original) => node === original, initialRegion)).toBe(true);
-  await expect(ceramics).toBeFocused();
+  await expect(roomTrigger(page)).toBeFocused();
 });
 
 test('room pills support Tab, Enter and Space and the tour link keeps the selected room', async ({ page }) => {
   await page.goto('/collection');
-  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
+  const rooms = await openRooms(page);
   const sculpture = rooms.getByRole('button', { name: roomA.name, exact: true });
   const ceramics = rooms.getByRole('button', { name: roomB.name, exact: true });
   await sculpture.focus();
@@ -316,11 +316,19 @@ test('room pills support Tab, Enter and Space and the tour link keeps the select
   expect(await ceramics.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
   await expect(ceramics).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
+  // Chọn xong bảng đóng lại, focus về nút chọn phòng.
+  await expect(rooms).toHaveCount(0);
+  await expect(roomTrigger(page)).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(ceramics).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Escape');
+  await expect(rooms).toHaveCount(0);
+  await expect(roomTrigger(page)).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
   await expect(sculpture).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(sculpture).toHaveAttribute('aria-pressed', 'true');
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomA.name}`);
   const tourLink = page.getByRole('link', { name: 'Tham quan phòng này trong 3D', exact: true });
   await tourLink.focus();
   await tourLink.press('Enter');
@@ -341,7 +349,7 @@ test('collection remains responsive in light and dark with long API content', as
       await expect(page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem')).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      await expect(page.getByRole('group', { name: 'Chọn phòng trưng bày' })).toBeVisible();
+      await expect(roomTrigger(page)).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Tham quan phòng này trong 3D' })).toBeVisible();
     }

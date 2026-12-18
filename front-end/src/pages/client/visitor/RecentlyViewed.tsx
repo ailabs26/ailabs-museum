@@ -7,15 +7,20 @@ import type { RoomSummary } from '@/validations/roomSchema';
 import { VisitorStorageStatus } from './VisitorStorageStatus';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 
-export function RecentlyViewed({ rooms, isRoomsReady }: { rooms: readonly RoomSummary[]; isRoomsReady: boolean }) {
+export function RecentlyViewed({ rooms, isRoomsReady, onCleared }: {
+  rooms: readonly RoomSummary[]; isRoomsReady: boolean;
+  /** Khối tự ẩn khi lịch sử trống, nên trang phải đưa focus về chỗ khác. */
+  onCleared: () => void;
+}) {
   const recent = useVisitorStore(recentStore);
   const { t } = usePublicLocale();
   const { entries, isLoading, hasError } = useResolvedVisitorExhibits(recent.value, isRoomsReady ? rooms : []);
   const available = entries.flatMap(entry => entry ? [entry] : []);
+  if (recent.value.length === 0 && !recent.error) return null;
   return <Paper component="section" aria-labelledby="recent-title" withBorder radius="md" p="md" mt="xl">
     <Group justify="space-between" mb="sm">
       <Title order={2} id="recent-title" size="h3">{t('ui.recent.title', 'Đã xem gần đây')}</Title>
-      <Button variant="default" onClick={() => recentStore.update(() => [])} disabled={recent.value.length === 0}>{t('ui.recent.clear', 'Xóa lịch sử')}</Button>
+      <Button variant="default" onClick={() => { onCleared(); recentStore.update(() => []); }} disabled={recent.value.length === 0}>{t('ui.recent.clear', 'Xóa lịch sử')}</Button>
     </Group>
     <VisitorStorageStatus error={recent.error} />
     {recent.value.length === 0 ? <Text c="dimmed">{t('ui.recent.empty', 'Chưa có hiện vật đã xem.')}</Text>

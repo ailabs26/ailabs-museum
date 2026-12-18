@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { installMuseumApi } from './fixtures/museumApi';
-import { roomA } from './fixtures/museumContent';
+import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
+import { envelope, roomA, roomB } from './fixtures/museumContent';
+import { publicRoomWithMediaResponse } from './fixtures/publicRoomWithMedia';
 
 test('public shell does not overflow across supported widths in both themes', async ({ page }) => {
   await installMuseumApi(page);
@@ -33,8 +34,8 @@ test('public shell does not overflow across supported widths in both themes', as
             action: bounds('a[aria-label="Vào không gian 3D"]'),
           };
         });
-        expect(positions.brand.right, `${theme} brand/nav at ${width}px`).toBeLessThanOrEqual(positions.navigation.left);
-        expect(positions.navigation.right, `${theme} nav/actions at ${width}px`).toBeLessThanOrEqual(positions.action.left);
+        expect(positions.navigation.right, `${theme} nav/brand at ${width}px`).toBeLessThanOrEqual(positions.brand.left);
+        expect(positions.brand.right, `${theme} brand/actions at ${width}px`).toBeLessThanOrEqual(positions.action.left);
       }
       if (capture) {
         await page.locator('header').screenshot({ path: `test-results/public-foundation-${capture}-${theme}-header-${width}.png` });
@@ -180,4 +181,34 @@ test('mobile Drawer continues the guided tour at its current exhibit and pauses 
   await expect(page.getByTestId('guided-status')).toHaveText('paused');
   await expect(page.getByTestId('guided-current')).toHaveText(roomA.exhibits[0].id);
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('footer links open the next page at the top and Back restores the old position', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: 'Bộ sưu tập 2D' }).click();
+  await expect(page).toHaveURL(/\/collection/);
+  await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  // Bấm lại đúng trang đang xem cũng phải đưa lên đầu.
+  await footer.getByRole('link', { name: 'Bộ sưu tập 2D' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test('footer gallery hangs published images only once the footer is reached', async ({ page }) => {
+  const requests = await installMuseumApi(page);
+  const url = 'https://media.example/tile.svg';
+  await page.route(url, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>' }));
+  await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, envelope({ ...roomB, exhibits: roomB.exhibits.map((exhibit) => ({ ...exhibit, image: { ...publicRoomWithMediaResponse.data.exhibits[0].image, url } })) })));
+  await page.goto('/collection');
+  await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeVisible();
+  const tiles = page.getByRole('contentinfo').locator('img');
+  await expect(tiles).toHaveCount(0);
+  expect(requests).not.toContain('/api/rooms/ceramics');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cổng Quản trị viên' }).scrollIntoViewIfNeeded();
+  await expect(tiles.first()).toBeVisible();
 });

@@ -74,3 +74,32 @@ test('mobile keeps the cover photo static and the CTA available', async ({ page 
   await expect(page.locator('[data-motion-depth] img')).toHaveCSS('transform', 'none');
   await expect(page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true })).toBeInViewport();
 });
+
+test('lower sections reveal on scroll in page order and stay readable with reduced motion', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/tour');
+  const cards = page.locator('#museum-catalogue li');
+  await expect(cards).toHaveCount(5);
+  const last = cards.last();
+  // Chưa cuộn tới: còn ẩn, chờ hiện.
+  await expect(last).not.toHaveAttribute('data-revealed');
+  await expect(last).toHaveCSS('opacity', '0');
+
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveAttribute('data-revealed', 'true');
+  await expect(last).toHaveCSS('animation-name', 'aura-reveal');
+  await expect(last).toHaveCSS('opacity', '1');
+  // Cùng một lượt thì thẻ sau hiện trễ hơn thẻ trước.
+  const delays = await cards.evaluateAll((items) => items
+    .filter((item) => item.getBoundingClientRect().top < innerHeight)
+    .map((item) => parseFloat(getComputedStyle(item).getPropertyValue('--aura-reveal-delay'))));
+  expect(delays).toEqual([...delays].sort((left, right) => left - right));
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(cards.last()).toHaveCSS('opacity', '1');
+  await expect(cards.last()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('html')).not.toHaveAttribute('data-reveal');
+});

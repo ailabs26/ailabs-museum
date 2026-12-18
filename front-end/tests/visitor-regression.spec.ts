@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRooms } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
 
@@ -84,7 +85,7 @@ test('favorite filter follows room back/forward and does not resurrect hidden ro
   await page.goto('/collection');
   await page.getByRole('button', { name: 'Yêu thích Hiện vật 1', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Chỉ hiện vật yêu thích trong phòng này' }).check();
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page.getByText(/Không có hiện vật yêu thích khớp/)).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { level: 3, name: 'Hiện vật 1', exact: true })).toBeVisible();

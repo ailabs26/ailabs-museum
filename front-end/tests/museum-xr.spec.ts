@@ -1,4 +1,4 @@
-import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, openMuseumScene, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -48,7 +48,7 @@ test('2D catalogue renders published images and permits deliberate 3D retry with
   await page.goto('/tour.html?room=sculpture');
   await expect(page.getByRole('img', { name: 'Ảnh hiện vật xuất bản' })).toBeVisible();
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   await page.evaluate(() => Reflect.set(window, 'block3d', false));
   await page.getByRole('button', { name: 'Thử lại 3D', exact: true }).click();
@@ -288,7 +288,7 @@ test('persistent WebGL failure exhausts only two deliberate retries and leaves r
   });
   await page.goto('/tour.html?room=sculpture');
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   for (let retry = 0; retry < 2; retry++) {
     await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible(sceneReady);
     await page.getByRole('button', { name: 'Thử lại 3D', exact: true }).click();

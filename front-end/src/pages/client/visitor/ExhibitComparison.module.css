@@ -7,3 +7,7 @@
 .name { overflow-wrap: anywhere; min-width: 0; }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; }
 .preview { min-height: 180px; border-radius: 12px; overflow: hidden; }
+
+/* Khay nổi ở đáy màn hình khi đang chọn hiện vật để so sánh. */
+.tray { position: sticky; bottom: 16px; z-index: 10; margin-top: 32px; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.5); }
+.trayEmpty { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -2,12 +2,8 @@
   position: relative; overflow: hidden;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
 }
-.card::before {
-  content: ''; position: absolute; inset: 0 auto 0 0; width: 4px;
-  background: var(--stat-accent, var(--mantine-color-blue-5));
-}
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .card:hover { transform: translateY(-3px); box-shadow: var(--mantine-shadow-md); }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(0, 0, 0, .04), 0 18px 40px rgba(0, 0, 0, .08); }
 }
 
 .deltaUp, .deltaDown {
@@ -18,3 +14,4 @@
 .deltaDown { color: var(--mantine-color-red-7); background: var(--mantine-color-red-light); }
 
 .spark { margin: 10px -4px -6px; }
+.value { font-family: var(--cms-font-display, inherit); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }

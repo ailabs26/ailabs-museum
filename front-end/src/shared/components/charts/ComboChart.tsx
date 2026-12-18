@@ -34,7 +34,7 @@ export function ComboChart({ categories, columns, line, height = 300, ariaLabel 
   const topPad = 8;
   const plotH = chartH - bottom - topPad;
   const band = categories.length ? (width - left) / categories.length : 0;
-  const barW = Math.min(28, band * 0.55);
+  const barW = Math.min(14, band * 0.4);
   const cx = (i: number) => left + band * i + band / 2;
   const y = (v: number) => topPad + (1 - v / top) * plotH;
   // Nhãn trục X thưa dần khi hẹp để không chồng lên nhau (~40px mỗi nhãn).
@@ -59,16 +59,16 @@ export function ComboChart({ categories, columns, line, height = 300, ariaLabel 
                 <title>{`${c} — ${columns.name}: ${v}, ${line.name}: ${line.data[i] ?? 0}`}</title>
                 {/* Vùng trong suốt cả cột danh mục để tooltip hiện khi rê chuột vào bất cứ đâu trong ngày. */}
                 <rect x={cx(i) - band / 2} y={topPad} width={band} height={plotH} fill="transparent" />
-                <rect x={cx(i) - barW / 2} y={y(v)} width={barW} height={Math.max(0, y(0) - y(v))} rx={3} fill={columns.color} />
+                <rect x={cx(i) - barW / 2} y={y(v)} width={barW} height={Math.max(0, y(0) - y(v))} rx={Math.min(7, barW / 2)} fill={columns.color} />
                 {i % labelEvery === 0 && (
                   <text x={cx(i)} y={chartH - 6} textAnchor="middle" fill={ink}>{c}</text>
                 )}
               </g>
             );
           })}
-          <path d={path} fill="none" stroke={line.color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />
+          <path d={path} fill="none" stroke={line.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />
           {line.data.map((v, i) => (
-            <circle key={categories[i] ?? i} cx={cx(i)} cy={y(v)} r={4} fill={line.color} pointerEvents="none" />
+            <circle key={categories[i] ?? i} cx={cx(i)} cy={y(v)} r={3} fill="var(--cms-surface, #fff)" stroke={line.color} strokeWidth={2} pointerEvents="none" />
           ))}
         </svg>
       )}

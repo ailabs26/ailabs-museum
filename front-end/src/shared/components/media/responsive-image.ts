@@ -41,6 +41,12 @@ export function mediaVariantUrl(url: string, width: number): string {
   }
 }
 
+/** Bản thu nhỏ bé nhất (ảnh gốc nếu chưa có): đủ cho nền làm mờ và ảnh thumbnail. */
+export function smallestImageUrl(url: string, { width, variantWidths }: ResponsiveSource): string {
+  const smallest = variantWidths?.length ? Math.min(...variantWidths) : undefined;
+  return smallest && width && smallest < width ? mediaVariantUrl(url, smallest) : url;
+}
+
 /** `srcset` gồm các bản thu nhỏ + ảnh gốc ở độ rộng thật; `undefined` khi ảnh chưa có bản thu nhỏ. */
 export function imageSrcSet(url: string, source: ResponsiveSource): string | undefined {
   const { width, variantWidths } = source;
