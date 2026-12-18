@@ -1,0 +1,175 @@
+{
+  "reviewBy": "2027-01-31",
+  "note": "Advisory high/critical được chấp nhận tạm thời vì bản vá cần nâng major. Mỗi mục ghi gói lỗi, mã GHSA và lý do. Cổng deploy/scripts/audit-gate.mjs chặn mọi advisory khác và tự đỏ khi quá reviewBy. Thêm mục mới phải qua review.",
+  "back-end": [
+    {
+      "package": "glob",
+      "advisories": [
+        "GHSA-5j98-mcp5-4vw2"
+      ],
+      "reason": "Chỉ trong công cụ dev @nestjs/cli 10, không vào image. Bản vá cần @nestjs/cli 12, làm cùng đợt nâng NestJS."
+    },
+    {
+      "package": "multer",
+      "advisories": [
+        "GHSA-q7qp-rjg7-q26m"
+      ],
+      "reason": "Chạy thật nhưng không áp dụng: lỗ hổng cần fileFilter bất đồng bộ, MediaFileInterceptor không dùng fileFilter. Bản vá ở multer 2.5, nhưng từ 2.4 multer đổi thông báo \"Unexpected field\" nên NestJS 10 trả 500 cho upload sai field (test admin-media-http chặn). Giữ 2.3.0 (đã vá 5 lỗ hổng khác) cho tới khi nâng NestJS."
+    },
+    {
+      "package": "picomatch",
+      "advisories": [
+        "GHSA-c2c7-rcm5-vvqj"
+      ],
+      "reason": "Chỉ trong công cụ dev (@nestjs/cli 10 qua @angular-devkit), không vào image. Bản vá cần @nestjs/cli 12, làm cùng đợt nâng NestJS."
+    },
+    {
+      "package": "sharp",
+      "advisories": [
+        "GHSA-f88m-g3jw-g9cj",
+        "GHSA-rgj7-g3m4-5g8c",
+        "GHSA-wq5f-xc86-pv6w"
+      ],
+      "reason": "Chạy thật: xử lý ảnh upload qua CMS (chỉ tài khoản đã đăng nhập). Bản vá nằm ở sharp 0.35 (đổi libvips/libheif/librsvg đi kèm). Nâng ở PR riêng, kiểm lại ảnh biến thể (image-variant.service) trước khi merge."
+    },
+    {
+      "package": "tmp",
+      "advisories": [
+        "GHSA-ph9p-34f9-6g65"
+      ],
+      "reason": "Chỉ trong công cụ dev @nestjs/cli 10 (inquirer/external-editor), không vào image. Bản vá cần @nestjs/cli 12, làm cùng đợt nâng NestJS."
+    }
+  ],
+  "front-end": [
+    {
+      "package": "react-router",
+      "advisories": [
+        "GHSA-x8j4-g9rr-8j87"
+      ],
+      "reason": "Chạy thật, nhưng chỉ khớp route với đường dẫn của trang. Bản vá chỉ có ở React Router 7 (đổi major), nâng ở PR riêng."
+    },
+    {
+      "package": "tinypool",
+      "advisories": [
+        "GHSA-5gmw-xhrv-c9v3",
+        "GHSA-85c8-ppgw-ccpr"
+      ],
+      "reason": "Phụ thuộc của Vitest 2, chỉ dùng khi chạy test. Bản vá cần Vitest 5."
+    },
+    {
+      "package": "vite",
+      "advisories": [
+        "GHSA-587h-7wmj-h5pm",
+        "GHSA-p4f5-76q4-ffq7"
+      ],
+      "reason": "Bản vite cũ lồng trong Vitest 2, chỉ dùng khi chạy test, không vào bản build. Bản vá cần Vitest 5. Không mở dev server ra mạng."
+    },
+    {
+      "package": "vitest",
+      "advisories": [
+        "GHSA-5xrq-8626-4rwp"
+      ],
+      "reason": "Chỉ dùng khi chạy test, không vào bản build; lỗ hổng cần bật Vitest UI. Bản vá cần Vitest 5."
+    },
+    {
+      "package": "zod",
+      "advisories": [
+        "GHSA-mrhx-c7xc-m3w5"
+      ],
+      "reason": "Chạy thật, kiểm dữ liệu từ API của chính dự án. Bản vá chỉ có ở zod 4 (đổi API), nâng ở PR riêng cùng mobile."
+    }
+  ],
+  "mobile": [
+    {
+      "package": "@xmldom/xmldom",
+      "advisories": [
+        "GHSA-27p8-2357-5qqv",
+        "GHSA-2v35-w6hq-6mfw",
+        "GHSA-4w3w-2rp5-g8jm",
+        "GHSA-8344-3jmq-59r6",
+        "GHSA-93r5-fhx6-vmg9",
+        "GHSA-965w-775f-mr7g",
+        "GHSA-c7q8-3ch8-vqpv",
+        "GHSA-f6ww-3ggp-fr8h",
+        "GHSA-j759-j44w-7fr8",
+        "GHSA-w2rr-34g9-rvrj",
+        "GHSA-wh4c-j3r5-mjhp",
+        "GHSA-x4fp-j954-r2f4",
+        "GHSA-x6wf-f3px-wcqx"
+      ],
+      "reason": "Dùng trong công cụ Expo (config plugin, expo-updates) khi dựng app, không xử lý dữ liệu người dùng. Bản vá đi cùng nâng Expo SDK 58."
+    },
+    {
+      "package": "decode-uri-component",
+      "advisories": [
+        "GHSA-qr28-fpjm-wq7f"
+      ],
+      "reason": "Qua query-string 7 trong app; chỉ đọc chuỗi query do app tự tạo. Bản vá cần query-string 10 (đổi major), nâng ở PR riêng."
+    },
+    {
+      "package": "image-size",
+      "advisories": [
+        "GHSA-5p2g-fcmc-qvqq",
+        "GHSA-w3rx-r6r6-pgpr"
+      ],
+      "reason": "Metro/@expo/cli đọc kích thước ảnh asset của chính dự án khi dựng app. Bản vá đi cùng nâng Expo SDK."
+    },
+    {
+      "package": "minimatch",
+      "advisories": [
+        "GHSA-cf2h-pxjq-68xw"
+      ],
+      "reason": "Chỉ trong công cụ dựng app (mẫu glob do dự án viết). Bản vá đi cùng nâng Expo SDK."
+    },
+    {
+      "package": "node-fetch",
+      "advisories": [
+        "GHSA-r683-j2x4-v87g"
+      ],
+      "reason": "Chuỗi phụ thuộc cũ của expo-three (@expo/browser-polyfill → fbjs → isomorphic-fetch); app React Native dùng fetch có sẵn. Bản vá cần expo-three mới, đi cùng nâng Expo SDK."
+    },
+    {
+      "package": "postcss",
+      "advisories": [
+        "GHSA-6g55-p6wh-862q",
+        "GHSA-r28c-9q8g-f849"
+      ],
+      "reason": "Chỉ dùng khi dựng app, xử lý CSS của chính dự án. Bản vá đi cùng nâng Expo SDK."
+    },
+    {
+      "package": "tar",
+      "advisories": [
+        "GHSA-23hp-3jrh-7fpw",
+        "GHSA-343g-5v7x-x325",
+        "GHSA-34x7-hfp2-rc4v",
+        "GHSA-5qxq-cgm8-6j7r",
+        "GHSA-7c32-79xj-j3jp",
+        "GHSA-83g3-92jg-28cx",
+        "GHSA-8qq5-rm4j-mr97",
+        "GHSA-8x88-c5mf-7j5w",
+        "GHSA-9239-v992-p74f",
+        "GHSA-9hmx-4f52-v64x",
+        "GHSA-9ppj-qmqm-q256",
+        "GHSA-ffhw-4r4q-5cwv",
+        "GHSA-gvrf-jx37-rjv5",
+        "GHSA-hqgx-p3r3-2cfg",
+        "GHSA-mhqm-9wj8-w7r4",
+        "GHSA-mpg7-vg3p-wc3m",
+        "GHSA-qffp-2rhf-9h96",
+        "GHSA-qv2w-fc3h-pm27",
+        "GHSA-r292-9mhp-454m",
+        "GHSA-r6q2-hw4h-h46w",
+        "GHSA-wpwg-r92p-fjjh",
+        "GHSA-xm6h-2993-3ch9"
+      ],
+      "reason": "@expo/cli dùng khi tải và giải nén template/bản dựng, không nằm trong app. Bản vá cần tar 8 qua @expo/cli mới, đi cùng nâng Expo SDK."
+    },
+    {
+      "package": "zod",
+      "advisories": [
+        "GHSA-mrhx-c7xc-m3w5"
+      ],
+      "reason": "Chạy thật, kiểm dữ liệu từ API của chính dự án. Bản vá chỉ có ở zod 4 (đổi API), nâng ở PR riêng cùng front-end."
+    }
+  ]
+}

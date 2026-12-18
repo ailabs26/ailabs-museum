@@ -1,0 +1,15 @@
+# Lỗ hổng HIGH/CRITICAL trong image được chấp nhận tạm thời. deploy/scripts/scan-images.sh truyền file này cho Trivy
+# (--ignorefile). Mỗi dòng có hạn exp:, quá hạn Trivy báo lại và job containers đỏ. Thêm mục mới phải qua review.
+
+# Back-end: sharp 0.34 kéo theo libvips, libheif, librsvg có lỗ hổng. Bản vá ở sharp 0.35, nâng ở PR riêng và kiểm lại
+# ảnh biến thể. Cùng lý do với mục sharp trong npm-audit-allowlist.json.
+GHSA-f88m-g3jw-g9cj exp:2027-01-31
+GHSA-rgj7-g3m4-5g8c exp:2027-01-31
+GHSA-wq5f-xc86-pv6w exp:2027-01-31
+
+# Back-end: multer 2.3.0 (cùng GHSA-q7qp-rjg7-q26m trong npm-audit-allowlist.json). Lỗ hổng cần fileFilter bất đồng bộ,
+# MediaFileInterceptor không dùng. Multer 2.4+ đổi thông báo lỗi khiến NestJS 10 trả 500; hết khi nâng NestJS.
+CVE-2026-113872 exp:2027-01-31
+
+# Back-end: libc6 của gcr.io/distroless/nodejs24-debian13. Debian chưa phát hành bản vá; image nền tự cập nhật khi có.
+CVE-2026-146838 exp:2027-01-31

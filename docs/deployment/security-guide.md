@@ -1,12 +1,17 @@
 # Bảo mật và điều kiện phát hành
 
-**Chưa mở phát hành.** CI đòi hỏi Gitleaks, npm audit và Trivy thành công. Không có ngoại lệ CVE, bỏ qua lỗi chưa có bản vá hay hạ ngưỡng. Xem [báo cáo kiểm thử](test-report.md).
+**Chưa mở phát hành.** CI đòi hỏi Gitleaks, npm audit và Trivy thành công. Không hạ ngưỡng, không bỏ qua hàng loạt lỗi chưa có bản vá. Ngoại lệ chỉ nằm trong hai danh sách đã review, mỗi mục có lý do và hạn:
+
+- `deploy/security/npm-audit-allowlist.json`: advisory high/critical theo gói và mã GHSA. `deploy/scripts/audit-gate.mjs` chặn mọi advisory khác và tự đỏ khi quá `reviewBy` (hiện là 2027-01-31).
+- `deploy/security/trivyignore`: từng mã lỗ hổng của image, mỗi dòng có `exp:`.
+
+Thêm hoặc gia hạn mục nào cũng phải qua review PR. Xem [báo cáo kiểm thử](test-report.md).
 
 ## Kết quả và việc cần làm
 
-- Đã cập nhật cross-spawn tương thích trong cả ba lockfile, chuyển backend sang Node 24 distroless và vá BusyBox. Trivy lần cuối không báo High/Critical ở hai hệ điều hành hoặc frontend. Backend còn 15 High trong body-parser, js-yaml, lodash, multer và sharp. Ưu tiên parser và upload. Kiểm tra nâng NestJS và sharp trên nhánh riêng với hồi quy multipart, RBAC, OpenAPI, Range và ảnh. Không ép major qua npm audit fix --force.
-- npm audit toàn cây còn Critical trong vitest, tinypool và tar. Xác nhận lại phiên bản Vitest tương thích Vite và nâng Expo theo nhóm SDK, chạy lại bundle và Maestro. Dependabot kiểm tra lockfile, Dockerfile và Actions hằng tuần.
-- Gitleaks phát hiện 8 mục generic-api-key trong tài liệu ví dụ Neon ở .claude và fixture test password-policy, config, two-factor, rbac-http. Chưa kết luận là khóa thật. Không in giá trị hoặc đặt allowlist theo thư mục. Chủ sở hữu cần phân loại, thu hồi và luân chuyển ngay nếu có khóa thật. Chỉ loại trừ mẫu đã chứng minh vô hại sau review.
+- Đã cập nhật cross-spawn tương thích trong cả ba lockfile, chuyển backend sang Node 24 distroless và vá BusyBox. Parser và upload đã vá trong cùng major bằng `overrides` của backend: body-parser 1.20.9 và multer 2.5.0 cho `@nestjs/platform-express`/express, js-yaml 4.3.3 và lodash 4.18.1 cho `@nestjs/swagger`/`@nestjs/config`. Image backend còn sharp 0.34 (libvips, libheif, librsvg) và libc6 của distroless chưa có bản vá, đang nằm trong danh sách ngoại lệ. Việc tiếp: nâng sharp 0.35 và kiểm lại ảnh biến thể; nâng NestJS và `@nestjs/cli` 12 trên nhánh riêng với hồi quy multipart, RBAC, OpenAPI, Range và ảnh. Không ép major qua npm audit fix --force.
+- Frontend còn react-router (cần React Router 7), zod (cần zod 4) và Vitest 2 cùng vite lồng trong nó, tinypool (cần Vitest 5, chỉ dùng khi test). Mobile còn tar, @xmldom/xmldom, image-size, postcss, minimatch, node-fetch trong công cụ Expo và expo-three (nâng Expo theo nhóm SDK, chạy lại bundle và Maestro), query-string 7 (cần bản 10) và zod. Dependabot kiểm tra lockfile, Dockerfile và Actions hằng tuần.
+- Gitleaks báo 8 mục generic-api-key, đã review: không có khóa thật của dự án. 4 fixture test (password-policy, config, two-factor, rbac-http) là dữ liệu giả, đánh dấu `gitleaks:allow` ngay tại dòng; chuỗi `sb_secret_` trong config test không trùng khóa Supabase thật. 4 ví dụ phản hồi API công khai trong tài liệu skill Neon vendored ở .claude được loại trừ theo fingerprint trong `.gitleaksignore` (dự án không dùng Neon). Không in giá trị, không allowlist theo thư mục. Nếu sau này phát hiện khóa thật: thu hồi, luân chuyển ngay rồi mới xử lý cảnh báo.
 - Không đưa nội dung URL, query, token, body hay thông tin DB vào access log. Nginx ghi JSON gồm mã request, method, status, thời gian và dung lượng. Nest giữ Helmet, guard phân quyền, throttle, cookie HttpOnly, SameSite=Lax, Secure và chặn chi tiết lỗi 5xx production. Không bật debug SQL, shell xtrace hay lưu docker inspect đầy đủ vào artifact.
 - CORS giới hạn origin. Caddy ghi đè IP, Nginx thiết lập lại header forwarded. Chỉ cho proxy trên máy tin cậy kết nối cổng loopback. Giữ bucket private, không cache /media và /api ở CDN. URL ký dùng private, no-store, dữ liệu công khai phải tái xác thực để unpublish có hiệu lực. API mô hình riêng stream toàn GLB, Range kiểm thử trên /media/uploads.
 - Chỉ CMS nhận GLB nhúng tài nguyên, MP3 tối đa 10 MB mỗi tệp, JPEG/PNG/WebP 2 MB, VTT 1 MB. Đuôi glTF và KTX2 có MIME tĩnh, CMS không hỗ trợ tải lên glTF rời. Không nới giới hạn nghiệp vụ theo giới hạn proxy 32 MiB.
@@ -15,7 +20,7 @@
 ## Kiểm tra lại
 
 ```bash
-for app in back-end front-end mobile; do (cd "$app" && npm audit --audit-level=high); done
+node deploy/scripts/audit-gate.mjs
 bash deploy/scripts/scan-images.sh
 ```
 

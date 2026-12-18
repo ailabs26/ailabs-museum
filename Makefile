@@ -24,6 +24,7 @@ validate:
 	API_ENV_FILE=.env.example BACKEND_DIGEST=sha256:$$(printf '%064d' 1) FRONTEND_DIGEST=sha256:$$(printf '%064d' 2) docker compose --env-file /dev/null -p aura-check -f compose.yaml -f compose.prod.yaml config -q
 	for file in start.sh deploy/*/*.sh back-end/tools/db/backup*.sh; do bash -n "$$file" || exit 1; done
 	node --check deploy/scripts/preflight.cjs
+	node --check deploy/scripts/audit-gate.mjs
 	node --check deploy/tests/smoke.mjs
 	node --check deploy/tests/browser.mjs
 deploy:

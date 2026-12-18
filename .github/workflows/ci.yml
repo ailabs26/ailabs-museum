@@ -199,14 +199,11 @@ jobs:
       - name: Scan tracked tree
         run: |
           docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 dir /repo --redact --no-banner
+      # Chặn mọi advisory high/critical trừ mục đã chấp nhận (kèm lý do, hạn xem lại) trong
+      # deploy/security/npm-audit-allowlist.json.
       - name: Audit all lockfiles
         if: ${{ !cancelled() }}
-        run: |
-          result=0
-          for app in back-end front-end mobile; do
-            (cd "$app" && npm audit --audit-level=high) || result=1
-          done
-          exit "$result"
+        run: node deploy/scripts/audit-gate.mjs
 
   containers:
     runs-on: ubuntu-latest
