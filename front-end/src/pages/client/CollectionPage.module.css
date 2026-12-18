@@ -20,21 +20,31 @@
 .toolbarInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 0 32px; height: var(--bar); padding: 0 var(--public-gutter) 10px; }
 .stageLoading { min-height: clamp(620px, 100svh, 1200px); background: #0b0907; }
 .toolbarRight { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.search { flex: 1; min-width: 0; }
+.toolbarRight { justify-content: flex-end; }
+/*
+ * Ô tìm kiếm gọn như thanh tìm của Apple: bình thường chỉ là kính lúp, bấm vào (hoặc đang có từ khóa) thì giãn ra
+ * mượt và hiện gạch chân. Vùng bấm luôn đủ 44px; chữ gợi ý chỉ hiện khi đã giãn.
+ */
+.search { flex: 0 1 44px; min-width: 44px; transition: flex-basis .55s var(--aura-motion-reveal); }
+.search:is(:focus-within, [data-filled]) { flex-basis: 100%; }
 .searchInput {
   min-height: 46px;
-  padding-left: 34px !important;
+  padding-left: 44px !important;
   border: 0;
   border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--public-ink);
   font-size: 15px;
-  transition: border-color .25s ease;
+  cursor: pointer;
+  transition: border-color .4s ease;
 }
-.searchInput:is(:hover, :focus) { border-bottom-color: currentColor; }
-.searchInput::placeholder { color: var(--public-muted); }
-.search :global(.mantine-Input-section[data-position='left']) { width: 28px; color: var(--public-muted); }
+.search:is(:focus-within, [data-filled]) .searchInput { cursor: text; border-bottom-color: rgba(246, 239, 226, .28); }
+.searchInput:focus { border-bottom-color: currentColor !important; }
+.searchInput::placeholder { color: var(--public-muted); opacity: 0; transition: opacity .3s ease; }
+.search:focus-within .searchInput::placeholder { opacity: 1; transition-delay: .2s; }
+.search :global(.mantine-Input-section[data-position='left']) { width: 44px; color: var(--public-ink); pointer-events: none; transition: color .3s ease; }
+.search:not(:focus-within, [data-filled]):hover :global(.mantine-Input-section[data-position='left']) { color: var(--public-forest); }
 .clearSearch { width: 44px; height: 44px; color: var(--public-ink); }
 .refresh { color: var(--public-ink); }
 .refresh:hover:not(:disabled), .clearSearch:hover { background: var(--public-sand); }

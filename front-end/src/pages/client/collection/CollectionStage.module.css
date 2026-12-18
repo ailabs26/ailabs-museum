@@ -78,7 +78,12 @@
 .roomTitle { margin: 0; color: inherit; font: 400 clamp(2rem, 4.4vw, 4rem)/1 var(--public-font-display); letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
 /* Nút chọn phòng ngay phía trên đã ghi tên phòng. */
 .stage[data-art] .roomTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.count { margin: 6px 0 0; color: var(--public-muted); font: 400 14px/1.4 var(--public-font-body); }
+/* Số hiện vật như chú thích nhỏ trên tường bảo tàng: chữ in hoa giãn, nhạt, có vạch mảnh dẫn vào. */
+.count {
+  display: inline-flex; align-items: center; gap: 12px; margin: 10px 0 0;
+  color: var(--public-muted); opacity: .72; font: 500 11px/1.4 var(--public-font-body); letter-spacing: .16em; text-transform: uppercase;
+}
+.count::before { content: ''; width: 28px; height: 1px; background: currentColor; opacity: .6; }
 .name {
   width: fit-content;
   max-width: min(100%, 11ch);

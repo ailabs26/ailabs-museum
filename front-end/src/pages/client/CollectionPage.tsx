@@ -104,9 +104,9 @@ export function CollectionPage() {
           {rooms.data && rooms.data.length > 0 && <>
             <RoomPicker rooms={rooms.data} selectedSlug={selectedSlug} onSelect={handleSelectRoom} />
             <div className={classes.toolbarRight}>
-              <TextInput ref={searchRef} className={classes.search} classNames={{ input: classes.searchInput }}
+              <TextInput ref={searchRef} className={classes.search} classNames={{ input: classes.searchInput }} wrapperProps={{ 'data-filled': query ? true : undefined }}
                 value={query} onChange={(e) => setQuery(e.currentTarget.value)}
-                placeholder={t('ui.collection.search', 'Tìm hiện vật theo tên hoặc từ khóa…')} aria-label={t('ui.collection.search-aria', 'Tìm kiếm hiện vật')}
+                placeholder={t('ui.collection.search', 'Tìm hiện vật…')} aria-label={t('ui.collection.search-aria', 'Tìm kiếm hiện vật')}
                 leftSection={<IconSearch size={18} aria-hidden="true" />}
                 rightSectionWidth={query ? 46 : undefined}
                 rightSection={query && (
@@ -211,7 +211,7 @@ export function CollectionPage() {
       </div>
       {!noLocalMatch && globalSearch}
       <div className={classes.content}>
-        <div className={classes.visitorPanel}>
+        <div className={classes.visitorPanel} data-motion="reveal">
           <RecentlyViewed rooms={rooms.data ?? []} isRoomsReady={rooms.isSuccess} onCleared={() => titleRef.current?.focus()} />
         </div>
         {reportTarget && <PublicReportModal key={`${reportTarget.exhibitId}:${reportTarget.reportedRevisionId}`}
