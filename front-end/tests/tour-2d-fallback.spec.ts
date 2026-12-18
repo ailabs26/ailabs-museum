@@ -1,4 +1,4 @@
-import { chooseTourRoom, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, closeZoomedDetail, openMuseumScene, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
@@ -13,6 +13,7 @@ test('[F02] panel link follows selected exhibit and navigates to readable 2D det
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[1].id}`);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 3');
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[2].id}`);
+  await closeZoomedDetail(page);
   await chooseTourRoom(page, 'ceramics');
   await expect(link).toHaveCount(0);
   await selectMuseumExhibit(page, 'Xem chi tiết Bình gốm');
@@ -37,7 +38,7 @@ for (const failure of ['webgl', 'context', 'chunk']) {
       if (failure === 'chunk') await page.route('**/*MuseumScene*', (route) => route.abort());
       await page.goto('/tour?room=sculpture');
       if (selected) await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-      await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+      await openMuseumScene(page);
       if (failure === 'context') {
         const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
         await expect(canvas).toBeVisible({ timeout: 15_000 });
