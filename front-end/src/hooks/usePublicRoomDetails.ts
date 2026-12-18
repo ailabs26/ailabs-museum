@@ -3,12 +3,14 @@ import { museumService } from '@/services/museum.service';
 import type { RoomSummary } from '@/validations/roomSchema';
 
 /**
- * Chi tiết nhiều phòng cùng lúc để lấy ảnh đại diện. Dùng chung cache với trang đang xem nhưng không tự
- * làm mới hay thử lại thay cho trang đó. Kết quả theo đúng thứ tự `rooms`.
+ * Chi tiết nhiều phòng cùng lúc để lấy ảnh đại diện; không tự làm mới hay thử lại thay cho trang. Kết quả theo
+ * đúng thứ tự `rooms`. Mặc định dùng chung cache với trang đang xem (`museum-tour`). Phần tử sống suốt mọi trang
+ * (chân trang) phải dùng cache riêng: nếu cùng theo dõi request của trang, request đó không còn bị hủy khi
+ * khách đổi phòng hay rời trang.
  */
-export function usePublicRoomDetails(rooms: readonly RoomSummary[], enabled: boolean) {
+export function usePublicRoomDetails(rooms: readonly RoomSummary[], enabled: boolean, scope: 'museum-tour' | 'museum-footer' = 'museum-tour') {
   return useQueries({ queries: rooms.map((room) => ({
-    queryKey: ['museum-tour', 'room', room.id, room.slug],
+    queryKey: [scope, 'room', room.id, room.slug],
     meta: { public: true },
     queryFn: ({ signal }: { signal: AbortSignal }) => museumService.getRoom(room, signal),
     enabled,

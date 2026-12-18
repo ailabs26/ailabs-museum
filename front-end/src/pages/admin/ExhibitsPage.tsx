@@ -599,7 +599,7 @@ export function ExhibitsPage() {
 
   const refreshLifecycleQueries = () => Promise.all([
     ['admin-exhibits'], ['admin-exhibit-detail'], ['rooms'], ['rooms-all-select'],
-    ['moderation'], ['museum-tour'], ['public-room'],
+    ['moderation'], ['museum-tour'], ['museum-footer'], ['public-room'],
   ].map(queryKey => queryClient.invalidateQueries({ queryKey })));
 
   const selection = useRowSelection(`${page}|${search}|${statusFilter}|${roomFilter}|${trash}`);

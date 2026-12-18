@@ -11,6 +11,8 @@ export interface TourRoomPickerProps {
   /** Ảnh thật của phòng đang chọn (nếu có), hiện trong ô cửa mở thay cho ảnh không gian chung. */
   cover?: ResponsiveImage;
   onSelect: (slug: string) => void;
+  /** Tên phòng theo chi tiết vừa tải (mới hơn danh sách phòng); không có thì dùng tên trong danh sách. */
+  activeName?: string;
   /** Nút vào phòng, đặt ngay trong ô cửa đang mở. */
   children?: ReactNode;
 }
@@ -35,7 +37,7 @@ function RoomCover({ image }: { image: ResponsiveImage }) {
  * Chỉ dùng danh sách phòng đã có (không tải chi tiết các phòng khác).
  */
 export const TourRoomPicker = forwardRef<HTMLHeadingElement, TourRoomPickerProps>(function TourRoomPicker(
-  { rooms, selectedSlug, cover, onSelect, children }, headingRef,
+  { rooms, selectedSlug, cover, onSelect, activeName, children }, headingRef,
 ) {
   const { t } = usePublicLocale();
   const hallRef = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export const TourRoomPicker = forwardRef<HTMLHeadingElement, TourRoomPickerProps
               })}
             </div>
             {active && <div key={active.id} className={classes.welcome}>
-              <h2 className={classes.roomName}>{active.name}</h2>
+              <h2 className={classes.roomName}>{activeName ?? active.name}</h2>
               {children}
             </div>}
             <div className={classes.floor} aria-hidden="true" />

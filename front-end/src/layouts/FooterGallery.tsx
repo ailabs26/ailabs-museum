@@ -43,7 +43,7 @@ export function FooterGallery() {
     staleTime: Infinity,
     retryOnMount: false,
   });
-  const queries = usePublicRoomDetails((rooms.data ?? []).slice(0, MAX_ROOMS), isVisible);
+  const queries = usePublicRoomDetails((rooms.data ?? []).slice(0, MAX_ROOMS), isVisible, 'museum-footer');
   // Đợi đủ các phòng rồi mới treo tranh, để tranh không đổi chỗ giữa chừng.
   const tiles = isVisible && queries.every((query) => !query.isLoading) ? interleave(queries.flatMap((query) => query.data ?? [])) : [];
 
