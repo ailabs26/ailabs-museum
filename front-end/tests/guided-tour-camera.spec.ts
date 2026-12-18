@@ -316,7 +316,7 @@ test('a replacement GLB clears an obsolete render failure for the same exhibit',
   const gate = new Promise<void>(resolve => { release = resolve; });
   let fixtures!: Awaited<ReturnType<typeof installFiveModels>>;
   await open(page, true, 'sculpture', async () => { fixtures = await installFiveModels(page, { gate }); });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const prototype = Object.getPrototypeOf(Object.getPrototypeOf(scene)) as Object3D;
