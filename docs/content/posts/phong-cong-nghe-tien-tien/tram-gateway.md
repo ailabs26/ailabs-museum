@@ -2,21 +2,39 @@
 coverMediaId: 0c797721-385a-423c-91dc-fbe6a5ba0a62
 ---
 
-# Gateway qua bản thiết kế hai khoang quanh Mặt Trăng
+# Gateway và bản thiết kế một bến đỗ quanh Mặt Trăng
 
-_Những tấm pin xòe ra ở một đầu, các cửa ghép tàu tập trung quanh một thân trụ ở đầu kia. Mô hình Gateway cho thấy hai nhu cầu đầu tiên của một trạm xa Trái Đất._
+_Một đầu trạm xòe ra hai cánh pin lớn. Đầu kia có những cửa tròn hướng về nhiều phía. Chỉ cần đi từ đầu này sang đầu kia trên mô hình Gateway, ta có thể hình dung hai việc khó nhất khi làm một trạm ở xa Trái Đất. Làm thế nào để đưa trạm đến đúng quỹ đạo và đón các tàu ghé lại?_
 
-Trong phương án thiết kế của NASA, hai bộ phận tạo nên phần lõi của Gateway mang tên viết tắt PPE và HALO. Một bộ phận cung cấp năng lượng và lực đẩy. Bộ phận còn lại tạo không gian kín cho con người và hàng tiếp tế.
+## Một điểm hẹn trên quỹ đạo
 
-## Đi theo đường điện và đường đi của phi hành đoàn
+Trong phương án NASA giới thiệu năm 2024, Gateway là trạm trung chuyển trên quỹ đạo quanh Mặt Trăng. Tàu chở người, tàu tiếp tế và phương tiện đưa phi hành gia xuống bề mặt có thể gặp nhau tại đây. Người và vật tư sẽ đi qua các cửa ghép nối giữa những phương tiện có hành trình rất khác nhau.
 
-Từ các dàn pin lớn, điện đi tới thiết bị trên trạm và hệ thống đẩy điện của PPE. Hệ thống này tạo lực đẩy nhỏ trong thời gian dài để điều chỉnh chuyển động của trạm trên quỹ đạo.
+Bản dựng trong phòng tập trung vào phần lõi gồm hai mô-đun, thường được gọi bằng tên viết tắt PPE và HALO. Hình dáng của mỗi phần gắn với một nhiệm vụ riêng. Nhìn từ xa, cách dễ nhất để phân biệt chúng là tìm nơi gắn các dàn pin.
 
-Ở phía HALO, các cửa nối cho phép tàu ghép vào khoang. Qua đó, phi hành gia có thể chuyển hàng từ tàu tiếp tế vào khu sinh hoạt. Hai tuyến đường cùng hiện diện trên mô hình, một tuyến dành cho năng lượng, tuyến kia dành cho con người. Đây là hình dựng phương án thiết kế, chưa phải ảnh một trạm đang vận hành.
+## Điện có thể đẩy một trạm vũ trụ đi bằng cách nào?
+
+Phần mang tên PPE đảm nhiệm việc cấp điện và tạo lực đẩy. Các tấm pin biến ánh sáng Mặt Trời thành điện. Ngoài việc nuôi thiết bị trên trạm, điện còn cấp cho những động cơ sử dụng khí xenon.
+
+Trong động cơ điện kiểu Hall, các nguyên tử xenon bị lấy bớt electron để trở thành ion mang điện tích dương. Điện trường gia tốc các ion về phía sau. Khi dòng hạt rời động cơ, trạm nhận một lực đẩy theo hướng ngược lại. Mỗi lúc lực ấy khá nhỏ, nhưng duy trì đủ lâu có thể tạo ra thay đổi lớn về vận tốc. Đó là một cách điều chỉnh quỹ đạo mà vẫn tiết kiệm chất đẩy.
+
+## Phía bên kia của cánh cửa tròn
+
+HALO là khoang có áp suất dành cho sinh hoạt và hậu cần. Hãy hình dung hai tàu ghép vào hai cửa khác nhau. Sau khi kiểm tra độ kín và cân bằng áp suất, phi hành đoàn có thể mở cửa, chuyển hàng qua khoang giữa rồi sang tàu kia mà không cần ra ngoài chân không. Trên bản thiết kế, những vòng tròn nhỏ ấy quyết định cả lối đi bên trong và khoảng trống cần dành cho tàu ở bên ngoài.
+
+## Bản thiết kế ghi lại thời điểm nào?
+
+Ngày 24 tháng 3 năm 2026, NASA thông báo dự định tạm dừng Gateway theo cấu hình khi đó, chuyển trọng tâm sang hạ tầng trên bề mặt Mặt Trăng và tận dụng lại những thiết bị phù hợp. Mô hình ở đây lưu lại phương án trạm trên quỹ đạo trước thay đổi ấy. Các thao tác ghép tàu và di chuyển bên trong là tình huống dự kiến trong thiết kế.
 
 [Xem hiện vật trong bảo tàng](/e/5130f839-bde6-47b3-a215-fbc4dea173ff)
 
 ## Nguồn và hình ảnh
+
+[NASA · Nguyên lý động cơ đẩy điện trên Gateway](https://www.nasa.gov/humans-in-space/the-propulsion-were-supplying-its-electrifying/)
+
+[NASA · Kiến trúc hệ thống đẩy và tiếp nhiên liệu](https://ntrs.nasa.gov/citations/20230009613)
+
+[NASA · Thông báo điều chỉnh kế hoạch ngày 24 tháng 3 năm 2026](https://www.nasa.gov/news-release/nasa-unveils-initiatives-to-achieve-americas-national-space-policy/)
 
 [NASA · Thiết kế các mô-đun Gateway](https://www.nasa.gov/wp-content/uploads/2024/03/gateway-for-town-hall.pdf#page=22)
 

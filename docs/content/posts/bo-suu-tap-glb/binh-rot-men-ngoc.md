@@ -2,21 +2,35 @@
 coverMediaId: 39bc4afe-ef95-4727-85dd-7c99a3741978
 ---
 
-# Bình rót men ngọc và nét hoa chìm dưới lớp men
+# Bình rót men ngọc và những cánh hoa hiện lên trong lò nung
 
-_Trên chiếc bình Việt Nam thế kỷ XIII–XIV của Minneapolis Institute of Art, dải hoa lá hiện ra nhờ những chỗ men đọng dày hơn trong lòng nét khắc._
+_Trên bầu bình, một nét xanh ô liu chạy dọc theo cánh lá. Người thợ gốm đã tạo ra nét đậm ấy bằng cách khoét bớt một ít đất ngay dưới lớp men._
 
-Nắp bình khum thấp, trên đỉnh có một núm nhỏ hình vòng. Ngay dưới nắp, một chiếc vòi ngắn nhô khỏi vai bình. Ở phía đối diện, quai nối phần cổ với thân tròn. Cả ba chi tiết tụ lại ở phần trên, nhường gần trọn bầu bình cho hoa văn.
+Chiếc bình có nắp này được làm ở Việt Nam vào thế kỷ XIII–XIV, thời Trần. Ngày nay, bình thuộc sưu tập của Minneapolis Institute of Art tại Hoa Kỳ. Bản quét của bảo tàng cho phép ta nhìn cả phía sau quai và phần vai khuất dưới nắp, hai chỗ thường khó thấy khi bình nằm trong tủ kính.
 
-## Vì sao nét khắc sẫm hơn?
+## Một chiếc bình đi theo động tác của bàn tay
 
-Thợ gốm khắc đường hoa lá vào thân trước khi phủ men. Trong lò nung, men chảy vào những rãnh nông. Ở đó lớp men dày hơn trên mặt phẳng xung quanh, khiến nét trang trí hiện lên với sắc xanh ô liu đậm hơn. Chút ôxít sắt trong men góp phần tạo nên dải sắc từ vàng nhạt tới xanh.
+Hãy thử hình dung lúc rót. Bàn tay nắm lấy quai cong nối từ cổ xuống bầu bình. Khi cổ tay nghiêng về trước, chất lỏng trong bầu dồn về phía chiếc vòi ngắn nhô ra từ vai. Ở phía trên, nắp khum vừa với miệng, chính giữa có một núm nhỏ hình vòng để nhấc lên.
 
-Khi xoay bản quét, hãy lần theo một nhánh lá qua phần tròn nhất của bụng bình. Vệt phản sáng đổi chỗ theo góc nhìn, trong khi đường hoa vẫn nằm nguyên trên thân. Đó là cách nhận ra dấu dao của người thợ dưới bề mặt men bóng.
+Quai và vòi nằm đối diện nhau. Xoay bình sao cho cả hai cùng hiện rõ, ta thấy phần chứa nước chiếm gần hết chiều cao, trong khi những bộ phận để cầm, mở và rót tập trung ở nửa trên. Dáng bầu căng tròn cũng dành cho người thợ một khoảng rộng để đưa nhành hoa chạy quanh thân.
+
+Theo hồ sơ của bảo tàng, bình bụng tròn với vòi ngắn tạo khuôn khá phổ biến dưới thời Lý và Trần. Người ta dùng các bình cùng loại để đựng và rót nước, rượu hoặc trà. Riêng chiếc bình này từng đựng gì thì hồ sơ hiện vật chưa cho biết.
+
+## Hai sắc xanh từ cùng một lớp men
+
+Tên gọi men ngọc dễ khiến ta hình dung một màu xanh duy nhất. Trong thực tế, chỉ một lượng nhỏ ôxít sắt trong men cũng góp phần tạo ra nhiều sắc độ, từ vàng nhạt, xanh ô liu tới xanh phớt lam. Trên chiếc bình này, sự chênh lệch giữa hai sắc xanh ở sát nhau còn đến từ độ dày của men.
+
+Trước khi phủ men, người thợ đã khắc hoa lá vào phần đất làm thân bình. Khi nung, men chảy và đọng dày hơn trong các rãnh lõm. Màu xanh ở lòng nét khắc vì thế sâu hơn mặt men xung quanh. Một đường dao đã làm được cả hai việc, vừa định hình chiếc lá vừa tạo sắc đậm cho đường viền.
+
+## Tìm dấu dao dưới ánh sáng
+
+Chọn một cánh hoa ở phần bụng nở nhất rồi xoay bình thật chậm. Vệt sáng lướt qua, còn đường viền sẫm vẫn bám theo cánh hoa. Chính ở nơi bề mặt trông liền lạc nhất, ta lại nhận ra hai lần làm việc của người thợ, một lần trên đất mềm và một lần với ngọn lửa.
 
 [Xem hiện vật trong bảo tàng](/e/74b719c0-4828-49d1-bb7b-000000200002)
 
 ## Nguồn và hình ảnh
+
+[Bảo tàng Lịch sử Quốc gia · Gốm men ngọc thời Lý và Trần](https://baotanglichsu.vn/vi/Articles/3101/17398/gom-men-ngoc-thoi-ly-tran-the-ky-11-14.html)
 
 [Minneapolis Institute of Art · Bình rót có nắp](https://collections.artsmia.org/art/33200/ewer-and-cover-vietnam)
 

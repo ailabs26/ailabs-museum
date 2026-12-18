@@ -2,21 +2,35 @@
 coverMediaId: 7170ecdc-7139-4520-92ca-225abbb01e2e
 ---
 
-# Chú Tễu và lời chào mở màn trên mặt nước
+# Chú Tễu và bộ máy giấu dưới mặt nước
 
-_Chỉ với một cái lắc mình và cánh tay vung lên, Chú Tễu có thể kéo sự chú ý của cả một bờ ao về phía mành tre._
+_Một khuôn miệng gỗ lúc nào cũng cười. Vậy mà khi Tễu vừa nhô lên trước mành tre, khán giả nhận ra ngay lúc nào chú đang chào, lúc nào đang trêu và lúc nào đang đợi cả bờ ao trả lời._
 
-Trong nhiều phường rối nước, Tễu đảm nhiệm trò giáo đầu. Chú bước ra chào người xem, giới thiệu buổi diễn và đùa vài câu trước khi các nhân vật khác xuất hiện. Người điều khiển đứng khuất sau mành, còn phần máy làm con rối chuyển động nằm dưới mặt nước.
+## Người ra sân khấu đầu tiên
 
-## Một nụ cười cho nhiều câu nói
+Trong nhiều phường rối nước, Tễu đảm nhiệm trò giáo đầu. Chú gọi người xem vào chỗ, giới thiệu chương trình rồi pha vài câu đùa trước khi các trò diễn nối tiếp nhau. Mỗi phường có lời chào riêng. Có nơi Tễu còn phất cờ, châm pháo hoặc đóng vai anh mõ làng.
 
-Khuôn mặt gỗ không đổi nét theo lời thoại. Để diễn tả khi hồ hởi, lúc tinh nghịch, nghệ nhân thay đổi nhịp nghiêng đầu, độ vung của tay và quãng dừng trước mỗi câu nói. Từ phía khán giả, dáng bụng tròn và nụ cười rộng giúp người ta nhận ra Tễu từ xa.
+Dáng người tròn, bụng phệ, mái tóc để chỏm và nụ cười rộng giúp khán giả ở xa vẫn nhận ra chú. Trên sân khấu mặt nước, từ hàng cuối người xem khó thấy hết các nét nhỏ trên mặt rối. Một cánh tay giơ cao đúng lúc hay một cái nghiêng mình sau tiếng gọi lại có thể truyền đi rất rõ.
 
-Mô hình trong phòng được dựng theo hình ảnh con rối từng biểu diễn và xuất hiện tại triển lãm Sắc màu sau mành sáo năm 2015. Màu sơn và hình khối đã được giản lược. Phần đáng hình dung thêm khi nhìn chú đứng yên là nhịp đưa tay vừa khớp với tiếng chào.
+## Đường ranh ở mặt nước
+
+Quân rối nước truyền thống thường được tạc bằng gỗ sung, loại gỗ nhẹ, dễ tạo hình. Phần thân nhô lên mang diện mạo nhân vật. Phần đế chìm dưới nước giúp giữ thăng bằng và là chỗ để người thợ gắn bộ máy điều khiển. Nếu chỉ nhìn một quân rối đã được đặt lên kệ, ta rất dễ quên mất phần công việc của chiếc đế.
+
+Đằng sau mành, nghệ nhân đứng dưới nước. Với loại máy sào, một cây tre hoặc gỗ dài chừng ba đến bốn mét nối tay người điều khiển với quân rối. Đầu sào mang cơ cấu truyền chuyển động tới các bộ phận của nhân vật. Ở những trò khác, phường rối có thể dùng hệ dây để điều khiển từ xa.
+
+Nước vừa đỡ quân rối vừa che khuất đường truyền lực. Khán giả chỉ nhìn thấy Tễu lướt tới, khựng lại và vung tay. Khoảng dừng ngắn giữa hai cử chỉ có thể làm câu đùa trở nên duyên dáng hơn.
+
+## Một diễn viên đã đi xa
+
+Năm 2015, triển lãm Sắc màu sau mành sáo giới thiệu một Chú Tễu bằng gỗ khi ấy đã khoảng hai mươi tuổi. Quân rối này từng theo đoàn đi biểu diễn ở nhiều nước, trong đó có Ý và Pháp. Hình ảnh từ triển lãm là tư liệu tham khảo cho nhân vật trong phòng.
+
+Bản dựng đã giản lược màu sơn và hình khối. Thử hình dung một đường nước ngang phần đế, rồi để mắt dừng ở hai bàn tay. Chỉ cần một bàn tay nhấc lên trước câu chào, pho tượng nhỏ đã bắt đầu thành một diễn viên.
 
 [Xem hiện vật trong bảo tàng](/e/aa39f203-c852-40cc-a256-5e516deaf1ef)
 
 ## Nguồn và hình ảnh
+
+[VietnamPlus · Gỗ sung, phần đế và cách điều khiển rối nước](https://www.vietnamplus.vn/mua-roi-nuoc-mot-sang-tao-doc-dao-cua-nguoi-viet-post124956.vnp)
 
 [Đại học Sư phạm Hà Nội 2 · Đặc trưng của nghệ thuật múa rối nước](https://philology.hpu2.edu.vn/doc/dac-trung-cua-nghe-thuat-mua-roi-nuoc.html)
 

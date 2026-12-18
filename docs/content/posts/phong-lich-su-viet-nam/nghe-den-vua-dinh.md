@@ -2,21 +2,35 @@
 coverMediaId: 0f9e4059-a08b-45f3-bc6e-7cf4ba738510
 ---
 
-# Nghê đền Vua Đinh và dáng chầu bên sập rồng
+# Con nghê đá bên sập rồng đền Vua Đinh
 
-_Ở đền thờ Đinh Tiên Hoàng tại Hoa Lư, cặp nghê đá hai bên sập rồng dẫn ánh nhìn của người đi qua sân về khoảng giữa._
+_Có một khoảng hở nhỏ dưới cằm nghê. Nhìn từ bên cạnh, khoảng sáng ấy tách chiếc đầu đang ngẩng khỏi bộ ngực vươn về trước. Dù cả bốn chân đều tì trên đế, con vật dường như vừa nghe thấy tiếng động ngoài sân._
 
-Nhìn nghiêng mô hình một con nghê, ta thấy hai chân trước gần như thẳng đứng, còn hai chân sau gập xuống sát bệ. Đường cong của lưng nối phần hông thấp với ngực vươn cao. Tư thế ấy giữ cho đầu nghê luôn ở phía trên tầm vai, như đang chăm chú dõi theo một chuyển động.
+## Hai bạn chầu giữa cố đô
 
-## Khoảng trống cũng có hình dáng
+Đền thờ Đinh Tiên Hoàng nằm trong khu di tích cố đô Hoa Lư, Ninh Bình. Trên lối vào đền có hai chiếc sập đá chạm rồng, còn gọi là long sàng. Một chiếc đặt trước nghi môn ngoại, tức cổng phía ngoài. Chiếc kia nằm ở sân rồng trước tòa bái đường, nơi người đến lễ dừng lại trước khi đi sâu hơn vào đền.
 
-Một khoảng hở nhỏ nằm giữa chân trước và thân, một khoảng khác mở ra dưới cằm. Ánh sáng xuyên qua những chỗ trống ấy làm nổi đường viền của hàm, cổ và bàn chân. Từ phía trước, ánh sáng lại dừng trên những lọn lông xoắn quanh mặt.
+Đôi nghê đá ngồi chầu hai bên long sàng là một phần của cách bài trí ấy. Theo tư liệu của Báo Ninh Bình, đôi nghê cùng chất liệu và niên đại với sập đá mà chúng chầu bên cạnh, vào thế kỷ XVII. Như vậy, giữa thời Đinh Tiên Hoàng trị vì ở thế kỷ X và lúc những người thợ chạm đá tạo nên cảnh sân đền đã cách nhau nhiều thế kỷ.
 
-Ngoài sân đền, con nghê còn có một bạn chầu ở phía đối diện. Hai dáng ngồi giữ hai mép của sập đá, để khoảng giữa dành cho hình rồng. Vị trí của đôi linh vật là một phần trong cách người xưa tổ chức lối vào nơi thờ tự.
+## Điều gì làm nên dáng chầu?
+
+Hãy nhìn con nghê trong mô hình từ phía hông. Hai chân trước vươn gần như thẳng đứng từ bàn chân lên ngực. Ở phía sau, đùi co lại và hông hạ thấp xuống đế. Đường lưng nối hai độ cao ấy bằng một nét cong ngắn. Trọng lượng dồn xuống phần sau, còn ngực, cổ và mõm đều hướng lên.
+
+Đổi sang phía trước, hai chân thẳng tạo thành một khung hẹp. Phía trên, những lọn lông cuộn quanh hàm và mắt bắt ánh sáng ở từng gờ đá. Miệng hé, để lộ một hàng răng. Sự tương phản giữa thế ngồi chắc nịch và vẻ chăm chú của gương mặt khiến con vật vừa có dáng nghỉ vừa có vẻ sẵn sàng đứng dậy.
+
+## Khi đặt lại con nghê vào sân đền
+
+Trong nghệ thuật Việt Nam, nghê có thể xuất hiện ở lối vào để canh cửa, cũng có thể được đưa vào sâu trong đình để chầu nơi thờ tự. Muốn hiểu một con nghê cụ thể đang làm gì, cần nhìn cả vật mà nó hướng về.
+
+Ở Hoa Lư, hãy đặt con nghê thứ hai trở lại phía đối diện trong trí tưởng tượng. Giữa hai chiếc đầu cùng ngẩng là mặt sập thấp với con rồng cuộn mình. Từ hai bên, dáng chầu của đôi nghê đưa mắt người đi qua sân trở về đúng khoảng giữa ấy.
 
 [Xem hiện vật trong bảo tàng](/e/3535ab36-def0-4d89-9b15-820e8333ec6a)
 
 ## Nguồn và hình ảnh
+
+[Báo Ninh Bình · Long sàng và đôi nghê đá ở đền Vua Đinh](https://baoninhbinh.org.vn/doc-dao-long-sang-tai-den-tho-vua-dinh-tien-hoang/d20180423091742292.htm)
+
+[Bảo tàng Lịch sử Quốc gia · Vị trí của nghê trong kiến trúc thờ tự](https://baotanglichsu.vn/vi/Articles/3096/16909/nghe-sau-linh-vat-viet-trong-dong-chay-thoi-gian.html)
 
 [Dân trí · Cặp long sàng ở đền Vua Đinh](https://dantri.com.vn/van-hoa/chiem-nguong-cap-long-sang-bao-vat-doc-nhat-viet-nam-20180406061100477.htm)
 

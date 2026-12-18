@@ -2,21 +2,33 @@
 coverMediaId: e7071493-9a68-4963-bce5-df63fb141e4f
 ---
 
-# Đài thờ Mỹ Sơn E1 và những tu sĩ giữa rừng
+# Đài thờ Mỹ Sơn E1 và khu rừng bên dưới nơi thờ thần
 
-_Những cảnh chạm thấp dọc quanh đài thờ đưa người xem đến gần đời sống của các tu sĩ, giữa muông thú, lá dương xỉ và hoa sen._
+_Ở mặt trước đài thờ, sáu vũ công nâng khăn trong một điệu múa dâng thần. Qua khỏi góc bậc cấp, nhịp điệu thay đổi. Trong những ô đá thấp dần hiện ra cảnh các tu sĩ sống giữa cây rừng và muông thú._
 
-Đài thờ Mỹ Sơn E1 được ghép từ 12 khối sa thạch, có niên đại khoảng thế kỷ VII–VIII. Hiện vật tại Bảo tàng Điêu khắc Chăm Đà Nẵng cao 65 xentimét, dài hơn ba mét rưỡi. Chiều cao ấy đưa những dải phù điêu xuống gần chân người đứng xem.
+## Một phần của ngôi tháp được mang về bảo tàng
 
-## Câu chuyện chạy dọc mép đá
+Tên E1 là ký hiệu của ngôi tháp tại khu đền tháp Mỹ Sơn, Quảng Nam, nơi người ta tìm thấy đài thờ. Hiện vật có niên đại khoảng thế kỷ VII–VIII, nay được trưng bày tại Bảo tàng Điêu khắc Chăm Đà Nẵng. Những mảng chạm ở đây đặc sắc đến mức tên Mỹ Sơn E1 còn được dùng để gọi một phong cách trong lịch sử điêu khắc Chăm.
 
-Từ bậc cấp phía trước, mắt người xem gặp những gờ ngang phân chia các tầng đá. Trong các ô chạm, có người ngồi dưới tán cây, có những con vật và cành lá chen vào khoảng hẹp giữa các nhân vật. Mỗi khoảng nhỏ trở thành một cảnh riêng trong không gian tu tập.
+Theo số đo của Cục Di sản văn hóa, đài dài 3,53 mét, rộng 2,71 mét nhưng chỉ cao 65 cm. Các khối sa thạch ghép với nhau thành nhiều cấp. Trên đỉnh từng đặt bộ linga và yoni, những vật thờ gắn với tín ngưỡng thờ thần Shiva. Theo giới thiệu của bảo tàng, bộ vật thờ ấy đã thất lạc.
 
-Mô hình cho thấy cách bậc cấp nhô khỏi thân bệ và cách các đường gờ nối qua góc. Một số hoa văn ở mặt khuất được lặp lại từ ảnh chi tiết. Khi tìm hiểu từng cảnh chạm trên bốn mặt, ảnh chụp hiện vật tại bảo tàng giúp nhận ra những khác biệt mà bản dựng đã giản lược.
+## Một ngôi tháp thu nhỏ ở tầm đầu gối
+
+Hãy bắt đầu ở phần bậc nhô ra trước thân đài. Trên mặt đứng của bậc là cảnh múa dâng khăn. Một động tác vốn diễn ra rất nhanh được giữ lại trong dáng nghiêng của thân người và đường lượn của dải khăn. Đi tiếp sang bên, ta gặp những trụ ngắn và các vòm cửa nhỏ chia dãy phù điêu thành từng cảnh.
+
+Bậc cấp, cửa và trụ đều là những thành phần người xem cũng có thể gặp ở một ngôi tháp thực. Chúng được thu nhỏ vừa tầm một dải đá. Qua mỗi ô cửa là một khoảng sinh hoạt khác của các đạo sĩ, lúc chơi nhạc, lúc trò chuyện, lúc làm thuốc. Xen vào những dáng người ấy là muông thú, lá dương xỉ và hoa sen.
+
+## Một cách hình dung núi thiêng
+
+Bảo tàng Điêu khắc Chăm liên hệ cách bài trí đài với núi Meru trong thần thoại Ấn Độ. Từ những cảnh tu hành giữa rừng ở dưới, mắt người hành lễ hướng dần lên nơi đặt vật thờ ở trên. Chiều cao khiêm tốn của đài vì thế chứa cả một hành trình từ rừng cây đến chốn thần linh.
+
+Bản dựng giúp hình dung các cấp đá và đường gờ chạy qua góc. Một số họa tiết ở mặt khuất được lặp lại từ ảnh nguồn. Để phân biệt từng cảnh trên nguyên tác, bạn có thể theo các ảnh cận cảnh do bảo tàng giới thiệu dưới đây.
 
 [Xem hiện vật trong bảo tàng](/e/c7a067af-6e8b-4482-a5d1-772eff05261c)
 
 ## Nguồn và hình ảnh
+
+[Tư liệu về Bảo tàng Điêu khắc Chăm Đà Nẵng · Các cảnh sinh hoạt của tu sĩ](https://baodanang.vn/bao-tang-dieu-khac-cham-da-nang-3195982.html)
 
 [Cục Di sản văn hóa · Đài thờ Mỹ Sơn E1](https://dsvh.gov.vn/dai-tho-my-son-e1-3102)
 
