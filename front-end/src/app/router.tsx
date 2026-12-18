@@ -17,6 +17,8 @@ import { lazyPage } from './lazy-page';
 const CollectionPage = lazyPage(() => import('@/pages/client/CollectionPage'), 'CollectionPage');
 const ExhibitDetailPage = lazyPage(() => import('@/pages/client/ExhibitDetailPage'), 'ExhibitDetailPage');
 const MuseumPage = lazyPage(() => import('@/pages/MuseumPage'), 'MuseumPage');
+const PostsListPage = lazyPage(() => import('@/pages/client/PostsListPage'), 'PostsListPage');
+const PostDetailPage = lazyPage(() => import('@/pages/client/PostDetailPage'), 'PostDetailPage');
 
 /**
  * Sau khi trang đầu vẽ xong, tải trước chunk Bộ sưu tập và Chi tiết lúc trình duyệt rảnh: đây là hai bước đi tiếp phổ biến
@@ -49,6 +51,9 @@ const PermissionsPage = lazyPage(() => import('@/pages/admin/PermissionsPage'), 
 const AuditPage = lazyPage(() => import('@/pages/admin/AuditPage'), 'AuditPage');
 const ModerationPage = lazyPage(() => import('@/pages/admin/ModerationPage'), 'ModerationPage');
 const ReportsPage = lazyPage(() => import('@/pages/admin/ReportsPage'), 'ReportsPage');
+const PostsPage = lazyPage(() => import('@/pages/admin/PostsPage'), 'PostsPage');
+const PostEditorPage = lazyPage(() => import('@/pages/admin/PostEditorPage'), 'PostEditorPage');
+const PostCommentsPage = lazyPage(() => import('@/pages/admin/PostCommentsPage'), 'PostCommentsPage');
 const TranslationsPage = lazyPage(() => import('@/pages/admin/TranslationsPage'), 'TranslationsPage');
 const ApiKeysPage = lazyPage(() => import('@/pages/admin/ApiKeysPage'), 'ApiKeysPage');
 const SettingsPage = lazyPage(() => import('@/pages/admin/SettingsPage'), 'SettingsPage');
@@ -79,6 +84,8 @@ export function AppRouter() {
         <Route path="e/:exhibitId" element={<ExhibitShortLinkPage />} />
         <Route path="tour" element={<MuseumPage />} />
         <Route path="tour.html" element={<MuseumPage />} />
+        <Route path="posts" element={<PostsListPage />} />
+        <Route path="posts/:slug" element={<PostDetailPage />} />
       </Route>
 
       {/* Đăng nhập CMS (ngoài guard) */}
@@ -157,6 +164,31 @@ export function AppRouter() {
             element={
               <RequirePermission anyOf={[PERMISSIONS.REPORT_READ]} fallback={<NoAccess />}>
                 <ReportsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="posts"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.POST_READ]} fallback={<NoAccess />}>
+                <PostsPage />
+              </RequirePermission>
+            }
+          />
+          {/* `new` và `:id` dùng chung một route để lần lưu đầu (tạo bài) không dựng lại trình soạn thảo. */}
+          <Route
+            path="posts/:id"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.POST_READ]} fallback={<NoAccess />}>
+                <PostEditorPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="post-comments"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.COMMENT_MODERATE]} fallback={<NoAccess />}>
+                <PostCommentsPage />
               </RequirePermission>
             }
           />
