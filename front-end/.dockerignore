@@ -13,6 +13,9 @@
 !public/**
 !src/
 !src/**
+# Test không vào image: tsc -b lúc dựng image chỉ cần mã app (job Front-end của CI vẫn kiểm kiểu cả test).
+src/**/*.test.ts
+src/**/*.test.tsx
 !tests/fixtures/*.ts
 **/.env*
 **/*.pem
