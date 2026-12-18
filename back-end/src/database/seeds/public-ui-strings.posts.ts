@@ -350,4 +350,16 @@ export const POSTS_UI_STRINGS: PublicUiString[] = [
       ja: "コメントを送信できませんでした。もう一度お試しください。",
     },
   },
+  {
+    namespace: "ui.recent.clear-short",
+    context: "Nút chữ ngắn xóa lịch sử đã xem",
+    values: {
+      vi: "Xóa",
+      en: "Clear",
+      fr: "Effacer",
+      zh: "清除",
+      ko: "지우기",
+      ja: "消去",
+    },
+  },
 ];
