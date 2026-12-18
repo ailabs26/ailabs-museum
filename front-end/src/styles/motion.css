@@ -52,6 +52,9 @@
   html[data-reveal] [data-motion='reveal'][data-revealed] [data-motion-media] > * {
     animation: aura-reveal-media 1600ms var(--aura-motion-reveal) var(--aura-reveal-delay, 0ms) backwards;
   }
+  /* Hiện tại chỗ (useScrollReveal: vừa được focus hoặc đang bị bấm giữ): không trượt để cú bấm không lệch khỏi nút. */
+  html[data-reveal] [data-motion='reveal'][data-revealed='instant'],
+  html[data-reveal] [data-motion='reveal'][data-revealed='instant'] [data-motion-media] > * { animation: none; }
 
   @supports (animation-timeline: view()) and (animation-range: entry) {
     @media (min-width: 48em) {

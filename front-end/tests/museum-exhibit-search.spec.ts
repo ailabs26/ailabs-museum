@@ -4,7 +4,7 @@ import { envelope, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { installXrSimulation } from './fixtures/museumXr';
 import { installFiveModels } from './fixtures/museumGlb';
-import { openTourTools, selectMuseumExhibit } from './fixtures/museumUi';
+import { openTourTools, sceneReady, selectMuseumExhibit } from './fixtures/museumUi';
 import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
 import { roomDetailSchema } from '../src/validations/roomSchema';
 import { getGalleryColliders } from '../src/helpers/gallerySlots';
@@ -130,7 +130,7 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await installFiveModels(page, { gate }); await open(page);
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const prototype = Object.getPrototypeOf(Object.getPrototypeOf(scene)) as import('three').Object3D;
@@ -153,8 +153,9 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
 });
 
 test('E06/E07 safe real trajectory detours central collider and latest explicit target wins', async ({ page }, info) => {
-  // Real walk at SwiftShader frame rates: slow CI runners need well over a minute to arrive.
-  test.setTimeout(200_000);
+  // Real walk at SwiftShader frame rates: slow CI runners need well over a minute (sometimes over 150 s) to arrive.
+  // Keep 640 px wide: narrower screens stack the search panel and detail differently from the checks below.
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await installMuseumApi(page);
@@ -172,7 +173,7 @@ test('E06/E07 safe real trajectory detours central collider and latest explicit 
   await input(page).fill('Hiện vật 3'); await go(page).click();
   await expect(status(page)).toHaveAttribute('data-search-phase', 'moving');
   await input(page).fill('Hiện vật 2'); await go(page).click();
-  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 150_000 });
+  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 240_000 });
   await expect(page).toHaveURL(new RegExp(`exhibit=${roomA.exhibits[1].id}`));
   const samples = await page.evaluate(() => Reflect.get(window, 'searchSamples') as number[][]);
   expect(samples.length).toBeGreaterThan(10);

@@ -4,6 +4,8 @@ import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent'
 import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, tourRoomCard } from './fixtures/museumUi';
 
 test('loads only selected public room, renders API exhibits and switches without reload', async ({ page }) => {
+  // Mở 3D, đổi phòng hai lần và so ảnh chụp canvas: runner CI dựng cảnh bằng CPU nên cần hơn 30 giây.
+  test.setTimeout(60_000);
   const requests = await installMuseumApi(page);
   await page.goto('/tour.html');
   await expect(tourRoomCard(page, 'Không gian của hình khối')).toHaveAttribute('aria-pressed', 'true');
