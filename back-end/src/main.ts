@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { json } from 'express';
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -11,6 +10,7 @@ import { AppModule } from './app.module';
 import { TrustProxy } from './config/app.config';
 import { PermissionDeniedFilter } from './modules/audit/filters/permission-denied.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { scopedJsonParser } from './common/middleware/scoped-json-parser.middleware';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { SECURITY_HEADERS } from './common/security/security-headers';
 import { MEDIA_DELIVERY_ROUTE } from './modules/media/controllers/media-delivery.controller';
@@ -34,7 +34,8 @@ async function bootstrap() {
 
   // Nội dung bài viết (JSON của trình soạn thảo) có thể vượt 100KB mặc định của Express. Chỉ nâng giới hạn cho
   // đường dẫn lưu bài; parser này chạy trước parser mặc định của Nest nên các API khác giữ nguyên 100KB.
-  app.use(`/${config.getOrThrow<string>('app.apiPrefix').replace(/^\/+|\/+$/g, '')}/posts`, json({ limit: '1mb' }));
+  // Không gắn thẳng express.json() ở đây: Nest sẽ tưởng đã có parser toàn cục và các API khác nhận body rỗng.
+  app.use(`/${config.getOrThrow<string>('app.apiPrefix').replace(/^\/+|\/+$/g, '')}/posts`, scopedJsonParser({ limit: '1mb' }));
 
   // Đọc refresh token từ httpOnly cookie (AuthController).
   app.use(cookieParser());
