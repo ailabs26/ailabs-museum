@@ -35,7 +35,7 @@ test('Khách: tên phòng đổi theo ngôn ngữ, không tải lại; chưa d�
 
   await page.getByRole('combobox', { name: 'Ngôn ngữ' }).first().selectOption('ko');
   await expect(page.getByRole('heading', { level: 2, name: '조각 공간' })).toBeVisible();
-  await expect(page.getByText(roomA.description, { exact: true })).toBeVisible();
+  // Trang Bộ sưu tập (vitrine) không còn hiện mô tả phòng; chỉ kiểm tra tên phòng đổi theo ngôn ngữ.
 
   await page.getByRole('combobox', { name: 'Ngôn ngữ' }).first().selectOption('ja');
   await expect(title).toBeVisible();

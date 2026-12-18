@@ -1,0 +1,48 @@
+/* Dải thẻ nhỏ vuốt ngang; không khung viền, chỉ một đường mảnh phía trên như các mục khác của trang. */
+.section { min-width: 0; max-width: 100%; margin-top: clamp(40px, 6vw, 72px); padding-top: 20px; border-top: 1px solid var(--public-border); color: var(--public-ink); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.title { margin: 0; color: var(--public-muted); font: 500 12px/1 var(--public-font-body); letter-spacing: .16em; text-transform: uppercase; }
+.clear {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--public-muted);
+  font: 400 13px/1 var(--public-font-body);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: .25em;
+  cursor: pointer;
+  transition: color .2s ease, text-decoration-color .2s ease;
+}
+.clear:hover { color: var(--public-ink); text-decoration-color: currentColor; }
+.clear:focus-visible, .card:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 3px; }
+
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 168px;
+  gap: 20px;
+  margin: 0;
+  padding: 0 0 12px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--public-border) transparent;
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.strip > li { scroll-snap-align: start; }
+.card { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.thumb { display: block; aspect-ratio: 4 / 5; margin-bottom: 8px; overflow: hidden; background: var(--public-sand); }
+.thumb .img { width: 100% !important; height: 100% !important; object-fit: cover !important; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.card:hover .img { transform: scale(1.04); }
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 400 15px/1.3 var(--public-font-display);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.room { overflow: hidden; color: var(--public-muted); font: 400 12px/1.4 var(--public-font-body); text-overflow: ellipsis; white-space: nowrap; }
+.note { margin: 0 0 8px; color: var(--public-muted); font: italic 400 15px/1.5 var(--public-font-display); }
+@media (prefers-reduced-motion: reduce) { .card:hover .img { transform: none; } }
