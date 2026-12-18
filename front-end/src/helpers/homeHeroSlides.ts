@@ -1,10 +1,12 @@
 import { responsiveFields, type ResponsiveSource } from '@/shared/components/media/responsive-image';
-import { localizedAltText, localizeExhibit } from './localizeExhibit';
+import { localizedAltText, localizeExhibit, localizeRoom } from './localizeExhibit';
 import type { RoomDetail } from '@/validations/roomSchema';
 
 export type HomeHeroSlide = {
   key: string;
   roomSlug: string;
+  /** Tên phòng (đã dịch) — dùng làm "thể loại" của ảnh trên dải trưng bày. */
+  roomName: string;
   exhibitId: string;
   name: string;
   description: string;
@@ -17,8 +19,8 @@ export type HomeHeroSlide = {
   color: string;
 };
 
-export function selectHomeHeroSlides(rooms: readonly RoomDetail[], locale: string): HomeHeroSlide[] {
-  return rooms.flatMap((room) => [...room.exhibits]
+function roomSlides(room: RoomDetail, locale: string): HomeHeroSlide[] {
+  return [...room.exhibits]
     .sort((left, right) => left.displayOrder - right.displayOrder || left.id.localeCompare(right.id))
     .filter((exhibit) => !!exhibit.image?.url)
     .map((exhibit) => {
@@ -28,6 +30,7 @@ export function selectHomeHeroSlides(rooms: readonly RoomDetail[], locale: strin
       return {
         key: `${room.id}:${exhibit.id}`,
         roomSlug: room.slug,
+        roomName: localizeRoom(room, locale).name,
         exhibitId: exhibit.id,
         name: localized.name,
         description: localized.description,
@@ -38,6 +41,22 @@ export function selectHomeHeroSlides(rooms: readonly RoomDetail[], locale: strin
         shape: exhibit.placeholderShape,
         color: exhibit.placeholderColor,
       };
-    }))
-    .slice(0, 5);
+    });
+}
+
+export function selectHomeHeroSlides(rooms: readonly RoomDetail[], locale: string): HomeHeroSlide[] {
+  return rooms.flatMap((room) => roomSlides(room, locale)).slice(0, 5);
+}
+
+/**
+ * Dải trưng bày trang chủ: lấy ảnh xen kẽ từng phòng (phòng 1, phòng 2, … rồi quay lại) để mỗi lượt trượt là một
+ * thể loại khác nhau, giữ thứ tự trưng bày trong từng phòng.
+ */
+export function mixHomeHeroSlides(rooms: readonly RoomDetail[], locale: string, limit = 9): HomeHeroSlide[] {
+  const perRoom = rooms.map((room) => roomSlides(room, locale));
+  const mixed: HomeHeroSlide[] = [];
+  for (let round = 0; mixed.length < limit && perRoom.some((list) => round < list.length); round += 1) {
+    for (const list of perRoom) if (round < list.length && mixed.length < limit) mixed.push(list[round]);
+  }
+  return mixed;
 }

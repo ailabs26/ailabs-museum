@@ -82,7 +82,7 @@ test('hero selects the first sorted exhibit with an image and keeps its localize
   const heroImage = hero.getByRole('img', { name: 'Localized image alt' });
   await expect(heroImage).toBeVisible();
   await expect(heroImage).toHaveAttribute('loading', 'eager');
-  await expect(heroImage).toHaveCSS('object-fit', 'contain');
+  await expect(heroImage).toHaveCSS('object-fit', 'cover');
   await expect.poll(() => heroImage.evaluate((image: HTMLImageElement) => image.naturalHeight / image.naturalWidth)).toBeGreaterThan(1);
   const heroLink = hero.getByRole('link', { name: /English Candidate by ID/ });
   await expect(heroLink).toHaveAttribute('href', `/collection/sculpture/exhibits/${idFirst}`);

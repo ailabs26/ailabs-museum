@@ -50,9 +50,14 @@ function usePageVisible() {
   return visible;
 }
 
-export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSlide[] }) {
+export function HomeExhibitGallery({ exhibits: allExhibits }: { exhibits: readonly HomeHeroSlide[] }) {
   const { t } = usePublicLocale();
   const stageRef = useRef<HTMLDivElement>(null);
+  // Thể loại = phòng trưng bày có ảnh trên dải; chọn một phòng thì chỉ trượt ảnh của phòng đó.
+  const categories = [...new Map(allExhibits.map((exhibit) => [exhibit.roomSlug, exhibit.roomName])).entries()];
+  const [category, setCategory] = useState<string | null>(null);
+  const activeCategory = category && categories.some(([slug]) => slug === category) ? category : null;
+  const exhibits = activeCategory ? allExhibits.filter((exhibit) => exhibit.roomSlug === activeCategory) : allExhibits;
   const galleryKey = JSON.stringify(exhibits.map(({ key, imageUrl }) => [key, imageUrl]));
   // URL ảnh đã tải ở ô chính. Motion chỉ cần ảnh đầu của bộ đã tải một lần; xoay ảnh không dựng lại motion.
   const [loadedUrls, setLoadedUrls] = useState<readonly string[]>([]);
@@ -135,6 +140,17 @@ export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSl
     <div ref={stageRef} className={classes.galleryStage} data-gallery-stage
       onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
+      {/* Quầng màu lấy từ chính ảnh đang xem, hòa dần mỗi khi đổi ảnh. */}
+      {primary && <div key={primary.key} className={classes.galleryAmbient} aria-hidden="true"
+        style={{ backgroundImage: `url("${primary.imageUrl.replace(/"/g, '%22')}")` }} />}
+      {categories.length > 1 && <div className={classes.galleryCategories} role="group"
+        aria-label={t('ui.home.gallery.categories', 'Khám phá theo phòng')}>
+        <span className={classes.galleryCategoriesLabel} aria-hidden="true">{t('ui.home.gallery.categories', 'Khám phá theo phòng')}</span>
+        {[[null, t('ui.home.gallery.all', 'Tất cả')] as const, ...categories].map(([slug, name]) => (
+          <button key={slug ?? 'all'} type="button" className={classes.galleryCategory} aria-pressed={activeCategory === slug}
+            onClick={() => setCategory(slug)}>{name}</button>
+        ))}
+      </div>}
       <div className={classes.galleryGrid} data-count={slots.length}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
         onPointerLeave={() => setHovered(false)}>
@@ -163,6 +179,12 @@ export function HomeExhibitGallery({ exhibits }: { exhibits: readonly HomeHeroSl
       {primary && <>
         <div className={classes.galleryTarget} data-gallery-target aria-hidden="true" />
         <div className={classes.galleryCaption} data-gallery-caption aria-live={running ? 'off' : 'polite'}>
+          <p className={classes.galleryMeta}>
+            <span className={classes.galleryCount} aria-hidden="true">
+              {String(exhibits.indexOf(primary) + 1).padStart(2, '0')}<span> / {String(exhibits.length).padStart(2, '0')}</span>
+            </span>
+            {primary.roomName}
+          </p>
           <h2 className={classes.galleryTitle}>{primary.name}</h2>
           <Link className={classes.galleryDetailLink} to={primary.detailHref}
             aria-label={t('ui.collection.details-aria', 'Xem chi tiết {name}', { name: primary.name })}>

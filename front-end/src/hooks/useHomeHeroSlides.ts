@@ -1,48 +1,32 @@
-import { useEffect, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { usePublicLocale } from '@/core/i18n/public-locale';
-import { selectHomeHeroSlides } from '@/helpers/homeHeroSlides';
+import { mixHomeHeroSlides } from '@/helpers/homeHeroSlides';
 import { museumService } from '@/services/museum.service';
 import type { useMuseumRooms } from './useMuseumRooms';
 
 type MuseumRooms = ReturnType<typeof useMuseumRooms>;
-type Progress = { key: string; offset: number; done: boolean };
 
+/** Số phòng tối đa (ngoài phòng đang chọn) góp ảnh cho dải trưng bày trang chủ. */
+const EXTRA_ROOMS = 4;
+
+/**
+ * Ảnh cho dải trưng bày trang chủ, lấy từ nhiều phòng (nhiều thể loại). Trong lúc các phòng còn lại đang tải,
+ * dải hiện ảnh của phòng đang chọn; tải xong (kể cả phòng lỗi) mới trộn một lần để ảnh không đổi liên tục.
+ * Dùng chung cache `museum-tour` với trang Bộ sưu tập nên vào trang đó không phải tải lại.
+ */
 export function useHomeHeroSlides({ rooms, room, selectedRoom }: Pick<MuseumRooms, 'rooms' | 'room' | 'selectedRoom'>) {
   const { locale } = usePublicLocale();
-  const roomList = rooms.data ?? [];
-  const extraRooms = selectedRoom ? roomList.filter((item) => item.id !== selectedRoom.id).slice(0, 4) : [];
-  const primarySlides = room.isSuccess && selectedRoom ? selectHomeHeroSlides([room.data], locale) : [];
-  const sourceKey = `${selectedRoom?.id ?? ''}:${extraRooms.map((item) => item.id).join(',')}`;
-  const [progress, setProgress] = useState<Progress>({ key: '', offset: 0, done: false });
-  const currentProgress = progress.key === sourceKey ? progress : { key: sourceKey, offset: 0, done: false };
-  const offset = currentProgress.offset;
-  const batch = extraRooms.slice(offset, offset + 2);
-  const shouldFetch = rooms.isSuccess && room.isSuccess && primarySlides.length < 3 && !currentProgress.done && batch.length > 0;
+  const extraRooms = selectedRoom ? (rooms.data ?? []).filter((item) => item.id !== selectedRoom.id).slice(0, EXTRA_ROOMS) : [];
   const queries = useQueries({
-    queries: extraRooms.map((summary, index) => ({
+    queries: extraRooms.map((summary) => ({
       queryKey: ['museum-tour', 'room', summary.id, summary.slug],
       meta: { public: true },
       queryFn: ({ signal }: { signal: AbortSignal }) => museumService.getRoom(summary, signal),
-      enabled: shouldFetch && index >= offset && index < offset + 2,
+      enabled: rooms.isSuccess && room.isSuccess,
       retry: false,
     })),
   });
-  const allSlides = selectHomeHeroSlides([
-    ...(room.isSuccess && selectedRoom ? [room.data] : []),
-    ...queries.flatMap((query) => query.isSuccess ? [query.data] : []),
-  ], locale);
-  const batchQueries = queries.slice(offset, offset + batch.length);
-  const batchState = batchQueries.map((query) => `${query.status}:${query.data?.id ?? ''}`).join('|');
-
-  useEffect(() => {
-    if (!shouldFetch || batch.length === 0 || !batchQueries.every((query) => query.fetchStatus === 'idle' && (query.isSuccess || query.isError))) return;
-    setProgress((current) => {
-      const currentOffset = current.key === sourceKey ? current.offset : 0;
-      if (currentOffset !== offset || (current.key === sourceKey && current.done)) return current;
-      return { key: sourceKey, offset: offset + batch.length, done: allSlides.length >= 3 };
-    });
-  }, [allSlides.length, batch.length, batchState, batchQueries, offset, shouldFetch, sourceKey]);
-
-  return allSlides;
+  const primary = room.isSuccess && selectedRoom ? [room.data] : [];
+  const settled = queries.every((query) => query.isSuccess || query.isError);
+  return mixHomeHeroSlides(settled ? [...primary, ...queries.flatMap((query) => query.isSuccess ? [query.data] : [])] : primary, locale);
 }
