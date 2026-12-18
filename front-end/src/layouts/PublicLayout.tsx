@@ -15,6 +15,8 @@ import '@/styles/vitrine.css';
 import { FooterGallery } from './FooterGallery';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
+import { useScrollReveal } from '@/shared/motion/useScrollReveal';
+import { jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
 
 const NAV = [
   { to: '/', key: 'ui.nav.home', label: 'Trang chủ', end: true },
@@ -32,7 +34,7 @@ function LanguageSelect(props: Pick<NativeSelectProps, 'visibleFrom'>) {
   );
 }
 
-const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+const scrollToTop = () => jumpTo(0);
 
 /**
  * Sang trang khác thì bắt đầu từ đỉnh. Back/Forward giữ vị trí cũ do trình duyệt trả lại;
@@ -58,6 +60,8 @@ function PublicLayoutContent() {
   const guided = useGuidedTour();
   const location = useLocation();
   useScrollTopOnNavigate(location.pathname);
+  useScrollReveal();
+  useSmoothScroll();
   const [drawer, { open, close }] = useDisclosure(false);
   const is3dRoute = location.pathname === '/tour' || location.pathname === '/tour.html';
   const tour3dHref = !is3dRoute && guided.status !== 'idle' && guided.currentStep && guided.roomSlug

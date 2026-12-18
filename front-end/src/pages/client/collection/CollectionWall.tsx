@@ -31,7 +31,7 @@ export function CollectionWall({ exhibits, room, isCompared, onCompare, onReport
           const reportLabel = t('ui.common.report-content', 'Báo nội dung');
           return (
             <li key={exhibit.id} className={classes.tile} data-motion="reveal">
-              <div className={classes.frame}>
+              <div className={classes.frame} data-motion-media>
                 {image && <img className={classes.ambient} src={smallestImageUrl(image.url, image)} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                 <div className={classes.art} style={{ '--ratio': ratio } as CSSProperties}>
                   <ExhibitImage image={image

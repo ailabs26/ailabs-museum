@@ -221,11 +221,11 @@ export function ExhibitDetailPage() {
         <div className={`${classes.content} ${reading.value.enabled ? classes.reading : ''}`}
           style={{ '--reading-scale': reading.value.fontScale } as CSSProperties}>
           <div className={classes.sections}>
-            <section aria-labelledby="exhibit-description-title">
+            <section aria-labelledby="exhibit-description-title" data-motion="reveal">
               <Title order={2} id="exhibit-description-title" className={classes.sectionTitle}>{t('ui.exhibit.story', 'Câu chuyện hiện vật')}</Title>
               <p className={classes.body}>{description ? exhibit.description : t('ui.common.no-description', 'Chưa có mô tả.')}</p>
             </section>
-            {transcript?.trim() && <section aria-labelledby="exhibit-transcript-title">
+            {transcript?.trim() && <section aria-labelledby="exhibit-transcript-title" data-motion="reveal">
               <Title order={2} id="exhibit-transcript-title" className={classes.sectionTitle}>{t('ui.exhibit.transcript', 'Bản thuyết minh')}</Title>
               {transcriptIsOriginal && <p className={classes.note}>
                 {transcriptLocale === 'vi'
@@ -234,7 +234,7 @@ export function ExhibitDetailPage() {
               </p>}
               <p className={classes.body}>{transcript}</p>
             </section>}
-            {exhibit.hotspots.length > 0 && <section aria-labelledby="exhibit-hotspots-title">
+            {exhibit.hotspots.length > 0 && <section aria-labelledby="exhibit-hotspots-title" data-motion="reveal">
               <Title order={2} id="exhibit-hotspots-title" className={classes.sectionTitle}>{t('ui.exhibit.hotspots', 'Điểm chú ý')}</Title>
               <ul className={classes.hotspots} aria-label={t('ui.exhibit.hotspots-aria', 'Điểm chú ý của hiện vật')}>
                 {[...exhibit.hotspots].sort((left, right) => left.displayOrder - right.displayOrder || left.id.localeCompare(right.id))
@@ -244,12 +244,12 @@ export function ExhibitDetailPage() {
                   </li>)}
               </ul>
             </section>}
-            {credits.length > 0 && <section className={classes.credits} aria-labelledby="exhibit-credits-title">
+            {credits.length > 0 && <section className={classes.credits} aria-labelledby="exhibit-credits-title" data-motion="reveal">
               <Title order={2} id="exhibit-credits-title" className={classes.sectionTitle}>{t('ui.exhibit.credits', 'Nguồn & bản quyền')}</Title>
               <MediaCreditList credits={credits} className={classes.body} />
             </section>}
           </div>
-          <div className={classes.tools}>
+          <div className={classes.tools} data-motion="reveal">
             <ReadingControls />
             <VisitorNotes key={`${detail.id}:${exhibit.id}`} target={{ roomId: detail.id, exhibitId: exhibit.id }} />
             <Button className={classes.quiet} variant="transparent" onClick={() => setIsReportOpen(true)}>{t('ui.common.report-content', 'Báo nội dung')}</Button>

@@ -2,15 +2,23 @@
   --aura-motion-out: cubic-bezier(0.22, 1, 0.36, 1);
   --aura-motion-feedback: 180ms;
   --aura-motion-photo: 620ms;
+  /* Đường cong "chậm dần rất dài" như các trang giới thiệu của Apple. */
+  --aura-motion-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes aura-reveal {
+  from { opacity: 0; translate: 0 48px; scale: 0.97; filter: blur(8px); }
+  60% { filter: blur(0); }
+  to { opacity: 1; translate: none; scale: none; filter: none; }
+}
+
+@keyframes aura-reveal-media {
+  from { scale: 1.12; filter: brightness(0.7); }
+  to { scale: none; filter: none; }
 }
 
 @keyframes aura-arrive {
   from { opacity: 0.66; translate: 0 var(--aura-enter-distance, 18px); }
-  to { opacity: 1; translate: none; }
-}
-
-@keyframes aura-enter-view {
-  from { opacity: 0.8; translate: 0 20px; }
   to { opacity: 1; translate: none; }
 }
 
@@ -31,13 +39,21 @@
     animation: aura-arrive 290ms var(--aura-motion-out) var(--aura-motion-delay, 0ms) backwards;
   }
 
-  @supports (animation-timeline: view()) and (animation-range: entry) {
-    [data-motion='reveal'] {
-      animation: aura-enter-view auto linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 75%;
-    }
+  /*
+   * Hiện dần khi cuộn tới (useScrollReveal gắn `data-revealed`): mờ → rõ, trượt lên, bớt nhòe, ảnh bên trong
+   * thu nhẹ về đúng cỡ. Dùng animation thay vì transition để không đè transition hover riêng của từng thẻ.
+   */
+  html[data-reveal] [data-motion='reveal']:not([data-revealed]) { opacity: 0; }
+  html[data-reveal] [data-motion='reveal'][data-revealed] {
+    animation: aura-reveal 1100ms var(--aura-motion-reveal) var(--aura-reveal-delay, 0ms) backwards;
+  }
+  /* Khung ảnh tự cắt phần ảnh đang thu về, không tràn ra ngoài thẻ. */
+  [data-motion-media] { overflow: clip; }
+  html[data-reveal] [data-motion='reveal'][data-revealed] [data-motion-media] > * {
+    animation: aura-reveal-media 1600ms var(--aura-motion-reveal) var(--aura-reveal-delay, 0ms) backwards;
+  }
 
+  @supports (animation-timeline: view()) and (animation-range: entry) {
     @media (min-width: 48em) {
       [data-motion-depth] { view-timeline: --aura-depth block; overflow: clip; }
       [data-motion-depth] > :is(img, [data-motion-depth-layer]) {
@@ -49,5 +65,5 @@
   }
 
   /* Keep focus legible without moving a link between pointerdown and pointerup. */
-  [data-motion]:is(:focus, :focus-within) { opacity: 1 !important; }
+  [data-motion]:is(:focus, :focus-within) { opacity: 1 !important; animation: none !important; }
 }
