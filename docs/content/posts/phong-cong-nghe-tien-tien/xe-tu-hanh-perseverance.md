@@ -24,7 +24,9 @@ Tiếp đó, hệ thống bên trong thân xe tiếp nhận ống, kiểm tra l�
 
 Ngày 28 tháng 1 năm 2023, Perseverance đặt ống cuối cùng xuống Three Forks. Trên bản đồ của NASA, các điểm tạo thành đường gấp khúc. Khoảng cách giữa chúng chừa chỗ cho việc tiếp cận từng ống nếu sau này có phương tiện tới thu hồi.
 
-Có hai địa điểm cần nhớ cho mỗi mẫu. Một là nơi chiếc xe đặt ống xuống. Hai là nơi mũi khoan từng chạm vào đá. Địa điểm thứ nhất giúp tìm lại mẫu, còn địa điểm thứ hai giúp đọc lại một phần lịch sử hồ Jezero.
+Trong mười ống ở Three Forks, bảy ống chứa lõi đá, một ống đựng vật liệu rời trên bề mặt và một ống giữ mẫu khí quyển sao Hỏa. Ống thứ mười dùng để đối chứng. Nếu phát hiện một chất lạ trong mẫu, các nhà khoa học có thể kiểm tra xem chất ấy có theo xe từ Trái Đất tới hay không.
+
+Riêng với mỗi lõi đá, có hai địa điểm cần nhớ. Một là nơi chiếc xe đặt ống xuống. Hai là nơi mũi khoan từng chạm vào đá. Địa điểm thứ nhất giúp tìm lại mẫu, còn địa điểm thứ hai giúp đọc lại một phần lịch sử hồ Jezero.
 
 [Xem hiện vật trong bảo tàng](/e/ac3421eb-3705-41d4-a655-7e979966fb4a)
 
@@ -33,6 +35,8 @@ Có hai địa điểm cần nhớ cho mỗi mẫu. Một là nơi chiếc xe đ
 [NASA/JPL · Cánh tay máy và cơ cấu lấy lõi đá](https://www.jpl.nasa.gov/news/press_kits/mars_2020/landing/mission/spacecraft/perseverance_rover/)
 
 [NASA/JPL · Hoàn tất kho mẫu trên sao Hỏa](https://www.jpl.nasa.gov/news/nasas-perseverance-rover-completes-mars-sample-depot/)
+
+[NASA · Bên trong mười ống mẫu ở Three Forks](https://www.nasa.gov/podcasts/small-steps-giant-leaps/small-steps-giant-leaps-episode-105-samples-from-mars/)
 
 [NASA · Bản đồ kho mẫu Three Forks](https://science.nasa.gov/resource/perseverances-three-forks-sample-depot-map/)
 

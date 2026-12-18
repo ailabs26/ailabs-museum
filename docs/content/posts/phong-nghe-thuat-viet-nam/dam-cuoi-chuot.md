@@ -2,7 +2,7 @@
 coverMediaId: e677b3a1-1c54-4880-ae45-480d28c662ef
 ---
 
-# Đám cưới chuột và vị khách chẳng cần bước chân nào
+# Đám cưới chuột dưới mắt mèo
 
 _Cả họ nhà chuột bận rộn. Con cưỡi ngựa, con khiêng kiệu, con mang cá, con xách chim. Riêng con mèo ngồi yên một chỗ, vậy mà mọi việc trong bức tranh Đông Hồ dường như đều phải chờ nó gật đầu._
 
@@ -10,7 +10,7 @@ _Cả họ nhà chuột bận rộn. Con cưỡi ngựa, con khiêng kiệu, con
 
 Ở hàng dưới, đoàn rước đi từ trái sang phải. Chú rể ngồi trên lưng ngựa, quay đầu nhìn về phía sau. Cô dâu đã ngồi trong kiệu, ngó ra từ ô cửa nhỏ. Lưng ngựa, đòn kiệu và hàng chân chuột tạo thành một đường dài đều đặn. Cứ cách vài bước, một tấm biển hay chiếc lọng lại nhô lên.
 
-Nếu bức tranh dừng ở đây, ta có một đám cưới đủ lễ nghi. Thậm chí có thể nhận ra niềm hãnh diện của chú rể qua cái ngoái đầu. Nhưng ngay phía trên chiếc lọng là một con chuột khác đang cúi rạp mình.
+Nếu bức tranh dừng ở đây, ta có một đám cưới đủ lễ nghi. Thậm chí có thể nhận ra niềm hãnh diện của chú rể qua cái ngoái đầu. Bây giờ hãy mở nửa trên bức tranh. Ngay phía trên tấm biển hình thoi, một con chuột đang cúi mình dâng chim. Phía trên chiếc lọng là bàn chân mèo giơ ra đón.
 
 ## Lễ vật dâng mèo
 
@@ -24,7 +24,7 @@ Mèo to đến mức dù ngồi, nó vẫn chiếm gần hết chiều cao của
 
 Ở làng Đông Hồ, Bắc Ninh, người làm tranh chuyển hình vẽ sang các ván khắc gỗ. Giấy in được quét lớp bột vỏ điệp, tạo một nền sáng có ánh lấp lánh nhẹ. Màu in lần lượt, nét đen được in sau cùng để khép các mảng màu.
 
-Nhìn lại bức tranh, hãy thử lần theo một đường đen duy nhất, chẳng hạn chiếc đuôi uốn lên sau lưng con chuột dâng lễ. Chỉ một đường mảnh như thế đã đủ cho ta nhận ra sự khác biệt giữa bước đi ung dung và bước đi rón rén.
+Nhìn lại đoàn dâng lễ, hãy lần theo chiếc đuôi của con chuột xách cá. Đường đen mảnh uốn thành một nét cong dài ngay dưới chiếc kèn của con đi sau. Lần này, thử nhìn sang phải và dừng ở chỗ mỏ chim gần chạm râu mèo. Giữa cả đám rước ồn ào, chính khoảng trống bé xíu ấy khiến ta nín thở.
 
 [Xem hiện vật trong bảo tàng](/e/6e16957d-08e9-41c6-bc0f-69722b499f1b)
 
