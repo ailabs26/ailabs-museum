@@ -22,6 +22,11 @@ export function useScrollReveal() {
       element.style.setProperty('--aura-reveal-delay', `${delay}ms`);
       element.dataset.revealed = 'true';
     };
+    // Hiện ngay tại chỗ, không trượt: hiệu ứng bắt đầu từ vị trí thấp hơn 48px, nếu chạy giữa pointerdown và
+    // pointerup thì nút dời khỏi con trỏ và cú bấm bị mất.
+    const revealInPlace = (element: HTMLElement) => {
+      element.dataset.revealed = 'instant';
+    };
     const observer = new IntersectionObserver((entries) => {
       const entering = entries
         .filter((entry) => entry.isIntersecting)
@@ -30,7 +35,9 @@ export function useScrollReveal() {
         .sort((left, right) => left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
       entering.forEach((element, index) => {
         observer.unobserve(element);
-        reveal(element, Math.min(index * STAGGER_MS, MAX_DELAY_MS));
+        // Đang bị bấm giữ (vừa cuộn tới đúng lúc bấm): hiện tại chỗ để cú bấm vẫn trúng nút.
+        if (element.matches(':active')) revealInPlace(element);
+        else reveal(element, Math.min(index * STAGGER_MS, MAX_DELAY_MS));
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
 
@@ -43,10 +50,12 @@ export function useScrollReveal() {
     const mutations = new MutationObserver((records) => {
       for (const record of records) for (const node of record.addedNodes) if (node instanceof HTMLElement) track(node);
     });
-    // Bàn phím đi tới phần tử chưa hiện thì hiện ngay, không bắt chờ cuộn.
+    // Focus tới phần tử chưa hiện (bàn phím, hoặc chuột bấm trúng) thì hiện ngay tại chỗ, không bắt chờ cuộn.
+    // Focus bằng chuột xảy ra ngay trong pointerdown: nếu chạy hiệu ứng trượt lúc này, thẻ nhảy xuống
+    // trước pointerup và cú bấm rơi ra ngoài nút.
     const onFocus = (event: FocusEvent) => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>(SELECTOR) : null;
-      if (target && !target.dataset.revealed) { observer.unobserve(target); reveal(target, 0); }
+      if (target && !target.dataset.revealed) { observer.unobserve(target); revealInPlace(target); }
     };
 
     root.dataset.reveal = 'true';
