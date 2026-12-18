@@ -307,7 +307,7 @@
 .galleryEmpty svg { color: var(--public-bronze-text); }
 
 /* ---------- Dải trưng bày: nhiều thể loại, ảnh phủ kín, quầng màu theo ảnh ---------- */
-.galleryStage { isolation: isolate; }
+.galleryStage { isolation: isolate; overflow-x: clip; }
 .galleryGrid { position: relative; z-index: 1; }
 /* Quầng màu: chính ảnh đang xem, phóng to và làm nhòe thật mạnh, hòa vào nền tối. */
 .galleryAmbient {
