@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
+import { zoomedDetail } from './fixtures/museumUi';
 
 test('desktop portrait layer moves with scroll while the cover keeps its height', async ({ page }) => {
   await installMuseumApi(page);
@@ -102,4 +103,21 @@ test('lower sections reveal on scroll in page order and stay readable with reduc
   await expect(cards.last()).toHaveCSS('opacity', '1');
   await expect(cards.last()).toHaveCSS('animation-name', 'none');
   await expect(page.locator('html')).not.toHaveAttribute('data-reveal');
+});
+
+test('focusing a card that has not revealed yet shows it in place so the press is not lost', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/tour');
+  const card = page.locator('#museum-catalogue li').last();
+  await expect(card).toHaveCSS('opacity', '0');
+  // Chuột nhấn xuống cũng focus nút: thẻ phải hiện tại chỗ, không trượt lên từ thấp hơn 48px giữa lúc đang bấm.
+  const button = card.getByRole('button', { name: /^Xem chi tiết / });
+  await button.focus();
+  await expect(card).toHaveAttribute('data-revealed', 'instant');
+  await expect(card).toHaveCSS('animation-name', 'none');
+  await expect(card).toHaveCSS('opacity', '1');
+  await button.click();
+  await expect(zoomedDetail(page)).toBeVisible();
 });
