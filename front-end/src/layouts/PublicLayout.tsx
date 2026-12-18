@@ -16,6 +16,7 @@ import { FooterGallery } from './FooterGallery';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
+import { BrandMark } from '@/shared/components/layout/BrandMark';
 import { jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
 
 const NAV = [
@@ -98,7 +99,8 @@ function PublicLayoutContent() {
           </nav>
 
           <Link to="/" className={classes.brand} aria-label={t('ui.brand.home-aria', 'Aura Museum — Trang chủ')}>
-            Aura <em>Museum</em>
+            <BrandMark className={classes.brandMark} />
+            <span>Aura <em>Museum</em></span>
           </Link>
 
           <div className={classes.headerActions}>

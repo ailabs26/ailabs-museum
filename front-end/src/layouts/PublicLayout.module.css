@@ -100,6 +100,10 @@
 
 .brand { justify-self: center; display: inline-flex; align-items: center; gap: .16em; min-height: 44px; font: 400 2rem/1 var(--public-font-display); letter-spacing: -.045em; white-space: nowrap; }
 .brand em { transition: color .4s ease; }
+.brand { gap: .32em; }
+/* Biểu tượng vàng đồng; rê chuột thì vầng hào quang xoay nhẹ như ánh đèn lướt qua. */
+.brandMark { flex: none; width: .95em; height: .95em; color: #e8bd7f; transition: transform .8s var(--aura-motion-out, ease), filter .8s ease; }
+.brand:hover .brandMark { transform: rotate(-8deg) scale(1.06); filter: drop-shadow(0 0 10px rgba(232, 189, 127, .55)); }
 .brand:hover em { color: var(--public-forest); }
 
 .navigation { display: flex; align-items: center; gap: clamp(18px, 2.6vw, 42px); }
