@@ -1,6 +1,6 @@
-import { IconBook2, IconBuildingBank, IconCube } from '@tabler/icons-react';
+import { IconBook2, IconBuildingBank, IconCube, IconRefresh } from '@tabler/icons-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { Alert, Button, Container, NativeSelect, Stack, Text } from '@mantine/core';
+import { ActionIcon, Alert, Button, Container, NativeSelect, Stack, Text } from '@mantine/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { PublicReportModal } from '@/shared/components/feedback/PublicReportModal';
@@ -235,7 +235,7 @@ export function MuseumPage() {
       }
     }}>
       <TourRoomPicker ref={headingRef} rooms={rooms.data ?? []} selectedSlug={selectedRoom ? selectedSlug ?? null : null}
-        cover={cover} onSelect={(slug) => { if (slug !== selectedSlug) handleSelectRoom(slug); }}>
+        cover={cover} activeName={detail?.name} onSelect={(slug) => { if (slug !== selectedSlug) handleSelectRoom(slug); }}>
         {detail && failedRoomId !== detail.id && <Button ref={startButtonRef} className={classes.enter} size="lg"
           leftSection={<IconCube size={22} stroke={1.5} aria-hidden="true" />} onClick={handleOpenScene}>{t('ui.tour.open', 'Mở phòng 3D')}</Button>}
       </TourRoomPicker>
@@ -252,14 +252,19 @@ export function MuseumPage() {
             <Text>{errorText(room.error)}</Text><Button mt="sm" onClick={() => void room.refetch()}>{t('ui.common.retry', 'Thử lại')}</Button>
           </Alert> : null}
         {detail && <>
-        <div className={classes.about}>
+        <div className={classes.about} data-motion="reveal">
           <div>
             {detail.description && <Text className={classes.description}>{detail.description}</Text>}
-            <Text size="sm" c="dimmed">{displays.some(display => display.model)
-              ? t('ui.tour.summary-models', '{count} hiện vật · Mở phòng 3D để khám phá mô hình hiện vật', { count: displays.length })
+            {/* Có mô hình: chỉ còn số hiện vật như một chú thích nhỏ (lời gợi ý "mở phòng 3D" đã có ở nút phía trên).
+                Lấy phần trước dấu "·" của chuỗi đã dịch để mọi ngôn ngữ vẫn đúng. */}
+            <Text className={classes.caption}>{displays.some(display => display.model)
+              ? t('ui.tour.summary-models', '{count} hiện vật · Mở phòng 3D để khám phá mô hình hiện vật', { count: displays.length }).split(' · ')[0]
               : t('ui.tour.summary-shapes', '{count} hiện vật · Hình khối thay thế cho ảnh hoặc mô hình chưa khả dụng', { count: displays.length })}</Text>
           </div>
-          <Button variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>
+          <ActionIcon title={t('ui.collection.refresh', 'Làm mới')} variant="subtle" size={40} radius="xl" className={classes.refresh} aria-label={t('ui.collection.refresh', 'Làm mới')}
+              disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>
+              <IconRefresh size={18} stroke={1.5} aria-hidden="true" />
+            </ActionIcon>
         </div>
         {exhibitLinkMessage && <Text role="status">{exhibitLinkMessage}</Text>}
         {room.isFetching && <Text role="status">{t('ui.tour.updating', 'Đang cập nhật phòng…')}</Text>}

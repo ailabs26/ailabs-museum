@@ -6,7 +6,14 @@
 .enter:focus-visible { outline: 3px solid #9acffe; outline-offset: 3px; }
 .about { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 40px; }
 .about > div { flex: 1 1 280px; min-width: 0; }
-.description { max-width: 62ch; margin-bottom: 8px; font: 400 clamp(1.15rem, 1.5vw, 1.4rem)/1.5 var(--public-font-display); overflow-wrap: anywhere; }
+.description { max-width: 56ch; margin-bottom: 14px; color: var(--public-muted); font: italic 400 clamp(1.05rem, 1.3vw, 1.25rem)/1.6 var(--public-font-display); overflow-wrap: anywhere; }
+/* Lời dẫn phòng: một đoạn trích nghiêng nhạt màu + chú thích nhỏ, ngăn với danh mục bằng một đường tóc. */
+.about { padding-bottom: clamp(28px, 4vw, 48px); margin-bottom: clamp(8px, 2vw, 24px); border-bottom: 1px solid color-mix(in srgb, var(--public-ink) 10%, transparent); }
+.caption { display: inline-flex; align-items: center; gap: 12px; color: var(--public-muted); font: 500 11px/1 var(--public-font-body); letter-spacing: .2em; text-transform: uppercase; opacity: .8; }
+.caption::before { content: ''; width: 28px; height: 1px; background: currentColor; opacity: .6; }
+.refresh { color: var(--public-muted); opacity: .55; transition: opacity .3s ease, rotate .6s var(--aura-motion-out); }
+.refresh:hover, .refresh:focus-visible { opacity: 1; color: var(--public-ink); background: color-mix(in srgb, var(--public-ink) 8%, transparent); }
+.refresh:hover svg { rotate: 180deg; transition: rotate .6s var(--aura-motion-out); }
 .help { max-width: 90ch; }
 .stage { display: grid; gap: clamp(20px, 3vw, 40px); min-width: 0; align-items: start; }
 .stageDetails { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
