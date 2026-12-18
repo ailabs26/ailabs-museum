@@ -157,7 +157,8 @@ test('featured long content fits mobile and desktop in light and dark', async ({
       await expect(featured.getByText(longRoomName, { exact: true })).toBeVisible();
       const poster = page.locator('section[aria-labelledby="home-title"]').getByRole('img', { name: 'Ảnh hero' });
       await expect(poster).toBeVisible();
-      await expect(poster).toHaveCSS('object-fit', 'contain');
+      // Ảnh dải trưng bày phủ kín ô (không còn dải trống trên dưới).
+      await expect(poster).toHaveCSS('object-fit', 'cover');
       await expect.poll(() => poster.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([800, 400]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
