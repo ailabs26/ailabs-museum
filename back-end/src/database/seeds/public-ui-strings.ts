@@ -3,6 +3,7 @@
  * front-end; `public-ui-strings.spec.ts` kiểm tra điều này. Bản dịch là bản nháp, Admin sửa tiếp ở /admin/translations.
  */
 import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
+import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
 
 export interface PublicUiString {
   namespace: string;
@@ -5787,4 +5788,5 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   ...MOBILE_LUXURY_UI_STRINGS,
+  ...POSTS_UI_STRINGS,
 ];
