@@ -22,6 +22,7 @@ const NAV = [
   { to: '/', key: 'ui.nav.home', label: 'Trang chủ', end: true },
   { to: '/collection', key: 'ui.nav.collection', label: 'Bộ sưu tập', end: false },
   { to: '/tour', key: 'ui.nav.tour', label: 'Tham quan 3D', end: false },
+  { to: '/posts', key: 'ui.nav.posts', label: 'Bài viết', end: false },
 ];
 
 /** Ô chọn ngôn ngữ dạng native: dùng được bàn phím và trình đọc màn hình sẵn. */
@@ -149,6 +150,7 @@ function PublicLayoutContent() {
           <Link to="/" onClick={isHome ? scrollToTop : undefined}>{t('ui.nav.home', 'Trang chủ')}</Link>
           <Link to="/collection" onClick={location.pathname === '/collection' ? scrollToTop : undefined}>{t('ui.footer.collection', 'Bộ sưu tập 2D')}</Link>
           <Link to="/tour" onClick={is3dRoute ? scrollToTop : undefined}>{t('ui.footer.tour', 'Tham quan 3D WebXR')}</Link>
+          <Link to="/posts">{t('ui.nav.posts', 'Bài viết')}</Link>
         </nav>
         <div className={classes.footerBottom}>
           <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
