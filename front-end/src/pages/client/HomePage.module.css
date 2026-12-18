@@ -634,3 +634,54 @@
   .sectionIndex, .marqueeOutline { color: CanvasText; -webkit-text-stroke: 0; mix-blend-mode: normal; }
   .roomRow::before { display: none; }
 }
+
+/* ---------- Dải trưng bày: nhiều thể loại, ảnh phủ kín, quầng màu theo ảnh ---------- */
+.galleryStage { isolation: isolate; }
+.galleryGrid { position: relative; z-index: 1; }
+/* Quầng màu: chính ảnh đang xem, phóng to và làm nhòe thật mạnh, hòa vào nền tối. */
+.galleryAmbient {
+  position: absolute; inset: -10% -5%; z-index: 0; pointer-events: none;
+  background: center / cover no-repeat; filter: blur(90px) saturate(1.4); opacity: .38;
+  mask-image: radial-gradient(60% 55% at 50% 45%, #000, transparent);
+  animation: galleryAmbientIn 1.6s var(--aura-motion-out, ease) both;
+}
+@keyframes galleryAmbientIn { from { opacity: 0; transform: scale(1.1); } }
+
+/* Ảnh phủ kín ô, không còn dải trống trên dưới. */
+.galleryTile .galleryImage img, .galleryTile img.galleryImage { object-fit: cover !important; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Ảnh chính trôi chậm lại gần như máy quay (Ken Burns), mỗi lần đổi ảnh chạy lại. */
+  .galleryTile[data-gallery-photo='primary'] .gallerySlide img { animation: galleryKenBurns 14s cubic-bezier(.2, .6, .2, 1) both; }
+}
+@keyframes galleryKenBurns { from { scale: 1.12; } to { scale: 1; } }
+.galleryTile { transition: transform .8s var(--aura-motion-out, ease), box-shadow .8s var(--aura-motion-out, ease); }
+@media (hover: hover) and (pointer: fine) {
+  .galleryTile[data-gallery-photo='supporting']:hover { transform: translateY(-6px); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 1), inset 0 0 0 1px rgba(232, 189, 127, .3); }
+}
+
+/* Thể loại: hàng nút viên thuốc mảnh, nút đang chọn sáng màu vàng đồng. */
+.galleryCategories {
+  position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 0 var(--public-gutter) clamp(20px, 2.6vw, 36px);
+}
+.galleryCategoriesLabel {
+  margin-right: 10px; color: var(--home-cream-muted);
+  font: 600 11px/1 var(--public-font-body); letter-spacing: .22em; text-transform: uppercase;
+}
+.galleryCategory {
+  min-height: 40px; padding: 0 18px; border: 1px solid rgba(246, 239, 226, .18); border-radius: 999px;
+  background: rgba(246, 239, 226, .04); color: var(--home-cream);
+  font: 500 14px/1 var(--public-font-body); cursor: pointer;
+  transition: background-color .35s ease, border-color .35s ease, color .35s ease, transform .35s ease;
+}
+.galleryCategory:hover { border-color: rgba(232, 189, 127, .6); transform: translateY(-1px); }
+.galleryCategory[aria-pressed='true'] { border-color: var(--home-gold); background: var(--home-gold); color: #1a130c; }
+.galleryCategory:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
+
+/* Chú thích: số thứ tự lớn kiểu nhãn bảo tàng + tên phòng. */
+.galleryMeta {
+  display: flex; align-items: baseline; gap: 14px; margin: 0 0 4px; color: var(--home-gold);
+  font: 600 11px/1.4 var(--public-font-body); letter-spacing: .22em; text-transform: uppercase;
+}
+.galleryCount { color: var(--home-cream); font: 400 1.6rem/1 var(--public-font-display); letter-spacing: -.02em; text-transform: none; }
+.galleryCount span { color: var(--home-cream-muted); font-size: .9rem; }
