@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ContentReportsModule } from './modules/content-reports/content-reports.module';
+import { PostsModule } from './modules/posts/posts.module';
 import { ExhibitsModule } from './modules/exhibits/exhibits.module';
 import { HealthModule } from './modules/health/health.module';
 import { MediaModule } from './modules/media/media.module';
@@ -44,6 +45,7 @@ import { UsersModule } from './modules/users/users.module';
     ModerationModule,
     // Báo cáo vi phạm (Client gửi + Admin xử lý).
     ContentReportsModule,
+    PostsModule,
     // Số liệu tổng quan cho Dashboard Admin.
     StatsModule,
     // Bản dịch đa ngôn ngữ (CMS i18n).
