@@ -1,3 +1,7 @@
+---
+coverMediaId: 3234aff3-4a18-41bd-9264-0a7f72c9ac68
+---
+
 # Liên Hoa Đài đứng vững trên một cột như thế nào?
 
 _Từ bên kia mặt hồ, mái đài trải rộng hơn nhiều so với chiếc cột bên dưới. Bí mật của dáng sen nằm ngay dưới sàn gỗ._

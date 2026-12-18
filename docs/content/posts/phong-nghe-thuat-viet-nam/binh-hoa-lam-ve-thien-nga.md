@@ -1,3 +1,7 @@
+---
+coverMediaId: a76ebaab-155e-4c68-9e4e-7b48f5fb91da
+---
+
 # Bốn dáng thiên nga trên một chiếc bình hoa lam
 
 _Một chú chim có thể xuất hiện rồi khuất sau đường cong của thân bình. Muốn gặp cả đàn, người xem phải đi hết một vòng._

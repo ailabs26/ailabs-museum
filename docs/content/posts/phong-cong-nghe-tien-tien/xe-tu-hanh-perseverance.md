@@ -1,3 +1,7 @@
+---
+coverMediaId: 8b442180-df29-4a59-b2ec-1b7da1ff3d04
+---
+
 # Perseverance để lại gì trên nền đá sao Hỏa?
 
 _Tại một địa điểm mang tên Three Forks, xe tự hành Perseverance đã đặt xuống mười ống mẫu rồi lái đi. Vị trí từng ống đều có trên bản đồ._

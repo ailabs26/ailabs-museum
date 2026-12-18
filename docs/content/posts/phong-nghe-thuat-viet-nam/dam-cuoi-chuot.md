@@ -1,3 +1,7 @@
+---
+coverMediaId: 55305428-7dbb-4bfc-af15-d0ba5f29eaa9
+---
+
 # Đám cưới chuột và vị khách chẳng cần thiệp mời
 
 _Đoàn rước dâu đang tưng bừng thì một con mèo xuất hiện. Trong tranh Đông Hồ, điều buồn cười là chẳng con chuột nào tỏ ra ngạc nhiên._

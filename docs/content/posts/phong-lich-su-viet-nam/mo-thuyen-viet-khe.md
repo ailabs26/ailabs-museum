@@ -1,3 +1,7 @@
+---
+coverMediaId: 460c3e7a-fe52-4264-84a5-f3f60c85a3c3
+---
+
 # Mộ thuyền Việt Khê chứa những âm thanh gì?
 
 _Trong một thân cây khoét rỗng, các nhà khảo cổ tìm thấy cả đồ đựng, dụng cụ và nhạc cụ. Hãy thử hình dung tiếng động từ những món đồ nằm yên ấy._

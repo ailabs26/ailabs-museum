@@ -1,3 +1,7 @@
+---
+coverMediaId: b418fccd-2322-4cea-b21b-c223b4c9bcbd
+---
+
 # Cọc gỗ Bạch Đằng và chiếc đồng hồ thủy triều
 
 _Mực nước thay đổi từng giờ khiến cùng một bãi cọc lúc khuất, lúc lộ. Muốn hình dung trận địa, hãy thử vẽ thêm mặt sông._

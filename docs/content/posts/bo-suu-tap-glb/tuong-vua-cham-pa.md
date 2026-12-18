@@ -1,3 +1,7 @@
+---
+coverMediaId: 688df960-9e87-4948-a0fa-a2210a12b7e0
+---
+
 # Một vị vua Chăm Pa được nhớ đến như thế nào?
 
 _Có những pho tượng vua vẫn được cộng đồng đến thăm và thờ phụng. Nơi đặt tượng cũng là một phần của câu chuyện về người được tạc._

@@ -1,3 +1,7 @@
+---
+coverMediaId: 27a956ac-2e5d-406f-9928-2622b1355589
+---
+
 # Một ngày của các tu sĩ quanh đài thờ Mỹ Sơn E1
 
 _Ở sát chân đài thờ, những nhân vật nhỏ đang ngồi, trò chuyện và tu tập giữa cây cỏ. Muốn theo câu chuyện, hãy nhìn xuống thấp._

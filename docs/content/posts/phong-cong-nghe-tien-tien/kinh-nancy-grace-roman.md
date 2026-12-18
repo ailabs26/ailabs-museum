@@ -1,3 +1,7 @@
+---
+coverMediaId: 4b296cac-bc5e-41dc-b108-be9349f83b5e
+---
+
 # Nancy Grace Roman và nghệ thuật nhìn rộng
 
 _Hai kính thiên văn có gương chính cùng đường kính vẫn có thể thu được hai khung trời rất khác nhau trong một lần chụp._

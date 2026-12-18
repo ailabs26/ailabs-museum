@@ -1,3 +1,7 @@
+---
+coverMediaId: a5ffee61-ca7c-4afa-b6d4-4dba22264055
+---
+
 # Đứng trước tượng thần Shiva Chăm Pa
 
 _Khoảng trống giữa hai cánh tay và thân tượng có thể kể cho ta điều gì về cách một pho tượng hiện diện trong đền?_

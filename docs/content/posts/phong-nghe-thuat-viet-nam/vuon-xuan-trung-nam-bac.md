@@ -1,3 +1,7 @@
+---
+coverMediaId: ac77c268-f5f8-45e2-b9b6-1f22d69942b7
+---
+
 # Đi dọc Vườn xuân Trung Nam Bắc của Nguyễn Gia Trí
 
 _Bức sơn mài dài 5,4 mét. Đứng đủ xa để thấy trọn khu vườn, bạn sẽ bỏ lỡ những chi tiết chỉ hiện lên khi đến gần._

@@ -1,3 +1,7 @@
+---
+coverMediaId: c132cdef-cd21-4eab-87b5-93f6bc97dbd1
+---
+
 # Gateway trong bản thiết kế một trạm quanh Mặt Trăng
 
 _Nếu chia một trạm không gian thành những phần có thể ghép lại, bạn sẽ dành phần nào cho con người và phần nào để giữ trạm trên quỹ đạo?_

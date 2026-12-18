@@ -1,3 +1,7 @@
+---
+coverMediaId: 09b13812-b141-4c01-999a-df44c9ddec09
+---
+
 # Mười sáu lần bình minh trên Trạm Vũ trụ Quốc tế
 
 _Một ngày có 24 giờ, nhưng qua cửa sổ ISS, khoảng cách giữa hai lần Mặt Trời mọc chỉ vào khoảng 90 phút._

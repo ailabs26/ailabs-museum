@@ -1,3 +1,7 @@
+---
+coverMediaId: 1c2db791-945f-4d86-8b26-f92c3c580593
+---
+
 # Nhật ký trong tù qua những trang sổ nhỏ
 
 _Trước khi đến tay bạn đọc dưới dạng sách in, Ngục trung nhật ký là một cuốn sổ nhỏ theo Hồ Chí Minh qua nhiều nhà lao ở Quảng Tây._

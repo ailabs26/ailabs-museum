@@ -1,3 +1,7 @@
+---
+coverMediaId: 788e7aa3-50d5-4b0b-9031-628321044325
+---
+
 # Hubble nhìn mười ngày vào một khoảng trời vắng
 
 _Nếu chỉ có mười ngày dùng kính thiên văn, bạn sẽ chọn một đám sao rực sáng hay một khoảng trời trông gần như trống rỗng?_

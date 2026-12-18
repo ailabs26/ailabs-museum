@@ -1,3 +1,7 @@
+---
+coverMediaId: ad2da725-b9c5-4cdf-9e2a-93d0488ff8e0
+---
+
 # Tượng gỗ sơn thời Lê và những lớp màu trên thớ gỗ
 
 _Một nếp áo trên tượng có thể trải qua đôi tay của cả người đục gỗ lẫn người làm sơn. Mỗi người định hình nó một lần._

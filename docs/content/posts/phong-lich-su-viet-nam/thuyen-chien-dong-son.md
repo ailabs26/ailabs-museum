@@ -1,3 +1,7 @@
+---
+coverMediaId: a5776815-98d0-4424-bde0-8a0a13087fa9
+---
+
 # Thuyền chiến Đông Sơn bước ra từ mặt đồng
 
 _Muốn hình dung một con thuyền Đông Sơn, người nghiên cứu có thể bắt đầu bằng cách nhìn sang một hiện vật khác, chiếc trống đồng._

@@ -1,3 +1,7 @@
+---
+coverMediaId: af27b45c-83f5-4dbc-bffc-3345a8b4f8a9
+---
+
 # Nghê đá bên sân đền Vua Đinh
 
 _Trước khi nhìn lên mái đền ở Hoa Lư, hãy dừng mắt ngang tầm bậc đá. Một đôi linh vật đang chầu bên sập rồng._

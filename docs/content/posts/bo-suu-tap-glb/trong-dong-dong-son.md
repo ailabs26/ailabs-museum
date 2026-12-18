@@ -1,3 +1,7 @@
+---
+coverMediaId: 5087f51f-2a7d-4b87-9440-4089716af4f4
+---
+
 # Đọc trống đồng Đông Sơn từ tâm ra mép
 
 _Trên mặt trống tròn, câu chuyện bắt đầu ở đâu? Một đường đi từ tâm ra mép sẽ đưa mắt bạn qua nhiều nhịp khác nhau._

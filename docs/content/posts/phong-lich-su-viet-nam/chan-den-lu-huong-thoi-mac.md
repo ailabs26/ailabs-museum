@@ -1,3 +1,7 @@
+---
+coverMediaId: 174b6f0e-8820-47db-b56a-0ef5eaebf0dd
+---
+
 # Chân đèn và lư hương thời Mạc còn ghi tên ai?
 
 _Trên đồ gốm, một hàng chữ nhỏ có thể cho biết điều mà màu men và kiểu dáng chỉ gợi ra được phần nào._

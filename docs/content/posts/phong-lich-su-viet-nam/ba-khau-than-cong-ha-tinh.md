@@ -1,3 +1,7 @@
+---
+coverMediaId: e91e03a4-7253-4656-808e-3f9766ff70a8
+---
+
 # Ba khẩu thần công trở về từ đáy biển Hà Tĩnh
 
 _Tháng 8 năm 2003, những ngư dân lặn tìm sò ở vùng biển Hà Tĩnh đã bắt gặp ba khẩu súng đồng dưới độ sâu khoảng 28 mét._

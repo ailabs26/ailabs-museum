@@ -1,3 +1,7 @@
+---
+coverMediaId: 5163beb1-c0c6-42f8-830d-9ee990c6445e
+---
+
 # Mười tám mảnh gương của James Webb
 
 _Nhìn từ xa, tấm gương vàng của kính James Webb giống một tổ ong. Vì sao một kính thiên văn lại cần nhiều mảnh gương đến thế?_

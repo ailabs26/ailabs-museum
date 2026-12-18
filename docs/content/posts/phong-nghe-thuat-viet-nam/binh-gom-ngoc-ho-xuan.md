@@ -1,3 +1,7 @@
+---
+coverMediaId: b0e240ce-bd3e-4905-ae74-2680561d7057
+---
+
 # Vẽ bình ngọc hồ xuân bằng một nét
 
 _Chỉ cần nửa đường viền, từ vành miệng đến chân đế, bạn đã có thể nhận ra dáng bình thường được ví với một quả lê._

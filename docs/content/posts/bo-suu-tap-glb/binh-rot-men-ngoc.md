@@ -1,3 +1,7 @@
+---
+coverMediaId: 85c50a05-16d5-443a-ba9e-31e6dbe759ae
+---
+
 # Bình rót men ngọc có nhất thiết phải xanh?
 
 _Có chiếc ấm men ngọc xanh ngả vàng, có chiếc lại mang sắc vàng xám. Tên men gợi ra cả một dải màu._

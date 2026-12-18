@@ -1,3 +1,7 @@
+---
+coverMediaId: 8fca5f8e-4b5a-4199-9006-c34c3461d770
+---
+
 # Chú Tễu bước ra từ sau mành nước
 
 _Sân khấu còn vắng, mặt ao vừa gợn sóng. Một chú bé bụng tròn vung tay chào, và khán giả biết buổi diễn sắp bắt đầu._

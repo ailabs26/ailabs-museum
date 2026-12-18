@@ -1,3 +1,7 @@
+---
+coverMediaId: 46121036-aa4a-42b7-bde9-1c9e524f0e2d
+---
+
 # Bốn chú vịt trên vành trống đồng Cẩm Giang
 
 _Có một cách nhận ra chiếc trống Cẩm Giang I từ phía bên. Hãy để mắt ngang tầm mép trống và tìm bốn bóng nhỏ nhô lên._

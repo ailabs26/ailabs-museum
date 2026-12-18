@@ -1,3 +1,7 @@
+---
+coverMediaId: b9cc55bb-d16a-4045-92a3-f0bbbe85537a
+---
+
 # Chơi ô ăn quan và khoảng lặng trước một nước đi
 
 _Trong tranh lụa của Nguyễn Phan Chánh, bốn đứa trẻ ngồi gần nhau đến mức người xem gần như có thể ghé vào xem lượt chơi tiếp theo._

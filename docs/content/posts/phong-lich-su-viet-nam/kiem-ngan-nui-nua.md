@@ -1,3 +1,7 @@
+---
+coverMediaId: 3da43d96-643a-4c23-911e-b912ba1e5d80
+---
+
 # Người phụ nữ trên cán kiếm ngắn núi Nưa
 
 _Phần người cầm kiếm thường che kín trong lòng bàn tay lại là nơi người thợ Đông Sơn dành cho một pho tượng nhỏ._

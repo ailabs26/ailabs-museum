@@ -1,3 +1,7 @@
+---
+coverMediaId: f032d0e4-3133-4e51-8ab2-f56401e235c5
+---
+
 # Ba pho tượng đá chùa Linh Ứng và một cách nhìn thời gian
 
 _Quá khứ, hiện tại và tương lai cùng xuất hiện trước mắt người xem qua ba pho tượng Phật ngồi trên tòa sen._

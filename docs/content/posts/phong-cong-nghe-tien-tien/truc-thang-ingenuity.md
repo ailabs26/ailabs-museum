@@ -1,3 +1,7 @@
+---
+coverMediaId: 5991bbfa-1d27-4d23-a497-a81060915d7d
+---
+
 # Ingenuity và 39 giây trên bầu trời sao Hỏa
 
 _Ngày 19 tháng 4 năm 2021, một chiếc trực thăng nhỏ bay lên cao khoảng ba mét. Xe tự hành gần đó ghi lại trọn chuyến bay._

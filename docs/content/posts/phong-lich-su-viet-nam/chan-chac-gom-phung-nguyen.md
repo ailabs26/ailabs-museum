@@ -1,3 +1,7 @@
+---
+coverMediaId: 1300aa29-33c1-44ca-ba8e-7f9f124a53a9
+---
+
 # Chân chạc gốm Phùng Nguyên dùng làm gì?
 
 _Một vật bằng đất nung có thể nằm gọn trong tủ trưng bày mà vẫn đặt ra câu hỏi khiến các nhà khảo cổ tranh luận suốt nhiều năm._

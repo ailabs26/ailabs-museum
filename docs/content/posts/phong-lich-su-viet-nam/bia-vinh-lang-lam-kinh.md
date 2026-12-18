@@ -1,3 +1,7 @@
+---
+coverMediaId: acbf66f6-c7d4-4dbb-9293-aab60db75102
+---
+
 # Bia Vĩnh Lăng và người viết sử trên đá
 
 _Năm 1433, Nguyễn Trãi soạn văn bia tưởng niệm Lê Lợi. Trong khoảng rộng của một mặt đá, ông phải kể lại cả cuộc đời một vị vua._
