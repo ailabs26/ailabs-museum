@@ -123,15 +123,16 @@ test('external native fullscreen exit reconciles tour state', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
 });
 
-test('closing preserves selected exhibit for the readable page', async ({ page }) => {
+test('closing the 3D room clears the selected exhibit so no detail panel stays behind', async ({ page }) => {
   await useOverlay(page);
   await page.goto('/tour?exhibit=10000000-0000-4000-8000-000000000001');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.getByRole('button', { name: 'Lia camera tới Hiện vật 1', exact: true }).click();
   await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
-  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
-  expect(new URL(page.url()).searchParams.has('exhibit')).toBe(true);
+  // Thoát 3D là kết thúc lượt xem: trang 2D không treo lại khung chi tiết của hiện vật vừa xem trong phòng.
+  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.has('exhibit')).toBe(false);
 });
 
 test('room loading preserves native fullscreen and its reachable exit', async ({ page }) => {

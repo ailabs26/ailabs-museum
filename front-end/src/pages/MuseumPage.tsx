@@ -183,6 +183,12 @@ export function MuseumPage() {
   useEffect(() => {
     if (wasSceneOpenRef.current && !isSceneOpen && failedRoomId !== currentRoomId) {
       setStorySelection(null);
+      // Khách chủ động thoát 3D: bỏ chọn hiện vật để trang 2D không còn treo khung chi tiết của lần xem trong 3D.
+      if (searchParams.has('exhibit')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('exhibit');
+        setSearchParams(next, { replace: true });
+      }
       // The readable detail panel mounts on exit and focuses its title first.
       // Restore the user's opener after those panel effects have completed.
       const frame = requestAnimationFrame(() => startButtonRef.current?.focus({ preventScroll: true }));
@@ -190,7 +196,7 @@ export function MuseumPage() {
       return () => cancelAnimationFrame(frame);
     }
     wasSceneOpenRef.current = isSceneOpen;
-  }, [isSceneOpen, failedRoomId, currentRoomId]);
+  }, [isSceneOpen, failedRoomId, currentRoomId, searchParams, setSearchParams]);
   const handleSelectRoom = (slug: string) => {
     searchNavigation.cancel();
     setStorySelection(null);
