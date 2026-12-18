@@ -132,8 +132,22 @@ export class MediaRepository extends BaseRepository<Media> {
    * tham chiếu không (FR-68, AC-36). Điều kiện "công khai" phải khớp với
    * `ExhibitsRepository.findByRoom` + kiểm tra phòng ở `ExhibitsService.roomWithExhibits`:
    * exhibit visible, chưa xóa, chưa lưu trữ; revision APPROVED; phòng active, chưa xóa.
+   * Hoặc thuộc bản đã xuất bản của một bài viết chưa xóa (`post_media.live`, đồng bộ ở PostsService).
    */
-  isPubliclyReferenced(mediaId: string): Promise<boolean> {
+  async isPubliclyReferenced(mediaId: string): Promise<boolean> {
+    return (await this.isInPublicExhibit(mediaId)) || (await this.isInLivePost(mediaId));
+  }
+
+  private async isInLivePost(mediaId: string): Promise<boolean> {
+    const rows: unknown[] = await this.repo.query(
+      `SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id
+       WHERE pm.media_id = $1 AND pm.live = true AND p.is_deleted = false AND p.published IS NOT NULL LIMIT 1`,
+      [mediaId],
+    );
+    return rows.length > 0;
+  }
+
+  private isInPublicExhibit(mediaId: string): Promise<boolean> {
     return this.repo.manager
       .createQueryBuilder(Exhibit, 'exhibit')
       .innerJoin(ExhibitRevision, 'revision', 'revision.id = exhibit.publishedRevisionId')
@@ -207,7 +221,10 @@ export class MediaRepository extends BaseRepository<Media> {
   }
 }
 
-/** Đã xóa mềm trước $1 và không slot media nào của revision nào trỏ tới (6 slot lấy từ REVISION_MEDIA_SLOTS). */
+/**
+ * Đã xóa mềm trước $1, không slot media nào của revision nào trỏ tới (6 slot lấy từ REVISION_MEDIA_SLOTS)
+ * và không bài viết nào (nháp hay đã đăng) đang dùng.
+ */
 const PURGEABLE = `m.is_deleted = true AND m.deleted_at < $1 AND NOT EXISTS (
   SELECT 1 FROM exhibit_revisions r WHERE ${REVISION_MEDIA_SLOTS.map((slot) => `r.${slot.dbColumn} = m.id`).join(' OR ')}
-)`;
+) AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id)`;
