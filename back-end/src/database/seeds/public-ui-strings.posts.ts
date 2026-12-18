@@ -182,4 +182,52 @@ export const POSTS_UI_STRINGS: PublicUiString[] = [
       ja: "記事へのアクション",
     },
   },
+  {
+    namespace: "ui.posts.like",
+    context: "Trang đọc bài viết — nút tim",
+    values: {
+      vi: "Tim bài này",
+      en: "Like this article",
+      fr: "J’aime cet article",
+      zh: "赞这篇文章",
+      ko: "이 글 좋아요",
+      ja: "この記事にいいね",
+    },
+  },
+  {
+    namespace: "ui.posts.liked",
+    context: "Trang đọc bài viết — nút đã tim",
+    values: {
+      vi: "Đã tim",
+      en: "Liked",
+      fr: "Aimé",
+      zh: "已点赞",
+      ko: "좋아요 완료",
+      ja: "いいね済み",
+    },
+  },
+  {
+    namespace: "ui.posts.share",
+    context: "Trang đọc bài viết",
+    values: {
+      vi: "Chia sẻ",
+      en: "Share",
+      fr: "Partager",
+      zh: "分享",
+      ko: "공유",
+      ja: "共有",
+    },
+  },
+  {
+    namespace: "ui.posts.copied",
+    context: "Trang đọc bài viết — sau khi chép link",
+    values: {
+      vi: "Đã chép đường link",
+      en: "Link copied",
+      fr: "Lien copié",
+      zh: "链接已复制",
+      ko: "링크가 복사되었습니다",
+      ja: "リンクをコピーしました",
+    },
+  },
 ];
