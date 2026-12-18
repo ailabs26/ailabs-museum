@@ -133,7 +133,8 @@ export function MuseumPage() {
   const handleSelectDisplay = (id: string) => {
     if (!detail || !displays.some((display) => display.id === id)) return;
     searchNavigation.cancel(); setStorySelection(null);
-    setIsZoomed(!isSceneOpen);
+    // 3D của phòng đã lỗi: giữ chi tiết ngay trên trang (không mở khung modal) để lời nhắn và link đọc 2D vẫn dùng được.
+    setIsZoomed(!isSceneOpen && failedRoomId !== detail.id);
     guided.tour.exit();
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     selectionTriggerRef.current = active?.closest('details[data-catalogue]')?.querySelector('summary') ?? active;
