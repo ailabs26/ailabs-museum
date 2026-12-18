@@ -134,4 +134,52 @@ export const POSTS_UI_STRINGS: PublicUiString[] = [
       ja: "古い記事 →",
     },
   },
+  {
+    namespace: "ui.posts.not-found",
+    context: "Trang đọc bài viết",
+    values: {
+      vi: "Không tìm thấy bài viết",
+      en: "Article not found",
+      fr: "Article introuvable",
+      zh: "未找到文章",
+      ko: "아티클을 찾을 수 없습니다",
+      ja: "記事が見つかりません",
+    },
+  },
+  {
+    namespace: "ui.posts.back",
+    context: "Trang đọc bài viết",
+    values: {
+      vi: "Về danh sách bài viết",
+      en: "Back to articles",
+      fr: "Retour aux articles",
+      zh: "返回文章列表",
+      ko: "아티클 목록으로",
+      ja: "記事一覧へ戻る",
+    },
+  },
+  {
+    namespace: "ui.posts.by",
+    context: "Trang đọc bài viết — dòng tác giả",
+    values: {
+      vi: "Bài viết của",
+      en: "Written by",
+      fr: "Écrit par",
+      zh: "作者",
+      ko: "글쓴이",
+      ja: "執筆",
+    },
+  },
+  {
+    namespace: "ui.posts.actions",
+    context: "Trang đọc bài viết",
+    values: {
+      vi: "Tương tác với bài viết",
+      en: "Article actions",
+      fr: "Actions sur l’article",
+      zh: "文章互动",
+      ko: "아티클 반응",
+      ja: "記事へのアクション",
+    },
+  },
 ];
