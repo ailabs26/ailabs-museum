@@ -103,6 +103,19 @@ Thực hiện RED/GREEN và file map theo Plan §4–5. Chỉ tick khi có evide
 - Gate: `audioOfflineCache.test.ts`, `AudioGuidePlayer.offline.test.tsx`, `src/core/cache` + toàn bộ Jest
   (635 pass, 2 skip có sẵn) và `test:seed` 17/17. Native hit/miss/evicted, restart offline: **PENDING_DEVICE** (#268).
 
+**Cập nhật sau #300 (phiên phát chung toàn app, nhánh `fix/mob-offline-audio-shared-session`)** — hợp đồng cache
+giữ nguyên, đổi nơi giữ nguồn phát:
+
+- Phiên phát sống lâu hơn trang chi tiết nên `GlobalAudioProvider` tự chọn và giữ nguồn (hook `useAudioSource`,
+  dùng chung với trình phát đơn lẻ). Trang chỉ giao bản thu qua `claim`; mở lại trang không nạp lại bài đang nghe.
+- Khóa phiên có mã media: đổi bản thu thì nạp bản mới, cùng bản thu mà chỉ đổi URL thì không nạp lại.
+- Mất mạng khi đang stream mà đã tải: chuyển sang file, nghe tiếp đúng vị trí, kể cả khi nghe qua thanh mini.
+  Stream đã báo lỗi trước đó thì giữ vị trí nhưng không tự phát.
+- Mất mạng mà chưa tải: trang và thanh mini báo cần mạng, tắt nút Phát và tua; phần đã đệm vẫn phát nốt và tạm
+  dừng được.
+- Gate: `GlobalAudioProvider.offline.test.tsx`; `AudioGuidePlayer.offline.test.tsx` chạy cả trong và ngoài provider.
+  Chuyển stream sang file trên expo-av native: **PENDING_DEVICE** (#268).
+
 ### MD-09 — Audio & modal lifecycle
 
 - [ ] Kiểm thử: Test blur khi play, app background, unmount, same URI khác exhibit, VI→EN→VI pending, stale callback, play/seek reject, fast tap, focus return không autoplay. Assert unload trước detach và một lần cho từng owner; modal đóng khi blur.

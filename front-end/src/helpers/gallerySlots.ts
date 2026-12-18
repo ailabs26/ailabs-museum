@@ -1,5 +1,5 @@
-import { EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
-import { ARTIFACT_BASE_Y } from './artifactHotspots';
+import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
+import { curateDisplay } from './galleryCollection';
 import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
 
 export type GallerySlotId = 'S01' | 'S02' | 'S03' | 'S04' | 'S05';
@@ -40,30 +40,41 @@ export const GALLERY_SLOTS: readonly GallerySlotDefinition[] = [
 
 /** Presentation only. S01 has a low dais, the four satellite plinths are higher. */
 const CENTRES: Record<GallerySlotId, GallerySlotDefinition['position']> = {
-  S01: [0, 0, -1], S02: [-5.35, 0, -6.4], S03: [5.35, 0, -6.4],
-  S04: [-5.95, 0, 1.5], S05: [5.95, 0, 1.5],
+  S01: [0, 0, -1.6], S02: [-7.8, 0, -9.4], S03: [8.4, 0, -7.2],
+  S04: [-9.1, 0, 2.5], S05: [7.6, 0, 4.4],
 };
 export const GALLERY_PLINTHS: readonly GallerySlotDefinition[] = GALLERY_SLOTS.map(slot => ({
-  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.12 : 1.55,
+  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.72 : 2.2,
 }));
 
 export function getSlotPresentation(slot: GallerySlotDefinition, exhibit?: MuseumDisplay | null): ExhibitPresentation {
   const hero = slot.plinthKind === 'hero';
   return {
-    slotId: slot.id, scale: exhibit?.model ? (hero ? 1.6 : 1.4) : 1,
+    slotId: slot.id, scale: exhibit?.model ? (hero ? 2.1 : 1.7) : 1,
     baseY: exhibit && !exhibit.model ? ARTIFACT_BASE_Y : hero ? .48 : .72,
     footprintRadius: slot.footprintRadius,
   };
 }
 
 /** Resolve once in API space, then project in displayOrder. No inverse matching of world coordinates. */
-export function presentGallery(source: readonly MuseumDisplay[]) {
+export function presentGallery(source: readonly MuseumDisplay[], slug = '') {
   const layout = resolveGalleryLayout(source);
   if (layout.mode === 'legacy') {
-    // The original 1.22 m half-width contains a model up to 1.8 × 1.32 m across.
-    return { ...layout, displays: source.map(item => ({ ...item, presentation: {
+    // Keep unreviewed assets on the existing legacy supports in authored space.
+    const legacy = (item: MuseumDisplay): MuseumDisplay => ({ ...item, presentation: {
       footprintRadius: getPlinthRadius(item), baseY: item.model ? .72 : ARTIFACT_BASE_Y, scale: item.model ? 1.32 : 1,
-    } })) };
+    } });
+    const displays = source.map(item => curateDisplay(item, slug) ?? legacy(item));
+    // A changed asset returns to its authored position. Never place a reviewed mount on top of it.
+    const reviewed = displays.filter(d => d.presentation?.mode);
+    if (reviewed.length && reviewed.length < displays.length) {
+      const mounts = getDisplayColliders(reviewed);
+      const fallback = getDisplayColliders(displays.filter(d => !d.presentation?.mode));
+      if (mounts.some(a => fallback.some(b => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ))) {
+        return { ...layout, displays: source.map(legacy) };
+      }
+    }
+    return { ...layout, displays };
   }
   const byId = new Map<string, MuseumDisplay>();
   const slots = layout.slots.map(({ exhibit }, index) => {
@@ -89,7 +100,7 @@ export function matchGallerySlot(position: readonly [number, number, number]): G
 
 /**
  * Phòng rỗng hoặc mọi hiện vật khớp duy nhất một bục → `slotted` (luôn đủ 5 bục).
- * Còn lại → `legacy`: giữ nguyên vị trí, kiến trúc và collider cũ; không ẩn, không cắt, không tự di dời.
+ * Còn lại → `legacy`: phân loại trước khi áp dụng bố cục riêng theo ID.
  */
 export function resolveGalleryLayout(displays: readonly MuseumDisplay[]): GalleryLayoutResolution {
   if (displays.length > GALLERY_SLOTS.length) return { mode: 'legacy', displays, reason: 'too-many-exhibits' };

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { json } from 'express';
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -30,6 +31,10 @@ async function bootstrap() {
   app.setGlobalPrefix(config.getOrThrow<string>('app.apiPrefix'), {
     exclude: [{ path: MEDIA_DELIVERY_ROUTE, method: RequestMethod.GET }],
   });
+
+  // Nội dung bài viết (JSON của trình soạn thảo) có thể vượt 100KB mặc định của Express. Chỉ nâng giới hạn cho
+  // đường dẫn lưu bài; parser này chạy trước parser mặc định của Nest nên các API khác giữ nguyên 100KB.
+  app.use(`/${config.getOrThrow<string>('app.apiPrefix').replace(/^\/+|\/+$/g, '')}/posts`, json({ limit: '1mb' }));
 
   // Đọc refresh token từ httpOnly cookie (AuthController).
   app.use(cookieParser());

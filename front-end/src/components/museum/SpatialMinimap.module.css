@@ -1,6 +1,6 @@
 .map {
   position: absolute; z-index: 3; bottom: 18px; left: 22px; width: 128px; aspect-ratio: 1;
-  border: 1px solid #f0d4a89c; border-radius: 50%; background: radial-gradient(#302e28c9, #191716e8);
+  border: 1px solid #f0d4a89c; border-radius: 14px; background: radial-gradient(#302e28c9, #191716e8);
   box-shadow: 0 8px 30px #140c0633; backdrop-filter: blur(10px);
 }
 .caption { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

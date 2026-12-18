@@ -17,6 +17,7 @@
 .title svg { flex-shrink: 0; }
 .title p { min-width: 0; }
 .header > p { margin-left: auto; }
+.trackSwitch { display: flex; flex-wrap: wrap; gap: 6px; }
 .seek { display: block; width: 100%; }
 .times { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); font-variant-numeric: tabular-nums; }
 .playback { flex-shrink: 0; }
@@ -34,3 +35,45 @@
   .header > p { margin-left: 0; }
   .controls { gap: 8px; }
 }
+
+/* Trong tủ trưng bày (khung phóng to, trang chi tiết hiện vật): không hộp; một nút phát tròn, một thanh thời gian mảnh. */
+:global([data-vitrine]) .player { --mantine-color-dimmed: var(--public-muted); padding: 22px 0 !important; border: 0; border-block: 1px solid var(--public-border); border-radius: 0; background: none; color: inherit; }
+:global([data-vitrine]) .layout { display: grid; grid-template: 'play head tracks' auto 'play time time' auto 'play stop volume' auto 'caps caps caps' auto / 64px minmax(0, 1fr) auto; align-items: center; gap: 0 20px; }
+:global([data-vitrine]) :is(.controls, .playback) { display: contents; }
+:global([data-vitrine]) .header { grid-area: head; display: block; }
+:global([data-vitrine]) .title svg { display: none; }
+:global([data-vitrine]) .trackSwitch { grid-area: tracks; gap: 2px; flex-wrap: nowrap; }
+:global([data-vitrine]) .trackSwitch button { padding-inline: 10px; border: 0; border-radius: 999px; background: none; color: var(--public-muted); }
+:global([data-vitrine]) .trackSwitch button[aria-pressed='true'] { background: rgba(246, 239, 226, .16); color: var(--public-ink); }
+:global([data-vitrine]) .timeline { grid-area: time; }
+:global([data-vitrine]) .times { margin-top: -8px; color: var(--public-muted); }
+:global([data-vitrine]) .play { grid-area: play; align-self: start; width: 64px; height: 64px; padding: 0; border-radius: 50%; background: var(--public-action-bg); color: var(--public-action-text); transition: scale .3s var(--aura-motion-out), box-shadow .3s ease; }
+:global([data-vitrine]) .play:hover:enabled { scale: 1.06; box-shadow: 0 0 44px rgba(230, 181, 111, .5); }
+:global([data-vitrine]) .play:disabled { background: rgba(246, 239, 226, .12); color: var(--public-muted); }
+:global([data-vitrine]) .play :global(.mantine-Button-section) { margin: 0; }
+:global([data-vitrine]) .play svg { width: 24px; height: 24px; fill: currentColor; }
+:global([data-vitrine]) .play :global(.mantine-Button-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:global([data-vitrine]) .stop { grid-area: stop; justify-self: start; padding: 0; border: 0; background: none; color: var(--public-muted); font-weight: 500; }
+:global([data-vitrine]) .stop:hover:enabled { color: var(--public-ink); }
+:global([data-vitrine]) .volume { grid-area: volume; }
+:global([data-vitrine]) .volume input { width: 84px; }
+:global([data-vitrine]) .muteButton { background: none; color: var(--public-muted); }
+:global([data-vitrine]) .player input[type='range'] { --line: linear-gradient(90deg, var(--public-forest) var(--fill, 0%), rgba(246, 239, 226, .24) 0) center / 100% 3px no-repeat; appearance: none; background: none; }
+:global([data-vitrine]) .player input::-webkit-slider-runnable-track { height: 14px; background: var(--line); }
+:global([data-vitrine]) .player input::-moz-range-track { height: 14px; background: var(--line); }
+:global([data-vitrine]) .player input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--public-ink); }
+:global([data-vitrine]) .player input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--public-ink); }
+:global([data-vitrine]) .player input:disabled::-webkit-slider-thumb { opacity: 0; }
+:global([data-vitrine]) .player input:disabled::-moz-range-thumb { opacity: 0; }
+:global([data-vitrine]) .captions { grid-area: caps; padding-top: 0; border: 0; }
+:global([data-vitrine]) .captionHeader { color: var(--public-muted); }
+:global([data-vitrine]) .captionHeader button { padding-inline: 0; background: none; color: var(--public-forest); }
+:global([data-vitrine]) .cue { padding: 0; background: none; font: italic 400 1.35rem/1.4 var(--public-font-display); }
+@container (max-width: 400px) {
+  :global([data-vitrine]) .layout { grid-template: 'play head head' auto 'play time time' auto 'tracks tracks volume' auto 'stop caps caps' auto / 64px minmax(0, 1fr) auto; }
+  :global([data-vitrine]) .captionHeader > p { display: none; }
+  :global([data-vitrine]) .captionHeader { justify-content: flex-end; }
+  :global([data-vitrine]) .volume input { width: 60px; }
+}
+/* Chưa có bản thu: chỉ còn nút phát tắt và dòng trạng thái. */
+:global([data-vitrine]) .player:not(:has(audio[src])) :is(.timeline, .stop, .volume) { display: none; }

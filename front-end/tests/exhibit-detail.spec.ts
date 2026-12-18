@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
 
@@ -171,8 +172,7 @@ test('[D05] collection and featured card links open details and return to the co
     const back = page.getByRole('link', { name: /Quay lại bộ sưu tập của phòng này/ });
     await expect(back).toHaveAttribute('href', `/collection?room=${slug}`);
     await back.click();
-    await expect(page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-      .getByRole('button', { name: roomName, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomName}`);
     await page.goBack();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
   }

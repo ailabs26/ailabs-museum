@@ -1,0 +1,84 @@
+@keyframes wall-focus { from { scale: 1.22; } to { scale: 1; } }
+
+.container { width: 100%; container-type: inline-size; }
+.wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 4vw, 64px) clamp(14px, 1.8vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile { position: relative; min-width: 0; color: var(--public-ink); }
+.frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--public-sand);
+}
+/* Phần trống quanh ảnh lấy màu phông nền ở mép trái ảnh (kéo giãn 10 lần), nên không lặp bóng hiện vật. */
+.ambient { position: absolute; top: -15%; left: -15%; width: 1000%; max-width: none; height: 130%; object-fit: fill; filter: blur(24px); }
+.art { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.preview { width: 100%; height: 100%; }
+/* !important: ExhibitImage đặt width/max-width inline. Ảnh ngang tràn khung nhẹ để hiện vật lớn hơn; viền tan vào nền. */
+img.preview {
+  width: min(114cqw, 100cqh * var(--ratio)) !important;
+  max-width: none !important;
+  height: auto;
+  aspect-ratio: var(--ratio);
+  justify-self: center;
+  margin-inline: -7cqw;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+.name {
+  margin: 14px 0 0;
+  color: inherit;
+  font: 400 clamp(1.25rem, 1.7vw, 1.6rem)/1.15 var(--public-font-display);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* Cả ô là một liên kết; nút thao tác nằm lớp trên. */
+.link { position: absolute; inset: 0; z-index: 1; }
+.link:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 4px; }
+.actions { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; }
+.actions :global(.mantine-ActionIcon-root) { border-color: transparent; background: var(--public-paper); color: var(--public-ink); }
+.actions :global(.mantine-ActionIcon-root:hover) { background: var(--public-sand); }
+.actions :global(.mantine-ActionIcon-root[aria-pressed='true']) { background: var(--public-action-bg); color: var(--public-action-text); }
+.actions :global(.mantine-ActionIcon-root:focus-visible) { outline: 3px solid var(--public-focus); outline-offset: 2px; }
+
+/* Hiện vật chưa có ảnh: khối hình lớn được chiếu sáng thay cho khung trống nhiều chữ. */
+.preview:not(img) { justify-content: center; background: radial-gradient(60% 45% at 50% 42%, var(--public-paper), transparent), var(--public-sand); color: var(--public-muted); }
+.preview:not(img)::before { display: none; }
+.preview:not(img) [data-shape] { width: 34%; height: auto; aspect-ratio: 1; animation: none; border-color: transparent; box-shadow: 0 40px 50px -30px rgba(0, 0, 0, 0.5); }
+.preview:not(img) [data-shape='torus'] { border: clamp(20px, 2.6vw, 34px) solid var(--exhibit-color); }
+.preview:not(img) span:not([data-shape]):first-child { display: none; }
+.preview:not(img) [class*='missingImage'] { color: var(--public-muted); font-size: 13px; }
+
+@container (min-width: 524px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 800px) {
+  .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Cột giữa treo thấp hơn để tường tranh có nhịp. */
+  .tile:nth-child(3n + 2) { margin-top: clamp(48px, 7vw, 104px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actions :global(.mantine-ActionIcon-root:not([aria-pressed='true'])) { opacity: 0; }
+  .tile:is(:hover, :focus-within) .actions :global(.mantine-ActionIcon-root) { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  img.preview { transition: transform 1.1s var(--aura-motion-out); }
+  .frame { transition: filter .6s ease; }
+  .actions :global(.mantine-ActionIcon-root) { transition: opacity .25s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover img.preview { transform: scale(1.08); }
+    /* Rọi đèn vào ô đang xem: các ô còn lại tối đi. */
+    .wall:has(.frame):hover .tile:not(:hover):not(:focus-within) .frame { filter: brightness(.5) saturate(.7); }
+  }
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .art { animation: wall-focus auto linear both; animation-timeline: view(block); animation-range: entry 0% cover 42%; }
+  }
+}

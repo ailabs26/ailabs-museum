@@ -1,7 +1,7 @@
-import { chooseTourRoom, museumExhibitButton, refreshMuseum, sceneReady, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, refreshMuseum, sceneReady, selectMuseumExhibit, zoomedDetail } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
-import { envelope, roomA } from './fixtures/museumContent';
+import { envelope, roomA, roomB } from './fixtures/museumContent';
 import { installRendererProbe, projectedPoint, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test.setTimeout(60_000);
@@ -11,8 +11,10 @@ test('short mobile viewport keeps the gallery and touch controls at the intended
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
-  expect((await page.locator('[class*="_viewport_"]').boundingBox())!.height).toBeGreaterThanOrEqual(440);
+  const canvas = page.getByLabel('Phòng trưng bày 3D');
+  await expect(canvas).toBeVisible(sceneReady);
+  // Phòng 3D phủ cả màn hình (trang không còn khung `.viewport` riêng): canvas vẫn đủ cao trên màn thấp.
+  expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(440);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -22,16 +24,22 @@ test('keyboard catalogue selection has one pressed item and clears on room chang
   await first.focus();
   await first.press('Enter');
   await expect(first).toHaveAttribute('aria-pressed', 'true');
+  // Chọn ngay trên trang mở khung phóng to (modal): Escape đóng khung và trả focus về nút vừa bấm.
+  await page.keyboard.press('Escape');
+  await expect(zoomedDetail(page)).toHaveCount(0);
+  await expect(first).toBeFocused();
   const second = museumExhibitButton(page, 'Xem chi tiết Hiện vật 2');
   await second.press('Space');
   await expect(second).toHaveAttribute('aria-pressed', 'true');
   await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(zoomedDetail(page)).toHaveCount(0);
   await chooseTourRoom(page, 'ceramics');
   await expect(museumExhibitButton(page, 'Xem chi tiết Bình gốm')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
-test('detail uses published text, stays nonmodal and Escape restores its trigger', async ({ page }) => {
+test('detail zooms from its card with published text and Escape restores its trigger', async ({ page }) => {
   await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, envelope({ ...roomA, exhibits: [{
     ...roomA.exhibits[0], description: '<b>Thông tin được duyệt</b>', transcript: 'Thuyết minh đã xuất bản',
     hotspots: [{ id: '20000000-0000-4000-8000-000000000001', label: 'Bề mặt', body: 'Dấu khắc gốc', positionX: 0, positionY: 1, positionZ: 0, displayOrder: 0 }],
@@ -39,26 +47,31 @@ test('detail uses published text, stays nonmodal and Escape restores its trigger
   await page.goto('/tour');
   const trigger = museumExhibitButton(page, 'Xem chi tiết Hiện vật 1');
   await trigger.click();
-  const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
+  // Chọn ngay trên trang: chi tiết mở trong khung phóng to (dialog modal), không nằm cạnh danh mục.
+  const zoom = zoomedDetail(page);
+  await expect(zoom).toBeVisible();
+  const panel = zoom.getByRole('complementary', { name: 'Chi tiết hiện vật' });
   await expect(panel).toBeVisible();
   await expect(panel.getByText('<b>Thông tin được duyệt</b>', { exact: true })).toBeVisible();
   await expect(panel.locator('b')).toHaveCount(0);
   await expect(panel.getByText('Thuyết minh đã xuất bản')).toBeVisible();
   await expect(panel.getByText('Dấu khắc gốc')).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeFocused();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(zoom).toHaveCount(0);
   await expect(panel).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
 
 test('room changes and failed refresh remove selected details', async ({ page }) => {
-  await page.goto('/tour');
-  await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
+  // Vào bằng đường dẫn: chi tiết nằm ngay trong trang (không khóa trang như khung phóng to), nên vẫn đổi phòng
+  // và làm mới được trong lúc đang xem.
+  await page.goto(`/tour?room=sculpture&exhibit=${roomA.exhibits[0].id}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
   await chooseTourRoom(page, 'ceramics');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
-  await selectMuseumExhibit(page, 'Xem chi tiết Bình gốm');
+  await page.goto(`/tour?room=ceramics&exhibit=${roomB.exhibits[0].id}`);
+  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText('Bình gốm');
   await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Unavailable' }, 503));
   await refreshMuseum(page);
   await expect(page.getByRole('alert')).toBeVisible();
@@ -314,7 +327,7 @@ test('automatic dark scheme preserves contrast in the tour and warm detail surfa
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
   };
   expect(await page.getByRole('heading', { level: 1 }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
-  expect(await page.getByRole('heading', { name: 'Bước vào phòng trưng bày' }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+  expect(await page.getByRole('heading', { name: 'Trong phòng trưng bày' }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
   expect(await page.getByRole('complementary', { name: 'Chi tiết hiện vật' }).getByRole('heading', { name: 'Hiện vật 1', exact: true }).evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

@@ -270,3 +270,61 @@ it('starts playback on load when autoplay is requested, without reloading when t
   await act(async () => load.finish());
   expect(createAsync).toHaveBeenCalledTimes(1);
 });
+
+describe('changing only the source of the same recording', () => {
+  const setup = (initialProps: { uri: string; sessionKey: string; retryKey?: number; autoplay?: boolean }) =>
+    renderHook(({ uri, ...options }: typeof initialProps) => useAudioGuide(uri, options), { initialProps });
+  const lastLoad = () => createAsync.mock.calls.at(-1)!.slice(0, 2);
+
+  it('continues playing from the same position', async () => {
+    const stream = deferredLoad();
+    deferredLoad();
+    const { rerender } = setup({ uri: 'stream.mp3', sessionKey: 'a:vi' });
+    await act(async () => undefined);
+    await act(async () => { stream.report(30_000, true); stream.finish(); });
+    rerender({ uri: 'file.mp3', sessionKey: 'a:vi' });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'file.mp3' }, { shouldPlay: true, positionMillis: 30_000 }]);
+  });
+
+  it('stays paused where the listener paused, even if the session began with autoplay', async () => {
+    const stream = deferredLoad();
+    deferredLoad();
+    const { rerender } = setup({ uri: 'stream.mp3', sessionKey: 'a:vi', autoplay: true });
+    await act(async () => undefined);
+    await act(async () => { stream.report(30_000); stream.finish(); });
+    rerender({ uri: 'file.mp3', sessionKey: 'a:vi', autoplay: true });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'file.mp3' }, { shouldPlay: false, positionMillis: 30_000 }]);
+  });
+
+  it('still honours autoplay when the first source never loaded', async () => {
+    deferredLoad();
+    deferredLoad();
+    const { rerender } = setup({ uri: 'stream.mp3', sessionKey: 'a:vi', autoplay: true });
+    await act(async () => undefined);
+    rerender({ uri: 'file.mp3', sessionKey: 'a:vi', autoplay: true });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'file.mp3' }, { shouldPlay: true }]);
+  });
+
+  it('starts over after the recording ended, and for another recording or a retry', async () => {
+    const loads = [deferredLoad(), deferredLoad(), deferredLoad(), deferredLoad()];
+    const { rerender } = setup({ uri: 'stream.mp3', sessionKey: 'a:vi' });
+    await act(async () => undefined);
+    await act(async () => { loads[0]!.report(60_000); loads[0]!.finish(); });
+    rerender({ uri: 'file.mp3', sessionKey: 'a:vi' });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'file.mp3' }, { shouldPlay: false }]);
+
+    await act(async () => { loads[1]!.report(20_000, true); loads[1]!.finish(); });
+    rerender({ uri: 'other.mp3', sessionKey: 'a:en' });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'other.mp3' }, { shouldPlay: false }]);
+
+    await act(async () => { loads[2]!.report(20_000, true); loads[2]!.finish(); });
+    rerender({ uri: 'other.mp3', sessionKey: 'a:en', retryKey: 1 });
+    await act(async () => undefined);
+    expect(lastLoad()).toEqual([{ uri: 'other.mp3' }, { shouldPlay: false }]);
+  });
+});

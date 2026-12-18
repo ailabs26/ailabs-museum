@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
+import { useListeningLocale, useOptionalGlobalAudio } from '@/features/audio/GlobalAudioProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { formatBytes } from '@/shared/format-bytes';
@@ -14,6 +14,7 @@ import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 import { resolveAudioTrackLocale, type AudioTrackLocale } from './audioLocale';
 import type { AudioDownloadError } from './audioOfflineCache';
 import { useCatalogueTheme } from './catalogueTheme';
+import { useAudioSource } from './useAudioSource';
 import { useOfflineAudio } from './useOfflineAudio';
 import type { Translator } from '@/core/i18n/I18nProvider';
 
@@ -62,51 +63,46 @@ export function AudioGuidePlayer({
 
   // Discard an invalid override so it cannot return with an old scope or track.
   if (override && !hasOverride) setOverride(null);
-  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale);
+  // Mở lại trang khi đang nghe dở: giữ đúng bản đang nghe, vì đổi bản thu sẽ ngắt bài.
+  const listening = useListeningLocale(exhibitId);
+  const locale = hasOverride ? override.trackLocale : resolveAudioTrackLocale(tracks, appLocale, listening);
   const track = locale ? tracks[locale] : null;
   const offline = useOfflineAudio(track);
-  const remote = track?.audio.url.trim() || undefined;
-  // Có file trên máy thì phát từ file; chờ kiểm cache xong để không mở nhầm bản stream.
-  const candidate = offline.checked ? (offline.cachedUri ?? (online ? remote : undefined)) : undefined;
-  // Giữ nguyên nguồn trong một phiên nghe: tải xong giữa chừng không làm bài đang phát mở lại từ đầu.
-  // Chỉ đổi sang file khi đang stream mà mất mạng (stream không phát tiếp được nữa).
-  const sourceIdentity = `${sessionKey}:${locale ?? ''}:${retryKey}`;
-  const [pinned, setPinned] = useState<{ identity: string; uri: string } | null>(null);
-  const pinValid = pinned?.identity === sourceIdentity;
-  const repin = Boolean(candidate) && (!pinValid || (!online && candidate === offline.cachedUri && pinned.uri !== candidate));
-  if (repin && candidate) setPinned({ identity: sourceIdentity, uri: candidate });
-  const source = repin ? candidate : pinValid ? pinned.uri : candidate;
-  const playsLocalFile = Boolean(source && source === offline.cachedUri);
-  const playerKey = `${sessionKey}:${locale ?? ''}`;
-  const canStream = active && (online || playsLocalFile);
+  // Mất mạng mà chưa tải về máy: báo rõ và không gọi stream.
+  const needsNetwork = !online && !offline.cachedUri;
+  const canOpen = active && !needsNetwork;
+  // Mã media nằm trong khóa: đổi bản thu thì nạp lại, cùng bản thu mà chỉ đổi URL thì không.
+  const playerKey = `${sessionKey}:${locale ?? ''}:${track?.audio.id ?? ''}`;
   // Trong GlobalAudioProvider: một phiên phát chung toàn app, nghe tiếp khi rời trang. Ngoài provider
-  // (test đơn lẻ): trình phát tự giữ phiên như trước.
+  // (test đơn lẻ): trình phát tự giữ phiên, chọn nguồn theo cùng quy tắc.
   const global = useOptionalGlobalAudio();
-  const local = useAudioGuide(global ? undefined : source, { active: canStream, sessionKey: playerKey, retryKey });
+  const source = useAudioSource(global ? null : `${playerKey}:${retryKey}`, track, offline);
+  const local = useAudioGuide(source, { active: canOpen, sessionKey: playerKey, retryKey });
   const claim = global?.claim;
   const release = global?.release;
   const trackLabel = title ?? exhibitId;
   useEffect(() => {
-    if (!claim || !canStream || !source || !locale) return;
+    if (!claim || !canOpen || !track || !locale) return;
     claim({
-      key: playerKey, uri: source, retryKey,
+      key: playerKey, audio: track,
       track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
     });
-  }, [claim, canStream, source, locale, playerKey, retryKey, exhibitId, roomSlug, trackLabel, imageUrl]);
+  }, [claim, canOpen, track, locale, playerKey, exhibitId, roomSlug, trackLabel, imageUrl]);
   useEffect(() => {
-    if (!release || !canStream) return undefined;
+    if (!release || !canOpen) return undefined;
     return () => release(playerKey);
-  }, [release, canStream, playerKey]);
+  }, [release, canOpen, playerKey]);
 
   const mine = !global || global.activeKey === playerKey;
   const takeOver = () => {
-    if (!claim || !source || !locale) return Promise.resolve();
+    if (!claim || !track || !locale) return Promise.resolve();
     claim({
-      key: playerKey, uri: source, retryKey, autoplay: true,
+      key: playerKey, audio: track, autoplay: true,
       track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
     });
     return Promise.resolve();
   };
+  const retry = global ? global.retry : () => setRetryKey((value) => value + 1);
   const engine = !global ? local
     : mine ? { ...global.state, rate: global.rate, togglePlay: global.togglePlay, seekBy: global.seekBy, setRate: global.setRate }
       : {
@@ -115,13 +111,15 @@ export function AudioGuidePlayer({
       };
   const { isLoaded, playRequested, positionMillis, durationMillis, error, rate, togglePlay, seekBy, setRate } = engine;
   // Bản thu khác đang giữ phiên chung: vẫn cho bấm Phát để chuyển sang thuyết minh của hiện vật này.
-  const canTakeOver = !mine && canStream && Boolean(source);
+  const canTakeOver = !mine && canOpen;
 
   if (!locale) return null;
 
   const progress = durationMillis > 0 ? Math.max(0, Math.min(positionMillis / durationMillis, 1)) : 0;
-  const canControl = isLoaded && !error;
-  const canPlay = canControl || canTakeOver;
+  const ready = isLoaded && !error;
+  const canControl = ready && !needsNetwork;
+  // Mất mạng giữa chừng: phần đã đệm vẫn phát nốt nên phải tạm dừng được, nhưng không phát lại từ stream.
+  const canPlay = canControl || canTakeOver || (ready && playRequested);
 
   return (
     <View style={[styles.panel, theme.cardShadow, { backgroundColor: theme.paper, borderColor: theme.hairline }]}>
@@ -168,7 +166,7 @@ export function AudioGuidePlayer({
         </Text>
       ) : null}
 
-      {!online && !playsLocalFile ? (
+      {needsNetwork ? (
         <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">
           {offline.canDownload
             ? t('ui.mobile.audio.not-downloaded', 'Bản thu này chưa được tải về máy. Kết nối mạng để nghe hoặc tải về.')
@@ -179,7 +177,7 @@ export function AudioGuidePlayer({
           <Text style={[styles.caption, { color: theme.error }]} accessibilityRole="alert">
             {t('ui.audio.status.error', 'Không phát được audio. Vui lòng thử lại.')}
           </Text>
-          <Button label={t('ui.common.retry', 'Thử lại')} onPress={() => setRetryKey((value) => value + 1)} variant="secondary" />
+          <Button label={t('ui.common.retry', 'Thử lại')} onPress={retry} variant="secondary" />
         </View>
       ) : active && mine && !isLoaded ? (
         <Text style={[styles.caption, { color: theme.muted }]} accessibilityLiveRegion="polite">

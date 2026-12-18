@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { installMuseumApi } from './fixtures/museumApi';
-import { roomA } from './fixtures/museumContent';
+import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
+import { envelope, roomA, roomB } from './fixtures/museumContent';
+import { publicRoomWithMediaResponse } from './fixtures/publicRoomWithMedia';
 
 test('public shell does not overflow across supported widths in both themes', async ({ page }) => {
   await installMuseumApi(page);
@@ -33,8 +34,8 @@ test('public shell does not overflow across supported widths in both themes', as
             action: bounds('a[aria-label="Vào không gian 3D"]'),
           };
         });
-        expect(positions.brand.right, `${theme} brand/nav at ${width}px`).toBeLessThanOrEqual(positions.navigation.left);
-        expect(positions.navigation.right, `${theme} nav/actions at ${width}px`).toBeLessThanOrEqual(positions.action.left);
+        expect(positions.navigation.right, `${theme} nav/brand at ${width}px`).toBeLessThanOrEqual(positions.brand.left);
+        expect(positions.brand.right, `${theme} brand/actions at ${width}px`).toBeLessThanOrEqual(positions.action.left);
       }
       if (capture) {
         await page.locator('header').screenshot({ path: `test-results/public-foundation-${capture}-${theme}-header-${width}.png` });
@@ -103,9 +104,9 @@ test('public palette stays scoped and changes with the theme', async ({ page }) 
     };
   });
 
-  await expect.poll(colors).toEqual({ publicBg: '#f4efe5', layoutBg: 'rgb(244, 239, 229)', layoutColor: 'rgb(39, 34, 28)', globalBg: '#f8fafc' });
+  await expect.poll(colors).toEqual({ publicBg: '#f2ede4', layoutBg: 'rgb(242, 237, 228)', layoutColor: 'rgb(22, 19, 15)', globalBg: '#f8fafc' });
   await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
-  await expect.poll(colors).toEqual({ publicBg: '#201e1b', layoutBg: 'rgb(32, 30, 27)', layoutColor: 'rgb(245, 237, 224)', globalBg: '#0a0e17' });
+  await expect.poll(colors).toEqual({ publicBg: '#0e0d0b', layoutBg: 'rgb(14, 13, 11)', layoutColor: 'rgb(243, 234, 217)', globalBg: '#0a0e17' });
 });
 
 test('mobile 3D CTA keeps an accessible name when its label is visually hidden', async ({ page }) => {
@@ -114,7 +115,8 @@ test('mobile 3D CTA keeps an accessible name when its label is visually hidden',
   await page.goto('/');
 
   await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toHaveCSS('color', 'rgb(255, 250, 241)');
+  // Trang chủ chưa cuộn: header trong suốt trên hero tối, nút 3D là nút sáng chữ tối.
+  await expect(page.getByRole('link', { name: 'Vào không gian 3D' })).toHaveCSS('color', 'rgb(18, 15, 11)');
 });
 
 test('mobile Drawer styles its portal and keeps theme and locale controls usable', async ({ page }) => {
@@ -127,12 +129,12 @@ test('mobile Drawer styles its portal and keeps theme and locale controls usable
   const drawer = page.getByRole('dialog');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-light.png' });
   const background = () => drawer.evaluate((element) => getComputedStyle(element).backgroundColor);
-  await expect.poll(background).toBe('rgb(244, 239, 229)');
+  await expect.poll(background).toBe('rgb(242, 237, 228)');
   await expect(drawer.getByRole('link', { name: 'Trang chủ', exact: true })).toHaveCSS('text-decoration-line', 'none');
   await drawer.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await drawer.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
-  await expect.poll(background).toBe('rgb(32, 30, 27)');
+  await expect.poll(background).toBe('rgb(14, 13, 11)');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-dark.png' });
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
@@ -179,4 +181,34 @@ test('mobile Drawer continues the guided tour at its current exhibit and pauses 
   await expect(page.getByTestId('guided-status')).toHaveText('paused');
   await expect(page.getByTestId('guided-current')).toHaveText(roomA.exhibits[0].id);
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('footer links open the next page at the top and Back restores the old position', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: 'Bộ sưu tập 2D' }).click();
+  await expect(page).toHaveURL(/\/collection/);
+  await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  // Bấm lại đúng trang đang xem cũng phải đưa lên đầu.
+  await footer.getByRole('link', { name: 'Bộ sưu tập 2D' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test('footer gallery hangs published images only once the footer is reached', async ({ page }) => {
+  const requests = await installMuseumApi(page);
+  const url = 'https://media.example/tile.svg';
+  await page.route(url, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>' }));
+  await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, envelope({ ...roomB, exhibits: roomB.exhibits.map((exhibit) => ({ ...exhibit, image: { ...publicRoomWithMediaResponse.data.exhibits[0].image, url } })) })));
+  await page.goto('/collection');
+  await expect(page.getByRole('heading', { name: 'Hiện vật 1', exact: true })).toBeVisible();
+  const tiles = page.getByRole('contentinfo').locator('img');
+  await expect(tiles).toHaveCount(0);
+  expect(requests).not.toContain('/api/rooms/ceramics');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cổng Quản trị viên' }).scrollIntoViewIfNeeded();
+  await expect(tiles.first()).toBeVisible();
 });

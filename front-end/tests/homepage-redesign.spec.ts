@@ -82,7 +82,7 @@ test('hero selects the first sorted exhibit with an image and keeps its localize
   const heroImage = hero.getByRole('img', { name: 'Localized image alt' });
   await expect(heroImage).toBeVisible();
   await expect(heroImage).toHaveAttribute('loading', 'eager');
-  await expect(heroImage).toHaveCSS('object-fit', 'contain');
+  await expect(heroImage).toHaveCSS('object-fit', 'cover');
   await expect.poll(() => heroImage.evaluate((image: HTMLImageElement) => image.naturalHeight / image.naturalWidth)).toBeGreaterThan(1);
   const heroLink = hero.getByRole('link', { name: /English Candidate by ID/ });
   await expect(heroLink).toHaveAttribute('href', `/collection/sculpture/exhibits/${idFirst}`);
@@ -146,7 +146,7 @@ test('homepage story presents real 3D and audio features with working 3D and 2D 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const columns = await story.evaluate((section) =>
-      getComputedStyle(section.firstElementChild!).gridTemplateColumns.split(' ').length);
+      getComputedStyle(section.querySelector('ul')!).gridTemplateColumns.split(' ').length);
     expect(columns).toBe(expectedColumns);
     if (width === 1440) {
       await tourLink.focus();
@@ -161,10 +161,11 @@ test('homepage section semantics follow the visual order and respect reduced mot
   await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.locator('main h2')).toHaveText(['Hiện vật nổi bật', 'Hai cách khám phá di sản']);
+  await expect(page.locator('main h2')).toHaveText(['Hiện vật nổi bật', 'Các phòng trưng bày', 'Hai cách khám phá di sản']);
   for (const [selector, id] of [
     ['section[aria-labelledby="home-title"]', 'home-title'],
     ['section[aria-labelledby="featured-title"]', 'featured-title'],
+    ['section[aria-labelledby="rooms-title"]', 'rooms-title'],
     ['section[aria-labelledby="immersive-title"]', 'immersive-title'],
   ]) {
     await expect(page.locator(selector)).toHaveAttribute('aria-labelledby', id);

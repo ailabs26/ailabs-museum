@@ -20,7 +20,7 @@ export function ExhibitCard({ exhibit, roomSlug, onReport, renderActions }: {
   const { locale, t } = usePublicLocale();
   return (
     <li className={classes.card} data-motion="reveal">
-      <div className={classes.media}>
+      <div className={classes.media} data-motion-media>
         <ExhibitImage image={exhibit.image
           ? { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image) }
           : null} sizes={IMAGE_SIZES.card}
@@ -37,7 +37,7 @@ export function ExhibitCard({ exhibit, roomSlug, onReport, renderActions }: {
           </Link>
           {onReport && <Button className={classes.reportButton} variant="subtle" size="compact-sm" color="gray" onClick={() => onReport(exhibit)}>{t('ui.common.report-content', 'Báo nội dung')}</Button>}
         </div>
-        {renderActions && <div className={classes.actions}>{renderActions(exhibit)}</div>}
+        {renderActions && <div className={`${classes.actions} ${classes.extraActions}`}>{renderActions(exhibit)}</div>}
       </div>
     </li>
   );

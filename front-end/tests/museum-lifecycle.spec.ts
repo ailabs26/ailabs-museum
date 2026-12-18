@@ -1,4 +1,4 @@
-import { exitMuseumIfOpen } from './fixtures/museumUi';
+import { exitMuseumIfOpen, sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
@@ -28,7 +28,7 @@ test('idle scene stops GPU draw calls and repeated start/stop stays usable', asy
     await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
     const canvas = page.getByLabel('Phòng trưng bày 3D');
     // The label is attached once R3F mounts the scene: slow on CI runners, like the other specs.
-    await expect(canvas).toBeVisible({ timeout: 30_000 });
+    await expect(canvas).toBeVisible(sceneReady);
     await expect(page.locator('canvas')).toHaveCount(1);
     const dpr = await canvas.evaluate((element: HTMLCanvasElement) => element.width / element.clientWidth);
     expect(dpr).toBeGreaterThan(1);
@@ -51,6 +51,9 @@ test('leaving the tour releases its canvas and returning starts in DOM mode', as
   await installRendererProbe(page);
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  // Prove a live scene rendered before checking that navigation releases it.
+  await expect.poll(async () => (await readRendererProbe(page))
+    .some(renderer => renderer.live && renderer.frames > 0), sceneReady).toBe(true);
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
   const museumRendererCount = (await readRendererProbe(page)).length;
   await exitMuseumIfOpen(page);

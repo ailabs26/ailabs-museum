@@ -119,6 +119,36 @@ describe('toDraftDisplay', () => {
     expect(toDraftDisplay(detail({ position: { x: 50, y: 0, z: 0 } }), null, 'vi').isOutsideRoom).toBe(true);
     expect(toDraftDisplay(detail(), null, 'vi').isOutsideRoom).toBe(false);
   });
+
+  it('supports optional preview locales (fr/zh/ko/ja) with localized transcript and audio track fallback', () => {
+    const input = detail(
+      {
+        name: { vi: 'Cọc gỗ', en: 'Wooden stake', fr: 'Pieu en bois' },
+        description: { vi: 'Mô tả', fr: 'Description française' },
+        transcript: { vi: 'Lời Việt', en: 'English narration', fr: 'Narration française' },
+      },
+      {
+        media: {
+          audioVi: { id: 'vi', url: 'https://api/media/vi.mp3?sig=1', mimeType: 'audio/mpeg', sizeBytes: 10 },
+          audioEn: { id: 'en', url: 'https://api/media/en.mp3?sig=2', mimeType: 'audio/mpeg', sizeBytes: 10 },
+        } as unknown as ExhibitDetail['media'],
+      },
+    );
+    const fr = toDraftDisplay(input, null, 'fr');
+    expect(fr).toMatchObject({
+      title: 'Pieu en bois',
+      description: 'Description française',
+      transcript: 'Narration française',
+      displayLocale: 'fr',
+      audioLocale: 'vi',
+    });
+    expect(fr.audioTracks?.vi?.audio.url).toBe('https://api/media/vi.mp3?sig=1');
+    expect(fr.audioTracks?.en?.audio.url).toBe('https://api/media/en.mp3?sig=2');
+
+    const jaMissing = toDraftDisplay(input, null, 'ja');
+    expect(jaMissing.title).toBe('(Chưa có bản dịch 日本語)');
+    expect(jaMissing.transcript).toBeNull();
+  });
 });
 
 describe('mergeDraftIntoRoom', () => {

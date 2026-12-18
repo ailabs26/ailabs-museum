@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openRooms, roomTrigger } from './fixtures/collectionRooms';
 import AxeBuilder from '@axe-core/playwright';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomC, roomSummaries } from './fixtures/museumContent';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
-test('the collection banner introduces the room and the shared gallery', async ({ page }) => {
+test('the stage introduces the room and the picture wall stays free of descriptions', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const modelRequests: string[] = [];
   page.on('request', (request) => {
@@ -16,17 +17,15 @@ test('the collection banner introduces the room and the shared gallery', async (
   const main = page.getByRole('main');
   const title = main.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('Bộ sưu tập');
-  const banner = main.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
-  await expect(banner).toHaveCSS('border-bottom-width', '1px');
-  expect((await banner.boundingBox())!.height).toBeGreaterThanOrEqual(240);
 
   const room = main.getByRole('region', { name: roomA.name, exact: true });
   const gallery = main.getByRole('region', { name: 'Hiện vật trong bộ sưu tập', exact: true });
-  await expect(room.getByText(roomA.description)).toBeVisible();
   await expect(room.getByText('5 hiện vật đã xuất bản')).toBeVisible();
   await expect(room.getByRole('link', { name: 'Tham quan phòng này trong 3D' })).toHaveAttribute('href', '/tour?room=sculpture');
   await expect(gallery.getByRole('heading', { level: 3 })).toHaveText(roomA.exhibits.map(({ name }) => name));
-  expect((await room.boundingBox())!.x).toBeLessThan((await gallery.boundingBox())!.x);
+  // Tối giản: mô tả hiện vật chỉ đọc ở trang chi tiết.
+  await expect(main.getByText(roomA.exhibits[0].description, { exact: true })).toHaveCount(0);
+  expect((await room.boundingBox())!.y).toBeLessThan((await gallery.boundingBox())!.y);
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(modelRequests).toEqual([]);
 });
@@ -41,18 +40,18 @@ test('a long room list stays on one scrollable row and keyboard selection keeps 
   await page.route('**/api/rooms', (route) => fulfillMuseum(route, envelope([roomSummaries[0], ...moreRooms, roomSummaries[2]])));
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/collection?source=home&room=sculpture');
-  const rooms = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
+  const rooms = await openRooms(page);
   await expect(rooms.getByRole('button')).toHaveCount(12);
-  const first = rooms.getByRole('button').first();
   const last = rooms.getByRole('button', { name: roomC.name, exact: true });
-  expect((await first.boundingBox())!.y).toBe((await last.boundingBox())!.y);
+  // Mọi phòng xếp lưới, không phòng nào bị khuất bên phải.
+  expect(await rooms.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await rooms.getByRole('button').nth(10).focus();
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
-  expect(await rooms.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+  await expect(last).toBeInViewport();
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/source=home&room=empty$/);
-  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomC.name}`);
   const room = page.getByRole('region', { name: roomC.name, exact: true });
   await expect(room.getByText('0 hiện vật đã xuất bản')).toBeVisible();
   await expect(room.getByRole('button').first()).toBeDisabled();
@@ -94,13 +93,7 @@ test('an empty room shows its state without unused controls and keeps the select
   await expect(gallery.getByRole('checkbox')).toHaveCount(0);
   await expect(gallery.getByRole('region', { name: 'Lựa chọn so sánh' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Bắt đầu tham quan 2D' })).toHaveAccessibleDescription('Phòng này chưa có hiện vật được xuất bản.');
-  const chips = page.getByRole('group', { name: 'Chọn phòng trưng bày' });
-  await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => chips.evaluate((rail) => {
-    const active = rail.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
-    const bounds = rail.getBoundingClientRect();
-    return active.left >= bounds.left - 1 && active.right <= bounds.right + 1;
-  })).toBe(true);
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomC.name}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
@@ -109,7 +102,7 @@ test('an empty room keeps selections from other rooms until cleared', async ({ p
   for (const exhibit of roomA.exhibits.slice(0, 2)) {
     await page.getByRole('button', { name: `So sánh ${exhibit.name}`, exact: true }).click();
   }
-  await page.getByRole('button', { name: roomC.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomC.name, exact: true }).click();
   const empty = page.getByRole('status').filter({ hasText: 'Phòng này chưa có hiện vật được xuất bản.' });
   await expect(empty).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mở so sánh (2)', exact: true })).toBeEnabled();
@@ -202,4 +195,32 @@ test('the comparison tray and modal controls fit at 320px', async ({ page }) => 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
+});
+
+test('the stage lights the chosen exhibit and folds away while searching', async ({ page }) => {
+  const exhibits = roomA.exhibits.map((item, index) => index > 2 ? item : { ...item, image: {
+    id: `30000000-0000-4000-8000-00000000000${index}`, url: `https://museum.test/${index}.svg`, mimeType: 'image/svg+xml', sizeBytes: 128,
+    rights: { source: null, author: null, license: null }, altText: { vi: `Ảnh ${index}`, en: null },
+  } });
+  await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, envelope({ ...roomA, exhibits })));
+  await page.route('https://museum.test/*.svg', (route) => route.fulfill({ contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><circle cx="200" cy="150" r="80" fill="#af6f42"/></svg>' }));
+  await page.goto('/collection');
+  const stage = page.getByRole('region', { name: roomA.name, exact: true });
+  const link = (index: number) => stage.getByRole('link', { name: exhibits[index].name, exact: true });
+  const thumbs = stage.getByRole('group').getByRole('button');
+  // Chỉ hiện vật có ảnh mới lên sân khấu.
+  await expect(thumbs).toHaveCount(3);
+  await expect(link(0)).toHaveAttribute('href', `/collection/sculpture/exhibits/${exhibits[0].id}`);
+
+  await thumbs.nth(2).focus();
+  await page.keyboard.press('Enter');
+  await expect(thumbs.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(link(2)).toHaveAttribute('href', `/collection/sculpture/exhibits/${exhibits[2].id}`);
+  // Hiệu ứng xong thì lớp ảnh cũ được dọn: còn đúng nền mờ + ảnh chính.
+  await expect(stage.locator('[aria-hidden="true"] img')).toHaveCount(2);
+
+  await page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' }).fill(exhibits[1].name);
+  await expect(thumbs).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem')).toHaveCount(1);
 });

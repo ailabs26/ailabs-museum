@@ -1,11 +1,12 @@
-import { IconBook2, IconBuildingBank } from '@tabler/icons-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Container, Group, NativeSelect, Stack, Text, Title } from '@mantine/core';
+import { IconBook2, IconBuildingBank, IconCube, IconRefresh } from '@tabler/icons-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { ActionIcon, Alert, Button, Container, NativeSelect, Stack, Text } from '@mantine/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { PublicReportModal } from '@/shared/components/feedback/PublicReportModal';
 import { MuseumCatalogue } from '@/components/museum/MuseumCatalogue';
 import { ExhibitDetailPanel } from '@/components/museum/ExhibitDetailPanel';
+import { ZoomDialog, type ZoomDialogHandle } from '@/components/museum/ZoomDialog';
 import { MuseumLoading } from '@/components/museum/MuseumLoading';
 import { TourRoomPicker } from '@/components/museum/TourRoomPicker';
 import { useMuseumRooms } from '@/hooks/useMuseumRooms';
@@ -51,7 +52,11 @@ export function MuseumPage() {
   const catalogueContainerRef = useRef<HTMLDivElement>(null);
   const catalogueHeightRef = useRef(0);
   const sceneOpenedAt = useRef(Infinity);
+  // Chọn hiện vật ngay trên trang thì khung chi tiết phóng to từ ảnh; vào bằng đường dẫn hoặc từ 3D ra thì nằm trong trang.
+  const [isZoomed, setIsZoomed] = useState(false);
+  const zoomRef = useRef<ZoomDialogHandle>(null);
   const handleOpenScene = () => {
+    setIsZoomed(false);
     sceneOpenedAt.current = performance.now();
     catalogueHeightRef.current = catalogueContainerRef.current?.getBoundingClientRect().height ?? 0;
     openScene();
@@ -128,6 +133,8 @@ export function MuseumPage() {
   const handleSelectDisplay = (id: string) => {
     if (!detail || !displays.some((display) => display.id === id)) return;
     searchNavigation.cancel(); setStorySelection(null);
+    // 3D của phòng đã lỗi: giữ chi tiết ngay trên trang (không mở khung modal) để lời nhắn và link đọc 2D vẫn dùng được.
+    setIsZoomed(!isSceneOpen && failedRoomId !== detail.id);
     guided.tour.exit();
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     selectionTriggerRef.current = active?.closest('details[data-catalogue]')?.querySelector('summary') ?? active;
@@ -160,6 +167,7 @@ export function MuseumPage() {
     else (isSceneOpen ? containerRef.current : document)?.querySelector<HTMLElement>('[data-exhibit-detail-title]')?.focus({ preventScroll: true });
   };
   const handleCloseDetail = () => {
+    setIsZoomed(false);
     searchNavigation.cancel();
     setStorySelection(null);
     guided.pause();
@@ -175,6 +183,12 @@ export function MuseumPage() {
   useEffect(() => {
     if (wasSceneOpenRef.current && !isSceneOpen && failedRoomId !== currentRoomId) {
       setStorySelection(null);
+      // Khách chủ động thoát 3D: bỏ chọn hiện vật để trang 2D không còn treo khung chi tiết của lần xem trong 3D.
+      if (searchParams.has('exhibit')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('exhibit');
+        setSearchParams(next, { replace: true });
+      }
       // The readable detail panel mounts on exit and focuses its title first.
       // Restore the user's opener after those panel effects have completed.
       const frame = requestAnimationFrame(() => startButtonRef.current?.focus({ preventScroll: true }));
@@ -182,53 +196,58 @@ export function MuseumPage() {
       return () => cancelAnimationFrame(frame);
     }
     wasSceneOpenRef.current = isSceneOpen;
-  }, [isSceneOpen, failedRoomId, currentRoomId]);
+  }, [isSceneOpen, failedRoomId, currentRoomId, searchParams, setSearchParams]);
   const handleSelectRoom = (slug: string) => {
     searchNavigation.cancel();
     setStorySelection(null);
+    setIsZoomed(false);
     guided.tour.exit();
     const next = new URLSearchParams(searchParams);
     next.set('room', slug);
     next.delete('exhibit');
     setSearchParams(next);
   };
-  // Ảnh hiện vật đầu tiên (theo thứ tự trưng bày) làm ảnh bìa cho thẻ phòng đang chọn.
-  const selectedCoverUrl = useMemo(() => detail ? [...detail.exhibits]
-    .sort((left, right) => left.displayOrder - right.displayOrder)
-    .find((exhibit) => exhibit.image?.url)?.image?.url : undefined, [detail]);
+  // Ảnh hiện vật đầu tiên (theo thứ tự trưng bày) hiện trong ô cửa của phòng đang chọn.
+  const cover = displays.find((display) => display.image)?.image;
   const ordinaryRead2dHref = detail ? selectedDisplay
     ? `/collection/${encodeURIComponent(detail.slug)}/exhibits/${encodeURIComponent(selectedDisplay.id)}`
     : `/collection?${new URLSearchParams({ room: detail.slug })}` : '/collection';
   const read2dHref = guided.tour.status !== 'idle' ? guidedDetailHref ?? ordinaryRead2dHref : ordinaryRead2dHref;
   const sceneFallback = <SceneFallback read2dHref={read2dHref} onUnavailable={handleUnavailable}
     onRead2d={guided.tour.status !== 'idle' ? handleContinue2d : undefined} onRetry={handleRetry3d} retriesRemaining={2 - sceneAttempt} />;
-  const detailPanel = selectedDisplay && detail && <ExhibitDetailPanel display={selectedDisplay} onClose={handleCloseDetail}
+  const isDetailZoomed = isZoomed && !isSceneOpen && !!selectedDisplay;
+  const requestCloseDetail = () => { if (isDetailZoomed && zoomRef.current) zoomRef.current.close(); else handleCloseDetail(); };
+  const handleRead2d = (event: ReactMouseEvent) => {
+    if (guided.tour.status !== 'idle') guided.pause();
+    if (!isDetailZoomed || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Rời khung phóng to để sang trang chi tiết: bỏ hiện vật khỏi địa chỉ cũ, để khi quay lại không còn khung nào mở sẵn.
+    const next = new URLSearchParams(searchParams);
+    next.delete('exhibit');
+    setSearchParams(next, { replace: true });
+  };
+  const detailPanel = selectedDisplay && detail && <ExhibitDetailPanel display={selectedDisplay} onClose={requestCloseDetail}
+    onOpen3d={isDetailZoomed && failedRoomId !== detail.id ? handleOpenScene : undefined}
     story={story} onSelectHotspot={handleSelectHotspot} onCloseStory={handleCloseStory}
     detail2dHref={guidedTour2dDetailPath(detail.slug, selectedDisplay.id)}
-    onRead2d={guided.tour.status !== 'idle' ? guided.pause : undefined}
+    onRead2d={handleRead2d}
     onReport={selectedReportTarget ? () => setReportTarget(selectedReportTarget) : undefined} />;
   const catalogue = <MuseumCatalogue displays={displays} selectedId={selectedDisplay?.id ?? null} onSelect={handleSelectDisplay} />;
   const reportModal = reportTarget && <PublicReportModal key={`${reportTarget.exhibitId}:${reportTarget.reportedRevisionId}`}
-    {...reportTarget} opened onClose={() => setReportTarget(null)} portalTarget={isSceneOpen ? containerRef.current ?? undefined : undefined} />;
+    {...reportTarget} opened onClose={() => setReportTarget(null)} portalTarget={(isSceneOpen ? containerRef.current : zoomRef.current?.element) ?? undefined} />;
   return (
-    <Container size={1440} py="xl" className={classes.page} onKeyDown={(event) => {
+    <div className={classes.page} onKeyDown={(event) => {
       if (!isSceneOpen && !reportTarget && event.key === 'Escape' && selectedDisplay) {
         event.preventDefault();
-        if (story) handleCloseStory(); else handleCloseDetail();
+        if (story) handleCloseStory(); else requestCloseDetail();
       }
     }}>
-      <Stack>
-        <TourRoomPicker ref={headingRef} rooms={rooms.data ?? []} selectedSlug={selectedRoom ? selectedSlug ?? null : null}
-          selectedCoverUrl={selectedCoverUrl} onSelect={(slug) => { if (slug !== selectedSlug) handleSelectRoom(slug); }} />
-        <Group justify="space-between" align="flex-end" className={classes.toolbar}>
-          <div className={classes.roomInfo}>
-            <Text className={classes.lead}>{t('ui.tour.lead', 'Nội dung bảo tàng đã xuất bản')}</Text>
-            {detail && <Title order={2} className={classes.roomName} data-motion="enter">{detail.name}</Title>}
-          </div>
-          <div className={classes.toolbarActions}>
-            <Button variant="default" disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>{t('ui.collection.refresh', 'Làm mới')}</Button>
-          </div>
-        </Group>
+      <TourRoomPicker ref={headingRef} rooms={rooms.data ?? []} selectedSlug={selectedRoom ? selectedSlug ?? null : null}
+        cover={cover} activeName={detail?.name} onSelect={(slug) => { if (slug !== selectedSlug) handleSelectRoom(slug); }}>
+        {detail && failedRoomId !== detail.id && <Button ref={startButtonRef} className={classes.enter} size="lg"
+          leftSection={<IconCube size={22} stroke={1.5} aria-hidden="true" />} onClick={handleOpenScene}>{t('ui.tour.open', 'Mở phòng 3D')}</Button>}
+      </TourRoomPicker>
+      <Container size={1440} className={classes.content}>
+      <Stack gap="lg">
         {rooms.isPending ? <MuseumLoading text={t('ui.rooms.loading', 'Đang tải danh sách phòng…')} />
           : rooms.isError ? <Alert color="red" role="alert" title={t('ui.rooms.load-error', 'Không tải được danh sách phòng')}>
             <Text>{errorText(rooms.error)}</Text><Button mt="sm" onClick={() => void rooms.refetch()}>{t('ui.common.retry', 'Thử lại')}</Button>
@@ -240,32 +259,33 @@ export function MuseumPage() {
             <Text>{errorText(room.error)}</Text><Button mt="sm" onClick={() => void room.refetch()}>{t('ui.common.retry', 'Thử lại')}</Button>
           </Alert> : null}
         {detail && <>
-        {detail.description && <Text>{detail.description}</Text>}
-        <Text size="sm" c="dimmed">{displays.some(display => display.model)
-          ? t('ui.tour.summary-models', '{count} hiện vật · Mở phòng 3D để khám phá mô hình hiện vật', { count: displays.length })
-          : t('ui.tour.summary-shapes', '{count} hiện vật · Hình khối thay thế cho ảnh hoặc mô hình chưa khả dụng', { count: displays.length })}</Text>
+        <div className={classes.about} data-motion="reveal">
+          <div>
+            {detail.description && <Text className={classes.description}>{detail.description}</Text>}
+            {/* Có mô hình: chỉ còn số hiện vật như một chú thích nhỏ (lời gợi ý "mở phòng 3D" đã có ở nút phía trên).
+                Lấy phần trước dấu "·" của chuỗi đã dịch để mọi ngôn ngữ vẫn đúng. */}
+            <Text className={classes.caption}>{displays.some(display => display.model)
+              ? t('ui.tour.summary-models', '{count} hiện vật · Mở phòng 3D để khám phá mô hình hiện vật', { count: displays.length }).split(' · ')[0]
+              : t('ui.tour.summary-shapes', '{count} hiện vật · Hình khối thay thế cho ảnh hoặc mô hình chưa khả dụng', { count: displays.length })}</Text>
+          </div>
+          <ActionIcon title={t('ui.collection.refresh', 'Làm mới')} variant="subtle" size={40} radius="xl" className={classes.refresh} aria-label={t('ui.collection.refresh', 'Làm mới')}
+              disabled={rooms.isFetching || room.isFetching} onClick={() => void refresh()}>
+              <IconRefresh size={18} stroke={1.5} aria-hidden="true" />
+            </ActionIcon>
+        </div>
         {exhibitLinkMessage && <Text role="status">{exhibitLinkMessage}</Text>}
         {room.isFetching && <Text role="status">{t('ui.tour.updating', 'Đang cập nhật phòng…')}</Text>}
-        <div className={`${classes.stage} ${selectedDisplay ? classes.stageDetails : ''}`}>
-        <div className={classes.viewport}>
-          {failedRoomId === detail.id ? sceneFallback : (
-            <Stack className={classes.intro} data-motion-depth align="flex-start" justify="flex-end">
-              <div className={classes.introBackdrop} data-motion-depth-layer aria-hidden="true" />
-              <Title order={2} className={classes.introTitle} data-motion="reveal">{t('ui.tour.intro-title', 'Bước vào phòng trưng bày')}</Title>
-              <Text maw={420}>{t('ui.tour.intro-text', 'Khám phá {room} trong không gian 3D.', { room: detail.name })}</Text>
-              <Button ref={startButtonRef} color="aura.8" size="lg" onClick={handleOpenScene}>{t('ui.tour.open', 'Mở phòng 3D')}</Button>
-              <Text size="sm">{t('ui.tour.read-below', 'Bạn cũng có thể đọc toàn bộ nội dung ngay bên dưới.')}</Text>
-            </Stack>
-          )}
+        {failedRoomId === detail.id && <div className={classes.viewport}>{sceneFallback}</div>}
+        <div className={`${classes.stage} ${selectedDisplay && !isSceneOpen && !isDetailZoomed ? classes.stageDetails : ''}`}>
+          {!isSceneOpen && !isDetailZoomed && detailPanel}
+          <div ref={catalogueContainerRef} style={{ height: isSceneOpen ? catalogueHeightRef.current : undefined }}>{!isSceneOpen && catalogue}</div>
         </div>
-        {!isSceneOpen && detailPanel}
-        </div>
-        <Text id={isSceneOpen ? undefined : 'museum-controls-help'} size="sm" c="dimmed">
+        <Text id={isSceneOpen ? undefined : 'museum-controls-help'} size="sm" c="dimmed" className={classes.help}>
           {t('ui.tour.controls-help', 'Giữ và kéo chuột hoặc vuốt để nhìn · Joystick trái để đi trên thiết bị cảm ứng. Chọn hiện vật để xem chi tiết. Khi chọn khung 3D: WASD di chuyển, Shift đi nhanh, mũi tên xoay, +/− đến gần/lùi xa, F tập trung hiện vật đã chọn, Home về ban đầu. Escape đóng chi tiết · Tab để rời khung.')}
         </Text>
-        <div ref={catalogueContainerRef} style={{ height: isSceneOpen ? catalogueHeightRef.current : undefined }}>{!isSceneOpen && catalogue}</div>
         </>}
       </Stack>
+      </Container>
       {isSceneOpen && <ImmersiveTour containerRef={containerRef} roomName={detail?.name ?? selectedRoom?.name ?? t('ui.tour.room-fallback', 'Phòng trưng bày')} hasModal={!!reportTarget}
         onClose={() => { setReportTarget(null); setStorySelection(null); closeScene(); }} onEscape={() => {
           if (isXrPresentingRef.current) { void xrOwnerRef.current?.exit(); return; }
@@ -303,10 +323,12 @@ export function MuseumPage() {
         <p id="museum-controls-help" className={classes.srOnly}>{t('ui.tour.controls-help-short', 'WASD di chuyển, kéo chuột hoặc vuốt để nhìn, F tập trung, Home đặt lại. Escape đóng chi tiết rồi thoát tham quan.')}</p>
         {reportModal}
       </ImmersiveTour>}
+      {isDetailZoomed && <ZoomDialog ref={zoomRef} label={t('ui.panel.aria', 'Chi tiết hiện vật')} onClosed={handleCloseDetail}
+        getOrigin={() => selectionTriggerRef.current?.closest('li')?.querySelector('[data-zoom-origin]') ?? null}>{detailPanel}</ZoomDialog>}
       {!isSceneOpen && reportModal}
       {searchParams.get('museumAudit') === '1' && <Suspense fallback={null}>
         <LazyMuseumAuditPanel isSceneOpen={isSceneOpen} containerRef={containerRef} />
       </Suspense>}
-    </Container>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import { envelope, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { installXrSimulation } from './fixtures/museumXr';
 import { installFiveModels } from './fixtures/museumGlb';
-import { openTourTools, selectMuseumExhibit } from './fixtures/museumUi';
+import { openTourTools, sceneReady, selectMuseumExhibit } from './fixtures/museumUi';
 import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
 import { roomDetailSchema } from '../src/validations/roomSchema';
 import { getGalleryColliders } from '../src/helpers/gallerySlots';
@@ -62,7 +62,7 @@ test('E05/E07 repeated target after manual movement issues a new route and selec
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await go(page).click(); await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived');
-  expect(await position(page)).not.toEqual([0, 2.18, 10.4]);
+  expect(await position(page)).not.toEqual([0, 1.7, 14.4]);
   await page.getByRole('button', { name: 'Tìm trong phòng', exact: true }).click();
   await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();
   await expect(page.locator('[data-search-target="true"]')).toHaveCount(0);
@@ -130,7 +130,7 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await installFiveModels(page, { gate }); await open(page);
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const prototype = Object.getPrototypeOf(Object.getPrototypeOf(scene)) as import('three').Object3D;
@@ -153,8 +153,9 @@ test('a parsed GLB render failure frames the visible fallback instead of the abs
 });
 
 test('E06/E07 safe real trajectory detours central collider and latest explicit target wins', async ({ page }, info) => {
-  // Real walk at SwiftShader frame rates: slow CI runners need well over a minute to arrive.
-  test.setTimeout(200_000);
+  // Real walk at SwiftShader frame rates: slow CI runners need well over a minute (sometimes over 150 s) to arrive.
+  // Keep 640 px wide: narrower screens stack the search panel and detail differently from the checks below.
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await installMuseumApi(page);
@@ -172,13 +173,13 @@ test('E06/E07 safe real trajectory detours central collider and latest explicit 
   await input(page).fill('Hiện vật 3'); await go(page).click();
   await expect(status(page)).toHaveAttribute('data-search-phase', 'moving');
   await input(page).fill('Hiện vật 2'); await go(page).click();
-  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 150_000 });
+  await expect(status(page)).toHaveAttribute('data-search-phase', 'arrived', { timeout: 240_000 });
   await expect(page).toHaveURL(new RegExp(`exhibit=${roomA.exhibits[1].id}`));
   const samples = await page.evaluate(() => Reflect.get(window, 'searchSamples') as number[][]);
   expect(samples.length).toBeGreaterThan(10);
   const colliders = getGalleryColliders(mapRoomDisplays(roomDetailSchema.parse(detourRoom)));
   const [lastX, , lastZ] = samples.at(-1)!;
-  expect(isNavigationSegmentSafe({ x: 0, y: 10.4 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
+  expect(isNavigationSegmentSafe({ x: 0, y: 14.4 }, { x: lastX, y: lastZ }, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
   for (let i = 1; i < samples.length; i++) {
     expect(isNavigationSegmentSafe({ x: samples[i - 1][0], y: samples[i - 1][2] },
       { x: samples[i][0], y: samples[i][2] }, MUSEUM_ROOM_SIZE, colliders)).toBe(true);

@@ -1,0 +1,161 @@
+/*
+ * Tạp chí của bảo tàng: chữ có chân lớn, nhiều khoảng trắng, ảnh vuông góc theo vitrine. Màu/font lấy từ
+ * biến --public-* nên tự theo giao diện sáng/tối.
+ */
+.page {
+  width: min(100%, var(--public-content-max));
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) var(--public-gutter) clamp(64px, 9vw, 120px);
+  color: var(--public-ink);
+}
+
+.masthead { max-width: 760px; margin-bottom: clamp(40px, 6vw, 72px); }
+.eyebrow { margin: 0 0 14px; color: var(--public-bronze-text); font: 500 12px/1 var(--public-font-body); letter-spacing: .18em; text-transform: uppercase; }
+.masthead h1 { margin: 0; font: 400 clamp(3rem, 8vw, 6.5rem)/.95 var(--public-font-display); letter-spacing: -.035em; }
+.intro { max-width: 52ch; margin: 22px 0 0; color: var(--public-muted); font: italic 400 clamp(1.1rem, 1.6vw, 1.3rem)/1.55 var(--public-font-display); }
+
+/* --- Thẻ bài --- */
+.card { min-width: 0; }
+.cardLink { display: grid; gap: 18px; color: inherit; text-decoration: none; }
+.cardMedia { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--public-sand); }
+.cardMedia[data-empty] { background: linear-gradient(135deg, var(--public-sand), color-mix(in srgb, var(--public-bronze) 22%, var(--public-sand))); }
+.cardMedia img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s cubic-bezier(.2, .7, .2, 1), filter .6s ease; }
+.cardLink:hover .cardMedia img { transform: scale(1.035); }
+.cardBody { display: grid; align-content: start; gap: 10px; }
+.kicker { margin: 0; color: var(--public-bronze-text); font: 500 12px/1.4 var(--public-font-body); letter-spacing: .08em; text-transform: uppercase; }
+.cardTitle {
+  margin: 0;
+  font: 400 clamp(1.45rem, 2vw, 1.75rem)/1.15 var(--public-font-display);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size .5s cubic-bezier(.2, .7, .2, 1);
+}
+.cardLink:hover .cardTitle, .cardLink:focus-visible .cardTitle { background-size: 100% 1px; }
+.cardExcerpt { display: -webkit-box; margin: 0; overflow: hidden; color: var(--public-muted); font: 400 15px/1.6 var(--public-font-body); -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.cardMeta { display: flex; justify-content: space-between; gap: 12px; color: var(--public-muted); font: 400 13px/1.4 var(--public-font-body); }
+.counts { display: inline-flex; gap: 14px; margin-left: auto; }
+.counts > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.cardLink:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 6px; }
+
+/* Bài nổi bật: ảnh lớn bên trái, chữ bên phải. */
+.card[data-featured] { margin-bottom: clamp(56px, 8vw, 96px); padding-bottom: clamp(48px, 7vw, 80px); border-bottom: 1px solid var(--public-border); }
+.card[data-featured] .cardLink { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 72px); }
+.card[data-featured] .cardMedia { aspect-ratio: 3 / 2; }
+.card[data-featured] .cardTitle { font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.04; letter-spacing: -.03em; }
+.card[data-featured] .cardExcerpt { font: italic 400 clamp(1.05rem, 1.4vw, 1.2rem)/1.55 var(--public-font-display); -webkit-line-clamp: 4; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(40px, 5vw, 64px) clamp(24px, 3vw, 40px); }
+.skeleton { aspect-ratio: 4 / 5; background: linear-gradient(100deg, var(--public-sand) 40%, var(--public-paper) 50%, var(--public-sand) 60%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+.state { padding: 48px 0; color: var(--public-muted); font: italic 1.2rem/1.6 var(--public-font-display); }
+.state h1 { color: var(--public-ink); font: 400 2.4rem/1.1 var(--public-font-display); font-style: normal; }
+.state a { color: var(--public-forest); }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: clamp(56px, 8vw, 96px); font: 400 14px/1 var(--public-font-body); color: var(--public-muted); }
+.pager button { padding: 12px 20px; border: 1px solid var(--public-border); border-radius: var(--public-radius-control); background: transparent; color: var(--public-ink); font: inherit; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.pager button:hover:not(:disabled) { background: var(--public-action-bg); color: var(--public-action-text); }
+.pager button:disabled { opacity: .35; cursor: default; }
+
+/* --- Trang đọc bài --- */
+.article { padding: clamp(32px, 6vw, 80px) var(--public-gutter) clamp(64px, 9vw, 120px); color: var(--public-ink); }
+.articleHead { max-width: min(68ch, 100%); margin: 0 auto clamp(32px, 5vw, 56px); }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: clamp(28px, 5vw, 48px); color: var(--public-muted); font: 500 13px/1 var(--public-font-body); text-decoration: none; }
+.back:hover { color: var(--public-forest); }
+.articleHead h1 { margin: 14px 0 0; font: 400 clamp(2.4rem, 6vw, 4.4rem)/1.02 var(--public-font-display); letter-spacing: -.035em; text-wrap: balance; }
+.lede { margin: 22px 0 0; color: var(--public-muted); font: italic 400 clamp(1.2rem, 2vw, 1.45rem)/1.5 var(--public-font-display); text-wrap: pretty; }
+.byline { margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--public-border); color: var(--public-muted); font: 400 14px/1.4 var(--public-font-body); }
+.byline strong { color: var(--public-ink); font-weight: 600; }
+.hero { width: min(100%, 1240px); margin: 0 auto clamp(40px, 6vw, 72px); }
+.hero img { display: block; width: 100%; max-height: 78vh; height: auto; object-fit: cover; background: var(--public-sand); }
+.body { --public-font-body: var(--public-font-display); }
+.body p, .body li { font-family: var(--public-font-display); }
+.articleSkeleton { height: 60vh; max-width: 68ch; margin: 0 auto; background: linear-gradient(100deg, var(--public-sand) 40%, var(--public-paper) 50%, var(--public-sand) 60%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: min(68ch, 100%);
+  margin: clamp(48px, 7vw, 80px) auto 0;
+  padding: 22px 0;
+  border-block: 1px solid var(--public-border);
+}
+.action, .like {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--public-border);
+  border-radius: var(--public-radius-control);
+  background: transparent;
+  color: var(--public-ink);
+  font: 500 14px/1 var(--public-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+.action:hover, .like:hover { border-color: var(--public-ink); }
+.action:focus-visible, .like:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 2px; }
+.like strong { padding-left: 8px; border-left: 1px solid var(--public-border); font-variant-numeric: tabular-nums; }
+.like[data-liked] { border-color: var(--public-forest); background: var(--public-forest); color: var(--public-action-text); }
+.like[data-liked] strong { border-color: color-mix(in srgb, var(--public-action-text) 35%, transparent); }
+.like[data-liked] svg { animation: beat .45s cubic-bezier(.3, 1.6, .5, 1); }
+.like:active { transform: scale(.96); }
+@keyframes beat { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+.comments { max-width: min(68ch, 100%); margin: clamp(48px, 7vw, 80px) auto 0; }
+.comments h2 { margin: 0 0 24px; font: 400 clamp(1.8rem, 3vw, 2.3rem)/1.1 var(--public-font-display); letter-spacing: -.02em; }
+.commentList { display: grid; gap: 0; margin: 0 0 40px; padding: 0; list-style: none; }
+.commentList li { padding: 20px 0; border-bottom: 1px solid var(--public-border); }
+.commentHead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 6px; font: 400 13px/1.4 var(--public-font-body); color: var(--public-muted); }
+.commentHead strong { color: var(--public-ink); font-size: 15px; font-weight: 600; }
+.commentBody { margin: 0; font: 400 16px/1.65 var(--public-font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.muted { margin: 0 0 40px; color: var(--public-muted); font: italic 1.05rem/1.6 var(--public-font-display); }
+
+.commentForm { display: grid; gap: 16px; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--public-border); background: var(--public-paper); }
+.commentForm h3 { margin: 0; font: 400 1.4rem/1.2 var(--public-font-display); }
+.commentForm label { display: grid; gap: 6px; font: 500 13px/1.3 var(--public-font-body); color: var(--public-muted); }
+.commentForm input, .commentForm textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--public-border);
+  border-radius: 2px;
+  background: var(--public-bg);
+  color: var(--public-ink);
+  font: 400 16px/1.5 var(--public-font-body);
+  resize: vertical;
+}
+.commentForm input:focus-visible, .commentForm textarea:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 1px; border-color: transparent; }
+.trap { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.formFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.formFoot small { color: var(--public-muted); font: 400 13px/1.4 var(--public-font-body); }
+.formFoot button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--public-radius-control);
+  background: var(--public-action-bg);
+  color: var(--public-action-text);
+  font: 500 14px/1 var(--public-font-body);
+  cursor: pointer;
+  transition: background-color .2s ease;
+}
+.formFoot button:hover:not(:disabled) { background: var(--public-action-hover); }
+.formFoot button:disabled { opacity: .45; cursor: default; }
+.ok, .err { margin: 0; font: 400 14px/1.5 var(--public-font-body); }
+.ok { color: var(--public-forest); }
+.err { color: var(--public-error); }
+
+@media (max-width: 960px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card[data-featured] .cardLink { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardMedia img, .cardTitle, .like svg { transition: none; animation: none; }
+}

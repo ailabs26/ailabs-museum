@@ -25,11 +25,11 @@ export function GallerySurfaces({ theme, children, anisotropy = 4 }: { theme: Ga
     const loader = new TextureLoader();
     const stone = new MeshStandardMaterial({ name: 'Gallery limestone', color: theme.stone, roughness: .71, normalScale: new Vector2(.22, .22) });
     const plaster = new MeshStandardMaterial({ name: 'Gallery lime plaster', color: theme.wall, roughness: .86, normalScale: new Vector2(.18, .18) });
-    const walnut = new MeshStandardMaterial({ name: 'Gallery walnut', color: '#dfc3ac', roughness: .48, normalScale: new Vector2(.12, .12) });
+    const walnut = new MeshStandardMaterial({ name: 'Gallery walnut', color: theme.motif === 'imperial' ? '#ffccb1' : '#c6ab94', roughness: .48, normalScale: new Vector2(.12, .12) });
     const bronze = new MeshStandardMaterial({ name: 'Gallery brushed bronze', color: theme.metal, metalness: .78, roughness: .33, side: DoubleSide });
     const charcoal = new MeshStandardMaterial({ name: 'Gallery charcoal stone', color: '#232830', roughness: .62 });
     const grout = new MeshStandardMaterial({ name: 'Gallery stone joints', color: theme.panel, roughness: .95 });
-    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: theme.floor, vertexColors: true, metalness: .11, roughness: .42, normalScale: new Vector2(.28, .28) });
+    const floor = new MeshStandardMaterial({ name: 'Gallery honed floor', color: theme.floor, vertexColors: true, metalness: .11, roughness: .35, normalScale: new Vector2(.28, .28) });
     const glow = new MeshBasicMaterial({ name: 'Gallery amber cove', color: theme.accent, toneMapped: false, side: DoubleSide });
     const load = (name: string, target: MeshStandardMaterial | MeshStandardMaterial[] | null, channel: 'map' | 'normalMap' | 'roughnessMap' = 'map', repeat = 1) => {
       const materials = !target ? [] : Array.isArray(target) ? target : [target];
@@ -52,11 +52,11 @@ export function GallerySurfaces({ theme, children, anisotropy = 4 }: { theme: Ga
       textures.push(texture);
       return texture;
     };
-    load('limestone-color', [stone, floor], 'map', 4);
-    load('limestone-normal', [stone, floor], 'normalMap', 4);
-    load('limestone-roughness', [stone, floor], 'roughnessMap', 4);
-    load('plaster-color', plaster, 'map', 2);
-    load('plaster-normal', plaster, 'normalMap', 2);
+    load('limestone-color', [stone, floor], 'map', 6);
+    load('limestone-normal', [stone, floor], 'normalMap', 6);
+    load('limestone-roughness', [stone, floor], 'roughnessMap', 6);
+    load('plaster-color', plaster, 'map', 4);
+    load('plaster-normal', plaster, 'normalMap', 4);
     load('walnut-color', walnut, 'map', 2);
     load('walnut-normal', walnut, 'normalMap', 2);
     const contact = load('contact-shadow', null);

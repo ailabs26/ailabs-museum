@@ -28,26 +28,104 @@ export function localizeExhibit<T extends LocalizableExhibit>(exhibit: T, locale
   };
 }
 
+export type AudioTrackLocale = 'vi' | 'en';
+export type AudioTrackMap<T = unknown> = { vi: T | null; en: T | null };
+
+function hasAudioUrl(track: unknown): boolean {
+  if (!track || typeof track !== 'object') return false;
+  if ('audio' in track) {
+    const media = (track as { audio?: { url?: string | null } | null }).audio;
+    return typeof media?.url === 'string' ? media.url.trim().length > 0 : Boolean(media);
+  }
+  return true;
+}
+
 /**
  * Ngôn ngữ audio/phụ đề sẽ phát cho khách. Hiện hệ thống chỉ thu vi/en:
  * - UI tiếng Anh và có bản thu `en` → dùng `en`.
- * - Mọi trường hợp khác (vi, hoặc fr/zh/ko/ja chưa có bản thu) → về tiếng Việt (ngôn ngữ gốc).
- * Dùng để chọn track audio + phụ đề WebVTT đúng, và để báo khách khi đang nghe ngôn ngữ gốc.
+ * - UI tiếng Việt → luôn `vi` (không tự thay bằng tiếng Anh theo AC-08).
+ * - Các ngôn ngữ khác (fr/zh/ko/ja) → ưu tiên `vi` (ngôn ngữ gốc), thiếu `vi` thì dùng `en` nếu có.
+ * Dùng để chọn track audio + phụ đề WebVTT đúng, và để báo khách khi đang nghe ngôn ngữ khác UI.
  */
 export function resolveAudioLocale(
-  audio: { vi: unknown | null; en: unknown | null } | null | undefined,
+  audio: AudioTrackMap | null | undefined,
   locale: string,
-): 'vi' | 'en' {
-  return locale === 'en' && audio?.en ? 'en' : 'vi';
+): AudioTrackLocale {
+  const hasVi = hasAudioUrl(audio?.vi);
+  const hasEn = hasAudioUrl(audio?.en);
+  if (locale === 'en' && hasEn) return 'en';
+  if (locale !== 'vi' && !hasVi && hasEn) return 'en';
+  return 'vi';
+}
+
+/** Danh sách ngôn ngữ bản thu sẵn có (có URL hợp lệ), theo thứ tự ưu tiên vi rồi en. */
+export function availableAudioLocales<T>(audio: AudioTrackMap<T> | null | undefined): AudioTrackLocale[] {
+  const locales: AudioTrackLocale[] = [];
+  if (hasAudioUrl(audio?.vi)) locales.push('vi');
+  if (hasAudioUrl(audio?.en)) locales.push('en');
+  return locales;
+}
+
+/**
+ * Chọn bản thu thực tế và ngôn ngữ của nó:
+ * - Nếu khách chủ động chọn bản thu (`preferred`) và bản đó sẵn có → dùng bản đó.
+ * - Ngược lại chọn theo `resolveAudioLocale` (riêng `vi` không tự lấy bản `en`).
+ */
+export function selectAudioTrack<T>(
+  audio: AudioTrackMap<T> | null | undefined,
+  locale: string,
+  preferred?: AudioTrackLocale | null,
+): { track: T | null; trackLocale: AudioTrackLocale } {
+  if (preferred && hasAudioUrl(audio?.[preferred])) {
+    return { track: audio![preferred]!, trackLocale: preferred };
+  }
+  const trackLocale = resolveAudioLocale(audio, locale);
+  const candidate = audio?.[trackLocale] ?? null;
+  return { track: hasAudioUrl(candidate) ? candidate : null, trackLocale };
+}
+
+function nonEmptyText(value: string | null | undefined): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+/**
+ * Thuyết minh kèm ngôn ngữ thực tế và cờ dự phòng:
+ * - Ưu tiên bản dịch đúng `locale` (và track `audio.en.transcript` khi `locale === 'en'`).
+ * - Thiếu thì dùng lời audio tiếng Việt → bản tiếng Việt → (với ngôn ngữ khác `vi`) bản tiếng Anh.
+ */
+export function resolveLocalizedTranscript(
+  exhibit: {
+    transcript?: string | null;
+    i18n?: Partial<Record<string, LocalizedCopy>>;
+    audio?: { vi: { transcript: string | null } | null; en?: { transcript: string | null } | null } | null;
+  },
+  locale: string,
+): { text: string | null; locale: string | null; isFallback: boolean } {
+  const direct = nonEmptyText(exhibit.i18n?.[locale]?.transcript)
+    ?? (locale === 'en' ? nonEmptyText(exhibit.audio?.en?.transcript) : null);
+  if (direct) return { text: direct, locale, isFallback: false };
+
+  const viText = nonEmptyText(exhibit.audio?.vi?.transcript)
+    ?? (exhibit.i18n ? nonEmptyText(exhibit.i18n.vi?.transcript) : nonEmptyText(exhibit.transcript));
+  if (viText) return { text: viText, locale: 'vi', isFallback: locale !== 'vi' };
+
+  if (locale !== 'vi') {
+    const enText = nonEmptyText(exhibit.audio?.en?.transcript) ?? nonEmptyText(exhibit.i18n?.en?.transcript);
+    if (enText) return { text: enText, locale: 'en', isFallback: locale !== 'en' };
+  }
+  return { text: null, locale: null, isFallback: false };
 }
 
 /** Thuyết minh theo ngôn ngữ; thiếu thì dùng lời của audio tiếng Việt, rồi bản tiếng Việt. */
 export function localizedTranscript(
-  exhibit: { transcript?: string | null; i18n?: Partial<Record<string, LocalizedCopy>>; audio?: { vi: { transcript: string | null } | null } | null },
+  exhibit: {
+    transcript?: string | null;
+    i18n?: Partial<Record<string, LocalizedCopy>>;
+    audio?: { vi: { transcript: string | null } | null; en?: { transcript: string | null } | null } | null;
+  },
   locale: string,
 ): string | null {
-  return exhibit.i18n?.[locale]?.transcript
-    || (exhibit.audio?.vi?.transcript ?? (exhibit.i18n ? exhibit.i18n.vi?.transcript ?? null : exhibit.transcript ?? null));
+  return resolveLocalizedTranscript(exhibit, locale).text;
 }
 
 /** Alt text ảnh theo ngôn ngữ; thiếu thì tiếng Việt, rồi tên hiện vật. */

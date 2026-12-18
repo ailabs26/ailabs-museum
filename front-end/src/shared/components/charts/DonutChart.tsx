@@ -21,7 +21,7 @@ export function DonutChart({ slices, height = 300, ariaLabel }: { slices: DonutS
   const total = slices.reduce((s, x) => s + x.value, 0);
   const size = Math.max(120, height - 56); // chừa chỗ cho chú giải bên dưới
   const r = size / 2;
-  const inner = r * 0.62;
+  const inner = r * 0.8;
   const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
 
   let angle = 0;
@@ -52,7 +52,7 @@ export function DonutChart({ slices, height = 300, ariaLabel }: { slices: DonutS
             </path>
           ) : null,
         )}
-        <text x={r} y={r} textAnchor="middle" dominantBaseline="central" fill={ink} fontSize={26} fontWeight={700}>
+        <text x={r} y={r} textAnchor="middle" dominantBaseline="central" fill={ink} fontSize={30} fontWeight={600}>
           {total}
         </text>
       </svg>

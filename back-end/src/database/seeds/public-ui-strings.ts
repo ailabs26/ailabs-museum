@@ -3,6 +3,8 @@
  * front-end; `public-ui-strings.spec.ts` kiểm tra điều này. Bản dịch là bản nháp, Admin sửa tiếp ở /admin/translations.
  */
 import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
+import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
+import { HOME_GALLERY_UI_STRINGS } from './public-ui-strings.home';
 
 export interface PublicUiString {
   namespace: string;
@@ -1558,12 +1560,12 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.collection.search",
     context: "Gợi ý ô tìm kiếm",
     values: {
-      vi: "Tìm hiện vật theo tên hoặc từ khóa…",
-      en: "Search exhibits by name or keyword…",
-      fr: "Rechercher un objet par nom ou mot-clé…",
-      zh: "按名称或关键词搜索展品…",
-      ko: "이름이나 키워드로 전시품 검색…",
-      ja: "名前やキーワードで展示品を検索…",
+      vi: "Tìm hiện vật…",
+      en: "Search exhibits…",
+      fr: "Rechercher un objet…",
+      zh: "搜索展品…",
+      ko: "전시품 검색…",
+      ja: "展示品を検索…",
     },
   },
   {
@@ -2148,6 +2150,102 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "浏览 2D 藏品",
       ko: "2D 컬렉션 둘러보기",
       ja: "2Dコレクションを見る",
+    },
+  },
+  {
+    namespace: "ui.audio.language-switch",
+    context: "Trình phát thuyết minh, nhóm nút chuyển ngôn ngữ bản thu",
+    values: {
+      vi: "Ngôn ngữ bản thu",
+      en: "Recording language",
+      fr: "Langue de l’enregistrement",
+      zh: "录音语言",
+      ko: "녹음 언어",
+      ja: "録音の言語",
+    },
+  },
+  {
+    namespace: "ui.home.hero.eyebrow",
+    context: "Trang chủ, dòng nhãn phía trên tiêu đề hero",
+    values: {
+      vi: "Bảo tàng số · Mở cửa mọi lúc",
+      en: "Digital museum · Always open",
+      fr: "Musée numérique · Ouvert en permanence",
+      zh: "数字博物馆 · 全天开放",
+      ko: "디지털 박물관 · 언제나 개관",
+      ja: "デジタル博物館 · いつでも開館",
+    },
+  },
+  {
+    namespace: "ui.home.stats.rooms",
+    context: "Trang chủ, nhãn số phòng trưng bày trong hero",
+    values: {
+      vi: "Phòng trưng bày ảo",
+      en: "Virtual galleries",
+      fr: "Salles virtuelles",
+      zh: "虚拟展厅",
+      ko: "가상 전시실",
+      ja: "バーチャル展示室",
+    },
+  },
+  {
+    namespace: "ui.home.stats.languages",
+    context: "Trang chủ, nhãn số ngôn ngữ hỗ trợ trong hero",
+    values: {
+      vi: "Ngôn ngữ",
+      en: "Languages",
+      fr: "Langues",
+      zh: "语言",
+      ko: "언어",
+      ja: "言語",
+    },
+  },
+  {
+    namespace: "ui.home.stats.modes",
+    context: "Trang chủ, nhãn các cách tham quan (3D · 2D) trong hero",
+    values: {
+      vi: "Cách tham quan",
+      en: "Ways to visit",
+      fr: "Façons de visiter",
+      zh: "参观方式",
+      ko: "관람 방식",
+      ja: "見学方法",
+    },
+  },
+  {
+    namespace: "ui.home.scroll",
+    context: "Trang chủ, gợi ý cuộn xuống ở cuối hero",
+    values: {
+      vi: "Cuộn để khám phá",
+      en: "Scroll to explore",
+      fr: "Faites défiler pour explorer",
+      zh: "向下滚动探索",
+      ko: "스크롤하여 둘러보기",
+      ja: "スクロールして探索",
+    },
+  },
+  {
+    namespace: "ui.home.rooms.eyebrow",
+    context: "Trang chủ, nhãn phía trên danh sách phòng",
+    values: {
+      vi: "Chỉ mục triển lãm",
+      en: "Exhibition index",
+      fr: "Index des expositions",
+      zh: "展览索引",
+      ko: "전시 색인",
+      ja: "展示インデックス",
+    },
+  },
+  {
+    namespace: "ui.home.rooms.title",
+    context: "Trang chủ, tiêu đề danh sách phòng trưng bày",
+    values: {
+      vi: "Các phòng trưng bày",
+      en: "Galleries",
+      fr: "Les salles",
+      zh: "展厅",
+      ko: "전시실",
+      ja: "展示室",
     },
   },
   {
@@ -5691,4 +5789,6 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   ...MOBILE_LUXURY_UI_STRINGS,
+  ...POSTS_UI_STRINGS,
+  ...HOME_GALLERY_UI_STRINGS,
 ];

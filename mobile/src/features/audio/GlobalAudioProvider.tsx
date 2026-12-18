@@ -1,5 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useIsOnline } from '@/core/network/online-status';
 import { useAudioGuide, type AudioGuideState, type PlaybackRate } from '@/features/catalogue/useAudioGuide';
+import { useAudioSource } from '@/features/catalogue/useAudioSource';
+import { useOfflineAudio } from '@/features/catalogue/useOfflineAudio';
+import type { PublicExhibitAudioTrack } from '@/features/scene3d/museumTypes';
 
 /** Thông tin hiển thị của bản thu đang giữ phiên phát (thanh mini, mở lại trang chi tiết). */
 export interface ActiveAudioTrack {
@@ -10,11 +14,10 @@ export interface ActiveAudioTrack {
   locale: string;
 }
 
-/** Một yêu cầu giữ phiên phát: `key` định danh bản thu (hiện vật + ngôn ngữ), `uri` là nguồn đã chọn (file offline hoặc stream). */
+/** Một yêu cầu giữ phiên phát: `key` định danh bản thu (hiện vật + revision + ngôn ngữ + mã media). */
 export interface AudioClaim {
   key: string;
-  uri: string;
-  retryKey?: number;
+  audio: PublicExhibitAudioTrack;
   track: ActiveAudioTrack;
   /** Phát ngay khi nạp xong (khách bấm Phát trong lúc bản thu khác đang giữ phiên). */
   autoplay?: boolean;
@@ -27,10 +30,14 @@ export interface GlobalAudioValue {
   /** Khách đã bấm phát bản thu này ít nhất một lần (chỉ khi đó mới hiện thanh mini). */
   started: boolean;
   state: AudioGuideState;
+  /** Mất mạng mà bản thu đang giữ phiên chưa tải về: không phát stream, chỉ dừng được phần đã đệm. */
+  needsNetwork: boolean;
   rate: PlaybackRate;
   claim: (next: AudioClaim) => void;
   /** Nhả phiên nếu `key` đang giữ và khách chưa từng phát (bản nạp trước khi rời màn hình). */
   release: (key: string) => void;
+  /** Nạp lại bản thu đang giữ phiên sau khi lỗi; không tự phát. */
+  retry: () => void;
   togglePlay: () => Promise<void>;
   seekBy: (deltaMillis: number) => Promise<void>;
   setRate: (rate: PlaybackRate) => Promise<void>;
@@ -42,39 +49,45 @@ export interface GlobalAudioValue {
 
 const GlobalAudioContext = createContext<GlobalAudioValue | null>(null);
 
-type Session = AudioClaim & { started: boolean };
+type Session = AudioClaim & { started: boolean; retryKey: number };
 
 /**
  * Giữ đúng một phiên `Audio.Sound` cho toàn app (Phase 5): thuyết minh tiếp tục khi khách rời trang
- * chi tiết để xem hiện vật/phòng khác. Trình phát ở trang chi tiết "nhận" phiên qua `claim`; nguồn
- * offline (`audioOfflineCache`) do trình phát chọn sẵn nên provider chỉ phát đúng URI được giao.
+ * chi tiết để xem hiện vật/phòng khác. Trình phát ở trang chi tiết "nhận" phiên qua `claim`. Phiên sống
+ * lâu hơn trang nên nguồn phát (file đã tải hay stream) và lần thử lại do provider giữ, không do trang.
  */
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const engine = useAudioGuide(session?.uri, {
+  const online = useIsOnline();
+  const offline = useOfflineAudio(session?.audio);
+  const source = useAudioSource(session && `${session.key}:${session.retryKey}`, session?.audio, offline);
+  const engine = useAudioGuide(source, {
     sessionKey: session?.key ?? '',
     retryKey: session?.retryKey ?? 0,
     autoplay: session?.autoplay ?? false,
   });
+  const needsNetwork = session !== null && !online && !offline.cachedUri;
 
   const claim = useCallback((next: AudioClaim) => {
     setSession((current) => {
-      const same = current?.key === next.key && current.uri === next.uri && (current.retryKey ?? 0) === (next.retryKey ?? 0);
-      if (same) {
-        // Cùng bản thu đã nạp: không nạp lại, chỉ cập nhật nhãn hiển thị (đổi ngôn ngữ app).
-        // Muốn phát bản thu đang giữ phiên thì gọi `togglePlay`, không `claim` lại.
-        return current.track === next.track ? current : { ...current, track: next.track };
+      if (current?.key === next.key) {
+        // Bản thu đang giữ phiên (mở lại trang, đổi ngôn ngữ app): không nạp lại, chỉ cập nhật nhãn hiển thị
+        // và URL mới nhất cho lần thử lại. Muốn phát thì gọi `togglePlay`, không `claim` lại.
+        return { ...current, audio: next.audio, track: next.track };
       }
       // Thuyết minh của hiện vật khác đang nghe dở thì không giành phiên khi chỉ nạp trước (không autoplay).
-      // Cùng hiện vật (đổi ngôn ngữ bản thu, thử lại) thì nạp bản mới như trước.
+      // Cùng hiện vật (đổi ngôn ngữ bản thu) thì nạp bản mới như trước.
       if (!next.autoplay && current?.started && current.track.exhibitId !== next.track.exhibitId) return current;
-      const keepStarted = current?.key === next.key && current.started;
-      return { ...next, started: Boolean(next.autoplay) || keepStarted };
+      return { ...next, started: Boolean(next.autoplay), retryKey: 0 };
     });
   }, []);
 
   const release = useCallback((key: string) => {
     setSession((current) => (current?.key === key && !current.started ? null : current));
+  }, []);
+
+  const retry = useCallback(() => {
+    setSession((current) => current && { ...current, retryKey: current.retryKey + 1, autoplay: false });
   }, []);
 
   const stop = useCallback(() => setSession(null), []);
@@ -95,16 +108,18 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     activeTrack: session?.track ?? null,
     started: session?.started ?? false,
     state: { isLoaded, isPlaying, playRequested, hasEnded, positionMillis, durationMillis, error },
+    needsNetwork,
     rate,
     claim,
     release,
+    retry,
     togglePlay,
     seekBy,
     setRate,
     pause,
     stop,
-  }), [session, isLoaded, isPlaying, playRequested, hasEnded, positionMillis, durationMillis, error, rate,
-    claim, release, togglePlay, seekBy, setRate, pause, stop]);
+  }), [session, isLoaded, isPlaying, playRequested, hasEnded, positionMillis, durationMillis, error, needsNetwork, rate,
+    claim, release, retry, togglePlay, seekBy, setRate, pause, stop]);
 
   return <GlobalAudioContext.Provider value={value}>{children}</GlobalAudioContext.Provider>;
 }
@@ -112,4 +127,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 /** Null khi nằm ngoài provider (test đơn lẻ): trình phát tự quản lý phiên riêng như trước. */
 export function useOptionalGlobalAudio(): GlobalAudioValue | null {
   return useContext(GlobalAudioContext);
+}
+
+/** Ngôn ngữ bản thu của hiện vật này mà khách đang nghe dở (kể cả đang tạm dừng); null khi không có. */
+export function useListeningLocale(exhibitId: string): string | null {
+  const audio = useOptionalGlobalAudio();
+  return audio?.started && audio.activeTrack?.exhibitId === exhibitId ? audio.activeTrack.locale : null;
 }

@@ -2,8 +2,13 @@ import { ArtifactCaption } from './ArtifactCaption';
 import { usePublicT } from '@/core/i18n/public-locale';
 
 /** Uses only owned declarative resources, anchored on the existing exhibit pedestal. */
-export function ArtifactFallback3D({ artifactId, isLoading = false }: { artifactId: string; isLoading?: boolean }) {
+export function ArtifactFallback3D({ artifactId, wall, isLoading = false }: { artifactId: string; wall?: boolean; isLoading?: boolean }) {
   const t = usePublicT();
+  if (wall) return <group userData={{ artifactId, artifactFallback: true, isLoading }}>
+    <mesh position={[0, .36, 0]}><boxGeometry args={[1.8, .72, .06]} /><meshStandardMaterial color="#282829" /></mesh>
+    <ArtifactCaption title={isLoading ? 'AURA' : t('ui.artifact.model-unavailable', 'Mô hình 3D không khả dụng')}
+      subtitle={t('ui.artifact.select-to-read', 'Chọn để đọc thông tin hiện vật')} position={[0, .36, .045]} width={1.25} />
+  </group>;
   const color = isLoading ? '#85745b' : '#a45b28';
   return <group userData={{ artifactId, artifactFallback: true, isLoading }}>
     <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>

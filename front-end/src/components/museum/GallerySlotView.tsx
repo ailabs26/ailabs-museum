@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector3 } from 'three';
-import type { Group, PerspectiveCamera } from 'three';
+import type { PerspectiveCamera } from 'three';
 import { projectedModelPixels, selectModelLod } from '@/helpers/modelLod';
 import type { ModelLodLevel, ModelLodSet } from '@/helpers/modelLod';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import type { LoadedModel, ModelLoadState } from '@/helpers/roomModelAssets';
-import { getArtifactHotspots } from '@/helpers/artifactHotspots';
+import { getArtifactFocusBounds, getArtifactHotspots } from '@/helpers/artifactHotspots';
 import type { SelectHotspot } from '@/helpers/hotspotStory';
 import { ArtifactFallback3D } from './ArtifactFallback3D';
 import { ArtifactHotspot } from './ArtifactHotspot';
@@ -14,7 +13,8 @@ import { ArtifactModel } from './ArtifactModel';
 import { ArtifactModelBoundary } from './ArtifactModelBoundary';
 import { ExhibitLabel } from './ExhibitLabel';
 import { ExhibitPlaceholder } from './ExhibitPlaceholder';
-import { GalleryPedestal, type PedestalKind } from './GalleryPedestal';
+import { ExhibitMount } from './ExhibitMount';
+import type { PedestalKind } from './GalleryPedestal';
 
 export interface ExhibitRenderProps {
   isSearchMatch?: boolean; isSearchTarget?: boolean;
@@ -30,28 +30,32 @@ function ExhibitContent({ display, isHovered, isSelected, isSearchMatch, isSearc
   activeHotspotId, onSelectHotspot, modelState, renderAttempt = 0, hasRenderError = false, onRenderError, onRetainModel }:
   ExhibitRenderProps & { display: MuseumDisplay; isHovered: boolean }) {
   const { baseY, scale, footprintRadius: radius } = display.presentation!;
+  const wall = display.presentation?.mode === 'wall';
+  const ringY = display.presentation?.mode === 'suspended' ? baseY - .19 : 0;
   return <>
-    {(isSearchMatch || isSearchTarget) && <group userData={{ searchMatch: !!isSearchMatch, searchTarget: !!isSearchTarget, exhibitId: display.id, xrIgnore: true }}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} raycast={() => {}}>
-        <ringGeometry args={[radius + .26, radius + .34, 40]} />
-        <meshBasicMaterial color={isSearchTarget ? '#87551e' : '#17665b'} depthWrite={false} />
-      </mesh>
-      {isSearchTarget && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => {}}>
-        <ringGeometry args={[radius + .42, radius + .5, 40, 1, 0, Math.PI * 1.7]} />
-        <meshBasicMaterial color="#87551e" depthWrite={false} />
-      </mesh>}
+    <group position-y={ringY} scale={wall ? .28 : 1}>
+      {(isSearchMatch || isSearchTarget) && <group userData={{ searchMatch: !!isSearchMatch, searchTarget: !!isSearchTarget, exhibitId: display.id, xrIgnore: true }}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]} raycast={() => {}}>
+          <ringGeometry args={[radius + .26, radius + .34, 40]} />
+          <meshBasicMaterial color={isSearchTarget ? '#87551e' : '#17665b'} depthWrite={false} />
+        </mesh>
+        {isSearchTarget && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => {}}>
+          <ringGeometry args={[radius + .42, radius + .5, 40, 1, 0, Math.PI * 1.7]} />
+          <meshBasicMaterial color="#87551e" depthWrite={false} />
+        </mesh>}
     </group>}
     {(isHovered || isSelected) && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.009, 0]} raycast={() => {}} userData={{ xrIgnore: true }}>
       <ringGeometry args={[radius + .08, radius + .15, 32]} />
       <meshBasicMaterial color={isSelected ? '#b89b5e' : '#b69761'} transparent opacity={isSelected ? .65 : .4} depthWrite={false} />
     </mesh>}
-    {display.model ? <group position={[0, baseY, 0]} scale={scale}>{modelState?.status === 'ready' ?
-      <ArtifactModelBoundary key={`${display.model.checksumSha256}:${renderAttempt}`} onError={onRenderError} fallback={<ArtifactFallback3D artifactId={display.id} />}>
+    </group>
+    {display.model ? <group position={[0, baseY, 0]} rotation-y={display.presentation?.yaw ?? 0} scale={scale}>{modelState?.status === 'ready' ?
+      <ArtifactModelBoundary key={`${display.model.checksumSha256}:${renderAttempt}`} onError={onRenderError} fallback={<ArtifactFallback3D wall={wall} artifactId={display.id} />}>
         <ArtifactModel asset={modelState.asset} artifactId={display.id} onRetain={onRetainModel} />
       </ArtifactModelBoundary> :
-      <ArtifactFallback3D artifactId={display.id} isLoading={modelState?.status !== 'error'} />
+      <ArtifactFallback3D wall={wall} artifactId={display.id} isLoading={modelState?.status !== 'error'} />
     }</group> : <ExhibitPlaceholder shape={display.shape} color={display.color} isSelected={isSelected} isHovered={isHovered} />}
-    <ExhibitLabel title={display.title} isSelected={isSelected || isHovered} radius={radius} baseY={baseY} />
+    <ExhibitLabel title={display.title} isSelected={isSelected || isHovered} mount={display.presentation!} />
     {getArtifactHotspots(display, !hasRenderError && modelState?.status === 'ready' ? modelState.asset.normalization : undefined).map(hotspot =>
       <ArtifactHotspot key={hotspot.id} hotspot={hotspot} artifactTitle={display.title}
         isSelected={isSelected && (hotspot.isDefault || !onSelectHotspot || hotspot.id === activeHotspotId)}
@@ -71,18 +75,17 @@ function ExhibitContent({ display, isHovered, isSelected, isSearchMatch, isSearc
 export function GallerySlotView({ position, pedestal, exhibit, slotId, presentation, ...content }: ExhibitRenderProps & {
   position: readonly [number, number, number]; pedestal: PedestalKind; exhibit: MuseumDisplay | null; slotId?: string; presentation: NonNullable<MuseumDisplay['presentation']>;
 }) {
-  const groupRef = useRef<Group>(null);
+  const lodBounds = useMemo(() => exhibit && content.lodSet && getArtifactFocusBounds(exhibit, content.lodSet.normalization),
+    [exhibit, content.lodSet]);
   const lodLevel = useRef<ModelLodLevel>();
-  const worldCenter = useRef(new Vector3());
   useEffect(() => { lodLevel.current = undefined; }, [exhibit?.id, exhibit?.model?.checksumSha256]);
   useFrame(({ camera, gl, size }) => {
-    if (!content.lodSet || !exhibit?.model || !groupRef.current) return;
-    const { center, radius } = content.lodSet.normalization;
-    const { baseY, scale } = presentation;
-    groupRef.current.localToWorld(worldCenter.current.set(center[0] * scale, center[1] * scale + baseY, center[2] * scale));
+    if (!content.lodSet || !exhibit?.model || !lodBounds) return;
+    const { center: [x, y, z], radius } = lodBounds;
+    const distance = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
     const perspective = camera as PerspectiveCamera;
     // Native XR cameras have per-eye projections. Full detail protects inspection there.
-    const pixels = perspective.isPerspectiveCamera ? projectedModelPixels(radius * scale, camera.position.distanceTo(worldCenter.current),
+    const pixels = perspective.isPerspectiveCamera ? projectedModelPixels(radius, distance,
       perspective.getEffectiveFOV(), size.height, gl.getPixelRatio()) : Infinity;
     const level = selectModelLod(pixels, lodLevel.current ?? 2, content.isSelected || !!content.isFocused || gl.xr.isPresenting, content.lodSet.thresholds);
     lodLevel.current = level;
@@ -100,11 +103,11 @@ export function GallerySlotView({ position, pedestal, exhibit, slotId, presentat
   const exhibitId = exhibit?.id;
   useEffect(() => { if (!exhibitId) setIsHovered(false); }, [exhibitId]);
   return (
-    <group ref={groupRef} position={[position[0], position[1], position[2]]} userData={exhibit ? { artifactId: exhibit.id, gallerySlot: slotId } : { gallerySlot: slotId }}
+    <group position={[position[0], position[1], position[2]]} userData={exhibit ? { artifactId: exhibit.id, gallerySlot: slotId } : { gallerySlot: slotId }}
       onPointerOver={(event) => { event.stopPropagation(); if (exhibit) setIsHovered(true); }}
       onPointerOut={() => setIsHovered(false)}
       onClick={(event) => { if (event.delta > 5) return; event.stopPropagation(); if (exhibit) content.onSelect(exhibit.id); }}>
-      <GalleryPedestal kind={pedestal} presentation={presentation} />
+      <ExhibitMount x={position[0]} kind={pedestal} presentation={presentation} />
       {exhibit && <ExhibitContent display={exhibit} isHovered={isHovered} {...content} />}
     </group>
   );

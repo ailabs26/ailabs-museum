@@ -12,7 +12,7 @@ test('public skip link moves keyboard focus to main', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('catalogue panel allows Tab escape and restores the keyboard trigger', async ({ page }) => {
+test('catalogue details follow the Tab order and Escape restores the keyboard trigger', async ({ page }) => {
   await page.goto('/tour');
   const trigger = page.getByRole('button', { name: 'Xem chi tiết Hiện vật 1', exact: true });
   for (let index = 0; index < 30 && !await trigger.evaluate(element => element === document.activeElement); index++) {
@@ -25,11 +25,11 @@ test('catalogue panel allows Tab escape and restores the keyboard trigger', asyn
   await page.keyboard.press('Shift+Tab');
   await expect(panel.getByRole('button', { name: 'Đóng chi tiết hiện vật' })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(panel.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(panel.getByRole('link', { name: 'Đọc chi tiết 2D' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(panel.getByRole('button', { name: 'Báo nội dung' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(trigger).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(trigger).toBeFocused();

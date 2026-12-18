@@ -16,7 +16,7 @@ export function ArtifactModel({ asset, artifactId, onRetain }: {
   const { normalization } = asset;
   return <group dispose={null} userData={{ artifactId, modelLoaded: true, normalization }}>
     <group scale={normalization.scale}>
-      <group position={normalization.offset}>
+      <group position={normalization.offset} rotation={normalization.rotation}>
         <primitive object={instance} dispose={null} />
       </group>
     </group>

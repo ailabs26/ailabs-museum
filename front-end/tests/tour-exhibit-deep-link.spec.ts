@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
-import { chooseTourRoom, museumExhibitButton } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
@@ -119,11 +119,14 @@ test('a valid deep link recovers after the room API fails and is retried', async
 
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`);
   await expect(page.getByRole('alert')).toBeVisible();
+  // Lỗi không tự thử lại: chỉ có đúng một request trước khi khách bấm "Thử lại".
+  expect(requests).toBe(1);
   await page.getByRole('button', { name: 'Thử lại' }).click();
 
   await expect(page.getByRole('button', { name: `Xem chi tiết ${exhibit.name}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibit.name);
-  expect(requests).toBe(2);
+  // Sau khi thử lại, dải ảnh ở chân trang (cache riêng `museum-footer`) có thể tải cùng phòng này khi lọt vào màn hình.
+  expect(requests).toBeGreaterThanOrEqual(2);
 });
 
 test('changing rooms hides the old deep-linked exhibit while the new room is pending', async ({ page }) => {
@@ -183,7 +186,8 @@ test('selection replaces history while room changes push and restore URL selecti
   await page.goto('/tour?room=sculpture', { waitUntil: 'domcontentloaded' });
 
   for (const exhibit of roomA.exhibits.slice(0, 2)) {
-    await page.getByRole('button', { name: `Xem chi tiết ${exhibit.name}`, exact: true }).click();
+    // Chọn trên trang mở khung chi tiết phóng to (modal); helper đóng khung cũ trước khi chọn hiện vật kế tiếp.
+    await selectMuseumExhibit(page, `Xem chi tiết ${exhibit.name}`);
     await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${exhibit.id}`);
   }
   await page.goBack({ waitUntil: 'domcontentloaded' });

@@ -61,6 +61,10 @@ function panel(ctx: CanvasRenderingContext2D, theme: GalleryTheme, background: s
 
 function lotus(ctx: CanvasRenderingContext2D) {
   ctx.translate(256, 690);
+  lotusPetals(ctx);
+}
+
+export function lotusPetals(ctx: CanvasRenderingContext2D) {
   for (let i = -3; i <= 3; i++) {
     ctx.save(); ctx.rotate(i * .39);
     const h = 360 - Math.abs(i) * 49;
@@ -146,5 +150,14 @@ export function drawRotundaSign(theme: GalleryTheme, roomName?: string) {
   const middle = name.lastIndexOf(' ', Math.ceil(name.length / 2));
   const lines = ctx.measureText(name).width > 890 && middle > 0 ? [name.slice(0, middle), name.slice(middle + 1)] : [name];
   lines.forEach((line, i) => ctx.fillText(line, 512, 312 + i * 52, 900));
+  ctx.strokeStyle = theme.ink;
+  ctx.lineWidth = 2; ctx.globalAlpha = .5;
+  ctx.strokeRect(28, 28, 968, 840);
+  ctx.translate(512, 685);
+  for (let i = 0; i < 48; i++) {
+    ctx.rotate(TAU / 48);
+    ctx.beginPath(); ctx.moveTo(0, 55); ctx.lineTo(0, i % 4 ? 114 : 158); ctx.stroke();
+  }
+  for (const r of [44, 48, 123, 130]) circle(ctx, 0, 0, r);
   return canvas;
 }

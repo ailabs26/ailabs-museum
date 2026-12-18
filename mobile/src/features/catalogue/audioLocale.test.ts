@@ -20,3 +20,10 @@ it('falls back to the available track and returns null without audio', () => {
   expect(resolveAudioTrackLocale({ vi: track, en: null }, 'en')).toBe('vi');
   expect(resolveAudioTrackLocale({ vi: null, en: null }, 'en')).toBeNull();
 });
+
+it('keeps the recording being heard over the app language, unless that track is gone', () => {
+  expect(resolveAudioTrackLocale({ vi: track, en: track }, 'vi', 'en')).toBe('en');
+  expect(resolveAudioTrackLocale({ vi: track, en: track }, 'en', 'vi')).toBe('vi');
+  expect(resolveAudioTrackLocale({ vi: track, en: null }, 'vi', 'en')).toBe('vi');
+  expect(resolveAudioTrackLocale({ vi: track, en: track }, 'en', null)).toBe('en');
+});

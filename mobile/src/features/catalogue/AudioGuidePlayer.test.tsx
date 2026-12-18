@@ -268,5 +268,69 @@ describe('AudioGuidePlayer', () => {
         { uri: 'b.mp3' }, { shouldPlay: false }, expect.any(Function),
       );
     });
+
+    describe('mở lại trang của hiện vật đang nghe', () => {
+      const audio = { vi: track('vi.mp3'), en: track('en.mp3') };
+      const page = (exhibitId = 'a') => shared(<AudioGuidePlayer exhibitId={exhibitId} audio={audio} />);
+      const settle = () => act(async () => undefined);
+      const press = async (role: 'button' | 'radio', name: string) => {
+        fireEvent.press(screen.getByRole(role, { name }));
+        await settle();
+      };
+      const loaded = () => Audio.Sound.createAsync.mock.calls.map(([source]: [{ uri: string }]) => source.uri);
+      /** App tiếng Việt, khách chọn bản tiếng Anh rồi rời trang (bấm Phát trước khi rời nếu `play`). */
+      const chooseEnglishThenLeave = async ({ play }: { play: boolean }) => {
+        const { rerender } = render(page());
+        await settle();
+        await press('radio', 'English');
+        if (play) await press('button', 'Phát audio');
+        rerender(shared(null));
+        await settle();
+        jest.clearAllMocks();
+        return async (node: React.ReactElement) => {
+          rerender(node);
+          await settle();
+        };
+      };
+
+      it('giữ bản thu đang nghe thay vì về ngôn ngữ app và ngắt bài', async () => {
+        const open = await chooseEnglishThenLeave({ play: true });
+        await open(page());
+        expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeOnTheScreen();
+        expect(screen.getByText('Ngôn ngữ bản thu: English')).toBeOnTheScreen();
+        expect(loaded()).toEqual([]);
+        expect(mockSound.unloadAsync).not.toHaveBeenCalled();
+      });
+
+      it('vẫn đổi được sang bản khác khi khách tự chọn', async () => {
+        const open = await chooseEnglishThenLeave({ play: true });
+        await open(page());
+        await press('radio', 'Tiếng Việt');
+        expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: true })).toBeOnTheScreen();
+        expect(loaded()).toEqual(['vi.mp3']);
+        expect(mockSound.unloadAsync).toHaveBeenCalledTimes(1);
+      });
+
+      it('đổi ngôn ngữ app trong lúc nghe -> vẫn giữ bản đang nghe', async () => {
+        const open = await chooseEnglishThenLeave({ play: true });
+        mockLocale = 'fr';
+        await open(page());
+        expect(screen.getByRole('radio', { name: 'English', checked: true })).toBeOnTheScreen();
+        expect(loaded()).toEqual([]);
+      });
+
+      it('chưa bấm Phát, hoặc mở hiện vật khác -> theo ngôn ngữ app như cũ', async () => {
+        const openUnplayed = await chooseEnglishThenLeave({ play: false });
+        await openUnplayed(page());
+        expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: true })).toBeOnTheScreen();
+        expect(loaded()).toEqual(['vi.mp3']);
+        screen.unmount();
+
+        const open = await chooseEnglishThenLeave({ play: true });
+        await open(page('b'));
+        expect(screen.getByRole('radio', { name: 'Tiếng Việt', checked: true })).toBeOnTheScreen();
+        expect(mockSound.unloadAsync).not.toHaveBeenCalled();
+      });
+    });
   });
 });

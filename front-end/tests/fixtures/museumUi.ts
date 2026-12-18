@@ -17,8 +17,27 @@ export async function openMuseumCatalogue(page: Page) {
   const menu = page.locator('[data-catalogue]');
   if (await menu.isVisible() && await menu.getAttribute('open') === null) await menu.locator('summary').click();
 }
+/** Khung chi tiết phóng to (dialog modal) mở khi chọn hiện vật ở trang 2D. */
+export function zoomedDetail(page: Page) {
+  return page.locator('dialog[data-zoom-dialog]');
+}
+/** Đóng khung phóng to (nếu đang mở) để danh mục phía sau dùng được trở lại. */
+export async function closeZoomedDetail(page: Page) {
+  const zoom = zoomedDetail(page);
+  if (!await zoom.isVisible()) return;
+  await zoom.getByRole('button', { name: 'Đóng chi tiết hiện vật', exact: true }).click();
+  await expect(zoom).toHaveCount(0);
+}
+/**
+ * Mở phòng 3D. Khi đang chọn hiện vật, nút ở ô cửa bị khung phóng to (modal) che: nút của khung nằm sau
+ * trong DOM nên `last()` luôn trúng nút bấm được, kể cả khi khung vừa mở giữa chừng (Playwright tìm lại).
+ */
+export async function openMuseumScene(page: Page) {
+  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).last().click();
+}
 export async function selectMuseumExhibit(page: Page, name: string) {
   await expect(museumExhibitButton(page, name)).toBeAttached();
+  await closeZoomedDetail(page);
   await openMuseumCatalogue(page);
   await museumExhibitButton(page, name).click();
 }

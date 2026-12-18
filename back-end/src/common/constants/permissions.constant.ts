@@ -31,6 +31,15 @@ export const PERMISSIONS = {
   REVISION_HIDE: 'revision:hide',
   MEDIA_UPLOAD: 'media:upload',
   MEDIA_ATTACH: 'media:attach',
+  // bài viết (blog) + bình luận của khách
+  POST_READ: 'post:read',
+  POST_CREATE: 'post:create',
+  POST_UPDATE: 'post:update',
+  POST_DELETE: 'post:delete',
+  POST_SUBMIT: 'post:submit',
+  POST_PUBLISH: 'post:publish',
+  POST_REJECT: 'post:reject',
+  COMMENT_MODERATE: 'comment:moderate',
   // kiểm duyệt & báo cáo
   REPORT_READ: 'report:read',
   REPORT_RESOLVE: 'report:resolve',
@@ -62,6 +71,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     PERMISSIONS.REPORT_RESOLVE,
     PERMISSIONS.AUDIT_READ,
     PERMISSIONS.PERMISSION_READ,
+    PERMISSIONS.POST_READ,
+    PERMISSIONS.POST_PUBLISH,
+    PERMISSIONS.POST_REJECT,
+    PERMISSIONS.COMMENT_MODERATE,
   ],
   [RoleKey.EDITOR]: [
     PERMISSIONS.ROOM_READ,
@@ -75,5 +88,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     PERMISSIONS.REVISION_SUBMIT,
     PERMISSIONS.MEDIA_UPLOAD,
     PERMISSIONS.MEDIA_ATTACH,
+    PERMISSIONS.POST_READ,
+    PERMISSIONS.POST_CREATE,
+    PERMISSIONS.POST_UPDATE,
+    PERMISSIONS.POST_SUBMIT,
   ],
 };

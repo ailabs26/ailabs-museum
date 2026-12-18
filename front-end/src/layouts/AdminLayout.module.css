@@ -1,81 +1,123 @@
+/*
+ * Khu quản trị theo ngôn ngữ ứng dụng macOS: nền xám trung tính, thanh bên kính mờ, thanh công cụ trong suốt,
+ * chữ hệ thống, một màu nhấn xanh hệ thống. Mọi biến gói trong `.workspace` nên trang khách không bị ảnh hưởng.
+ */
 .workspace, .loginPalette {
-  --cms-canvas: #f2eee7;
-  --cms-surface: #fffaf2;
-  --cms-ink: #282119;
-  --cms-subtle: #62574b;
-  --cms-border: #d9cdbc;
-  --cms-accent: #92341f;
-  --cms-well: #f2e8db;
-  --cms-rail: #252019;
-  --cms-rail-ink: #f8efe3;
-  --cms-rail-muted: #d5c2ac;
-  --cms-rail-border: #554438;
-  --cms-rail-active: #573626;
+  --cms-canvas: #f5f5f7;
+  --cms-surface: #ffffff;
+  --cms-ink: #1d1d1f;
+  --cms-subtle: #6e6e73;
+  --cms-border: rgba(0, 0, 0, .08);
+  --cms-accent: #0071e3;
+  --cms-well: rgba(0, 0, 0, .05);
+  --cms-rail: rgba(236, 236, 240, .78);
+  --cms-rail-ink: #1d1d1f;
+  --cms-rail-muted: #86868b;
+  --cms-rail-border: rgba(0, 0, 0, .07);
+  --cms-rail-active: rgba(0, 0, 0, .07);
+  --cms-glass: rgba(255, 255, 255, .72);
+  --cms-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 28px rgba(0, 0, 0, .05);
+  --cms-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --cms-font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  /* Nút, liên kết, ô chọn của Mantine dùng màu nhấn hệ thống thay cho màu đất nung của trang khách. */
+  --mantine-primary-color-filled: var(--cms-accent);
+  --mantine-primary-color-filled-hover: #0077ed;
+  --mantine-primary-color-light: rgba(0, 113, 227, .1);
+  --mantine-primary-color-light-hover: rgba(0, 113, 227, .16);
+  --mantine-primary-color-light-color: var(--cms-accent);
+  --mantine-color-anchor: var(--cms-accent);
+  --mantine-color-body: var(--cms-canvas);
+  --mantine-color-text: var(--cms-ink);
+  --mantine-color-dimmed: var(--cms-subtle);
+  --mantine-color-default: var(--cms-surface);
+  --mantine-color-default-border: rgba(0, 0, 0, .1);
+  --mantine-color-default-hover: #f0f0f2;
+  font-family: var(--cms-font);
+  -webkit-font-smoothing: antialiased;
 }
 
 :global([data-mantine-color-scheme='dark']) :is(.workspace, .loginPalette) {
-  --cms-canvas: #211d18;
-  --cms-surface: #2a241f;
-  --cms-ink: #f6ece0;
-  --cms-subtle: #c7b6a4;
-  --cms-border: #544639;
-  --cms-accent: #f7ac8c;
-  --cms-well: #352923;
-  --cms-rail: #1a1512;
+  --cms-canvas: #1c1c1e;
+  --cms-surface: #2c2c2e;
+  --cms-ink: #f5f5f7;
+  --cms-subtle: #98989d;
+  --cms-border: rgba(255, 255, 255, .08);
+  --cms-accent: #0a84ff;
+  --cms-well: rgba(255, 255, 255, .07);
+  --cms-rail: rgba(40, 40, 43, .72);
+  --cms-rail-ink: #f5f5f7;
+  --cms-rail-muted: #8e8e93;
+  --cms-rail-border: rgba(255, 255, 255, .06);
+  --cms-rail-active: rgba(255, 255, 255, .1);
+  --cms-glass: rgba(30, 30, 32, .72);
+  --cms-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+  --mantine-primary-color-filled-hover: #339cff;
+  --mantine-primary-color-light: rgba(10, 132, 255, .16);
+  --mantine-primary-color-light-hover: rgba(10, 132, 255, .24);
+  --mantine-color-default-border: rgba(255, 255, 255, .1);
+  --mantine-color-default-hover: #3a3a3c;
 }
 
 .workspace { background: var(--cms-canvas); color: var(--cms-ink); }
-.header { background: var(--cms-surface); border-color: var(--cms-border); color: var(--cms-ink); }
-.currentPage { font-size: .925rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header {
+  background: var(--cms-glass); border-color: var(--cms-border); color: var(--cms-ink);
+  -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
+}
+.currentPage { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iconButton, .search, .account {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 36px;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   color: var(--cms-ink);
 }
-.iconButton { min-width: 42px; justify-content: center; }
-.iconButton:hover, .search:hover, .account:hover { background: var(--cms-well); }
-.search { border: 1px solid var(--cms-border); color: var(--cms-subtle); }
-.account { font-size: .875rem; }
+.iconButton { min-width: 36px; justify-content: center; color: var(--cms-subtle); }
+.iconButton:hover, .search:hover, .account:hover { background: var(--cms-well); color: var(--cms-ink); }
+.search { min-width: 200px; border: 0; background: var(--cms-well); color: var(--cms-subtle); font-size: .8125rem; }
+.search :global(kbd) { border: 0; background: none; color: var(--cms-rail-muted); font-family: var(--cms-font); }
+.account { font-size: .8125rem; }
 .account :global(.mantine-Box-root) { max-width: 148px; }
 .account :global(.mantine-Text-root) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Thanh bên kính mờ như Finder: nhãn nhóm xám nhỏ, mục chọn là viên bo tròn nhạt, biểu tượng mang màu nhấn. */
 .rail {
   background: var(--cms-rail);
   color: var(--cms-rail-ink);
   border-color: var(--cms-rail-border);
+  -webkit-backdrop-filter: saturate(1.8) blur(30px); backdrop-filter: saturate(1.8) blur(30px);
 }
 .railBrand {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 11px;
-  min-height: 84px;
-  padding: 14px 17px;
-  border-bottom: 1px solid var(--cms-rail-border);
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 18px;
 }
 .railBrand[data-collapsed='true'] { justify-content: center; padding-inline: 0; }
-.railBrand strong { display: block; font: 620 1.32rem/1 'Newsreader Variable', Georgia, serif; }
-.railBrand small { display: block; margin-top: 6px; color: var(--cms-rail-muted); font-size: .7rem; }
-.mark { display: grid; flex: 0 0 38px; height: 38px; place-items: center; border-radius: 50%; background: #f7e6cd; }
-
-.links { padding: 15px 10px 12px; }
-.linkGroup + .linkGroup { margin-top: 16px; }
-.linkLabel {
-  padding: 4px 9px 8px;
-  color: var(--cms-rail-muted);
-  font-size: .625rem;
-  font-weight: 750;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+.railBrand strong { display: block; font: 600 1rem/1.1 var(--cms-font-display); letter-spacing: -.015em; }
+.railBrand small { display: block; margin-top: 3px; color: var(--cms-rail-muted); font-size: .6875rem; }
+.mark {
+  display: grid; flex: 0 0 30px; height: 30px; place-items: center; border-radius: 8px;
+  background: linear-gradient(160deg, #3a3a3c, #1d1d1f); color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
 }
-.linkDivider { border-top: 1px solid var(--cms-rail-border); margin: 6px 8px 10px; }
-.navLink { min-height: 40px; border-radius: 5px; color: var(--cms-rail-ink); }
-.navLink:hover { background: #ffffff15; }
-.navLink[data-active] { background: var(--cms-rail-active); color: #fff3e4; box-shadow: inset 2px 0 #eaae85; }
+
+.links { padding: 4px 10px 12px; }
+.linkGroup + .linkGroup { margin-top: 14px; }
+.linkLabel {
+  padding: 4px 10px 5px;
+  color: var(--cms-rail-muted);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.linkDivider { border-top: 1px solid var(--cms-rail-border); margin: 6px 10px 10px; }
+.navLink { min-height: 32px; padding-block: 5px; border-radius: 8px; color: var(--cms-rail-ink); font-size: .8125rem; }
+.navLink :global(.mantine-NavLink-section) { color: var(--cms-accent); }
+.navLink:hover { background: var(--cms-well); }
+.navLink[data-active] { background: var(--cms-rail-active); color: var(--cms-rail-ink); font-weight: 600; }
 .navLink[data-active]:hover { background: var(--cms-rail-active); }
 .navIconLink { justify-content: center; }
 .navIconLink :global(.mantine-NavLink-section) { margin-inline: 0; }
@@ -86,20 +128,24 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 36px;
   margin: 8px 10px 12px;
-  border: 1px solid var(--cms-rail-border);
-  border-radius: 5px;
-  color: var(--cms-rail-muted);
+  border-radius: 8px;
+  background: var(--cms-well);
+  color: var(--cms-rail-ink);
   font-size: .8125rem;
   text-decoration: none;
 }
-.publicLink:hover { border-color: #d29b74; color: var(--cms-rail-ink); }
+.publicLink:hover { background: var(--cms-rail-active); }
 
-.rail :is(a, button):focus-visible { outline: 2px solid #ffd5b3; outline-offset: -2px; }
+.rail :is(a, button):focus-visible { outline: 3px solid rgba(0, 113, 227, .45); outline-offset: -1px; }
 .main { background: var(--cms-canvas); color: var(--cms-ink); }
 .content { width: 100%; max-width: 1540px; min-width: 0; margin-inline: auto; padding-block: clamp(18px, 3vw, 44px); }
-.content :global(.mantine-Paper-root) { --paper-radius: 8px; }
+.content { padding-inline: clamp(16px, 3vw, 40px); }
+/* Thẻ như cửa sổ macOS: bo lớn, viền tóc, bóng rất nhẹ. */
+.content :global(.mantine-Paper-root) { --paper-radius: 14px; border-color: var(--cms-border); background: var(--cms-surface); box-shadow: var(--cms-shadow); }
+.content :global(:is(.mantine-Button-root, .mantine-Input-input, .mantine-SegmentedControl-root)) { --button-radius: 8px; --input-radius: 8px; border-radius: 8px; }
+.content :global(.mantine-Badge-root) { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .content :global(.mantine-Tabs-tab) { min-height: 42px; }
 
 @media (max-width: 47.99em) {

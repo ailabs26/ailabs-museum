@@ -77,7 +77,7 @@ function renderVertical(data: BarDatum[], width: number, height: number, ticks: 
   const topPad = 18; // chỗ cho số liệu trên đỉnh cột
   const plotH = height - bottom - topPad;
   const band = (width - left) / data.length;
-  const barW = Math.min(56, band * 0.5);
+  const barW = Math.min(24, band * 0.4);
   const y = (v: number) => topPad + (1 - v / top) * plotH;
   const maxChars = Math.max(4, Math.floor(band / 7));
 

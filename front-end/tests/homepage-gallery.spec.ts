@@ -51,7 +51,7 @@ test('hero focus indicators have at least 3:1 contrast against the dark hero sur
   expect(contrastRatio(colors.outline, colors.surface)).toBeGreaterThanOrEqual(3);
 });
 
-test('hero supplements a sparse first room with at most two concurrent room queries and stops at three posters', async ({ page }) => {
+test('hero mixes posters from up to four other rooms, each fetched once', async ({ page }) => {
   await installMuseumApi(page);
   const rooms = [
     ...roomSummaries,
@@ -89,13 +89,13 @@ test('hero supplements a sparse first room with at most two concurrent room quer
   await expect.poll(() => requests.filter((path) => path !== '/api/rooms/sculpture').length).toBeGreaterThan(0);
   await expect.poll(() => requests).toContain('/api/rooms/ceramics');
   await expect.poll(() => requests).toContain('/api/rooms/empty');
-  expect(requests.filter((path) => /^\/api\/rooms\/(?!sculpture$)/.test(path))).toHaveLength(2);
-  expect(requests).not.toContain('/api/rooms/fourth');
-  expect(requests).not.toContain('/api/rooms/fifth');
+  // Dải trưng bày lấy ảnh từ nhiều phòng (nhiều thể loại): tối đa 4 phòng ngoài phòng đang chọn, mỗi phòng một lần.
+  await expect.poll(() => requests.filter((path) => /^\/api\/rooms\/(?!sculpture$)/.test(path)).sort())
+    .toEqual(['/api/rooms/ceramics', '/api/rooms/empty', '/api/rooms/fifth', '/api/rooms/fourth']);
   expect(requests.filter((path) => path === '/api/rooms/sculpture')).toHaveLength(1);
 });
 
-test('hero does not fetch other rooms when the first room already has three posters', async ({ page }) => {
+test('hero still mixes in other rooms when the first room already has three posters', async ({ page }) => {
   await installMuseumApi(page);
   await page.route('https://media.example/**', (route) => route.fulfill({
     contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
@@ -122,7 +122,7 @@ test('hero does not fetch other rooms when the first room already has three post
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Hiện vật nổi bật' }).getByRole('listitem')).toHaveCount(3);
   await page.waitForLoadState('networkidle');
-  await expect.poll(() => requests).toEqual(['/api/rooms/sculpture']);
+  await expect.poll(() => [...requests].sort()).toEqual(['/api/rooms/ceramics', '/api/rooms/empty', '/api/rooms/sculpture']);
 });
 
 test('changing locale reuses the public room query cache', async ({ page }) => {
@@ -162,7 +162,7 @@ test('changing locale reuses the public room query cache', async ({ page }) => {
   expect(requests.filter((path) => path !== '/api/rooms/sculpture')).toHaveLength(2);
 });
 
-test('hero stops after four supplemental rooms even when responses fail or have too few posters', async ({ page }) => {
+test('hero stops after four other rooms even when responses fail or have no posters', async ({ page }) => {
   await installMuseumApi(page);
   const addedRooms = [
     { id: '00000000-0000-4000-8000-000000000004', slug: 'fourth', name: 'Phòng bốn', description: null },
@@ -216,7 +216,7 @@ test('hero stops after four supplemental rooms even when responses fail or have 
   expect(requests).toContain('/api/rooms/fourth');
   expect(requests).toContain('/api/rooms/fifth');
   expect(requests).not.toContain('/api/rooms/sixth');
-  expect(maxConcurrent).toBe(2);
+  expect(maxConcurrent).toBeLessThanOrEqual(4);
 });
 
 test('home mounts no canvas and requests no 3D models or audio', async ({ page }) => {

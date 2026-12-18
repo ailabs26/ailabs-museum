@@ -1,0 +1,1397 @@
+[
+  {
+    "id": "a690b931-cf51-461c-a928-475f981f8c80",
+    "slug": "phong-lich-su-quan-su-viet-nam",
+    "exhibits": [
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000001",
+        "name": "[Mẫu] Mũ bảo hộ",
+        "position": [
+          -6.8,
+          0,
+          -6
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            -6.8,
+            1.73,
+            -6
+          ],
+          "position": [
+            -4.31244,
+            2.47462,
+            -3.8051
+          ]
+        }
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000002",
+        "name": "[Mẫu] Bình nước dã chiến",
+        "position": [
+          -8.1,
+          0,
+          2.5
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            -8.1,
+            1.73,
+            2.5
+          ],
+          "position": [
+            -4.93009,
+            2.47462,
+            1.52163
+          ]
+        }
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000003",
+        "name": "[Mẫu] Ba lô hành quân",
+        "position": [
+          7.3,
+          0,
+          -6
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.575,
+          "z": 0.575
+        },
+        "view": {
+          "target": [
+            7.3,
+            1.73,
+            -6
+          ],
+          "position": [
+            4.73713,
+            2.47462,
+            -3.89353
+          ]
+        }
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000004",
+        "name": "[Mẫu] La bàn",
+        "position": [
+          0,
+          0,
+          -1
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": true,
+        "footprintHalf": {
+          "x": 1.22,
+          "z": 1.22
+        },
+        "view": {
+          "target": [
+            0,
+            2.16,
+            -1
+          ],
+          "position": [
+            0,
+            2.90462,
+            2.31746
+          ]
+        }
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000005",
+        "name": "[Mẫu] Máy thông tin liên lạc",
+        "position": [
+          7.8,
+          0,
+          3
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.575,
+          "z": 0.575
+        },
+        "view": {
+          "target": [
+            7.8,
+            1.73,
+            3
+          ],
+          "position": [
+            4.70366,
+            2.47462,
+            1.8091
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "e8a0dc64-4062-429c-b37e-7c486bf096bc",
+    "slug": "phong-lich-su-phong-khong-khong-quan",
+    "exhibits": []
+  },
+  {
+    "id": "74b719c0-4828-49d1-bb7b-000000000000",
+    "slug": "bo-suu-tap-glb",
+    "exhibits": [
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200001",
+        "name": "Trống đồng Đông Sơn",
+        "position": [
+          0,
+          0,
+          -2.7
+        ],
+        "baseY": 0.36,
+        "yawDegrees": 0,
+        "scale": 2.32,
+        "mode": "floor",
+        "focal": true,
+        "footprintHalf": {
+          "x": 2.308,
+          "z": 2.308
+        },
+        "modelMin": [
+          -2.088,
+          0.36,
+          -4.788
+        ],
+        "modelMax": [
+          2.088,
+          3.70631,
+          -0.612
+        ],
+        "view": {
+          "target": [
+            0,
+            2.03316,
+            -2.7
+          ],
+          "position": [
+            0,
+            1.7,
+            5.09899
+          ]
+        }
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200002",
+        "name": "Bình rót men ngọc",
+        "position": [
+          -6.4,
+          0,
+          -7.8
+        ],
+        "baseY": 0.84,
+        "yawDegrees": 10,
+        "scale": 1.47,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.49318,
+          "z": 1.49318
+        },
+        "modelMin": [
+          -7.6661,
+          0.84,
+          -9.0912
+        ],
+        "modelMax": [
+          -5.08416,
+          4.074,
+          -6.51549
+        ],
+        "view": {
+          "target": [
+            -6.4,
+            2.457,
+            -7.8
+          ],
+          "position": [
+            -5.43161,
+            1.7,
+            -2.30797
+          ]
+        }
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200003",
+        "name": "Cọc gỗ Bạch Đằng",
+        "position": [
+          6.7,
+          0,
+          -7.6
+        ],
+        "baseY": 0.32,
+        "yawDegrees": -15,
+        "scale": 1.97,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.83626,
+          "z": 0.83721
+        },
+        "modelMin": [
+          6.24744,
+          0.32,
+          -8.07697
+        ],
+        "modelMax": [
+          7.12401,
+          4.654,
+          -7.09879
+        ],
+        "view": {
+          "target": [
+            6.7,
+            2.487,
+            -7.6
+          ],
+          "position": [
+            5.36785,
+            1.7,
+            -2.62837
+          ]
+        }
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200004",
+        "name": "Tượng thần Shiva Chăm Pa",
+        "position": [
+          -5.9,
+          0,
+          3.45
+        ],
+        "baseY": 0.39,
+        "yawDegrees": 28,
+        "scale": 1.9,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.02102,
+          "z": 1.89369
+        },
+        "modelMin": [
+          -7.41063,
+          0.39,
+          1.98377
+        ],
+        "modelMax": [
+          -4.35716,
+          4.57,
+          4.86148
+        ],
+        "view": {
+          "target": [
+            -5.9,
+            2.48,
+            3.45
+          ],
+          "position": [
+            -2.97998,
+            1.7,
+            8.94176
+          ]
+        }
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200005",
+        "name": "Tượng vua Chăm Pa",
+        "position": [
+          6.4,
+          0,
+          3
+        ],
+        "baseY": 0.39,
+        "yawDegrees": -39,
+        "scale": 1.92,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.77573,
+          "z": 1.76553
+        },
+        "modelMin": [
+          4.98592,
+          0.39,
+          1.56738
+        ],
+        "modelMax": [
+          7.83101,
+          4.614,
+          4.40446
+        ],
+        "view": {
+          "target": [
+            6.4,
+            2.502,
+            3
+          ],
+          "position": [
+            2.70973,
+            1.7,
+            7.5571
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "10420297-46a5-4956-9ef0-4fab5047cbee",
+    "slug": "phong-cong-nghe-tien-tien",
+    "exhibits": [
+      {
+        "id": "473342da-6ab4-49a7-bbfd-3f4bc801e62f",
+        "name": "Kính viễn vọng không gian James Webb",
+        "position": [
+          7.8,
+          0,
+          -7.8
+        ],
+        "baseY": 5.15,
+        "yawDegrees": 54,
+        "scale": 2.72,
+        "mode": "suspended",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.81413,
+          "z": 3.06367
+        },
+        "modelMin": [
+          6.18546,
+          5.15,
+          -9.88768
+        ],
+        "modelMax": [
+          9.38792,
+          7.29527,
+          -5.86539
+        ],
+        "view": {
+          "target": [
+            7.8,
+            6.22264,
+            -7.8
+          ],
+          "position": [
+            11.96871,
+            1.7,
+            -4.77126
+          ]
+        }
+      },
+      {
+        "id": "ac3421eb-3705-41d4-a655-7e979966fb4a",
+        "name": "Xe tự hành Mars 2020 Perseverance",
+        "position": [
+          -5.7,
+          0,
+          3.25
+        ],
+        "baseY": 0.27,
+        "yawDegrees": 35,
+        "scale": 2.22,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.87651,
+          "z": 2.94023
+        },
+        "modelMin": [
+          -7.90743,
+          0.27,
+          1.04073
+        ],
+        "modelMax": [
+          -3.2755,
+          2.64263,
+          5.76946
+        ],
+        "view": {
+          "target": [
+            -5.7,
+            1.45632,
+            3.25
+          ],
+          "position": [
+            -1.87413,
+            1.7,
+            8.71391
+          ]
+        }
+      },
+      {
+        "id": "8c99701b-d620-4bb3-8f24-2f2bec604a48",
+        "name": "Trực thăng sao Hỏa Ingenuity",
+        "position": [
+          6.8,
+          0,
+          4.3
+        ],
+        "baseY": 0.72,
+        "yawDegrees": -28,
+        "scale": 1.72,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.728,
+          "z": 1.728
+        },
+        "modelMin": [
+          5.11871,
+          0.72,
+          2.60729
+        ],
+        "modelMax": [
+          8.48129,
+          2.29281,
+          5.9927
+        ],
+        "view": {
+          "target": [
+            6.8,
+            1.5064,
+            4.3
+          ],
+          "position": [
+            4.40677,
+            1.7,
+            8.80101
+          ]
+        }
+      },
+      {
+        "id": "e4028588-5242-40da-be3b-da4d928246f7",
+        "name": "Kính viễn vọng không gian Hubble",
+        "position": [
+          -10.6,
+          0,
+          -5.9
+        ],
+        "baseY": 0.36,
+        "yawDegrees": 21,
+        "scale": 2.02,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.48725,
+          "z": 2.57705
+        },
+        "modelMin": [
+          -12.80303,
+          0.36,
+          -8.19282
+        ],
+        "modelMax": [
+          -8.39697,
+          4.17141,
+          -3.60718
+        ],
+        "view": {
+          "target": [
+            -10.6,
+            2.26571,
+            -5.9
+          ],
+          "position": [
+            -9.66506,
+            1.7,
+            1.20156
+          ]
+        }
+      },
+      {
+        "id": "efa46aa1-29cf-4dc3-91f0-528626df5b1f",
+        "name": "Trạm Vũ trụ Quốc tế (ISS)",
+        "position": [
+          -2.45,
+          0,
+          -1.6
+        ],
+        "baseY": 4.75,
+        "yawDegrees": -13,
+        "scale": 3.18,
+        "mode": "suspended",
+        "focal": true,
+        "footprintHalf": {
+          "x": 3.43891,
+          "z": 2.58138
+        },
+        "modelMin": [
+          -5.452,
+          4.75,
+          -3.30033
+        ],
+        "modelMax": [
+          0.13221,
+          8.31724,
+          0.65636
+        ],
+        "view": {
+          "target": [
+            -2.45,
+            6.53362,
+            -1.6
+          ],
+          "position": [
+            -2.45,
+            1.7,
+            7.10452
+          ]
+        }
+      },
+      {
+        "id": "fc22c4c4-0b44-4cf6-8ddf-0411e6f47c6f",
+        "name": "Kính viễn vọng không gian Nancy Grace Roman",
+        "position": [
+          10.6,
+          0,
+          -1.4
+        ],
+        "baseY": 0.87,
+        "yawDegrees": -53,
+        "scale": 2.04,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.016,
+          "z": 2.016
+        },
+        "modelMin": [
+          9.21613,
+          0.87,
+          -3.03551
+        ],
+        "modelMax": [
+          11.95442,
+          2.26198,
+          0.12303
+        ],
+        "view": {
+          "target": [
+            10.6,
+            1.56599,
+            -1.4
+          ],
+          "position": [
+            6.46375,
+            1.7,
+            1.71689
+          ]
+        }
+      },
+      {
+        "id": "5130f839-bde6-47b3-a215-fbc4dea173ff",
+        "name": "Gateway – Trạm không gian quanh Mặt Trăng",
+        "position": [
+          2.4,
+          0,
+          -10.7
+        ],
+        "baseY": 0.32,
+        "yawDegrees": 48,
+        "scale": 2.15,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.39298,
+          "z": 2.33824
+        },
+        "modelMin": [
+          0.47109,
+          0.32,
+          -11.98438
+        ],
+        "modelMax": [
+          4.14832,
+          5.05,
+          -9.5709
+        ],
+        "view": {
+          "target": [
+            2.4,
+            2.685,
+            -10.7
+          ],
+          "position": [
+            7.78274,
+            1.7,
+            -5.85335
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "febb0059-f510-42f1-b7de-56d6c8aba6d2",
+    "slug": "phong-lich-su-viet-nam",
+    "exhibits": [
+      {
+        "id": "1626e561-a292-4e61-8abe-cdf97ec4280d",
+        "name": "Chân chạc gốm văn hóa Phùng Nguyên",
+        "position": [
+          -11,
+          0,
+          7
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            -11,
+            1.73,
+            7
+          ],
+          "position": [
+            -8.20119,
+            2.47462,
+            5.21894
+          ]
+        }
+      },
+      {
+        "id": "3c5142b7-1bf0-46c9-9834-b04bb0dee51e",
+        "name": "Trống đồng Đông Sơn / Trống đồng Cẩm Giang",
+        "position": [
+          0,
+          0,
+          -4.3
+        ],
+        "baseY": 0.38,
+        "yawDegrees": 0,
+        "scale": 2.36,
+        "mode": "floor",
+        "focal": true,
+        "footprintHalf": {
+          "x": 2.344,
+          "z": 2.344
+        },
+        "modelMin": [
+          -2.124,
+          0.38,
+          -6.424
+        ],
+        "modelMax": [
+          2.124,
+          4.22098,
+          -2.176
+        ],
+        "view": {
+          "target": [
+            0,
+            2.30049,
+            -4.3
+          ],
+          "position": [
+            0,
+            1.7,
+            3.87807
+          ]
+        }
+      },
+      {
+        "id": "ace878c4-fff7-4899-b5d7-93a89eea0be9",
+        "name": "Mộ thuyền Việt Khê (Bảo vật quốc gia)",
+        "position": [
+          -12,
+          0,
+          -5
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.575,
+          "z": 0.575
+        },
+        "view": {
+          "target": [
+            -12,
+            1.73,
+            -5
+          ],
+          "position": [
+            -8.93773,
+            2.47462,
+            -3.72405
+          ]
+        }
+      },
+      {
+        "id": "5f249cc7-7af9-45a6-983b-752a8cd90132",
+        "name": "Kiếm ngắn núi Nưa / Kiếm Đông Sơn",
+        "position": [
+          -11,
+          0,
+          0.9
+        ],
+        "baseY": 0.8,
+        "yawDegrees": 25,
+        "scale": 1.53,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.75,
+          "z": 0.75
+        },
+        "modelMin": [
+          -11.17654,
+          0.8,
+          0.73235
+        ],
+        "modelMax": [
+          -10.83476,
+          4.166,
+          1.07332
+        ],
+        "view": {
+          "target": [
+            -11,
+            2.483,
+            0.9
+          ],
+          "position": [
+            -9.37992,
+            1.7,
+            4.37427
+          ]
+        }
+      },
+      {
+        "id": "d7c0616f-b926-4220-b7e2-14546c366678",
+        "name": "Ba pho tượng đá chùa Linh Ứng (Bảo vật quốc gia)",
+        "position": [
+          0,
+          0,
+          -12.8
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            0,
+            1.73,
+            -12.8
+          ],
+          "position": [
+            0,
+            2.47462,
+            -9.48254
+          ]
+        }
+      },
+      {
+        "id": "e2d125fa-b462-41c8-bd2b-1afe795ab68f",
+        "name": "Bia Vĩnh Lăng – Lam Kinh (Bảo vật quốc gia)",
+        "position": [
+          7.7,
+          0,
+          -12.5
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.575,
+          "z": 0.575
+        },
+        "view": {
+          "target": [
+            7.7,
+            1.73,
+            -12.5
+          ],
+          "position": [
+            5.96007,
+            2.47462,
+            -9.67543
+          ]
+        }
+      },
+      {
+        "id": "cd551632-8327-4729-a6d7-8ff8120f286e",
+        "name": "Chân đèn, lư hương gốm thời Mạc (Bảo vật quốc gia)",
+        "position": [
+          12.2,
+          0,
+          -5.6
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            12.2,
+            1.73,
+            -5.6
+          ],
+          "position": [
+            9.18499,
+            2.47462,
+            -4.21606
+          ]
+        }
+      },
+      {
+        "id": "72f3da79-eed8-4731-9e19-7d61e66a27bd",
+        "name": "Ba khẩu thần công dưới đáy biển (Bảo vật quốc gia)",
+        "position": [
+          12,
+          0,
+          0.6
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.76,
+          "z": 0.76
+        },
+        "view": {
+          "target": [
+            12,
+            1.73,
+            0.6
+          ],
+          "position": [
+            8.68668,
+            2.47462,
+            0.43433
+          ]
+        }
+      },
+      {
+        "id": "2daa2cae-9822-49d3-bf03-2bb8558deea9",
+        "name": "Ngục trung nhật ký (Nhật ký trong tù) – Hồ Chí Minh",
+        "position": [
+          11,
+          0,
+          7
+        ],
+        "baseY": 1.14,
+        "yawDegrees": 0,
+        "scale": 1,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.575,
+          "z": 0.575
+        },
+        "view": {
+          "target": [
+            11,
+            1.73,
+            7
+          ],
+          "position": [
+            8.20119,
+            2.47462,
+            5.21894
+          ]
+        }
+      },
+      {
+        "id": "21c41f8c-98c0-4158-82ae-6d8182ffa003",
+        "name": "Thuyền chiến Đông Sơn (Bronze Age warship)",
+        "position": [
+          -7.5,
+          0,
+          -11.4
+        ],
+        "baseY": 0.35,
+        "yawDegrees": 65,
+        "scale": 2.25,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.4941,
+          "z": 1.93405
+        },
+        "modelMin": [
+          -9.34217,
+          0.35,
+          -12.5094
+        ],
+        "modelMax": [
+          -5.65782,
+          3.11259,
+          -10.51421
+        ],
+        "view": {
+          "target": [
+            -7.5,
+            1.7313,
+            -11.4
+          ],
+          "position": [
+            -2.08015,
+            1.7,
+            -8.87268
+          ]
+        }
+      },
+      {
+        "id": "3535ab36-def0-4d89-9b15-820e8333ec6a",
+        "name": "Nghê đền Vua Đinh",
+        "position": [
+          -4.65,
+          0,
+          4.1
+        ],
+        "baseY": 0.37,
+        "yawDegrees": 29,
+        "scale": 1.74,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.55964,
+          "z": 1.36611
+        },
+        "modelMin": [
+          -5.76905,
+          0.37,
+          3.14332
+        ],
+        "modelMax": [
+          -3.49418,
+          4.198,
+          4.91351
+        ],
+        "view": {
+          "target": [
+            -4.65,
+            2.284,
+            4.1
+          ],
+          "position": [
+            -2.11021,
+            1.7,
+            8.68191
+          ]
+        }
+      },
+      {
+        "id": "11297e63-a925-4a82-afe1-21ada4079fd7",
+        "name": "Tượng gỗ sơn thời Lê (Le Dynasty statue)",
+        "position": [
+          5.2,
+          0,
+          3.6
+        ],
+        "baseY": 0.37,
+        "yawDegrees": -31,
+        "scale": 1.85,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.61254,
+          "z": 1.62856
+        },
+        "modelMin": [
+          4.1563,
+          0.37,
+          2.53359
+        ],
+        "modelMax": [
+          5.96379,
+          4.44,
+          4.50043
+        ],
+        "view": {
+          "target": [
+            5.2,
+            2.405,
+            3.6
+          ],
+          "position": [
+            2.32378,
+            1.7,
+            8.38683
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "9e118382-9815-4f84-b649-dd73c859e735",
+    "slug": "phong-nghe-thuat-viet-nam",
+    "exhibits": [
+      {
+        "id": "6e16957d-08e9-41c6-bc0f-69722b499f1b",
+        "name": "Đám cưới chuột",
+        "position": [
+          -16.96,
+          0,
+          -4.2
+        ],
+        "baseY": 1.13,
+        "yawDegrees": 90,
+        "scale": 2.25,
+        "mode": "wall",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.12618,
+          "z": 2.145
+        },
+        "modelMin": [
+          -17.02618,
+          1.13,
+          -6.225
+        ],
+        "modelMax": [
+          -16.89382,
+          4.01754,
+          -2.175
+        ],
+        "view": {
+          "target": [
+            -16.96,
+            2.57377,
+            -4.2
+          ],
+          "position": [
+            -11.30501,
+            1.7,
+            -4.2
+          ]
+        }
+      },
+      {
+        "id": "2e339ecb-cb83-41fd-bf38-284a7ddda022",
+        "name": "Bình gốm dáng ngọc hồ xuân",
+        "position": [
+          6.7,
+          0,
+          -7.5
+        ],
+        "baseY": 0.87,
+        "yawDegrees": -26,
+        "scale": 1.47,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.04559,
+          "z": 1.04559
+        },
+        "modelMin": [
+          5.83583,
+          0.87,
+          -8.36294
+        ],
+        "modelMax": [
+          7.56334,
+          4.104,
+          -6.63359
+        ],
+        "view": {
+          "target": [
+            6.7,
+            2.487,
+            -7.5
+          ],
+          "position": [
+            4.6858,
+            1.7,
+            -3.37028
+          ]
+        }
+      },
+      {
+        "id": "14091ad0-96b5-4b4e-a1fc-88607f28f75d",
+        "name": "Bình gốm hoa lam vẽ thiên nga",
+        "position": [
+          5.8,
+          0,
+          2.2
+        ],
+        "baseY": 0.77,
+        "yawDegrees": -22,
+        "scale": 1.66,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.44481,
+          "z": 1.44481
+        },
+        "modelMin": [
+          4.5352,
+          0.77,
+          0.93528
+        ],
+        "modelMax": [
+          7.06472,
+          4.422,
+          3.4648
+        ],
+        "view": {
+          "target": [
+            5.8,
+            2.596,
+            2.2
+          ],
+          "position": [
+            3.62338,
+            1.7,
+            7.58732
+          ]
+        }
+      },
+      {
+        "id": "c7a067af-6e8b-4482-a5d1-772eff05261c",
+        "name": "Đài thờ Mỹ Sơn E1",
+        "position": [
+          -6,
+          0,
+          -4
+        ],
+        "baseY": 0.74,
+        "yawDegrees": 28,
+        "scale": 2.08,
+        "mode": "floor",
+        "focal": false,
+        "footprintHalf": {
+          "x": 2.75466,
+          "z": 2.68895
+        },
+        "modelMin": [
+          -8.44724,
+          0.74,
+          -6.38447
+        ],
+        "modelMax": [
+          -3.98394,
+          1.45039,
+          -2.15883
+        ],
+        "view": {
+          "target": [
+            -6,
+            1.09519,
+            -4
+          ],
+          "position": [
+            -3.24791,
+            1.7,
+            1.17593
+          ]
+        }
+      },
+      {
+        "id": "d4699fcd-5f34-462d-b5d0-e63d871155c7",
+        "name": "Liên Hoa Đài chùa Một Cột",
+        "position": [
+          0.25,
+          0,
+          -7.3
+        ],
+        "baseY": 0.31,
+        "yawDegrees": 0,
+        "scale": 2.43,
+        "mode": "floor",
+        "focal": true,
+        "footprintHalf": {
+          "x": 1.59048,
+          "z": 2.407
+        },
+        "modelMin": [
+          -1.12049,
+          0.31,
+          -9.487
+        ],
+        "modelMax": [
+          1.62049,
+          4.39326,
+          -5.113
+        ],
+        "view": {
+          "target": [
+            0.25,
+            2.35163,
+            -7.3
+          ],
+          "position": [
+            0.25,
+            1.7,
+            0.24077
+          ]
+        }
+      },
+      {
+        "id": "aa39f203-c852-40cc-a256-5e516deaf1ef",
+        "name": "Con rối gỗ Chú Tễu",
+        "position": [
+          -5.8,
+          0,
+          5.1
+        ],
+        "baseY": 0.64,
+        "yawDegrees": 31,
+        "scale": 1.6,
+        "mode": "pedestal",
+        "focal": false,
+        "footprintHalf": {
+          "x": 1.24235,
+          "z": 1.24235
+        },
+        "modelMin": [
+          -6.7084,
+          0.64,
+          4.41433
+        ],
+        "modelMax": [
+          -4.83634,
+          4.16,
+          5.78567
+        ],
+        "view": {
+          "target": [
+            -5.8,
+            2.4,
+            5.1
+          ],
+          "position": [
+            -3.25829,
+            1.7,
+            9.33012
+          ]
+        }
+      },
+      {
+        "id": "c42ccffb-96f3-4b11-9cc1-910646314528",
+        "name": "Chơi ô ăn quan",
+        "position": [
+          -16.96,
+          0,
+          4.2
+        ],
+        "baseY": 1.05,
+        "yawDegrees": 90,
+        "scale": 2.28,
+        "mode": "wall",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.12707,
+          "z": 2.172
+        },
+        "modelMin": [
+          -17.02707,
+          1.05,
+          2.148
+        ],
+        "modelMax": [
+          -16.89293,
+          4.13687,
+          6.252
+        ],
+        "view": {
+          "target": [
+            -16.96,
+            2.59344,
+            4.2
+          ],
+          "position": [
+            -11.12031,
+            1.7,
+            4.2
+          ]
+        }
+      },
+      {
+        "id": "6444cbb0-1e45-450b-96c5-8f78037a39a8",
+        "name": "Vườn xuân Trung Nam Bắc",
+        "position": [
+          16.96,
+          0,
+          -4.2
+        ],
+        "baseY": 1.47,
+        "yawDegrees": -90,
+        "scale": 2.45,
+        "mode": "wall",
+        "focal": false,
+        "footprintHalf": {
+          "x": 0.13433,
+          "z": 2.325
+        },
+        "modelMin": [
+          16.88567,
+          1.47,
+          -6.405
+        ],
+        "modelMax": [
+          17.03433,
+          3.3185,
+          -1.995
+        ],
+        "view": {
+          "target": [
+            16.96,
+            2.39425,
+            -4.2
+          ],
+          "position": [
+            11.50232,
+            1.7,
+            -4.2
+          ]
+        }
+      }
+    ]
+  }
+]

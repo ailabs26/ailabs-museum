@@ -1,6 +1,5 @@
-import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { getPlinthRadius } from './museumNavigation';
-import { ARTIFACT_BASE_Y } from './artifactHotspots';
+import { ARTIFACT_BASE_Y, MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
+import { CRADLE_DEPTH, physicalFootprint } from './museumNavigation';
 
 /**
  * Vùng trống bên trong vỏ Rotunda (mét, gốc tại tâm phòng). Trang trí không có collider, nên mọi chi tiết phải nằm
@@ -11,7 +10,7 @@ import { ARTIFACT_BASE_Y } from './artifactHotspots';
  * Decal sát sàn (dày ≤ 1 cm: hoạ tiết, quầng sáng) không chiếm chỗ.
  */
 export const ROTUNDA_CLEARANCE = {
-  sideWallX: MUSEUM_ROOM_SIZE.width / 2 - .4, endWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .4, wallTrimTopY: 6.5,
+  sideWallX: MUSEUM_ROOM_SIZE.width / 2 - .4, endWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .4, wallTrimTopY: MUSEUM_ROOM_SIZE.height - 2,
   upperSideWallX: MUSEUM_ROOM_SIZE.width / 2 - .9, upperEndWallZ: MUSEUM_ROOM_SIZE.depth / 2 - .9,
   ceilingY: MUSEUM_ROOM_SIZE.height - 1.35,
   floorDecalTopY: 0.011,
@@ -21,9 +20,11 @@ export const ROTUNDA_CLEARANCE = {
 export function getDisplayPhysicalBounds(display: Pick<MuseumDisplay, 'position' | 'shape' | 'model' | 'presentation'>) {
   const [x, y, z] = display.position;
   const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
-  const radius = display.presentation?.footprintRadius ?? getPlinthRadius(display);
-  const top = display.model ? baseY + 2.2 * scale : baseY + (display.shape === 'torus' ? 2 : 1.28);
-  return { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius, minY: y, maxY: y + top };
+  const half = physicalFootprint(display);
+  const p = display.presentation;
+  const top = display.model ? baseY + (p?.size?.[1] ?? 2.2 * scale) : baseY + (display.shape === 'torus' ? 2 : 1.28);
+  return { minX: x - half.x, maxX: x + half.x, minZ: z - half.z, maxZ: z + half.z,
+    minY: p?.mode === 'suspended' ? y + baseY - CRADLE_DEPTH : y, maxY: y + top };
 }
 
 /** Khối vật lý có nằm trọn trong vùng trống của vỏ Rotunda không. */
