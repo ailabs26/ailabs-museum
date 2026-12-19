@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { ConeGeometry, IcosahedronGeometry, LatheGeometry, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { MuseumDisplay } from '@/interfaces/museumScene';
+import { ARTIFACT_BASE_Y, type MuseumDisplay } from '@/interfaces/museumScene';
 
 /** Explicit geometric illustration, never a fabricated historical reconstruction. */
 export function ExhibitPlaceholder({ shape, color, isSelected, isHovered }: {
@@ -19,10 +19,12 @@ export function ExhibitPlaceholder({ shape, color, isSelected, isHovered }: {
         : shape === 'torus' ? new TorusGeometry(.8, .2, 24, 72)
           : shape === 'cone' ? new ConeGeometry(.52, 1.2, 40)
             : shape === 'cylinder' ? roundedCylinder() : new IcosahedronGeometry(.64, 0);
+    next.computeBoundingBox();
+    next.translate(0, -next.boundingBox!.min.y, 0);
     setGeometry(next);
     return () => next.dispose();
   }, [shape]);
-  return geometry && <mesh castShadow receiveShadow position={[0, shape === 'torus' ? 2.16 : 1.73, 0]} rotation={[0, 0, shape === 'cube' ? .12 : 0]}>
+  return geometry && <mesh castShadow receiveShadow position={[0, ARTIFACT_BASE_Y, 0]}>
     <primitive object={geometry} attach="geometry" />
     <meshStandardMaterial color={color} roughness={shape === 'torus' ? .38 : .58} metalness={shape === 'torus' ? .4 : .08}
       emissive={isSelected ? '#857147' : '#b69761'} emissiveIntensity={isSelected ? .08 : isHovered ? .06 : 0} />

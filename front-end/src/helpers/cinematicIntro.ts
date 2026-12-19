@@ -9,7 +9,7 @@ export type Vec3 = [number, number, number];
 export const CINEMATIC_DURATION_MS = 700;
 
 /** Vị trí camera xuất phát: trên cao & lùi xa để lia xuống vị trí ban đầu. */
-export const CINEMATIC_START_POSITION: Vec3 = [0, 2.8, 6.6];
+export const CINEMATIC_START_POSITION: Vec3 = [0, 2.65, 16.8];
 
 /** Skip entrance when published placement obstructs either endpoint or the segment. */
 export function getCinematicEntrance(displays: readonly MuseumDisplay[]): { from: Vec3; to: Vec3 } | null {

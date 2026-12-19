@@ -18,9 +18,9 @@ Nguyên tắc: *kiến trúc thuộc về scene, nội dung thuộc về CMS.*
 
 ## Contract bục (`front-end/src/helpers/gallerySlots.ts`)
 
-`GALLERY_SLOTS` là nguồn sự thật duy nhất cho scene, collider, minimap, đèn và CMS. Mét, Y hướng lên, gốc ở tâm phòng `14 × 16 × 5`.
+`GALLERY_SLOTS` lưu hợp đồng CMS/API của V1. Đơn vị mét, Y hướng lên, gốc ở tâm miền `14 × 16 × 5`. Sau khi khớp bục, `presentGallery` áp dụng `GALLERY_PLINTHS` trong phòng `24 × 26 × 8`. Xem [tọa độ hiển thị và bằng chứng AURA](aura-gallery.md).
 
-| Bục | Vị trí | `[x, y, z]` | Loại | Bán kính vật cản |
+| Bục | Vị trí | `[x, y, z]` | Loại | Bán kính V1 |
 |---|---|---|---|---|
 | `S01` | Trung tâm | `[0, 0, -2]` | hero | 1,22 m |
 | `S02` | Trái sau | `[-4.3, 0, -4.2]` | standard | 0,76 m |
@@ -32,41 +32,36 @@ Nguyên tắc: *kiến trúc thuộc về scene, nội dung thuộc về CMS.*
   không dùng `displayOrder` để suy ra bục.
 - `resolveGalleryLayout(displays)`:
   - phòng rỗng, hoặc mọi hiện vật khớp duy nhất một bục → `slotted`: luôn đủ 5 bục, hiện vật chỉ ở bục được gán;
-  - còn lại → `legacy` kèm lý do `unmatched-position` / `duplicate-slot` / `too-many-exhibits`: giữ nguyên vị trí, bục kiểu cũ và collider cũ (vỏ phòng vẫn là Rotunda, xem PR 6).
+  - còn lại → `legacy` kèm lý do `unmatched-position` / `duplicate-slot` / `too-many-exhibits`: giữ nguyên tọa độ tự do và bán kính vật cản theo từng loại hiện vật.
     Không ẩn, không cắt, không tự di dời hiện vật.
-- `getGalleryColliders`: phòng `slotted` lấy vật cản từ 5 bục (bục trống vẫn chắn đường); phòng `legacy` trả đúng collider cũ.
-- Mặt bục của mọi loại ở `y = 1.14` (`ARTIFACT_BASE_Y`): model, hotspot và camera focus dùng chung mốc này, không cộng chồng offset.
+- `getGalleryColliders`: phòng `slotted` lấy vật cản từ 5 bục (bục trống vẫn chắn đường); phòng `legacy` lấy vật cản theo biên từng bục và hiện vật.
+- Mặt bục GLB ở 0,48 m cho S01, 0,72 m cho bốn bục phụ và legacy. Khối minh họa giữ mốc 1,14 m. Model, hotspot, LOD, fallback và camera dùng cùng phép biến đổi.
 
 ## Scene
 
 ```text
-MuseumScene                      // một Canvas, frameloop="demand"; resolveGalleryLayout(displays)
+MuseumScene                      // một Canvas, frameloop="demand"; presentGallery(displays)
   ├─ MuseumLighting              // một light rig; đèn chiếu theo bục (slotted) hoặc vị trí hiện vật (legacy)
   └─ GallerySurfaces
-      ├─ MuseumRoom              // vỏ 14×16×5 + RotundaArchitecture cho mọi phòng
+      ├─ MuseumRoom              // vỏ 24×26×8 + RotundaArchitecture cho mọi phòng
       └─ GallerySlots            // slotted: đúng 5 GallerySlotView
           └─ GallerySlotView
               ├─ GalleryPedestal // luôn có
               └─ ExhibitContent  // chỉ khi bục có hiện vật: model | placeholder, nhãn, hotspot
 ```
 
-- Phòng `legacy` vẫn đi qua `ExhibitionDisplay` (bọc `GallerySlotView` với tọa độ tự do): vị trí, kiểu bục và collider không đổi.
+- Phòng `legacy` vẫn đi qua `ExhibitionDisplay` (bọc `GallerySlotView` với tọa độ tự do): giữ vị trí đã lưu và chọn kích thước bục theo model hoặc hình khối.
   Từ PR 6, phòng legacy cũng dùng vỏ Rotunda; đèn chiếu nhắm vào vị trí hiện vật thật (tối đa 5, nhiều hơn thì dùng 3 đèn rộng),
   đèn hắt màu nào đứng cách hiện vật dưới 1,8 m thì tắt, và không vẽ quầng sáng sàn ở tâm bục trung tâm.
-- Trang trí Rotunda không có collider nên phải nằm ngoài `ROTUNDA_CLEARANCE` (`helpers/rotundaClearance.ts`): dưới 4,5 m chỉ bám tường
-  (|x| ≥ 6,88, |z| ≥ 7,86), phào trần từ 4,5 m, vòng trần từ 4,71 m. `rotundaClearance.test.ts` duyệt lưới 10 cm mọi tọa độ hợp lệ
+- Trang trí Rotunda không có collider nên phải nằm ngoài `ROTUNDA_CLEARANCE` (`helpers/rotundaClearance.ts`): dưới 6,5 m chỉ bám tường
+  (|x| ≥ 11,6 hoặc |z| ≥ 12,6), phào trần từ 6,5 m, vòng trần từ 6,65 m. `rotundaClearance.test.ts` duyệt lưới 10 cm mọi tọa độ hợp lệ
   (7 loại hiện vật, y = 0 / 0,5 / 1 m) và chứng minh bục + mô hình nằm trọn trong vùng trống; e2e đo hộp bao thật của từng chi tiết
   trang trí và từng hiện vật để chứng minh hình học khớp hằng số và không có va chạm.
 - Chọn/hover/deep link/audio/hotspot vẫn theo exhibit id. Bục trống chắn tia chọn nhưng không mở chi tiết nào, không có trong
   danh mục, minimap (chỉ là vòng mốc) hay Guided Tour.
 - GLB lỗi hoặc đang tải: giữ bục và fallback hiện có.
-- `RotundaArchitecture`: vòng trần + giếng trời giả lập (mặt phát sáng, 64 nan gỗ instanced), bốn hốc vòm sau bục cạnh, cửa vòm lối vào,
-  vách trung tâm mang biển «AURA MUSEUM» + tên phòng từ CMS, hai trụ phù điêu hình học, hoạ tiết sàn đồng tâm quanh bục trung tâm,
-  dải cove emissive. Trang trí không có collider nên chỉ bám tường (≤ 0,2 m), sát sàn hoặc cao trên 4,6 m; vỏ đi lại không đổi.
-  Hoạ tiết vẽ bằng Canvas 2D (`rotundaTextures.ts`), không thêm tệp ảnh, không mô phỏng hiện vật có thật.
-- Light rig (`galleryLighting.ts`, `GALLERY_LIGHTING_PRESET`): môi trường PMREM + ambient/hemisphere; một directional key là nguồn đổ bóng
-  duy nhất; 5 spot trung tính ấm cho 5 bục (tier thấp: 3 spot); cove/chân bục là emissive tĩnh; hắt tường phụ jade bên trái,
-  xanh lam bên phải bằng lớp phủ alpha + 2 point light không bóng (bỏ ở tier thấp). Không có animation idle.
+- `RotundaArchitecture` dùng giếng trời, nan trần, cột, hốc tường, phào và đèn hắt theo chủ đề. Vách trung tâm mang biển AURA MUSEUM cùng tên phòng hiện hành. Canvas 2D vẽ họa tiết, không tải tranh bên ngoài.
+- `galleryLighting.ts` quản lý môi trường PMREM, ambient, hemisphere và một directional key đổ bóng. Tier balanced có tối đa năm đèn rọi và hai đèn hắt. Tier low dùng ba đèn rọi, bóng tiếp xúc và bỏ đèn hắt.
 
 ## CMS (`ExhibitsPage` → `GallerySlotPicker`)
 
@@ -87,15 +82,13 @@ Trùng → `422` với `code: gallery_slot_occupied`. Tọa độ tự do không
 
 - Chưa có cột `slotId`: bục được suy từ tọa độ. Đổi tọa độ bục trong tương lai cần migration riêng cho dữ liệu đã lưu.
 - Hằng số bục có hai bản (front-end và back-end) phải giữ khớp tay; mỗi bên có test khóa giá trị.
-- Phòng đang công khai với tọa độ tự do có vỏ Rotunda nhưng vẫn giữ bục kiểu cũ ở vị trí cũ; muốn có 5 bục mới thì chuyển từng hiện vật lên bục và xuất bản lại.
-- Hiện vật nâng cao trên sàn (GLB với y > ~1,37 m — hệ thống cho tới 1,66 m) chạm vòng trần; kiến trúc cũ (sườn trần 4,77 m) cũng chạm trong trường hợp này.
-- Hoạ tiết sàn và giếng trời canh tâm bục trung tâm (0, −2): ở phòng legacy chỗ này có thể là sàn trống.
-  Seed chỉ đặt 5 model GLB lên bục ở môi trường mới; seed không ghi đè dữ liệu đã có.
-- Bục cạnh rộng 1,4 m, model chuẩn hóa tối đa 1,8 m: model rất rộng có thể nhô khỏi mặt bục (vật cản vẫn bao trọn). Chưa có cảnh báo trong CMS.
+- Phòng đang công khai với tọa độ tự do có vỏ Rotunda với bục ở vị trí đã xuất bản. Muốn dùng V1, biên tập viên cần chọn bục cho từng hiện vật trong CMS và xuất bản lại.
+- Giếng trời canh tâm S01 hiển thị ở (0, −1). Phòng legacy bỏ vòng sàn S01 và giữ vị trí của từng hiện vật. Các góc nhìn có thể che nhau nếu nhiều vật nằm cùng trục.
+- Khối hộp giới hạn có thể nhô ở góc bục tròn. Collider vuông bảo vệ cả các góc đó. Bục S02–S05 có đường kính 3,10 m và mô hình rộng tối đa 2,52 m.
 - Guard server chỉ xét hiện vật đang công khai. Hai bản nháp cùng chọn một bục vẫn lưu được; bản xuất bản sau sẽ bị từ chối.
-- Chất lượng ánh sáng mới được duyệt bằng ảnh chụp SwiftShader; FPS trên GPU thật, điện thoại và WebXR trên headset chưa đo.
+- Ánh sáng được kiểm tra bằng ảnh chụp SwiftShader. FPS trên GPU thật, điện thoại và WebXR trên headset chưa đo.
 
-## Kiểm chứng ngày 12/11/2026
+## Kiểm chứng ngày 12/11/2026 (trước bản mở rộng AURA)
 
 - Front-end: lint, typecheck đạt; vitest 351/351 (thêm `gallerySlots`, `galleryLighting`).
 - Playwright (SwiftShader):

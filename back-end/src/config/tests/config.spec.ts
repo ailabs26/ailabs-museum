@@ -66,6 +66,8 @@ describe('validateEnvironment', () => {
     ['BCRYPT_ROUNDS', '16'],
     ['JWT_REFRESH_TTL_DAYS', '0'],
     ['JWT_REFRESH_TTL_DAYS', '91'],
+    ['DATABASE_POOL_MAX', '0'],
+    ['DATABASE_POOL_MAX', '101'],
     ['DATABASE_SSL', 'yes'],
     ['PORT', '70000'],
     ['FRONTEND_ORIGIN', 'not a url'],
@@ -93,7 +95,7 @@ describe('validateEnvironment', () => {
       ...BASE,
       MEDIA_STORAGE_DRIVER: 'supabase',
       SUPABASE_URL: 'https://ref.supabase.co',
-      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef',
+      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef', // gitleaks:allow (dữ liệu giả cho test)
     });
   });
 });
@@ -103,6 +105,17 @@ describe('validateEnvironment — production', () => {
   const STRONG_MEDIA = 'm'.repeat(40);
   const STRONG_TOTP = 't'.repeat(32);
   const PROD = { ...BASE, NODE_ENV: 'production' };
+
+  it('từ chối proxy mở, ghi đè TLS qua URL và Supabase không dùng HTTPS', () => {
+    const fields = invalidFields({
+      ...PROD, DATABASE_URL: BASE.DATABASE_URL + '?sslmode=disable', TRUST_PROXY: 'true',
+      MEDIA_STORAGE_DRIVER: 'supabase', SUPABASE_URL: 'http://example.test',
+    });
+    for (const key of ['TRUST_PROXY', 'DATABASE_URL', 'DATABASE_SSL', 'SUPABASE_URL', 'FRONTEND_ORIGIN', 'MEDIA_PUBLIC_BASE_URL']) {
+      assert.match(fields, new RegExp(key));
+    }
+    assert.doesNotMatch(fields, /sslmode|example.test/);
+  });
 
   it('đủ khóa riêng, đủ dài → chạy được', () => {
     const env = validateEnvironment({

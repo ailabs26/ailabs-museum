@@ -1,0 +1,427 @@
+{
+  "before": {
+    "rooms": [
+      {
+        "slug": "phong-lich-su-quan-su-viet-nam",
+        "calls": 78,
+        "triangles": 15413,
+        "textures": 19,
+        "geometries": 73,
+        "ms": 3275,
+        "bytes": 3641158,
+        "tier": "balanced",
+        "status": []
+      },
+      {
+        "slug": "phong-lich-su-phong-khong-khong-quan",
+        "calls": 63,
+        "triangles": 8005,
+        "textures": 15,
+        "geometries": 62,
+        "ms": 1927,
+        "bytes": 3641158,
+        "tier": "balanced",
+        "status": []
+      },
+      {
+        "slug": "bo-suu-tap-glb",
+        "calls": 108,
+        "triangles": 834800,
+        "textures": 33,
+        "geometries": 103,
+        "ms": 31355,
+        "bytes": 93406841,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 5/5 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-cong-nghe-tien-tien",
+        "calls": 4164,
+        "triangles": 2232134,
+        "textures": 96,
+        "geometries": 2090,
+        "ms": 17723,
+        "bytes": 24190545,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 7/7 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-lich-su-viet-nam",
+        "calls": 151,
+        "triangles": 370170,
+        "textures": 32,
+        "geometries": 339,
+        "ms": 8354,
+        "bytes": 10200642,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 5/5 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-nghe-thuat-viet-nam",
+        "calls": 281,
+        "triangles": 231701,
+        "textures": 33,
+        "geometries": 278,
+        "ms": 9100,
+        "bytes": 11873389,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 8/8 mô hình 3D"
+        ]
+      }
+    ],
+    "transitions": [
+      {
+        "i": 0,
+        "calls": 78,
+        "triangles": 15413,
+        "textures": 19,
+        "geometries": 73,
+        "materials": 39,
+        "objects": 119,
+        "live": 1,
+        "frames": [
+          948,
+          936.3,
+          950,
+          901.9,
+          923,
+          906.5,
+          904.1,
+          922.4,
+          893.6,
+          905.6,
+          903.9,
+          944.2
+        ]
+      },
+      {
+        "i": 1,
+        "calls": 63,
+        "triangles": 8005,
+        "textures": 15,
+        "geometries": 62,
+        "materials": 20,
+        "objects": 98,
+        "live": 1,
+        "frames": [
+          776.5,
+          780,
+          800.8,
+          786.6,
+          810.3,
+          786.2,
+          790.8,
+          805.3,
+          759.7,
+          775.9,
+          816.3,
+          776.8
+        ]
+      },
+      {
+        "i": 0,
+        "calls": 78,
+        "triangles": 15413,
+        "textures": 19,
+        "geometries": 73,
+        "materials": 39,
+        "objects": 119,
+        "live": 1,
+        "frames": [
+          952.8,
+          1199.3,
+          947,
+          947.4,
+          950.7,
+          955.1,
+          966,
+          955.2,
+          929.7,
+          917.9,
+          940,
+          926.4
+        ]
+      },
+      {
+        "i": 1,
+        "calls": 63,
+        "triangles": 8005,
+        "textures": 15,
+        "geometries": 62,
+        "materials": 20,
+        "objects": 98,
+        "live": 1,
+        "frames": [
+          766.2,
+          749.7,
+          796.9,
+          746.7,
+          779.3,
+          875.4,
+          758,
+          816.7,
+          816.7,
+          745,
+          775.5,
+          757
+        ]
+      },
+      {
+        "i": 0,
+        "calls": 78,
+        "triangles": 15413,
+        "textures": 19,
+        "geometries": 73,
+        "materials": 39,
+        "objects": 119,
+        "live": 1,
+        "frames": [
+          344.7,
+          363.1,
+          363,
+          336.7,
+          324.4,
+          324.2,
+          370.3,
+          369,
+          369.8,
+          366.5,
+          357.4,
+          335
+        ]
+      }
+    ]
+  },
+  "after": {
+    "rooms": [
+      {
+        "slug": "phong-lich-su-quan-su-viet-nam",
+        "calls": 65,
+        "triangles": 19474,
+        "textures": 18,
+        "geometries": 59,
+        "ms": 4098,
+        "bytes": 3609443,
+        "tier": "balanced",
+        "status": []
+      },
+      {
+        "slug": "phong-lich-su-phong-khong-khong-quan",
+        "calls": 53,
+        "triangles": 11952,
+        "textures": 13,
+        "geometries": 51,
+        "ms": 3371,
+        "bytes": 3609443,
+        "tier": "balanced",
+        "status": []
+      },
+      {
+        "slug": "bo-suu-tap-glb",
+        "calls": 91,
+        "triangles": 840367,
+        "textures": 32,
+        "geometries": 85,
+        "ms": 25111,
+        "bytes": 93547287,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 5/5 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-cong-nghe-tien-tien",
+        "calls": 4141,
+        "triangles": 2239508,
+        "textures": 95,
+        "geometries": 2070,
+        "ms": 18199,
+        "bytes": 24223308,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 7/7 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-lich-su-viet-nam",
+        "calls": 332,
+        "triangles": 741942,
+        "textures": 33,
+        "geometries": 319,
+        "ms": 68244,
+        "bytes": 10509575,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 5/5 mô hình 3D"
+        ]
+      },
+      {
+        "slug": "phong-nghe-thuat-viet-nam",
+        "calls": 266,
+        "triangles": 238136,
+        "textures": 32,
+        "geometries": 257,
+        "ms": 12007,
+        "bytes": 11918172,
+        "tier": "balanced",
+        "status": [
+          "Đã tải 8/8 mô hình 3D"
+        ]
+      }
+    ],
+    "transitions": [
+      {
+        "i": 0,
+        "calls": 65,
+        "triangles": 19474,
+        "textures": 18,
+        "geometries": 59,
+        "materials": 36,
+        "objects": 109,
+        "live": 1,
+        "frames": [
+          482.7,
+          476.9,
+          451.3,
+          427.1,
+          429.9,
+          487.9,
+          469.4,
+          434.8,
+          436.4,
+          430.9,
+          439.3,
+          432.3
+        ]
+      },
+      {
+        "i": 1,
+        "calls": 53,
+        "triangles": 11952,
+        "textures": 13,
+        "geometries": 51,
+        "materials": 16,
+        "objects": 89,
+        "live": 1,
+        "frames": [
+          440.2,
+          438.8,
+          444.3,
+          430.8,
+          448.1,
+          441.8,
+          439.3,
+          434.3,
+          427.7,
+          442,
+          433,
+          443.1
+        ]
+      },
+      {
+        "i": 0,
+        "calls": 65,
+        "triangles": 19474,
+        "textures": 18,
+        "geometries": 59,
+        "materials": 36,
+        "objects": 109,
+        "live": 1,
+        "frames": [
+          439.4,
+          455.7,
+          447.4,
+          461.9,
+          465.3,
+          448,
+          452.5,
+          436.9,
+          449.1,
+          469.7,
+          463.8,
+          511
+        ]
+      },
+      {
+        "i": 1,
+        "calls": 53,
+        "triangles": 11952,
+        "textures": 13,
+        "geometries": 51,
+        "materials": 16,
+        "objects": 89,
+        "live": 1,
+        "frames": [
+          493.4,
+          485.7,
+          470.4,
+          469.1,
+          512.8,
+          474.6,
+          467.5,
+          460.3,
+          473.2,
+          468.6,
+          449.7,
+          486.1
+        ]
+      },
+      {
+        "i": 0,
+        "calls": 65,
+        "triangles": 19474,
+        "textures": 18,
+        "geometries": 59,
+        "materials": 36,
+        "objects": 109,
+        "live": 1,
+        "frames": [
+          434.5,
+          426.1,
+          424.8,
+          425.8,
+          429.6,
+          434.1,
+          431.1,
+          439.4,
+          482,
+          460.9,
+          466.9,
+          480.2
+        ]
+      }
+    ]
+  },
+  "historyCost": {
+    "load": 13057,
+    "oldPose": {
+      "calls": 135,
+      "triangles": 566552,
+      "parts": {
+        "5f249cc7-7af9-45a6-983b-752a8cd90132": 4,
+        "3c5142b7-1bf0-46c9-9834-b04bb0dee51e": 1,
+        "21c41f8c-98c0-4158-82ae-6d8182ffa003": 1,
+        "11297e63-a925-4a82-afe1-21ada4079fd7": 5,
+        "3535ab36-def0-4d89-9b15-820e8333ec6a": 14
+      }
+    },
+    "newPose": {
+      "calls": 332,
+      "triangles": 741942,
+      "parts": {
+        "5f249cc7-7af9-45a6-983b-752a8cd90132": 4,
+        "3c5142b7-1bf0-46c9-9834-b04bb0dee51e": 1,
+        "21c41f8c-98c0-4158-82ae-6d8182ffa003": 192,
+        "11297e63-a925-4a82-afe1-21ada4079fd7": 5,
+        "3535ab36-def0-4d89-9b15-820e8333ec6a": 14
+      }
+    }
+  }
+}

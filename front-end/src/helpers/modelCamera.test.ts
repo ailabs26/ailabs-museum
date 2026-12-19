@@ -3,7 +3,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { getExhibitView, getMuseumFov } from './museumCamera';
 import { constrainCameraToRoom } from './museumCamera';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { MuseumDisplay } from '../interfaces/museumScene';
+import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '../interfaces/museumScene';
 
 it('widens portrait framing with a bounded lens and keeps landscape/XR baseline unchanged', () => {
   expect(getMuseumFov(16 / 9)).toBe(60);
@@ -47,7 +47,7 @@ it('wall-constrained model orbit preserves distance and stops emitting change ev
     constrainCameraToRoom(camera.position, lastSafe);
     camera.lookAt(controls.target); changes++;
   });
-  camera.position.set(8, 2.6, 0);
+  camera.position.set(MUSEUM_ROOM_SIZE.width / 2 + .5, 2.6, 0);
   for (let step = 0; step < 1000; step++) controls.update();
   expect(camera.position.x).toBeLessThan(6.6);
   expect(camera.position.distanceTo(controls.target)).toBeGreaterThanOrEqual(1.8);

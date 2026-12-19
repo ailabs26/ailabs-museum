@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomSummaries } from './fixtures/museumContent';
 
@@ -171,8 +172,7 @@ test('[D05] collection and featured card links open details and return to the co
     const back = page.getByRole('link', { name: /Quay lại bộ sưu tập của phòng này/ });
     await expect(back).toHaveAttribute('href', `/collection?room=${slug}`);
     await back.click();
-    await expect(page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-      .getByRole('button', { name: roomName, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomName}`);
     await page.goBack();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
   }
@@ -226,6 +226,8 @@ test('[D06] background refresh does not steal focus from the back link', async (
   await page.goto(`/collection/sculpture/exhibits/${item.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
   await page.getByRole('link', { name: /Quay lại bộ sưu tập của phòng này/ }).click();
+  // Bộ sưu tập là chunk lazy: đợi trang tải xong (nút Làm mới bật lại) rồi mới chặn API, để chỉ chặn lần làm mới.
+  await expect(page.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/rooms/sculpture', async (route) => {
@@ -268,7 +270,7 @@ test('[D06] complete detail remains readable without WebGL and reflows in both c
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/collection/sculpture/exhibits/${item.id}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(item.name);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /"Noto Serif"/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /"Newsreader Variable"/);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Câu chuyện hiện vật', 'Bản thuyết minh', 'Điểm chú ý']);
       await expect(page.getByText(item.transcript, { exact: true })).toBeVisible();
       await expect(page.getByText('Chi tiết vẫn đọc được', { exact: true })).toBeVisible();

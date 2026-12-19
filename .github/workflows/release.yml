@@ -1,0 +1,104 @@
+name: Release
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.event_name != 'pull_request' && github.repository == 'ailabs26/ailabs-museum' &&
+      ((inputs.target == 'production' && github.ref == 'refs/heads/main') ||
+       (inputs.target == 'staging' && github.ref == 'refs/heads/dev'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: release-${{ github.sha }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend: ${{ steps.publish.outputs.backend }}
+      frontend: ${{ steps.publish.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - uses: ./.github/actions/build-images
+      - name: Validate exact release images before login
+        run: |
+          bash deploy/tests/smoke.sh
+          bash deploy/scripts/scan-images.sh
+      - id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ -n $VERSION ]]; then
+            [[ $GITHUB_REF == refs/heads/main && $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 64
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in backend frontend; do
+            repo=ghcr.io/ailabs26/aura-$service
+            local="aura-check-${service%end}-end:local"
+            for ref in "$GITHUB_SHA" "$VERSION"; do
+              [[ -n $ref ]] || continue
+              tag="$repo:$ref"
+              if docker pull "$tag" 2>"$RUNNER_TEMP/pull.log"; then
+                [[ $(docker image inspect -f '{{.Id}}' "$tag") == "$(docker image inspect -f '{{.Id}}' "$local")" ]] || exit 1
+              else
+                grep -Eqi 'manifest unknown|not found' "$RUNNER_TEMP/pull.log" || exit 1
+                docker tag "$local" "$tag"
+                docker push "$tag"
+              fi
+            done
+            digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$repo:$GITHUB_SHA" | grep -F "$repo@" | head -1 | cut -d@ -f2)
+            [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "$service=$digest" >> "$GITHUB_OUTPUT"
+            echo "$repo@$digest" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  deploy:
+    needs: publish
+    if: >-
+      (inputs.target == 'staging' && vars.ENABLE_STAGING == 'true') ||
+      (inputs.target == 'production' && vars.ENABLE_PRODUCTION == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    concurrency:
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Check branch tip and activate pinned digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USERNAME: ${{ secrets.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ inputs.target }}
+          API: ${{ needs.publish.outputs.backend }}
+          WEB: ${{ needs.publish.outputs.frontend }}
+        run: |
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha) == "$GITHUB_SHA" ]]
+          [[ $HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $USERNAME =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ $API =~ ^sha256:[a-f0-9]{64}$ && $WEB =~ ^sha256:[a-f0-9]{64}$ ]]
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$RUNNER_TEMP/key" "$USERNAME@$HOST" \
+            "cd /opt/aura/$TARGET && bash deploy/scripts/deploy.sh $TARGET $GITHUB_SHA $API $WEB"

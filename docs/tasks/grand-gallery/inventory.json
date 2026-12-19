@@ -1,0 +1,1269 @@
+[
+  {
+    "name": "Phòng Lịch Sử Quân Sự Việt Nam",
+    "roomId": "a690b931-cf51-461c-a928-475f981f8c80",
+    "slug": "phong-lich-su-quan-su-viet-nam",
+    "theme": "relief",
+    "layout": "legacy",
+    "exhibits": [
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000001",
+        "revisionId": "56c6046c-de5e-4408-82e9-79d4d077f8f4",
+        "name": "[Mẫu] Mũ bảo hộ",
+        "order": 0,
+        "description": "Mẫu minh họa vật dụng bảo hộ cá nhân",
+        "authored": [
+          -4,
+          0,
+          -4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "sphere",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000002",
+        "revisionId": "3b1b3668-773d-4d61-b7e8-1b7ee4589718",
+        "name": "[Mẫu] Bình nước dã chiến",
+        "order": 1,
+        "description": "Mẫu minh họa bình mang nước trong hành trình dã ngoại",
+        "authored": [
+          0,
+          0,
+          -4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000003",
+        "revisionId": "b8e80141-c6d1-4f6f-89f6-6dc845ed7c58",
+        "name": "[Mẫu] Ba lô hành quân",
+        "order": 2,
+        "description": "Mẫu minh họa túi đựng vật dụng cá nhân khi di chuyển",
+        "authored": [
+          4,
+          0,
+          -4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000004",
+        "revisionId": "6166d65e-96c2-481c-ba36-cbcf5de620de",
+        "name": "[Mẫu] La bàn",
+        "order": 3,
+        "description": "Mẫu minh họa dụng cụ xác định phương hướng",
+        "authored": [
+          -3,
+          0,
+          3
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "torus",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "c8a43701-5f82-4cb1-9d60-a82170000005",
+        "revisionId": "7ca30213-680e-444b-b784-75c01e833aa2",
+        "name": "[Mẫu] Máy thông tin liên lạc",
+        "order": 4,
+        "description": "Mẫu minh họa thiết bị trao đổi thông tin",
+        "authored": [
+          3,
+          0,
+          3
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "name": "Phòng Lịch Sử Phòng Không Không Quân",
+    "roomId": "e8a0dc64-4062-429c-b37e-7c486bf096bc",
+    "slug": "phong-lich-su-phong-khong-khong-quan",
+    "theme": "wing",
+    "layout": "slotted",
+    "exhibits": []
+  },
+  {
+    "name": "Bộ sưu tập mô hình 3D",
+    "roomId": "74b719c0-4828-49d1-bb7b-000000000000",
+    "slug": "bo-suu-tap-glb",
+    "theme": "aura",
+    "layout": "legacy",
+    "exhibits": [
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200001",
+        "revisionId": "4ef3f478-90cd-40e7-b673-c8b5d4bbd908",
+        "name": "Trống đồng Đông Sơn",
+        "order": 0,
+        "description": "Mô hình số từ tệp trong_dong_dong_son",
+        "authored": [
+          -4,
+          0,
+          -3.7
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "d3d16b016076cbeb82af75dc65302ebb511ce8ff6c28c7d45e9de7d5ac75d690",
+        "sourceSize": [
+          13.7224,
+          10.9961,
+          13.7224
+        ],
+        "aspectXYZ": [
+          1.2479,
+          1,
+          1.2479
+        ],
+        "normalized": [
+          1.8,
+          1.44238,
+          1.8
+        ]
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200002",
+        "revisionId": "70dcde92-f02a-43b2-9e68-54320a6e9501",
+        "name": "Bình rót men ngọc",
+        "order": 1,
+        "description": "Mô hình số từ tệp binh_rot_men_ngoc",
+        "authored": [
+          0,
+          0,
+          -3.7
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "8ea0624b82e7a6f1c61866b9ac96b367df9aba0381a20520ee0477e584b34d16",
+        "sourceSize": [
+          0.227563,
+          0.280212,
+          0.222478
+        ],
+        "aspectXYZ": [
+          0.8121,
+          1,
+          0.794
+        ],
+        "normalized": [
+          1.78664,
+          2.2,
+          1.74672
+        ]
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200003",
+        "revisionId": "28b52b17-d869-4d51-a3e5-189868cc2f0d",
+        "name": "Cọc gỗ Bạch Đằng",
+        "order": 2,
+        "description": "Mô hình số từ tệp coc_go_bach_dang",
+        "authored": [
+          4,
+          0,
+          -3.7
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "1677adf9ec5e6e6aed8226f8488788ce9a7f283afb1773e40a997c1ab897e182",
+        "sourceSize": [
+          1.05454,
+          4.94067,
+          1.05756
+        ],
+        "aspectXYZ": [
+          0.2134,
+          1,
+          0.2141
+        ],
+        "normalized": [
+          0.46957,
+          2.2,
+          0.47092
+        ]
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200004",
+        "revisionId": "89fc65d6-be99-4849-a587-a05ac9894b7f",
+        "name": "Tượng thần Shiva Chăm Pa",
+        "order": 3,
+        "description": "Mô hình số từ tệp tuong_than_shiva_champa",
+        "authored": [
+          -4.3,
+          0,
+          1.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "2d2e987dbd1c65a8e1af97b0aa109a3784faa5cbf4710d124421bfcc65968533",
+        "sourceSize": [
+          2.99265,
+          4.52817,
+          2.32546
+        ],
+        "aspectXYZ": [
+          0.6609,
+          1,
+          0.5136
+        ],
+        "normalized": [
+          1.45397,
+          2.2,
+          1.12982
+        ]
+      },
+      {
+        "id": "74b719c0-4828-49d1-bb7b-000000200005",
+        "revisionId": "7cdd0e9a-0aae-4a5b-862a-9a30ccfc37ec",
+        "name": "Tượng vua Chăm Pa",
+        "order": 4,
+        "description": "Mô hình số từ tệp tuong_vua_champa",
+        "authored": [
+          4.3,
+          0,
+          1.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "dc8644536ae6f70727fdc8f55e939a5b85c0c8ae6454d882120ceb6a9920c64f",
+        "sourceSize": [
+          0.530056,
+          1.04294,
+          0.496011
+        ],
+        "aspectXYZ": [
+          0.5082,
+          1,
+          0.4756
+        ],
+        "normalized": [
+          1.11812,
+          2.2,
+          1.0463
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Phòng Công nghệ tiên tiến – Chinh phục không gian",
+    "roomId": "10420297-46a5-4956-9ef0-4fab5047cbee",
+    "slug": "phong-cong-nghe-tien-tien",
+    "theme": "orbit",
+    "layout": "legacy",
+    "exhibits": [
+      {
+        "id": "473342da-6ab4-49a7-bbfd-3f4bc801e62f",
+        "revisionId": "bc0efb6b-3f2c-45e4-981a-bb9f73d8cf30",
+        "name": "Kính viễn vọng không gian James Webb",
+        "order": 0,
+        "description": "Webb là đài quan sát lớn nhất và mạnh nhất từng được đưa lên không gian, phục vụ hàng nghìn nhà thiên văn trên khắp thế giới",
+        "authored": [
+          0,
+          0,
+          -5.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cone",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "ea4a53f71f1e7477d8b90e30d1299b2cb33faea18acdcaf831dc9d3ebf1b7750",
+        "sourceSize": [
+          27.3971,
+          12.0045,
+          14.7734
+        ],
+        "aspectXYZ": [
+          2.2822,
+          1,
+          1.2306
+        ],
+        "normalized": [
+          1.8,
+          0.7887,
+          0.97062
+        ]
+      },
+      {
+        "id": "ac3421eb-3705-41d4-a655-7e979966fb4a",
+        "revisionId": "82570a1b-a155-4183-9978-777f98713c53",
+        "name": "Xe tự hành Mars 2020 Perseverance",
+        "order": 1,
+        "description": "Xe tự hành Perseverance tìm kiếm dấu hiệu của sự sống vi sinh vật cổ đại, phục vụ mục tiêu của NASA là khám phá khả năng sao Hỏa từng có điều kiện cho sự sống",
+        "authored": [
+          -4.5,
+          0,
+          -5
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "10db7c03a5e63a5a3b3e7baa6243aa4918ba045fa8ff0a731d0217491adc727f",
+        "sourceSize": [
+          2.70457,
+          1.84554,
+          3.10827
+        ],
+        "aspectXYZ": [
+          1.4655,
+          1,
+          1.6842
+        ],
+        "normalized": [
+          1.56622,
+          1.06875,
+          1.8
+        ]
+      },
+      {
+        "id": "8c99701b-d620-4bb3-8f24-2f2bec604a48",
+        "revisionId": "fa879f4a-ae2a-4f70-a9d6-c50079ea46dd",
+        "name": "Trực thăng sao Hỏa Ingenuity",
+        "order": 2,
+        "description": "Ngày 19/4/2021, trực thăng sao Hỏa Ingenuity của NASA đi vào lịch sử khi hoàn thành chuyến bay có động cơ và có điều khiển đầu tiên trên Hành tinh Đỏ",
+        "authored": [
+          4.5,
+          0,
+          -5
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "torus",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "9e5a5398ab335eae7d46335085301ce46fb7de052300b645debe8bac6d39f2b5",
+        "sourceSize": [
+          0.986376,
+          0.562043,
+          1.10636
+        ],
+        "aspectXYZ": [
+          1.755,
+          1,
+          1.9685
+        ],
+        "normalized": [
+          1.6048,
+          0.91442,
+          1.8
+        ]
+      },
+      {
+        "id": "e4028588-5242-40da-be3b-da4d928246f7",
+        "revisionId": "f589109f-26a5-4b90-bbbe-4e07e511bcf8",
+        "name": "Kính viễn vọng không gian Hubble",
+        "order": 3,
+        "description": "Kể từ khi được phóng năm 1990, kính viễn vọng không gian Hubble đã thay đổi hiểu biết nền tảng của chúng ta về vũ trụ",
+        "authored": [
+          -4.5,
+          0,
+          -1
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "e5ba4de15c7d359ac8fa1ab7e286aff42dec09c0fadae3db99252587f39fa384",
+        "sourceSize": [
+          458.259,
+          525.489,
+          501.304
+        ],
+        "aspectXYZ": [
+          0.8721,
+          1,
+          0.954
+        ],
+        "normalized": [
+          1.64544,
+          1.88684,
+          1.8
+        ]
+      },
+      {
+        "id": "efa46aa1-29cf-4dc3-91f0-528626df5b1f",
+        "revisionId": "b5faad92-6e93-4120-b7a8-5aee8ebd6f90",
+        "name": "Trạm Vũ trụ Quốc tế (ISS)",
+        "order": 4,
+        "description": "ISS là trạm nghiên cứu bay quanh Trái Đất ở độ cao khoảng 400 km (250 dặm)",
+        "authored": [
+          0,
+          0,
+          -1
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "70d0619a69312a45cbf740ba9a491fad854e10226dc5936c213fb1f93f063678",
+        "sourceSize": [
+          25.6142,
+          15.963,
+          15.3734
+        ],
+        "aspectXYZ": [
+          1.6046,
+          1,
+          0.9631
+        ],
+        "normalized": [
+          1.8,
+          1.12177,
+          1.08034
+        ]
+      },
+      {
+        "id": "fc22c4c4-0b44-4cf6-8ddf-0411e6f47c6f",
+        "revisionId": "b429a3b1-a1d8-4c0f-b938-16b854652eb3",
+        "name": "Kính viễn vọng không gian Nancy Grace Roman",
+        "order": 5,
+        "description": "Kính viễn vọng Roman sẽ giải đáp những câu hỏi then chốt về năng lượng tối, ngoại hành tinh và vật lý thiên văn",
+        "authored": [
+          4.5,
+          0,
+          -1
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "f92b52b780eb0754a9ccefcec394194361fca59396b409e510beb7226326b471",
+        "sourceSize": [
+          344.298,
+          130.516,
+          207.02
+        ],
+        "aspectXYZ": [
+          2.638,
+          1,
+          1.5862
+        ],
+        "normalized": [
+          1.8,
+          0.68234,
+          1.08231
+        ]
+      },
+      {
+        "id": "5130f839-bde6-47b3-a215-fbc4dea173ff",
+        "revisionId": "d6c34719-1f84-4070-a316-b569852efb9a",
+        "name": "Gateway – Trạm không gian quanh Mặt Trăng",
+        "order": 6,
+        "description": "Gateway là trạm vũ trụ đầu tiên của nhân loại bay quanh Mặt Trăng",
+        "authored": [
+          0,
+          0,
+          2.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "sphere",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "f9f9d3470605a0764d2b13856528c93c6b71f6a247110123f0dcaf22831cbc40",
+        "sourceSize": [
+          17.8828,
+          38.9708,
+          30.0697
+        ],
+        "aspectXYZ": [
+          0.4589,
+          1,
+          0.7716
+        ],
+        "normalized": [
+          1.00953,
+          2.2,
+          1.69751
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Phòng Lịch sử Việt Nam qua các thời kỳ",
+    "roomId": "febb0059-f510-42f1-b7de-56d6c8aba6d2",
+    "slug": "phong-lich-su-viet-nam",
+    "theme": "imperial",
+    "layout": "legacy",
+    "exhibits": [
+      {
+        "id": "1626e561-a292-4e61-8abe-cdf97ec4280d",
+        "revisionId": "ba727c1d-4b11-4482-b6ef-b4ecf3bf2b92",
+        "name": "Chân chạc gốm văn hóa Phùng Nguyên",
+        "order": 0,
+        "description": "Thời kỳ: Thời Tiền sử – Văn hóa Phùng Nguyên (khoảng 4000–3500 năm cách ngày nay)",
+        "authored": [
+          -4.6,
+          0,
+          -5.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "3c5142b7-1bf0-46c9-9834-b04bb0dee51e",
+        "revisionId": "0f732b32-cc78-4b41-8b5c-004dd561e9c0",
+        "name": "Trống đồng Đông Sơn / Trống đồng Cẩm Giang",
+        "order": 1,
+        "description": "Thời kỳ: Thời đại Kim khí – Văn hóa Đông Sơn (thế kỷ VII TCN – thế kỷ I–II SCN)",
+        "authored": [
+          0,
+          0,
+          -5.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "5fb72c7108d73c215a1fcce2080e94063d07a81370f19444042c7a864b20b2e3",
+        "sourceSize": [
+          1.67288,
+          1.51259,
+          1.67288
+        ],
+        "aspectXYZ": [
+          1.106,
+          1,
+          1.106
+        ],
+        "normalized": [
+          1.8,
+          1.62753,
+          1.8
+        ]
+      },
+      {
+        "id": "ace878c4-fff7-4899-b5d7-93a89eea0be9",
+        "revisionId": "cf1817f2-4e0b-47cb-9a49-695bdac54d55",
+        "name": "Mộ thuyền Việt Khê (Bảo vật quốc gia)",
+        "order": 2,
+        "description": "Thời kỳ: Thời đại Kim khí – Văn hóa Đông Sơn",
+        "authored": [
+          4.6,
+          0,
+          -5.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "5f249cc7-7af9-45a6-983b-752a8cd90132",
+        "revisionId": "4ce0bf65-b443-4533-9be0-c91a53c1c9a3",
+        "name": "Kiếm ngắn núi Nưa / Kiếm Đông Sơn",
+        "order": 3,
+        "description": "Thời kỳ: Thời đại Kim khí – Văn hóa Đông Sơn",
+        "authored": [
+          -4.6,
+          0,
+          -2.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cone",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "e2cd05ee7572c7707de109fbdf13d2f44135890726333ac57ff61a4f55739413",
+        "sourceSize": [
+          0.773888,
+          7.16947,
+          0.716954
+        ],
+        "aspectXYZ": [
+          0.1079,
+          1,
+          0.1
+        ],
+        "normalized": [
+          0.23747,
+          2.2,
+          0.22
+        ]
+      },
+      {
+        "id": "d7c0616f-b926-4220-b7e2-14546c366678",
+        "revisionId": "efee0943-d57d-4b61-bc90-c15bf3506c6a",
+        "name": "Ba pho tượng đá chùa Linh Ứng (Bảo vật quốc gia)",
+        "order": 4,
+        "description": "Thời kỳ: Thời Trần (thế kỷ XIII)",
+        "authored": [
+          0,
+          0,
+          -2.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "sphere",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "e2d125fa-b462-41c8-bd2b-1afe795ab68f",
+        "revisionId": "a8dd71dd-1895-47d6-8343-7218ee2f17ee",
+        "name": "Bia Vĩnh Lăng – Lam Kinh (Bảo vật quốc gia)",
+        "order": 5,
+        "description": "Thời kỳ: Thời Lê sơ (thế kỷ XV)",
+        "authored": [
+          4.6,
+          0,
+          -2.8
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "cd551632-8327-4729-a6d7-8ff8120f286e",
+        "revisionId": "1426b04e-08ce-49ed-b2cb-874d80f8c49e",
+        "name": "Chân đèn, lư hương gốm thời Mạc (Bảo vật quốc gia)",
+        "order": 6,
+        "description": "Thời kỳ: Thời Mạc (thế kỷ XVI)",
+        "authored": [
+          -4.6,
+          0,
+          0.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "72f3da79-eed8-4731-9e19-7d61e66a27bd",
+        "revisionId": "c35b452a-0f36-4ca1-96bb-1810c2bd8636",
+        "name": "Ba khẩu thần công dưới đáy biển (Bảo vật quốc gia)",
+        "order": 7,
+        "description": "Thời kỳ: Thời Nguyễn (thế kỷ XIX)",
+        "authored": [
+          0,
+          0,
+          0.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "2daa2cae-9822-49d3-bf03-2bb8558deea9",
+        "revisionId": "d1125c32-e9d6-4bcb-9690-d17812a16314",
+        "name": "Ngục trung nhật ký (Nhật ký trong tù) – Hồ Chí Minh",
+        "order": 8,
+        "description": "Thời kỳ: Thời Hiện đại (thế kỷ XX)",
+        "authored": [
+          4.6,
+          0,
+          0.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1
+      },
+      {
+        "id": "21c41f8c-98c0-4158-82ae-6d8182ffa003",
+        "revisionId": "6c170f57-a855-4f2e-ac16-1370287171ac",
+        "name": "Thuyền chiến Đông Sơn (Bronze Age warship)",
+        "order": 9,
+        "description": "Thời kỳ: Thời đại Kim khí – Văn hóa Đông Sơn",
+        "authored": [
+          -4.6,
+          0,
+          3.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "791356482e34ea1bf588874f7f0ee354f94dc9a4b09765f8b8e6c9ae8bd6783e",
+        "sourceSize": [
+          10.93,
+          17.4109,
+          25.5247
+        ],
+        "aspectXYZ": [
+          0.6278,
+          1,
+          1.466
+        ],
+        "normalized": [
+          0.77078,
+          1.22782,
+          1.8
+        ]
+      },
+      {
+        "id": "3535ab36-def0-4d89-9b15-820e8333ec6a",
+        "revisionId": "552dc3eb-c668-4070-bf2e-d652f2babbdd",
+        "name": "Nghê đền Vua Đinh",
+        "order": 10,
+        "description": "Thời kỳ: Cần bổ sung hồ sơ niên đại & thuyết minh",
+        "authored": [
+          0,
+          0,
+          3.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "sphere",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "62194533937a0aeae6752f7737776da9f62fbbf68191b4fb1150458950d436bc",
+        "sourceSize": [
+          2.16778,
+          3.75712,
+          1.19321
+        ],
+        "aspectXYZ": [
+          0.577,
+          1,
+          0.3176
+        ],
+        "normalized": [
+          1.26935,
+          2.2,
+          0.69869
+        ]
+      },
+      {
+        "id": "11297e63-a925-4a82-afe1-21ada4079fd7",
+        "revisionId": "697dee23-2784-4900-91e0-3968d29941bb",
+        "name": "Tượng gỗ sơn thời Lê (Le Dynasty statue)",
+        "order": 11,
+        "description": "Thời kỳ: Thời Lê (cần bổ sung hồ sơ thuyết minh)",
+        "authored": [
+          4.6,
+          0,
+          3.2
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "b09d2210ea234738d42ea498835419a5f1ed1a2b3c3462e00460867be8b8f5dd",
+        "sourceSize": [
+          1.39661,
+          3.03135,
+          1.46636
+        ],
+        "aspectXYZ": [
+          0.4607,
+          1,
+          0.4837
+        ],
+        "normalized": [
+          1.01359,
+          2.2,
+          1.06421
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Phòng Nghệ thuật Việt Nam",
+    "roomId": "9e118382-9815-4f84-b649-dd73c859e735",
+    "slug": "phong-nghe-thuat-viet-nam",
+    "theme": "lotus",
+    "layout": "legacy",
+    "exhibits": [
+      {
+        "id": "6e16957d-08e9-41c6-bc0f-69722b499f1b",
+        "revisionId": "f76fc602-23e1-4e4b-aad9-6055415934b5",
+        "name": "Đám cưới chuột",
+        "order": 0,
+        "description": "Thể loại: Tranh dân gian",
+        "authored": [
+          -4.5,
+          0,
+          -5.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "7d4865bc0aa0b3fbb3226c42d7b174384744fbe9c1719d7bcbce5b758eb6f935",
+        "sourceSize": [
+          0.43602,
+          0.310871,
+          0.0142506
+        ],
+        "aspectXYZ": [
+          1.4026,
+          1,
+          0.0458
+        ],
+        "normalized": [
+          1.8,
+          1.28335,
+          0.05883
+        ]
+      },
+      {
+        "id": "2e339ecb-cb83-41fd-bf38-284a7ddda022",
+        "revisionId": "c3a3f82d-8b23-458e-bddb-1e0ec8395848",
+        "name": "Bình gốm dáng ngọc hồ xuân",
+        "order": 1,
+        "description": "Thể loại: Gốm sứ",
+        "authored": [
+          0,
+          0,
+          -5.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "29bb0b38716f07324393b3f79bc882a7308259aabcb4296bffb636a900a53dbb",
+        "sourceSize": [
+          0.143098,
+          0.267318,
+          0.142593
+        ],
+        "aspectXYZ": [
+          0.5353,
+          1,
+          0.5334
+        ],
+        "normalized": [
+          1.17768,
+          2.2,
+          1.17352
+        ]
+      },
+      {
+        "id": "14091ad0-96b5-4b4e-a1fc-88607f28f75d",
+        "revisionId": "62215ee8-20e8-4358-9006-31e29c7a4511",
+        "name": "Bình gốm hoa lam vẽ thiên nga",
+        "order": 2,
+        "description": "Thể loại: Gốm sứ",
+        "authored": [
+          4.5,
+          0,
+          -5.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cylinder",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "e621f6d81d85de6a29d652947e4aa48949817bfb190ad27f3418566234a395cd",
+        "sourceSize": [
+          0.392254,
+          0.566294,
+          0.392254
+        ],
+        "aspectXYZ": [
+          0.6927,
+          1,
+          0.6927
+        ],
+        "normalized": [
+          1.52387,
+          2.2,
+          1.52387
+        ]
+      },
+      {
+        "id": "c7a067af-6e8b-4482-a5d1-772eff05261c",
+        "revisionId": "16214dc0-c51c-4646-9bc8-4d9c240a8773",
+        "name": "Đài thờ Mỹ Sơn E1",
+        "order": 3,
+        "description": "Thể loại: Điêu khắc Chăm Pa",
+        "authored": [
+          -4.5,
+          0,
+          -1.5
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "cb814f7b724597c00c450f121ca8105aea7605bb5642c247249b1ad0cfc9a940",
+        "sourceSize": [
+          3.54,
+          0.671682,
+          3.2395
+        ],
+        "aspectXYZ": [
+          5.2703,
+          1,
+          4.823
+        ],
+        "normalized": [
+          1.8,
+          0.34153,
+          1.6472
+        ]
+      },
+      {
+        "id": "d4699fcd-5f34-462d-b5d0-e63d871155c7",
+        "revisionId": "b322ff38-6e2b-4bac-8ef9-8b2798b18efc",
+        "name": "Liên Hoa Đài chùa Một Cột",
+        "order": 4,
+        "description": "Thể loại: Kiến trúc",
+        "authored": [
+          0,
+          0,
+          -1.5
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "cone",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "2fc186bb063fff1914cbbb734a0a7ee7f3fdb70d205dfe339cd7619a33ab2963",
+        "sourceSize": [
+          4.7951,
+          7.14331,
+          7.65194
+        ],
+        "aspectXYZ": [
+          0.6713,
+          1,
+          1.0712
+        ],
+        "normalized": [
+          1.12797,
+          1.68035,
+          1.8
+        ]
+      },
+      {
+        "id": "aa39f203-c852-40cc-a256-5e516deaf1ef",
+        "revisionId": "36a983ad-a9d5-4b00-adc0-5e678aecc6bc",
+        "name": "Con rối gỗ Chú Tễu",
+        "order": 5,
+        "description": "Thể loại: Nghệ thuật biểu diễn",
+        "authored": [
+          4.5,
+          0,
+          -1.5
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "sphere",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "b47c0f9d57d3f273e4518342f2456c65c7f4c39030cc1c9f5ff731a0e7195fcc",
+        "sourceSize": [
+          0.378,
+          0.626231,
+          0.244
+        ],
+        "aspectXYZ": [
+          0.6036,
+          1,
+          0.3896
+        ],
+        "normalized": [
+          1.32794,
+          2.2,
+          0.85719
+        ]
+      },
+      {
+        "id": "c42ccffb-96f3-4b11-9cc1-910646314528",
+        "revisionId": "f90cdd48-10af-4680-987a-3384c0669763",
+        "name": "Chơi ô ăn quan",
+        "order": 6,
+        "description": "Thể loại: Mỹ thuật hiện đại",
+        "authored": [
+          -3.6,
+          0,
+          2.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "torus",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "26928cf5d7124c17255e66c2e249e150c7638f5145c2c5f096e319c5b4971588",
+        "sourceSize": [
+          0.7267,
+          0.546596,
+          0.023751
+        ],
+        "aspectXYZ": [
+          1.3295,
+          1,
+          0.0435
+        ],
+        "normalized": [
+          1.8,
+          1.35389,
+          0.05883
+        ]
+      },
+      {
+        "id": "6444cbb0-1e45-450b-96c5-8f78037a39a8",
+        "revisionId": "037df854-0981-420f-91d4-78a0f304bcdd",
+        "name": "Vườn xuân Trung Nam Bắc",
+        "order": 7,
+        "description": "Thể loại: Mỹ thuật hiện đại",
+        "authored": [
+          3.6,
+          0,
+          2.4
+        ],
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "slot": null,
+        "hotspots": 0,
+        "shape": "box",
+        "mode": "pedestal",
+        "scale": 1.32,
+        "checksum": "7dbadc090a8557bc9773d8948ed8dbe943e3ff9f30b00d61a80232bae74c7f83",
+        "sourceSize": [
+          5.8536,
+          2.4536,
+          0.197316
+        ],
+        "aspectXYZ": [
+          2.3857,
+          1,
+          0.0804
+        ],
+        "normalized": [
+          1.8,
+          0.75449,
+          0.06068
+        ]
+      }
+    ]
+  }
+]

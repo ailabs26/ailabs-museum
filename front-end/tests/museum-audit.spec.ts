@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installMuseumApi } from './fixtures/museumApi';
+import { sceneReady } from './fixtures/museumUi';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 import { analyzeMuseumAudit, museumAuditRunSchema } from '../src/helpers/museumAuditMetrics';
 
@@ -84,7 +85,8 @@ test('audit controls work by touch after orientation resize', async ({ page }) =
   await panel.getByLabel('Target').selectOption('mobile');
   await panel.getByLabel('Data source').selectOption('fixture');
   await page.getByRole('button', { name: 'Mở phòng 3D' }).tap();
-  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible();
+  // Runner CI dựng cảnh bằng SwiftShader (CPU): canvas có thể xuất hiện sau hơn 5 giây.
+  await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.setViewportSize({ width: 844, height: 390 });
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
   expect(await page.evaluate(() => window.museumAudit!.state().recording)).toBe(true);

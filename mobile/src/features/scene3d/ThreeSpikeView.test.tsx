@@ -137,7 +137,7 @@ describe('ThreeSpikeView (MOB-E6-01)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('scene3d-error-fallback')).toBeOnTheScreen();
-    expect(screen.getByText('GL context creation failed on unsupported GPU')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent('GL context creation failed on unsupported GPU');
 
     fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang chế độ xem 2D' }));
     expect(onFallback2D).toHaveBeenCalledTimes(1);

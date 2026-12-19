@@ -1,0 +1,18 @@
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: clamp(22px, 3vw, 40px);
+}
+.copy { display: grid; min-width: 0; gap: 7px; }
+.title {
+  color: var(--cms-ink, var(--mantine-color-text));
+  /* Tiêu đề lớn kiểu Apple: chữ hệ thống đậm, khít, không chân. */
+  font: 700 clamp(1.9rem, 3vw, 2.6rem)/1.08 var(--cms-font-display, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif);
+  letter-spacing: -.028em;
+  overflow-wrap: anywhere;
+}
+.actions { min-width: 0; }
+.actions :global(.mantine-Button-root) { min-height: 40px; }

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smoke
+      POSTGRES_PASSWORD: ${SMOKE_PASSWORD:?}
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [museum]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "smoke"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  frontend:
+    image: aura-check-front-end:local
+  backend:
+    image: aura-check-back-end:local
+    environment:
+      DATABASE_URL: postgres://postgres:${SMOKE_PASSWORD:?}@postgres:5432/smoke
+      DATABASE_SSL: "false"
+      MEDIA_STORAGE_DRIVER: local

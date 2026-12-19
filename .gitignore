@@ -20,3 +20,12 @@ plans/**/scripts/t10files/
 .codex-kit/
 .opencode/
 codex/
+
+# Cấu hình triển khai và dữ liệu cục bộ
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+/.deploy/

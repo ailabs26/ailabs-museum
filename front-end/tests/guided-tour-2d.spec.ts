@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRooms } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB, roomC, roomSummaries } from './fixtures/museumContent';
 
@@ -98,13 +99,13 @@ test('collection can continue or exit the same room tour and starts another room
   await page.getByRole('link', { name: 'Quay lại bộ sưu tập của phòng này' }).click();
   await expect(page.getByRole('button', { name: 'Tiếp tục tham quan', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tiếp tục trong 3D', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bắt đầu tham quan 2D', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tiếp tục tham quan', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bắt đầu tham quan 2D', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/collection/ceramics/exhibits/${roomB.exhibits[0].id}$`));
   await page.getByRole('link', { name: 'Quay lại bộ sưu tập của phòng này' }).click();
-  await page.getByRole('button', { name: 'Gốm Việt', exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await page.getByRole('button', { name: 'Thoát hướng dẫn', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bắt đầu tham quan 2D', exact: true })).toBeVisible();
 });
@@ -191,7 +192,9 @@ test('controls stay in the viewport and support keyboard navigation on a narrow 
   await page.screenshot({ path: testInfo.outputPath('guided-tour-2d-390.png'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: testInfo.outputPath('guided-tour-2d-desktop.png'), fullPage: true });
-  await page.evaluate(() => { document.documentElement.style.zoom = '200%'; });
+  // 200% browser zoom of a 1440×900 window = a 720×450 CSS viewport. CSS `zoom` on <html>
+  // would not trigger the responsive media queries that real browser zoom does.
+  await page.setViewportSize({ width: 720, height: 450 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const next = controls.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true });
   await next.focus();
@@ -247,7 +250,7 @@ test('transient room-list errors keep the session, while a successful removal in
   summaries = roomSummaries.filter((room) => room.id !== roomA.id);
   await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Phòng được chọn không có trong danh sách công khai');
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bắt đầu tham quan 2D', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tiếp tục tham quan', exact: true })).toHaveCount(0);
 });

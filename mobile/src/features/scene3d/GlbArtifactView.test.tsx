@@ -99,6 +99,7 @@ describe('GlbArtifactView (MOB-E6-02)', () => {
     );
 
     expect(await screen.findByTestId('glb-error-view')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent('Quá nhiều yêu cầu tải mô hình.');
     expect(screen.getByText(/30 giây/)).toBeOnTheScreen();
 
     fireEvent.press(screen.getByRole('button', { name: 'Xem mô tả hiện vật 2D' }));

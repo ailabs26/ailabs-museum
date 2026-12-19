@@ -1,22 +1,29 @@
-import { Link, Stack } from 'expo-router';
-import { Text } from 'react-native';
-import { Screen } from '@/components/layout/Screen';
-import { useTheme } from '@/theme/ThemeProvider';
+import { Stack } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
+import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
+import { CatalogueAction, CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 
-/** Màn 404 cho route không tồn tại (MOB-E1-03). */
 export default function NotFoundScreen() {
-  const theme = useTheme();
+  const t = useT();
+  const title = t('ui.not-found.title', 'Không tìm thấy trang');
   return (
     <>
-      <Stack.Screen options={{ title: 'Không tìm thấy' }} />
-      <Screen>
-        <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700' }}>
-          Trang không tồn tại.
-        </Text>
-        <Link href="/" style={{ color: theme.colors.primary, fontSize: theme.fontSize.md }}>
-          → Về trang chủ
-        </Link>
-      </Screen>
+      <Stack.Screen options={{ title }} />
+      <CatalogueSurface>
+        <ScrollView contentContainerStyle={styles.content}>
+          <CatalogueFeedback
+            kind="error"
+            title={title}
+            description={t('ui.not-found.message', 'Không tìm thấy trang bạn yêu cầu.')}
+          />
+          <CatalogueAction label={t('ui.not-found.home', 'Về trang chủ')} href="/" replace variant="outline" />
+        </ScrollView>
+      </CatalogueSurface>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  content: { padding: 16, gap: 16 },
+});

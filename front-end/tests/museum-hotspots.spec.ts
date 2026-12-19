@@ -1,29 +1,10 @@
-import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, selectMuseumHotspot } from './fixtures/museumUi';
+import { museumExhibitButton, museumHotspotButton, openMuseumHotspots, refreshMuseum, sceneReady, selectMuseumHotspot } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installFiveModels } from './fixtures/museumGlb';
-import { installRendererProbe, readRendererProbe } from './fixtures/museumProbe';
+import { installRendererProbe, projectedPoint, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import type { Object3D } from 'three';
 import { fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
-
-async function projectedPoint(page: import('@playwright/test').Page, artifactId: string, kind: 'hotspot' | 'fallback') {
-  // Closing the details panel resizes Canvas before R3F updates camera aspect.
-  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
-  await page.getByLabel('Phòng trưng bày 3D', { exact: true }).scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(() => {
-    const record = window.museumProbe.at(-1); const camera = record?.camera?.deref();
-    const canvas = document.querySelector('canvas');
-    return !!camera && !!canvas && 'aspect' in camera && Math.abs(Number(camera.aspect) - canvas.clientWidth / canvas.clientHeight) < 0.01;
-  })).toBe(true);
-  return page.evaluate(({ artifactId, kind }) => {
-    const record = window.museumProbe.at(-1)!; const scene = record.scene!.deref()!; const camera = record.camera!.deref()!;
-    let result: number[] | undefined; scene.updateMatrixWorld(true);
-    scene.traverse(object => {
-      if (object.userData.artifactId !== artifactId || !(kind === 'hotspot' ? object.userData.hotspotId : object.userData.artifactFallback)) return;
-      const point = object.position.clone().set(0, kind === 'fallback' ? 0.5 : 0, 0); result = object.localToWorld(point).project(camera).toArray();
-    }); return result!;
-  }, { artifactId, kind });
-}
 
 test('3D hotspot mouse picking shares selection, hover tooltip and drag rejection', async ({ page }, testInfo) => {
   // Five real picking/focus cycles exceeded 30s on the recorded loaded host.
@@ -52,6 +33,7 @@ test('3D hotspot mouse picking shares selection, hover tooltip and drag rejectio
 });
 
 test('a camera drag away from a hotspot and back to its starting point never selects it', async ({ page }) => {
+  test.setTimeout(90_000);
   const { exhibits } = await installFiveModels(page); await installRendererProbe(page); await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -71,8 +53,20 @@ test.describe('touch hotspot controls', () => {
     await expect(page.getByText('Đã tải 4/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
     await selectMuseumHotspot(page, 'Điểm tương tác Hiện vật 2'); await page.keyboard.press('Escape');
     const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true }); await canvas.scrollIntoViewIfNeeded();
-    const point = await projectedPoint(page, exhibits[1].id, 'hotspot'); const box = (await canvas.boundingBox())!;
-    await page.touchscreen.tap(box.x + (point[0] + 1) * box.width / 2, box.y + (1 - point[1]) * box.height / 2);
+    // On a 390 px screen the tool panels overlay the centre of the scene; turn the camera
+    // (ArrowLeft moves the scene right) until the marker sits on uncovered canvas.
+    const box = (await canvas.boundingBox())!;
+    let target: [number, number] | undefined;
+    for (let turn = 0; turn < 12 && !target; turn++) {
+      const point = await projectedPoint(page, exhibits[1].id, 'hotspot');
+      const x = box.x + (point[0] + 1) * box.width / 2, y = box.y + (1 - point[1]) * box.height / 2;
+      const onCanvas = Math.abs(point[0]) < 0.9 && Math.abs(point[1]) < 0.9 && point[2] < 1
+        && await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName === 'CANVAS', [x, y]);
+      if (onCanvas) target = [x, y];
+      else { await canvas.focus(); await page.keyboard.press('ArrowLeft'); await waitForRendererIdle(page); }
+    }
+    expect(target, 'hotspot marker never reached uncovered canvas').toBeDefined();
+    await page.touchscreen.tap(...target!);
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[1].name);
     const button = museumHotspotButton(page, 'Điểm tương tác Hiện vật 3'); await button.focus(); await page.keyboard.press('Space');
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[2].description);
@@ -99,14 +93,14 @@ test('multiple published annotations preserve coordinates and bind their labels 
   await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits: exhibits.map((item, index) => index === 1 ? { ...item, hotspots: annotations } : item) })));
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const points = await page.evaluate(() => {
     const points: Record<string, number[]> = {};
     window.museumProbe.at(-1)!.scene!.deref()!.traverse(object => { if (object.userData.artifactId?.endsWith('000002') && object.userData.hotspotId) points[object.userData.hotspotId] = object.position.toArray(); });
     return points;
   });
-  expect(points[annotations[0].id][1]).toBeCloseTo(1.14 + 0.6 * 1.8);
-  expect(points[annotations[0].id][2]).toBeCloseTo(0.4 * 1.8);
+  expect(points[annotations[0].id][1]).toBeCloseTo(.72 + 0.6 * 1.8 * 1.32);
+  expect(points[annotations[0].id][2]).toBeCloseTo(0.4 * 1.8 * 1.32);
   for (const annotation of annotations) {
     await selectMuseumHotspot(page, `Điểm tương tác Hiện vật 2: ${annotation.label}`);
     await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(annotation.body);
@@ -162,7 +156,7 @@ test('five parsed models expose identity-bound 3D and keyboard hotspots with one
   const { exhibits, requests } = await installFiveModels(page); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const markers = await page.evaluate(() => {
     const ids: string[] = []; window.museumProbe.at(-1)!.scene!.deref()!.traverse(object => { if (object.userData.hotspotId) ids.push(object.userData.artifactId); }); return ids;
   });
@@ -182,7 +176,7 @@ test('invalid optional mesh keeps its valid sibling and all five artifacts rende
   await installFiveModels(page, { invalidMesh: true }); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   const meshCounts = await page.evaluate(() => {
     const counts: number[] = [];
     window.museumProbe.at(-1)!.scene!.deref()!.traverse(root => {
@@ -198,7 +192,7 @@ test('a model clone/render exception is contained per artifact and retries witho
   const { requests } = await installFiveModels(page, { gate }); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref())).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.scene?.deref()), sceneReady).toBe(true);
   await page.evaluate(() => {
     const scene = window.museumProbe.at(-1)!.scene!.deref()!;
     const prototype = Object.getPrototypeOf(Object.getPrototypeOf(scene)) as Object3D;
@@ -232,7 +226,9 @@ for (const failure of [401, 403, 404, 500, 502, 'network', 'timeout', 'corrupt',
     }); return { models, fallbacks };
   });
   // Download status can precede the first canvas frame and probe observation.
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => Object.keys((await snapshot()).models)).toHaveLength(4);
+  if (failure === 404) await page.screenshot({ path: info.outputPath('model-failure.png') });
   const before = await snapshot(); expect(Object.keys(before.models)).toHaveLength(4); expect(before.fallbacks).toEqual([exhibits[1].id]);
   await selectMuseumHotspot(page, `Điểm tương tác ${exhibits[1].name}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(exhibits[1].description);

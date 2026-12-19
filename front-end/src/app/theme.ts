@@ -1,24 +1,24 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core';
 
-// Màu thương hiệu Aura (có thể chỉnh sau). Tương phản đạt WCAG AA cho text chính.
 const aura: MantineColorsTuple = [
-  '#eef3ff',
-  '#dce4f5',
-  '#b9c7e2',
-  '#94a8d0',
-  '#748dc0',
-  '#5f7cb7',
-  '#5474b4',
-  '#44639f',
-  '#3a5890',
-  '#2c4b80',
+  '#fff1e9',
+  '#fae0d2',
+  '#efba9f',
+  '#e09470',
+  '#d27451',
+  '#c25c3c',
+  '#b54c32',
+  '#a13d26',
+  '#8a301e',
+  '#722617',
 ];
 
 /** Theme Mantine dùng chung cho Admin CMS + Client. */
 export const theme = createTheme({
   primaryColor: 'aura',
   colors: { aura },
-  defaultRadius: 'md',
+  primaryShade: { light: 8, dark: 7 },
+  defaultRadius: 'sm',
   fontFamily:
     'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   headings: {

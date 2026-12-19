@@ -1,3 +1,4 @@
+import { IconHelp } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { getJoystickVector, type NavigationInput } from '@/helpers/museumNavigation';
 import classes from './NavigationHud.module.css';
@@ -44,7 +45,8 @@ export function NavigationHud({ input, mode, isActive, hasTouch, immersive = fal
   };
   return <div className={`${classes.hud} ${immersive ? classes.immersive : ''}`} data-navigation-mode={mode}>
     <div className={classes.help}>
-      <button type="button" onClick={() => setIsHelpVisible(value => !value)} aria-expanded={isHelpVisible} aria-controls="navigation-instructions">
+      <button type="button" onClick={() => setIsHelpVisible(value => !value)} title={isHelpVisible ? t('ui.hud.hide-help', 'Ẩn hướng dẫn') : t('ui.hud.show-help', 'Hướng dẫn di chuyển')} aria-expanded={isHelpVisible} aria-controls="navigation-instructions">
+        {immersive && <IconHelp size={21} aria-hidden="true" />}
         {isHelpVisible ? t('ui.hud.hide-help', 'Ẩn hướng dẫn') : t('ui.hud.show-help', 'Hướng dẫn di chuyển')}
       </button>
       {isHelpVisible && <p id="navigation-instructions">{hasTouch

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { IconX } from '@tabler/icons-react';
 import { Button, FocusTrap } from '@mantine/core';
 import classes from './ImmersiveTour.module.css';
 import { usePublicT } from '@/core/i18n/public-locale';
@@ -43,9 +44,9 @@ export function ImmersiveTour({ containerRef, roomName, onClose, onEscape, hasMo
     <FocusTrap active={!hasModal} innerRef={containerRef}>
       <div className={classes.immersive} data-immersive-tour="true" role="dialog" aria-modal="true"
         aria-label={t('ui.immersive.aria', 'Tham quan bảo tàng')} tabIndex={-1}>
-        <header className={classes.header}>
-          <div className={classes.identity}><span>{t('ui.immersive.eyebrow', 'AURA MUSEUM / KHÔNG GIAN DI SẢN')}</span><h2>{roomName}</h2></div>
-          <Button variant="default" onClick={onClose} aria-label={t('ui.immersive.exit', 'Thoát tham quan')}>{t('ui.immersive.exit', 'Thoát tham quan')} <span aria-hidden="true"> ×</span></Button>
+        <header className={classes.header} data-motion="panel">
+          <div className={classes.identity}><span>AURA<small>MUSEUM</small></span><h2 title={roomName}>{roomName}</h2></div>
+          <Button variant="default" rightSection={<IconX size={16} aria-hidden="true" />} onClick={onClose} aria-label={t('ui.immersive.exit', 'Thoát tham quan')}>{t('ui.immersive.exit', 'Thoát tham quan')}</Button>
         </header>
         {children}
       </div>

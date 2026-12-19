@@ -43,11 +43,14 @@ export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumD
   const colliders = getGalleryColliders(displays);
   const otherColliders = getGalleryColliders(displays, display.id);
   if (hotspotTarget && !isNavigationPositionSafe(target[0], target[2], MUSEUM_ROOM_SIZE, otherColliders)) return null;
+  const mount = display.presentation;
   const safe = (position: MuseumCameraView['position']) => position.every(Number.isFinite)
     && position[1] >= NAVIGATION.wallMargin && position[1] <= MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin
     && Math.hypot(...position.map((value, i) => value - center[i])) >= minimumDistance - 1e-6
     && (!hotspotTarget || (Math.hypot(...position.map((value, i) => value - target[i])) >= Math.max(0.65, minimumDistance - boundRadius)
       && (side <= 0.08 || ((position[0] - target[0]) * dx + (position[2] - target[2]) * dz) / side > 0.1)))
+    && (mount?.mode !== 'wall' || (position[0] - center[0]) * Math.sin(mount.yaw ?? 0)
+      + (position[2] - center[2]) * Math.cos(mount.yaw ?? 0) >= 1)
     && isNavigationPositionSafe(position[0], position[2], MUSEUM_ROOM_SIZE, colliders)
     && isNavigationSegmentSafe({ x: position[0], y: position[2] }, { x: target[0], y: target[2] }, MUSEUM_ROOM_SIZE, otherColliders);
   if (safe(preferred)) return { target, position: preferred };
@@ -57,7 +60,7 @@ export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumD
   const radius = Math.max(minimumDistance, Math.hypot(preferred[0] - target[0], preferred[2] - target[2]));
   for (let ring = 0; ring < 4; ring++) for (let i = 0; i < 48; i++) {
     const angle = i * Math.PI / 24, r = radius + ring * 0.4;
-    candidates.push([target[0] + Math.sin(angle) * r, Math.max(0.45, Math.min(4.55, view.position[1])), target[2] + Math.cos(angle) * r]);
+    candidates.push([target[0] + Math.sin(angle) * r, Math.max(0.45, Math.min(MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin, view.position[1])), target[2] + Math.cos(angle) * r]);
   }
   const position = candidates.filter(safe).sort((a, b) =>
     Math.hypot(...a.map((v, i) => v - preferred[i])) - Math.hypot(...b.map((v, i) => v - preferred[i])))[0];

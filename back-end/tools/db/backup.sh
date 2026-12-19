@@ -9,11 +9,14 @@
 # file 600; nên để ở nơi KHÔNG phải Supabase (xem docs/plans/reports/db-backup-restore-safety-report.md).
 # Thoát mã khác 0 nếu dump lỗi hoặc không đọc lại được (để systemd/cron báo thất bại).
 set -euo pipefail
+[[ $# == 0 ]] || exit 64
 
 BACKEND_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV_FILE="$BACKEND_DIR/.env"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/aura-backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
+
+[[ "$KEEP_DAYS" =~ ^[1-9][0-9]{0,3}$ ]] || exit 64
 
 # Đọc biến từ .env mà không `source` (URL chứa & sẽ làm shell tách lệnh).
 DB_URL="${DATABASE_URL:-$( [[ -f "$ENV_FILE" ]] && grep -E '^DATABASE_URL=' "$ENV_FILE" | tail -n1 | cut -d= -f2- || true )}"
@@ -25,12 +28,24 @@ umask 077
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 
-stamp="$(date +%F-%H%M)"
+stamp="$(date +%F-%H%M%S)-$$"
 dump="$BACKUP_DIR/aura-$stamp.dump"
 tmp="$dump.partial"
 trap 'rm -f "$tmp"' EXIT
 
-PGCONNECT_TIMEOUT=30 pg_dump "$PG_URL" --no-owner --no-privileges -Fc -f "$tmp" 2>&1 \
+# Tránh đưa mật khẩu lên danh sách tiến trình.
+PGCONNECT_TIMEOUT=30 PG_URL="$PG_URL" python3 -c '
+import os, sys, urllib.parse
+url = urllib.parse.urlsplit(os.environ.pop("PG_URL"))
+if url.scheme not in ("postgres", "postgresql") or not url.hostname:
+    sys.exit("Invalid database configuration")
+if url.password is not None:
+    os.environ["PGPASSWORD"] = urllib.parse.unquote(url.password)
+host = url.netloc.rsplit("@", 1)[-1]
+user = url.username + "@" if url.username else ""
+dsn = url._replace(netloc=user + host).geturl()
+os.execvp("pg_dump", ["pg_dump", dsn, "--no-owner", "--no-privileges", "-Fc", "-f", sys.argv[1]])
+' "$tmp" 2>&1 \
   | sed -E 's#postgres(ql)?://[^ ]*#<redacted-url>#g' >&2
 [[ -s "$tmp" ]] || { echo "pg_dump không tạo ra file" >&2; exit 1; }
 

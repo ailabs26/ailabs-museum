@@ -1,5 +1,6 @@
 /**
- * Design tokens cho mobile, đồng bộ brand với web (teal #0F766E) — MOB-E2-01, MOB-E2-05.
+ * Design tokens cho mobile — Luxury Museum Editorial 2.0 (Warm Limestone / Obsidian Night,
+ * emerald #0A4D3C + champagne bronze #B88E56), đồng bộ ngôn ngữ thiết kế Aura Museum Web.
  * `buildTheme` là pure function để unit test và tránh phụ thuộc React.
  */
 export type ColorScheme = 'light' | 'dark';
@@ -19,12 +20,31 @@ export const palette = {
   gray700: '#374151',
   gray900: '#111827',
   red600: '#DC2626',
+  limestone: '#F6F1E9',
+  ivory: '#FFFCF7',
+  emerald: '#0A4D3C',
+  emeraldLight: '#8ED0B5',
+  ink: '#182320',
+  obsidian: '#0F1715',
+  obsidianSurface: '#16221E',
+  parchment: '#F4EDE2',
+  bronze: '#B88E56',
+  stone: '#5B6059',
+  stoneLight: '#B8AFA0',
+  errorLight: '#A82F37',
+  errorDark: '#FFB4B4',
 } as const;
 
 /** Thang spacing 4px — dùng chung toàn app. */
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+export const radius = { sm: 6, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+
+/** Shadow mềm editorial (card nổi trên nền đá vôi). */
+export const shadows = {
+  card: { shadowColor: '#111B18', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  floating: { shadowColor: '#111B18', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+} as const;
 
 export const fontSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const;
 
@@ -39,6 +59,7 @@ export interface ThemeColors {
   primaryText: string;
   border: string;
   danger: string;
+  accent: string;
 }
 
 export interface Theme {
@@ -46,30 +67,33 @@ export interface Theme {
   colors: ThemeColors;
   spacing: typeof spacing;
   radius: typeof radius;
+  shadows: typeof shadows;
   fontSize: typeof fontSize;
   fontWeight: typeof fontWeight;
 }
 
 const lightColors: ThemeColors = {
-  background: palette.gray50,
-  surface: palette.white,
-  text: palette.gray900,
-  textMuted: palette.gray500,
-  primary: palette.teal700,
-  primaryText: palette.white,
-  border: palette.gray200,
-  danger: palette.red600,
+  background: palette.limestone,
+  surface: palette.ivory,
+  text: palette.ink,
+  textMuted: palette.stone,
+  primary: palette.emerald,
+  primaryText: palette.ivory,
+  border: '#D9CDBB',
+  danger: palette.errorLight,
+  accent: palette.bronze,
 };
 
 const darkColors: ThemeColors = {
-  background: palette.black,
-  surface: palette.gray900,
-  text: palette.gray50,
-  textMuted: palette.gray200,
-  primary: palette.teal600,
-  primaryText: palette.white,
-  border: palette.gray700,
-  danger: palette.red600,
+  background: palette.obsidian,
+  surface: palette.obsidianSurface,
+  text: palette.parchment,
+  textMuted: palette.stoneLight,
+  primary: palette.emeraldLight,
+  primaryText: '#0E1A16',
+  border: '#46554C',
+  danger: palette.errorDark,
+  accent: '#D4AF7A',
 };
 
 /** Trả theme theo color scheme; mặc định light khi scheme null/không xác định. */
@@ -80,6 +104,7 @@ export function buildTheme(scheme: ColorScheme | null | undefined): Theme {
     colors: resolved === 'dark' ? darkColors : lightColors,
     spacing,
     radius,
+    shadows,
     fontSize,
     fontWeight,
   };

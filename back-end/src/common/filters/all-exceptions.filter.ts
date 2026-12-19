@@ -36,13 +36,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = this.pickMessage(body) ?? exception.message;
         errors = this.toErrors(body);
       }
-    } else if (exception instanceof Error) {
-      message = exception.message;
-      this.logger.error(exception.message, exception.stack);
     }
 
     if (status >= 500) {
-      this.logger.error(`${request.method} ${request.url} -> ${status}: ${message}`);
+      this.logger.error(JSON.stringify({ event: 'http_error', method: request.method, status }));
+      if (status === 500 || process.env.NODE_ENV === 'production') {
+        message = 'Lỗi hệ thống không mong muốn';
+        errors = undefined;
+      }
     }
 
     const payload: ApiResponse<null> = {

@@ -4,6 +4,7 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+maestro-results/
 
 # Native
 /ios
@@ -14,6 +15,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# Key submit store (Play service account, ASC API key) — chỉ để local hoặc EAS credentials
+secrets/
 
 # Metro
 .metro-health-check*

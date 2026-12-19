@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRooms } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
 
@@ -13,7 +14,7 @@ test('comparison limits to three, supports room switching, keyboard dialog and r
   await expect(page.getByRole('status', { name: 'Trạng thái so sánh' })).toContainText('Tối đa 3');
   await expect(select(roomA.exhibits[3].name)).toHaveAttribute('aria-pressed', 'false');
   await select(roomA.exhibits[2].name).click();
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await select(roomB.exhibits[0].name).press('Enter');
   const opener = page.getByRole('button', { name: 'Mở so sánh (3)', exact: true });
   await opener.click();

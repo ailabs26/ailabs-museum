@@ -1,5 +1,5 @@
 # Kiểm tra tự động mỗi PR: typecheck, lint, test, build cho back-end, front-end và mobile, cùng e2e Playwright.
-# Không deploy, không dùng secret. Back-end test chạy trên PostgreSQL tạm của runner (localhost),
+# Chỉ phát hành từ nhánh tin cậy sau các gate. Back-end test chạy trên PostgreSQL tạm của runner (localhost),
 # không bao giờ chạm DB dùng chung.
 name: CI
 
@@ -7,7 +7,13 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [dev]
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Tag vX.Y.Z tùy chọn cho main'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -15,7 +21,7 @@ permissions:
 # PR đẩy commit mới thì hủy lượt chạy cũ của chính PR đó.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   back-end:
@@ -29,7 +35,7 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
           POSTGRES_DB: aura_test
         ports:
           - 5432:5432
@@ -40,12 +46,12 @@ jobs:
           --health-retries 10
     env:
       # Test DB chỉ chạy khi URL trỏ localhost; DATABASE_URL đặt cùng để không bao giờ đọc nhầm DB khác.
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/aura_test
-      CORE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aura_test
-      MEDIA_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aura_test
+      DATABASE_URL: postgres://postgres:${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/aura_test
+      CORE_TEST_DATABASE_URL: postgres://postgres:${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/aura_test
+      MEDIA_TEST_DATABASE_URL: postgres://postgres:${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/aura_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
@@ -55,6 +61,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      # Seed chuỗi giao diện khớp câu dự phòng t() ở FE/Mobile — thiếu key thì khách thấy tiếng Việt.
+      - run: npm run test:seed
       # Ngưỡng coverage lõi (common, config, auth, users, roles) >= 80%.
       - run: npm run test:coverage
 
@@ -66,8 +74,8 @@ jobs:
       run:
         working-directory: front-end
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
@@ -87,8 +95,8 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
@@ -97,10 +105,14 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      # app.config.ts bắt buộc có URL API ở APP_ENV=development (runner không có .env);
+      # bundle chỉ để đo dung lượng nên dùng URL giả, không gọi mạng.
       - run: npm run perf:bundle
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:3001/api
 
-  # Playwright với API giả, không cần back-end hay secret. Các spec 3D, tour, audio chưa đưa vào
-  # vì còn lỗi trên runner; toàn bộ bộ test chạy tuần tự mất khoảng 26 phút.
+  # Playwright với API giả, không cần back-end hay secret. Spec tham quan 3D chạy ở job
+  # front-end-e2e-tour bên dưới. Audio dùng Chrome cùng nhóm tour.
   front-end-e2e:
     name: Front-end E2E
     runs-on: ubuntu-latest
@@ -109,21 +121,118 @@ jobs:
       run:
         working-directory: front-end
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: front-end/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Dev server, không dùng preview: một số spec import thẳng module /src.
+      # Hai spec import module /src trực tiếp. Phần còn lại chạy với bundle Vite.
+      - run: npx playwright test exhibit-edit-persistence exhibit-hide-policy
+      - run: npm run build
       - run: >-
-          npx playwright test cms- admin- exhibit-deletion-policy exhibit-edit-persistence exhibit-hide-policy exhibit-translations room-translations public-ui-translations exhibit-qr-codes
-          modal-responsive-focus moderation-queue readonly-drawer-focus
-      - uses: actions/upload-artifact@v4
+          npx playwright test cms- admin- exhibit-deletion-policy exhibit-translations room-translations public-ui-translations exhibit-qr-codes
+          modal-responsive-focus moderation-queue readonly-drawer-focus public-audio public-image-audio
+        env:
+          PLAYWRIGHT_PREVIEW: "1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: playwright-traces
           path: front-end/test-results/
           retention-days: 7
+
+  # Tham quan 3D (museum-*, tour-*, guided-*): WebGL chạy bằng SwiftShader (CPU) nên chậm,
+  # tuần tự mất khoảng 45 phút; chia shard theo file để chạy song song. Spec *-live /
+  # benchmark tự skip khi không có biến môi trường tương ứng.
+  front-end-e2e-tour:
+    name: Front-end E2E tour (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: front-end
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front-end/package-lock.json
+      - run: npm ci
+      # Google Chrome, not the bundled Chromium: like the local runs, native
+      # fullscreen there still lets the tests resize the viewport.
+      - run: npx playwright install --with-deps chrome
+      # Cả hai nhóm mở HTML trong tests/fixtures, cần Vite dev server.
+      - run: npx playwright test audio-player guided-tour-core
+        if: matrix.shard == 1
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+      - run: npm run build
+      - run: npx playwright test museum- '/tour-' public-tour- 'guided-(?!tour-core)' --shard=${{ matrix.shard }}/6 --retries=1
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+          PLAYWRIGHT_PREVIEW: "1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: playwright-traces-tour-${{ matrix.shard }}
+          path: front-end/test-results/
+          retention-days: 7
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Scan tracked tree
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 dir /repo --redact --no-banner
+      # Chặn mọi advisory high/critical trừ mục đã chấp nhận (kèm lý do, hạn xem lại) trong
+      # deploy/security/npm-audit-allowlist.json.
+      - name: Audit all lockfiles
+        if: ${{ !cancelled() }}
+        run: node deploy/scripts/audit-gate.mjs
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - uses: ./.github/actions/build-images
+      - run: |
+          make validate
+          shellcheck -S warning start.sh deploy/scripts/*.sh deploy/tests/*.sh back-end/tools/db/backup*.sh
+          bash deploy/tests/release.sh
+          bash deploy/tests/smoke.sh
+          bash deploy/tests/rollback.sh
+          bash deploy/scripts/scan-images.sh
+
+  release:
+    needs: [back-end, front-end, mobile, front-end-e2e, front-end-e2e-tour, security, containers]
+    if: >-
+      github.repository == 'ailabs26/ailabs-museum' && github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/release.yml
+    with:
+      target: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+      version: ${{ inputs.version || '' }}

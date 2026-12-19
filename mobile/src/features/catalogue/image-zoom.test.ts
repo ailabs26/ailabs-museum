@@ -2,7 +2,6 @@ import {
   clampPan,
   clampZoom,
   DOUBLE_TAP_ZOOM,
-  formatZoomPercent,
   MAX_ZOOM,
   MIN_ZOOM,
   pinchScale,
@@ -41,10 +40,9 @@ describe('image zoom math', () => {
     expect(toggleZoom(3)).toBe(MIN_ZOOM);
   });
 
-  it('bước phóng/thu cho accessibility action và định dạng phần trăm', () => {
+  it('bước phóng/thu cho accessibility action', () => {
     expect(stepZoom(1, 1)).toBe(1.5);
     expect(stepZoom(1, -1)).toBe(1);
     expect(stepZoom(MAX_ZOOM, 1)).toBe(MAX_ZOOM);
-    expect(formatZoomPercent(2.5)).toBe('250%');
   });
 });

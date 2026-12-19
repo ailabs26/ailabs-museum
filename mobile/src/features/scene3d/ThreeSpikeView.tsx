@@ -131,7 +131,7 @@ export function ThreeSpikeView({ onFallback2D }: ThreeSpikeViewProps) {
             },
           ]}
         >
-          <Text style={[styles.buttonText, { color: theme.colors.primaryText }]}>
+          <Text style={[styles.buttonText, { color: reducedMotion ? theme.colors.text : theme.colors.primaryText }]}>
             {userPaused ? 'Tiếp tục' : 'Tạm dừng'}
           </Text>
         </Pressable>

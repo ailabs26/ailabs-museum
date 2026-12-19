@@ -63,7 +63,7 @@ describe('ExpoFileSystemGlbCache (MOB-E6-02)', () => {
       return now;
     });
 
-    const cache = new ExpoFileSystemGlbCache({ maxBytes: 1500 });
+    const cache = new ExpoFileSystemGlbCache({ maxBytes: 3000 });
     expect(await cache.getBuffer(shaA)).toBeNull();
 
     const bufA = new Uint8Array(700).fill(1).buffer;
@@ -76,6 +76,7 @@ describe('ExpoFileSystemGlbCache (MOB-E6-02)', () => {
     const readA = await cache.getBuffer(shaA);
     expect(readA?.byteLength).toBe(700);
 
+    cache.setMaxBytes(1500);
     await cache.putBuffer(shaC, bufC);
     expect(await cache.getBuffer(shaB)).toBeNull();
     expect(await cache.getBuffer(shaA)).not.toBeNull();
@@ -91,6 +92,17 @@ describe('ExpoFileSystemGlbCache (MOB-E6-02)', () => {
     expect((await cache.getStats()).entryCount).toBe(0);
 
     jest.restoreAllMocks();
+  });
+
+  it('accounts for parallel writers before enforcing a smaller tier budget', async () => {
+    const cache = new ExpoFileSystemGlbCache({ maxBytes: 2048 });
+    await Promise.all([shaA, shaB].map((key) => cache.putBuffer(key, new ArrayBuffer(800))));
+    expect(await cache.getStats()).toMatchObject({ entryCount: 2, totalBytes: 1600 });
+    cache.setMaxBytes(1024);
+    await cache.putBuffer(shaC, new ArrayBuffer(800));
+    expect(await cache.getStats()).toMatchObject({ entryCount: 1, totalBytes: 800, maxBytes: 1024 });
+    expect(await cache.has(shaA, 800)).toBe(false);
+    expect(await cache.getBuffer(shaC)).toHaveProperty('byteLength', 800);
   });
 
   it('từ chối khóa checksum không hợp lệ (chống path traversal)', async () => {

@@ -60,16 +60,9 @@ function createInteractiveMockViro() {
   };
 }
 
-// File GLB thật bị gitignore: có trên máy thì kiểm, không có (CI, checkout mới) thì bỏ qua thay vì lỗi.
-const modelsDir = path.resolve(__dirname, '../../../../back-end/public/media/uploads/models');
-const itWithRealGlb =
-  fs.existsSync(modelsDir) && fs.readdirSync(modelsDir).some((file) => file.endsWith('.glb')) ? it : it.skip;
-
 describe('ArArtifactPlacementView — tích hợp cache GLB thật + mặt phẳng + xoay/zoom (MOB-E9-02)', () => {
-  itWithRealGlb('đọc tệp GLB thật từ cache MOB-E6-02, đặt lên mặt phẳng và xoay/phóng to ổn định', async () => {
-    // Dùng tệp GLB thật đang có trong back-end/public/media/uploads/models/
-    const firstGlb = fs.readdirSync(modelsDir).find((f) => f.endsWith('.glb'))!;
-    const glbBytes = fs.readFileSync(path.join(modelsDir, firstGlb));
+  it('đọc tệp GLB thật từ cache MOB-E6-02, đặt lên mặt phẳng và xoay/phóng to ổn định', async () => {
+    const glbBytes = fs.readFileSync(path.join(__dirname, '../../../test-fixtures/triangle.glb'));
     const sha256 = crypto.createHash('sha256').update(glbBytes).digest('hex');
     const arrayBuf = glbBytes.buffer.slice(
       glbBytes.byteOffset,
@@ -90,7 +83,7 @@ describe('ArArtifactPlacementView — tích hợp cache GLB thật + mặt phẳ
       color: '#B45309',
       model: {
         id: exhibitId,
-        storageKey: `models/${firstGlb}`,
+        storageKey: 'models/triangle.glb',
         sizeBytes: glbBytes.length,
         checksumSha256: sha256,
         url: `/rooms/dong-son/exhibits/${exhibitId}/model?version=${sha256}`,
@@ -107,6 +100,7 @@ describe('ArArtifactPlacementView — tích hợp cache GLB thật + mặt phẳ
     render(
       <ThemeProvider>
         <ArArtifactPlacementView
+          apiBaseUrl="http://127.0.0.1:3001/api"
           exhibit={exhibit}
           cache={cache}
           fetchImpl={fetchSpy as unknown as typeof fetch}

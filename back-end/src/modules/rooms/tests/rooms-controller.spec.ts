@@ -5,10 +5,8 @@ import { Reflector } from '@nestjs/core';
 import { AUDIT_KEY } from '../../audit/decorators/audit.decorator';
 import { PERMISSIONS } from '../../../common/constants/permissions.constant';
 import { PERMISSIONS_KEY } from '../../../common/decorators/permissions.decorator';
-import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { Paginated } from '../../../common/types/paginated.type';
 import { AdminRoomsController } from '../controllers/admin-rooms.controller';
-import { PublicRoomsController } from '../controllers/public-rooms.controller';
 import { CreateRoomDto } from '../dto/create-room.dto';
 import { ListRoomsQueryDto } from '../dto/list-rooms-query.dto';
 import { RoomResponse } from '../dto/room-response.dto';
@@ -41,14 +39,6 @@ class MockRoomsService {
   getByIdResult: RoomResponse = createMockRoomResponse();
   getByIdError?: Error;
 
-  getPublicListCallsCount = 0;
-  getPublicListResult: RoomResponse[] = [];
-  getPublicListError?: Error;
-
-  getPublicBySlugCalls: string[] = [];
-  getPublicBySlugResult: RoomResponse = createMockRoomResponse();
-  getPublicBySlugError?: Error;
-
   createCalls: CreateRoomDto[] = [];
   createResult: RoomResponse = createMockRoomResponse();
   createError?: Error;
@@ -70,18 +60,6 @@ class MockRoomsService {
     this.getByIdCalls.push(id);
     if (this.getByIdError) throw this.getByIdError;
     return this.getByIdResult;
-  }
-
-  async getPublicList(): Promise<RoomResponse[]> {
-    this.getPublicListCallsCount++;
-    if (this.getPublicListError) throw this.getPublicListError;
-    return this.getPublicListResult;
-  }
-
-  async getPublicBySlug(slug: string): Promise<RoomResponse> {
-    this.getPublicBySlugCalls.push(slug);
-    if (this.getPublicBySlugError) throw this.getPublicBySlugError;
-    return this.getPublicBySlugResult;
   }
 
   async create(dto: CreateRoomDto): Promise<RoomResponse> {
@@ -154,15 +132,6 @@ describe('Task 6.4 — Controllers Layer Unit Test Suite (Admin & Public)', () =
       assert.deepStrictEqual(audit, { action: 'room.delete', resourceType: 'room' });
     });
 
-    it('TC-C010: PublicRoomsController được gắn tiền tố route "public/rooms"', () => {
-      const path = Reflect.getMetadata('path', PublicRoomsController);
-      assert.strictEqual(path, 'public/rooms');
-    });
-
-    it('TC-C011: PublicRoomsController được đánh dấu @Public() để bỏ qua JwtAuthGuard', () => {
-      const isPublic = reflector.get(IS_PUBLIC_KEY, PublicRoomsController);
-      assert.strictEqual(isPublic, true);
-    });
   });
 
   // =========================================================================
@@ -304,67 +273,4 @@ describe('Task 6.4 — Controllers Layer Unit Test Suite (Admin & Public)', () =
     });
   });
 
-  // =========================================================================
-  // SUITE 3: PublicRoomsController Execution & Delegation
-  // =========================================================================
-  describe('Suite 3: PublicRoomsController Execution & Delegation', () => {
-    it('TC-C025: getPublicList() gọi RoomsService.getPublicList({}) đúng 1 lần', async () => {
-      const mockService = new MockRoomsService();
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-
-      await controller.getPublicList({});
-      assert.strictEqual(mockService.getPublicListCallsCount, 1);
-    });
-
-    it('TC-C025: getPublicList() trả về danh sách RoomResponse[]', async () => {
-      const mockService = new MockRoomsService();
-      mockService.getPublicListResult = [createMockRoomResponse({ name: 'Phòng 3D' })];
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-
-      const res = await controller.getPublicList({});
-      assert.strictEqual(res.length, 1);
-      assert.strictEqual(res[0].name, 'Phòng 3D');
-    });
-
-    it('TC-C027: getPublicBySlug() chuyển tiếp đúng slug sang RoomsService.getPublicBySlug(, {})', async () => {
-      const mockService = new MockRoomsService();
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-      const slug = 'phong-co-vat-thoi-ly';
-
-      await controller.getPublicBySlug(slug, {});
-      assert.strictEqual(mockService.getPublicBySlugCalls.length, 1);
-      assert.strictEqual(mockService.getPublicBySlugCalls[0], slug);
-    });
-
-    it('TC-C028: getPublicBySlug() trả về RoomResponse từ service', async () => {
-      const mockService = new MockRoomsService();
-      mockService.getPublicBySlugResult = createMockRoomResponse({ slug: 'vr-space' });
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-
-      const res = await controller.getPublicBySlug('vr-space', {});
-      assert.strictEqual(res.slug, 'vr-space');
-    });
-
-    it('TC-C029: Chuyển tiếp ngoại lệ từ service khi getPublicBySlug() không tìm thấy phòng', async () => {
-      const mockService = new MockRoomsService();
-      mockService.getPublicBySlugError = new Error('Not found public room');
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-
-      await assert.rejects(async () => controller.getPublicBySlug('missing', {}), (err: Error) => {
-        assert.strictEqual(err.message, 'Not found public room');
-        return true;
-      });
-    });
-
-    it('TC-C030: Chuyển tiếp ngoại lệ từ service khi getPublicList() ném lỗi DB', async () => {
-      const mockService = new MockRoomsService();
-      mockService.getPublicListError = new Error('Database down');
-      const controller = new PublicRoomsController(mockService as unknown as RoomsService);
-
-      await assert.rejects(async () => controller.getPublicList({}), (err: Error) => {
-        assert.strictEqual(err.message, 'Database down');
-        return true;
-      });
-    });
-  });
 });

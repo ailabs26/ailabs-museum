@@ -1,7 +1,10 @@
 /** Cấu hình Jest dùng preset jest-expo (MOB-E14-01). */
 module.exports = {
   preset: 'jest-expo',
+  roots: ['<rootDir>/src', '<rootDir>/app'],
   setupFilesAfterEnv: ['<rootDir>/jest-setup.ts'],
+  modulePathIgnorePatterns: ['<rootDir>/.expo/'],
+  testPathIgnorePatterns: ['/node_modules/', '[/\\\\]\\.expo[/\\\\]'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

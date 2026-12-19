@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/core/i18n/locales';
 import type { MediaRights, PublicModel } from './glbSchema';
 
 /**
@@ -44,6 +45,8 @@ export interface MuseumDisplay {
   id: string;
   revisionId?: string;
   roomId?: string;
+  /** Thứ tự tham quan do CMS cấu hình (bảo toàn từ `PublicRoomExhibitPayload.displayOrder`). */
+  displayOrder?: number;
   title: string;
   description: string;
   position: [number, number, number];
@@ -64,13 +67,30 @@ export interface PublicExhibitImage {
   mimeType: string;
   altText?: Partial<Record<'vi' | 'en', string | null>>;
   localizedAltText?: string | null;
+  rights?: Partial<MediaRights> | null;
 }
 
 /** Một track audio guide theo ngôn ngữ (MOB-E5-02): audio + phụ đề + transcript. */
 export interface PublicExhibitAudioTrack {
-  audio: { url: string; mimeType: string };
+  audio: {
+    url: string;
+    mimeType: string;
+    rights?: Partial<MediaRights> | null;
+    /** Mã media (API luôn trả): nội dung một mã không đổi → làm khóa cache bản thu (MD-08). */
+    id?: string;
+    sizeBytes?: number;
+  };
   subtitle: { url: string; mimeType: string } | null;
   transcript: string | null;
+}
+
+export interface RoomCopy {
+  name: string | null;
+  description: string | null;
+}
+
+export interface ExhibitCopy extends RoomCopy {
+  transcript?: string | null;
 }
 
 export interface PublicRoomExhibitPayload {
@@ -94,9 +114,7 @@ export interface PublicRoomExhibitPayload {
   placeholderShape: 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus';
   placeholderColor: string;
   model?: PublicModel | null;
-  i18n?: Partial<
-    Record<'vi' | 'en' | 'fr' | 'zh' | 'ko' | 'ja', { name: string | null; description: string | null }>
-  >;
+  i18n?: Partial<Record<AppLocale, ExhibitCopy>>;
   hotspots?: readonly {
     id: string;
     label: string;
@@ -113,5 +131,6 @@ export interface PublicRoomPayload {
   slug: string;
   name: string;
   description: string | null;
+  i18n?: Partial<Record<AppLocale, RoomCopy>>;
   exhibits: readonly PublicRoomExhibitPayload[];
 }

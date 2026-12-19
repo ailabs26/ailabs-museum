@@ -75,12 +75,4 @@ export const roomsService = {
   async restoreMany(ids: string[]): Promise<void> {
     await http.post<unknown>('/admin/rooms/bulk-restore', { ids });
   },
-
-  getPublicList(): Promise<RoomRow[]> {
-    return http.get<RoomRow[]>('/public/rooms');
-  },
-
-  getPublicBySlug(slug: string): Promise<RoomRow> {
-    return http.get<RoomRow>(`/public/rooms/${slug}`);
-  },
 };

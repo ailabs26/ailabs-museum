@@ -617,13 +617,12 @@ describe('Task 6.1 — Rooms DTOs Comprehensive Test Suite (105 Test Cases)', ()
       room.createdAt = overrides?.createdAt ?? new Date('2026-10-10T10:00:00Z');
       room.updatedAt = overrides?.updatedAt ?? new Date('2026-10-10T12:00:00Z');
       room.exhibits = overrides?.exhibits ?? [];
+      room.liveExhibitsCount = overrides?.liveExhibitsCount;
       return room;
     }
 
-    it('TC-094: Tính đúng exhibitsCount khi mảng exhibits có 3 hiện vật', () => {
-      const room = createMockRoom({
-        exhibits: [new Exhibit(), new Exhibit(), new Exhibit()],
-      });
+    it('TC-094: Lấy exhibitsCount từ liveExhibitsCount (đếm ở SQL) khi có', () => {
+      const room = createMockRoom({ liveExhibitsCount: 3 });
       const response = RoomResponseDto.fromEntity(room);
       assert.equal(response.exhibitsCount, 3);
     });
@@ -634,7 +633,7 @@ describe('Task 6.1 — Rooms DTOs Comprehensive Test Suite (105 Test Cases)', ()
       assert.equal(response.exhibitsCount, 0);
     });
 
-    it('TC-096: Gán exhibitsCount = 0 khi relation exhibits là undefined', () => {
+    it('TC-096: Gán exhibitsCount = 0 khi chưa đếm (liveExhibitsCount undefined)', () => {
       const room = createMockRoom();
       // @ts-expect-error test undefined exhibits
       delete room.exhibits;

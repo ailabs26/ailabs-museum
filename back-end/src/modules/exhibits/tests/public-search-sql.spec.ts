@@ -2,6 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { metadataExhibitsRepository, distinctPaginationSql } from './metadata-datasource';
+import { AddExhibitPublicSearchText1794400000000 } from '../../../database/migrations/1794400000000-AddExhibitPublicSearchText';
+import { PUBLIC_SEARCH_TEXT_EXPRESSION } from '../entities/exhibit-revision.entity';
+import { SUPPORTED_LOCALES } from '../../translations/constants/locales';
 
 // ============================================================================
 // VT-077 — SQL-LEVEL test (không cần Postgres) trên metadata TypeORM THẬT.
@@ -54,7 +57,7 @@ describe('VT-077 searchPublicExhibits — SQL sinh ra (metadata thật, không D
     assert.equal(params.roomDeleted, false);
   });
 
-  it('🟡 ILIKE: chỉ trường hiển thị, KHÔNG cast cả content sang text, có ESCAPE', async () => {
+  it('🟡 tìm kiếm: chỉ trường hiển thị, KHÔNG cast cả content sang text, có ESCAPE', async () => {
     const repo = await metadataExhibitsRepository();
     const sql = repo.buildPublicSearchIdQuery({ q: 'abc' }).getQuery();
 
@@ -63,13 +66,38 @@ describe('VT-077 searchPublicExhibits — SQL sinh ra (metadata thật, không D
       /CAST\(\s*"?publishedRevision"?\."?content"?\s+AS\s+text\)/i,
       'không được cast cả JSONB content sang text (khớp nhầm khóa JSON + trường nội bộ)',
     );
-    // Có tìm trong tên/mô tả song ngữ.
-    assert.match(sql, /"publishedRevision"\."content"->'name'->>'vi'/);
-    assert.match(sql, /"publishedRevision"\."content"->'description'->>'en'/);
-    // Mọi mệnh đề ILIKE đều kèm ESCAPE để %/_ không thành wildcard.
-    const ilikeCount = (sql.match(/ILIKE :search/g) ?? []).length;
-    const escapeCount = (sql.match(/ILIKE :search ESCAPE '\\'/g) ?? []).length;
-    assert.ok(ilikeCount > 0 && ilikeCount === escapeCount, 'mọi ILIKE phải có ESCAPE');
+    // Văn bản hiện vật lấy từ cột generated có GIN trigram; `state` là literal để planner dùng được partial index.
+    assert.match(
+      sql,
+      /"exhibit"\."published_revision_id" IN \(SELECT "r"\."id" FROM "exhibit_revisions" "r" WHERE "r"\."state" = 'approved' AND "r"\."public_search_text" LIKE lower\(:search\)/,
+    );
+    // Tên phòng + bản dịch tên phòng.
+    assert.match(sql, /"exhibit"\."room_id" IN \(SELECT "rm"\."id" FROM "rooms" "rm" WHERE "rm"\."name" ILIKE :search/);
+    assert.match(sql, /"rm"\."translations"->'name'->>'ja' ILIKE :search/);
+    // Mọi mệnh đề LIKE/ILIKE đều kèm ESCAPE để %/_ không thành wildcard.
+    const likeCount = (sql.match(/LIKE (lower\()?:search\)?/g) ?? []).length;
+    const escapeCount = (sql.match(/LIKE (lower\()?:search\)? ESCAPE '\\'/g) ?? []).length;
+    assert.ok(likeCount > 0 && likeCount === escapeCount, 'mọi LIKE/ILIKE phải có ESCAPE');
+  });
+
+  it('bỏ dấu ngăn trường U+001F khỏi q để không khớp vắt qua hai trường', async () => {
+    const repo = await metadataExhibitsRepository();
+    assert.equal(repo.buildPublicSearchIdQuery({ q: 'a\x1fb' }).getParameters().search, '%ab%');
+  });
+
+  it('migration tạo cột public_search_text đúng PUBLIC_SEARCH_TEXT_EXPRESSION, phủ mọi ngôn ngữ', async () => {
+    const queries: { sql: string; params?: unknown[] }[] = [];
+    const runner = { query: async (sql: string, params?: unknown[]) => { queries.push({ sql, params }); } };
+    await new AddExhibitPublicSearchText1794400000000().up(runner as never);
+
+    const alter = queries.find((q) => q.sql.includes('ADD "public_search_text"'));
+    assert.ok(alter?.sql.includes(`GENERATED ALWAYS AS (${PUBLIC_SEARCH_TEXT_EXPRESSION}) STORED`), 'biểu thức cột lệch entity');
+    const metadata = queries.find((q) => q.sql.includes('INSERT INTO "typeorm_metadata"'));
+    assert.deepEqual(metadata?.params, [PUBLIC_SEARCH_TEXT_EXPRESSION], 'typeorm_metadata phải lưu đúng biểu thức');
+    for (const lang of SUPPORTED_LOCALES) {
+      assert.ok(PUBLIC_SEARCH_TEXT_EXPRESSION.includes(`"content"->'name'->>'${lang}'`), `thiếu tên ${lang}`);
+      assert.ok(PUBLIC_SEARCH_TEXT_EXPRESSION.includes(`"content"->'description'->>'${lang}'`), `thiếu mô tả ${lang}`);
+    }
   });
 
   it("🟡 escape wildcard: q='50%_off' được escape %/_ trong param", async () => {

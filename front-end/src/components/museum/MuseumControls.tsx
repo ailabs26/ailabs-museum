@@ -4,8 +4,8 @@ import { Euler, Matrix4, Quaternion, PerspectiveCamera, Vector3 } from 'three';
 import { useReducedMotion } from '@mantine/hooks';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
-import { getExhibitView, getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
-import { applyLook, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
+import { getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
+import { applyLook, findNavigationPath, findSafeNavigationPoint, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
 import { getGalleryColliders } from '@/helpers/gallerySlots';
 import { attachNavigationInput, type NavigationAction } from '@/helpers/attachNavigationInput';
 import type { NavigationGestures } from '@/helpers/navigationGestures';
@@ -57,6 +57,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
   const prefersReducedMotion = useReducedMotion(false, { getInitialValueInEffect: false });
   const reducedRef = useRef(prefersReducedMotion); reducedRef.current = prefersReducedMotion;
   const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
+  const displaysRef = useRef(displays); displaysRef.current = displays;
   const collidersRef = useRef(colliders); collidersRef.current = colliders;
   const selectedRef = useRef(selectedDisplay); selectedRef.current = selectedDisplay;
   const boundsRef = useRef(focusBounds); boundsRef.current = focusBounds;
@@ -121,21 +122,10 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       introRef.current = null;
       stop(); transitionRef.current = null; autoFocusRef.current.allowed = action === 'focus';
       if (action === 'focus') {
-        const view = selectedRef.current && getExhibitView(selectedRef.current, boundsRef.current, aspectRef.current,
+        const view = selectedRef.current && getGuidedView(selectedRef.current, displaysRef.current, boundsRef.current, aspectRef.current,
           camera instanceof PerspectiveCamera ? camera.fov : 60);
-        if (!view) return;
+        if (!view) { setMode('explore'); return; }
         const destination = new Vector3(...view.position), target = new Vector3(...view.target);
-        // A neighbouring exhibit can occupy the nominal focus point.
-        if (!isNavigationPositionSafe(destination.x, destination.z, MUSEUM_ROOM_SIZE, collidersRef.current)) {
-          const distance = Math.max(1.8, Math.hypot(destination.x - target.x, destination.z - target.z));
-          let found = false;
-          for (let ring = 0; ring < 3 && !found; ring++) for (let i = 0; i < 24; i++) {
-            const angle = i * Math.PI / 12, radius = distance + ring * 0.6;
-            const x = target.x + Math.sin(angle) * radius, z = target.z + Math.cos(angle) * radius;
-            if (isNavigationPositionSafe(x, z, MUSEUM_ROOM_SIZE, collidersRef.current)) { destination.x = x; destination.z = z; found = true; break; }
-          }
-          if (!found) { setMode('explore'); return; }
-        }
         const path = findNavigationPath({ x: camera.position.x, y: camera.position.z }, { x: destination.x, y: destination.z }, MUSEUM_ROOM_SIZE, collidersRef.current);
         if (!path) { setMode('explore'); return; }
         // Reduced-motion focus is synchronous, as in the previous controller.

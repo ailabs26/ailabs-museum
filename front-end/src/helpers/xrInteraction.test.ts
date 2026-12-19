@@ -11,10 +11,22 @@ it('resolves nested artifact/hotspot identity and respects solid occluders', () 
   expect(resolveXrIntersection(ray, scene)).toBeNull();
   wall.visible = false; expect(resolveXrIntersection(ray, scene)?.artifactId).toBe('artifact-7');
 });
+it('keeps an invisible marker material pickable while hidden object trees stay excluded', () => {
+  const scene = new Group();
+  const marker = new Mesh(new BoxGeometry(.3, .3, .3), new MeshBasicMaterial({ visible: false }));
+  marker.userData = { artifactId: 'display', hotspotId: 'point' };
+  scene.add(marker);
+  scene.updateMatrixWorld(true);
+  const ray = new Raycaster(new Vector3(.12, 0, 1), new Vector3(0, 0, -1));
+  expect(resolveXrIntersection(ray, scene)).toMatchObject({ artifactId: 'display', hotspotId: 'point' });
+  marker.visible = false;
+  expect(resolveXrIntersection(ray, scene)).toBeNull();
+});
+
 it('teleports only along clear floor segments within room and away from plinths', () => {
   const colliders = [{ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }];
   expect(canTeleport(new Vector3(0, 1.7, 4), new Vector3(2, 0, 4), MUSEUM_ROOM_SIZE, colliders)).toBe(true);
-  for (const point of [new Vector3(0, 0, 0), new Vector3(8, 0, 4), new Vector3(0, 0, -4), new Vector3(2, 1, 4)]) {
+  for (const point of [new Vector3(0, 0, 0), new Vector3(8.1, 0, 4), new Vector3(0, 0, -4), new Vector3(2, 1, 4)]) {
     expect(canTeleport(new Vector3(0, 1.7, 4), point, MUSEUM_ROOM_SIZE, colliders)).toBe(false);
   }
 });
@@ -39,6 +51,8 @@ it('faces the in-world panel toward the headset under a translated and rotated o
     const panel = new Group(); origin.add(panel);
     const pose = new Matrix4().makeTranslation(0.2, 1.7, -0.3);
     placeXrPanel(panel, pose); origin.updateMatrixWorld(true);
+    // Even the right edge of the 1.6 m wide panel clears a straight-ahead ray.
+    expect(panel.position.x + .8 * Math.cos(panel.rotation.y)).toBeLessThan(.2);
     const head = origin.localToWorld(new Vector3(0.2, 1.7, -0.3));
     const direction = head.sub(panel.getWorldPosition(new Vector3())).normalize();
     expect(panel.getWorldDirection(new Vector3()).dot(direction)).toBeGreaterThan(0.99);

@@ -187,7 +187,7 @@ describe('Task 7.2 — ExhibitsRepository Comprehensive Test Suite (105 Test Cas
       assert.equal(where?.isDeleted, false);
     });
 
-    it('TC-E002: Kiểm tra nạp quan hệ publishedRevision (model, image, audio, hotspots)', async () => {
+    it('TC-E002: Kiểm tra nạp quan hệ publishedRevision (model, image, audio; hotspots nạp riêng)', async () => {
       const mockExhibitRepo = new MockRepository<Exhibit>(Exhibit);
       const repo = new ExhibitsRepository(
         mockExhibitRepo as unknown as Repository<Exhibit>,
@@ -205,9 +205,44 @@ describe('Task 7.2 — ExhibitsRepository Comprehensive Test Suite (105 Test Cas
           audioEnMedia: true,
           subtitleViMedia: true,
           subtitleEnMedia: true,
-          hotspots: true,
         },
       });
+    });
+
+    it('TC-E002b: hotspots nạp bằng một truy vấn IN và gắn đúng revision (không có → mảng rỗng)', async () => {
+      const mockExhibitRepo = new MockRepository<Exhibit>(Exhibit);
+      const mockHotspotRepo = new MockRepository<Hotspot>(Hotspot);
+      const repo = new ExhibitsRepository(
+        mockExhibitRepo as unknown as Repository<Exhibit>,
+        new MockRepository(ExhibitRevision) as unknown as Repository<ExhibitRevision>,
+        mockHotspotRepo as unknown as Repository<Hotspot>,
+      );
+      const revA = createSampleRevision({ id: 'rev-a' });
+      const revB = createSampleRevision({ id: 'rev-b' });
+      mockExhibitRepo.mockFindResult = [
+        Object.assign(createSampleExhibit({ id: 'ex-a' }), { publishedRevision: revA }),
+        Object.assign(createSampleExhibit({ id: 'ex-b' }), { publishedRevision: revB }),
+      ];
+      const hotspot = (id: string, revisionId: string) => Object.assign(new Hotspot(), { id, revisionId });
+      mockHotspotRepo.mockFindResult = [hotspot('h1', 'rev-a'), hotspot('h2', 'rev-a')];
+
+      const result = await repo.findByRoom(ROOM_ID);
+
+      const where = mockHotspotRepo.lastFindOptions?.where as unknown as { revisionId: { value: string[] } };
+      assert.deepEqual(where.revisionId.value, ['rev-a', 'rev-b']);
+      assert.deepEqual(result[0].publishedRevision?.hotspots.map((h) => h.id), ['h1', 'h2']);
+      assert.deepEqual(result[1].publishedRevision?.hotspots, []);
+    });
+
+    it('TC-E002c: phòng không có hiện vật → không truy vấn hotspots', async () => {
+      const mockHotspotRepo = new MockRepository<Hotspot>(Hotspot);
+      const repo = new ExhibitsRepository(
+        new MockRepository<Exhibit>(Exhibit) as unknown as Repository<Exhibit>,
+        new MockRepository(ExhibitRevision) as unknown as Repository<ExhibitRevision>,
+        mockHotspotRepo as unknown as Repository<Hotspot>,
+      );
+      assert.deepEqual(await repo.findByRoom(ROOM_ID), []);
+      assert.equal(mockHotspotRepo.lastFindOptions, undefined);
     });
 
     it('TC-E003: Sắp xếp theo displayOrder: "ASC", id: "ASC"', async () => {

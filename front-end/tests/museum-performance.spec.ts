@@ -5,7 +5,8 @@ import { installMuseumApi } from './fixtures/museumApi';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test('production scene resource and lifecycle profile', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  // Four full WebGL mounts, disposals and forced garbage collections on SwiftShader.
+  test.setTimeout(180_000);
   const requests = await installMuseumApi(page);
   await installRendererProbe(page);
   const cdp = await page.context().newCDPSession(page);

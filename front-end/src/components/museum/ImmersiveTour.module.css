@@ -1,9 +1,46 @@
-.immersive { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; z-index: 250; isolation: isolate; overflow: hidden; color: #f6f0e4; background: #242722; color-scheme: light; }
+.immersive {
+  /* Portal ra <body>, ngoài PublicLayout, nên khai báo lại token mà danh mục và khung chi tiết dùng chung. */
+  --public-font-display: 'Newsreader Variable', Georgia, serif;
+  --public-ink: #fff7e8; --public-muted: #d8cdbd; --public-sand: #efe9de; --public-border: rgb(239 207 158 / 46%);
+  --hud-glass: rgb(27 24 21 / 84%);
+  --hud-panel: rgb(30 28 25 / 97%);
+  --hud-stroke: rgb(239 207 158 / 46%);
+  --hud-ink: #fff7e8;
+  --hud-gap: clamp(12px, 1.7vw, 26px);
+  --hud-top: max(110px, calc(env(safe-area-inset-top) + 94px));
+  position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 250; isolation: isolate; overflow: hidden;
+  color: var(--hud-ink); background: #251d18; color-scheme: light;
+}
+/* Bước qua cửa: không gian 3D mở ra từ khe cửa giữa màn hình. */
+@keyframes step-through { from { clip-path: inset(8% 42%); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .immersive { animation: step-through .9s cubic-bezier(.5, 0, .12, 1) backwards; }
+}
 .immersive:fullscreen { width: 100%; height: 100%; }
-.header { position: absolute; z-index: 10; top: 0; inset-inline: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 28px max(24px, env(safe-area-inset-left)); background: linear-gradient(#151b1be6, transparent); pointer-events: none; }
-.header button { pointer-events: auto; flex-shrink: 0; min-height: 44px; background: #f6f1e8ed; color: #30392f; border-color: #d1b78c80; }
-.identity { min-width: 0; text-shadow: 0 2px 12px #0009; }
-.identity span { font-size: 10px; letter-spacing: .22em; color: #dfcda8; }
-.identity h2 { margin: 5px 0 0; font: 500 clamp(18px, 2vw, 28px)/1.2 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; max-width: 60vw; }
-.immersive :focus-visible { outline: 2px solid #c49b59; outline-offset: 3px; }
-@media (max-width: 600px) { .header { padding: max(12px, env(safe-area-inset-top)) 12px 24px; gap: 8px; } .identity span { font-size: 8px; letter-spacing: .1em; } .identity h2 { max-width: 52vw; font-size: 18px; } .header button { font-size: 12px; padding-inline: 10px; } }
+.header {
+  position: absolute; z-index: 10; top: 0; inset-inline: 0; display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; padding: max(16px, env(safe-area-inset-top)) max(var(--hud-gap), env(safe-area-inset-right)) 36px max(var(--hud-gap), env(safe-area-inset-left));
+  background: linear-gradient(#100d0ac9, #100d0a55 52%, transparent); pointer-events: none;
+}
+.header button { pointer-events: auto; flex-shrink: 0; min-height: 44px; background: var(--hud-glass); color: var(--hud-ink); border: 1px solid var(--hud-stroke); border-radius: 8px; font-size: 13px; }
+.header button:hover { background: #544638; }
+.identity { min-width: 0; text-shadow: 0 1px 8px #000, 0 1px 3px #000a; }
+.identity span { display: block; font: 27px/.94 Georgia, serif; letter-spacing: .085em; color: #ffdfad; }
+.identity small { display: block; margin-top: 3px; font: 11px/1 Georgia, serif; letter-spacing: .38em; }
+.identity h2 { margin: 10px 0 0; font: 500 clamp(18px, 1.9vw, 28px)/1.15 'Newsreader Variable', Georgia, serif; overflow-wrap: anywhere; max-width: 62vw; }
+.immersive :focus-visible { outline: 3px solid #9df6dd; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .header { padding-top: max(10px, env(safe-area-inset-top)); }
+  .identity span { font-size: 20px; }
+  .identity small { font-size: 8px; }
+  .identity h2 { margin-top: 7px; max-width: 56vw; font-size: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .header button { font-size: 11px; padding-inline: 7px; }
+}
+@media (max-height: 500px) {
+  .immersive { --hud-top: 70px; }
+  .header { padding-block: 10px 24px; }
+  .identity { display: flex; align-items: center; gap: 16px; }
+  .identity h2 { margin: 0; max-width: 46vw; font-size: 17px; }
+  .identity span { font-size: 20px; }
+  .identity small { font-size: 8px; }
+}

@@ -1,0 +1,16 @@
+/* Luôn tối như tủ trưng bày ở cả hai giao diện sáng/tối, để ảnh là nguồn sáng duy nhất. */
+[data-vitrine] {
+  --public-ink: #f6efe2;
+  --public-muted: #c9bda9;
+  --public-paper: #1a140f;
+  --public-sand: #2a211a;
+  --public-border: rgba(246, 239, 226, .2);
+  --public-forest: #e6b56f;
+  --public-focus: #9acffe;
+  --public-action-bg: #e6b56f;
+  --public-action-hover: #f6cf94;
+  --public-action-text: #120f0b;
+  --mantine-color-text: var(--public-ink);
+  --mantine-color-dimmed: var(--public-muted);
+  color-scheme: dark;
+}

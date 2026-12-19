@@ -31,6 +31,8 @@ test('two exhibits sharing an audio URL get separate playback owners', async ({ 
   const old = await page.locator('audio').elementHandle();
   await page.getByRole('button', { name: 'Phát', exact: true }).click();
   await expect.poll(() => old!.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+  // Khung chi tiết chặn trang phía sau: đóng lại rồi mới chọn hiện vật khác.
+  await page.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).click();
   await page.getByRole('button', { name: 'Xem chi tiết Hiện vật B', exact: true }).click();
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
   await expect.poll(() => old!.evaluate((el: HTMLAudioElement) => el.getAttribute('src'))).toBeNull();
@@ -102,9 +104,9 @@ test('subtitle failure does not prevent audio or reading the transcript', async 
 });
 
 test('a failed refresh removes the active playback owner', async ({ page }) => {
-  await installMedia(page);
-  await page.goto('/tour');
-  await page.getByRole('button', { name: 'Xem chi tiết Bình gốm', exact: true }).click();
+  const room = await installMedia(page);
+  // Vào bằng đường dẫn: chi tiết nằm ngay trong trang nên vẫn bấm được "Làm mới".
+  await page.goto(`/tour?room=${room.slug}&exhibit=${room.exhibits[0].id}`);
   const old = await page.locator('audio').elementHandle();
   await page.getByRole('button', { name: 'Phát', exact: true }).click();
   await expect.poll(() => old!.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
@@ -130,6 +132,8 @@ test('late play rejection cannot change the new exhibit sharing the same URL', a
   await page.getByRole('button', { name: 'Xem chi tiết Bình gốm', exact: true }).click();
   await page.locator('audio').evaluate(el => { el.dataset.pendingPlay = 'true'; });
   await page.getByRole('button', { name: 'Phát', exact: true }).click();
+  // Khung chi tiết chặn trang phía sau: đóng lại rồi mới chọn hiện vật khác.
+  await page.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).click();
   await page.getByRole('button', { name: 'Xem chi tiết Hiện vật B', exact: true }).click();
   await page.evaluate(() => (Reflect.get(window, '__rejectOldGuide') as () => void)());
   await expect(page.getByRole('region', { name: 'Thuyết minh audio' }).getByRole('status')).toHaveText('Sẵn sàng phát');

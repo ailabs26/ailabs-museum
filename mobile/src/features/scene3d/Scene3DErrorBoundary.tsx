@@ -50,16 +50,11 @@ export class Scene3DErrorBoundary extends Component<
     }
 
     return (
-      <View
-        accessible
-        accessibilityRole="alert"
-        testID="scene3d-error-fallback"
-        style={styles.container}
-      >
+      <View testID="scene3d-error-fallback" style={styles.container}>
         <Text accessibilityRole="header" style={styles.title}>
           {this.props.fallbackTitle ?? 'Không thể hiển thị khung cảnh 3D'}
         </Text>
-        <Text style={styles.message}>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.message}>
           {this.props.fallbackMessage ?? this.state.errorMessage}
         </Text>
         <View style={styles.actions}>
@@ -122,7 +117,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryLabel: {
-    color: palette.white,
+    color: palette.black,
     fontSize: fontSize.sm,
     fontWeight: '600',
   },

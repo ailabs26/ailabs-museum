@@ -1,8 +1,10 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { clearImageCache } from '@/core/cache/cache-policy';
 import { fileCache } from '@/core/cache/file-cache';
+import { translationsQueryKey } from '@/core/i18n/translations-api';
+import { notifyAudioCacheChanged } from '@/features/catalogue/audioOfflineCache';
 import { OFFLINE_STATUS_KEY } from '@/features/offline/room-prefetch';
-import { ExpoFileSystemGlbCache } from '@/features/scene3d/glbCache';
+import { sharedGlbCache as glbCache } from '@/features/scene3d/glbCache';
 
 /** Xem và xóa dữ liệu lưu trên máy (MOB-E12-04). */
 export const STORAGE_GROUPS = ['models', 'audio', 'images', 'catalogue'] as const;
@@ -13,10 +15,6 @@ export interface MediaUsage {
   audio: number;
 }
 
-// Cùng thư mục và index trên đĩa với cache mặc định của glbLoader/arModelSource.
-// TODO(MOB-E6-02): bỏ khi TV4 chuyển GlbCacheAdapter sang fileCache.
-const glbCache = new ExpoFileSystemGlbCache();
-
 /** null khi không có file system (web). */
 export async function getMediaUsage(): Promise<MediaUsage | null> {
   if (!fileCache.enabled) return null;
@@ -24,8 +22,13 @@ export async function getMediaUsage(): Promise<MediaUsage | null> {
   return { models: files.glb.bytes + glb.totalBytes, audio: files.audio.bytes };
 }
 
-// Dữ liệu riêng của người dùng và trạng thái tạm đều đánh dấu `persist: false`.
-const isCatalogue = (query: Query) => query.meta?.persist !== false;
+const UI_STRINGS_ROOT = translationsQueryKey('vi')[0];
+
+/**
+ * Nội dung bảo tàng đã lưu. Dữ liệu riêng của người dùng và trạng thái tạm đã đánh dấu `persist: false`.
+ * Chuỗi giao diện cũng persist nhưng không phải nội dung: xóa đi thì offline app quay về chữ tiếng Việt.
+ */
+const isCatalogue = (query: Query) => query.meta?.persist !== false && query.queryKey[0] !== UI_STRINGS_ROOT;
 
 /** Số nội dung đã tải (phòng, danh sách...) — không tính dữ liệu riêng của người dùng. */
 export function countCatalogue(client: QueryClient): number {
@@ -41,7 +44,10 @@ export async function clearStorage(group: StorageGroup, client: QueryClient): Pr
       void client.invalidateQueries({ queryKey: OFFLINE_STATUS_KEY });
       return;
     case 'audio':
-      return fileCache.clear('audio');
+      await fileCache.clear('audio');
+      // Player đang mở kiểm lại file: không còn báo "đã tải" cho bản thu vừa xóa.
+      notifyAudioCacheChanged();
+      return;
     case 'images':
       return clearImageCache();
     case 'catalogue':

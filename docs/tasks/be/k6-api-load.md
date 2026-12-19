@@ -21,13 +21,14 @@ Người làm: Nguyễn Trọng Thành · Nhánh `feat/k6-api-load` (từ `dev` 
 
 | Trọng số | Tag | Request |
 |---|---|---|
-| 25 | `room_detail` | `GET /api/rooms/:slug?lang=` (phòng, hiện vật, hotspot) |
-| 20 | `rooms_list` | `GET /api/rooms?lang=` |
+| 32 | `room_detail` | `GET /api/rooms/:slug?lang=` (phòng, hiện vật, hotspot) |
+| 28 | `rooms_list` | `GET /api/rooms?lang=` |
 | 20 | `search` | `GET /api/rooms/search?q=&page=1..3&pageSize=12&lang=` |
 | 12 | `ui_translations` | `GET /api/public/translations?locale=` |
-| 8 | `public_rooms_list` | `GET /api/public/rooms?lang=` |
 | 8 | `exhibit_location` | `GET /api/public/exhibits/:id/location` (liên kết QR) |
-| 7 | `public_room_detail` | `GET /api/public/rooms/:slug?lang=` |
+
+> Cập nhật 10/12/2026: gỡ `/api/public/rooms*` (trùng `/api/rooms*`, front-end không gọi). Trọng số cũ của
+> `public_rooms_list` (8) và `public_room_detail` (7) dồn vào `rooms_list` và `room_detail`. Kết quả đo bên dưới là của kịch bản cũ.
 
 **Mô hình tải:**
 - Mỗi VU là một khách. Sau mỗi request, VU nghỉ ngẫu nhiên 0,5–2 s để mô phỏng thời gian đọc. Mức nghỉ này ngắn hơn khách thật, nên tải đo được nặng hơn thực tế.

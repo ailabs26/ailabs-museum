@@ -1,4 +1,4 @@
-import { museumExhibitButton } from './fixtures/museumUi';
+import { museumExhibitButton, sceneReady } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -13,21 +13,21 @@ test.beforeEach(async ({ page }) => {
   })));
 });
 
-test('Vietnamese exhibit headings retain serif typography within the branded tour and keep keyboard behavior', async ({ page }) => {
+test('Vietnamese exhibit headings use the branded Newsreader serif and keep keyboard behavior', async ({ page }) => {
   await page.goto('/tour');
   const trigger = museumExhibitButton(page, `Xem chi tiết ${vietnameseTitle}`);
   await trigger.click();
   const selectors = ['#museum-catalogue li:nth-child(2) h3', 'aside h2'];
   for (const selector of selectors) {
     const heading = page.locator(selector);
-    await expect(heading).toHaveCSS('font-family', '"Times New Roman", serif');
+    // Newsreader có đủ dấu tiếng Việt; Georgia/Times New Roman chỉ là dự phòng khi chưa tải xong font.
+    await expect(heading).toHaveCSS('font-family', /^"Newsreader Variable", Georgia,/);
     expect(await heading.evaluate((element) => element.textContent === element.textContent?.normalize('NFC'))).toBe(true);
   }
-  // Page/entrance branding uses the shared Aura display family; exhibit titles
-  // retain the Vietnamese serif contract, including the actual platform font.
-  for (const selector of ['main h1', '[class*="introTitle"]']) {
+  // Page/entrance branding uses the same Aura display family.
+  for (const selector of ['#tour-picker-title']) {
     const heading = page.locator(selector);
-    await expect(heading).toHaveCSS('font-family', /"Plus Jakarta Sans", Inter,/);
+    await expect(heading).toHaveCSS('font-family', /"Newsreader Variable", Georgia,/);
     expect(await heading.evaluate(element => element.textContent === element.textContent?.normalize('NFC'))).toBe(true);
   }
   // Installed font families vary by OS; the reported bug was reproduced on Windows Edge.
@@ -39,7 +39,7 @@ test('Vietnamese exhibit headings retain serif typography within the branded tou
     for (const selector of selectors) {
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
       const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
-      expect(fonts.map((font) => font.familyName)).toEqual(['Times New Roman']);
+      expect(fonts.map((font) => font.familyName)).toEqual([expect.stringMatching(/Newsreader/)]);
     }
     await cdp.detach();
   }
@@ -65,7 +65,7 @@ test('canvas exhibit plaque draws the Vietnamese title using the same serif font
   });
   await page.goto('/tour');
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
-  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible(sceneReady);
   await expect.poll(() => page.evaluate((title) => {
     const calls = Reflect.get(window, '__museumLabelText') as { text: string; font: string }[];
     return calls.filter((call) => call.text === title).map((call) => call.font);

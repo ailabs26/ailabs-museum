@@ -1,34 +1,63 @@
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Container, Text, Title, Stack } from '@mantine/core';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { AdminLayout } from '@/layouts/AdminLayout';
 import { RequireAuth } from '@/core/auth/RequireAuth';
 import { HomePage } from '@/pages/client/HomePage';
-import { CollectionPage } from '@/pages/client/CollectionPage';
-import { ExhibitDetailPage } from '@/pages/client/ExhibitDetailPage';
-import { LoginPage } from '@/pages/admin/LoginPage';
-import { DashboardPage } from '@/pages/admin/DashboardPage';
-import { RoomsPage } from '@/pages/admin/RoomsPage';
-import { ExhibitsPage } from '@/pages/admin/ExhibitsPage';
-import { ExhibitPreviewPage } from '@/pages/admin/ExhibitPreviewPage';
-import { MediaPage } from '@/pages/admin/MediaPage';
-import { UsersPage } from '@/pages/admin/UsersPage';
-import { RolesPage } from '@/pages/admin/RolesPage';
-import { PermissionMatrixPage } from '@/pages/admin/PermissionMatrixPage';
-import { PermissionsPage } from '@/pages/admin/PermissionsPage';
-import { AuditPage } from '@/pages/admin/AuditPage';
-import { ModerationPage } from '@/pages/admin/ModerationPage';
-import { ReportsPage } from '@/pages/admin/ReportsPage';
-import { TranslationsPage } from '@/pages/admin/TranslationsPage';
-import { ApiKeysPage } from '@/pages/admin/ApiKeysPage';
-import { SettingsPage } from '@/pages/admin/SettingsPage';
 import { RequirePermission } from '@/core/auth/RequirePermission';
 import { PERMISSIONS } from '@/core/auth/permissions';
 import { PublicLocaleProvider } from '@/core/i18n/public-locale';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ExhibitShortLinkPage } from '@/pages/client/ExhibitShortLinkPage';
-import { RoomQrPrintPage } from '@/pages/admin/RoomQrPrintPage';
-import { MuseumPage } from '@/pages/MuseumPage';
+import { PageLoader } from '@/shared/components/feedback/PageLoader';
+import { lazyPage } from './lazy-page';
+
+// Trang khách ngoài trang chủ: tách chunk để khách vào trang chủ (đa số) không phải tải code Bộ sưu tập, Chi tiết, Tour.
+// Trang chủ và trang link ngắn QR (rất nhỏ, chỉ chuyển hướng) giữ trong bundle chính để không thêm một lượt chờ chunk.
+const CollectionPage = lazyPage(() => import('@/pages/client/CollectionPage'), 'CollectionPage');
+const ExhibitDetailPage = lazyPage(() => import('@/pages/client/ExhibitDetailPage'), 'ExhibitDetailPage');
+const MuseumPage = lazyPage(() => import('@/pages/MuseumPage'), 'MuseumPage');
+const PostsListPage = lazyPage(() => import('@/pages/client/PostsListPage'), 'PostsListPage');
+const PostDetailPage = lazyPage(() => import('@/pages/client/PostDetailPage'), 'PostDetailPage');
+
+/**
+ * Sau khi trang đầu vẽ xong, tải trước chunk Bộ sưu tập và Chi tiết lúc trình duyệt rảnh: đây là hai bước đi tiếp phổ biến
+ * nhất, nên chuyển trang vẫn tức thì. Không tải trước Tour (nặng hơn, chỉ cần khi khách chủ động mở 3D).
+ */
+function usePreloadPublicPages() {
+  useEffect(() => {
+    const preload = () => { CollectionPage.preload(); ExhibitDetailPage.preload(); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+}
+
+// Toàn bộ khu vực CMS tách khỏi bundle chính: khách tham quan không phải tải code quản trị.
+const AdminLayout = lazyPage(() => import('@/layouts/AdminLayout'), 'AdminLayout');
+const LoginPage = lazyPage(() => import('@/pages/admin/LoginPage'), 'LoginPage');
+const DashboardPage = lazyPage(() => import('@/pages/admin/DashboardPage'), 'DashboardPage');
+const RoomsPage = lazyPage(() => import('@/pages/admin/RoomsPage'), 'RoomsPage');
+const ExhibitsPage = lazyPage(() => import('@/pages/admin/ExhibitsPage'), 'ExhibitsPage');
+const ExhibitPreviewPage = lazyPage(() => import('@/pages/admin/ExhibitPreviewPage'), 'ExhibitPreviewPage');
+const MediaPage = lazyPage(() => import('@/pages/admin/MediaPage'), 'MediaPage');
+const UsersPage = lazyPage(() => import('@/pages/admin/UsersPage'), 'UsersPage');
+const RolesPage = lazyPage(() => import('@/pages/admin/RolesPage'), 'RolesPage');
+const PermissionMatrixPage = lazyPage(() => import('@/pages/admin/PermissionMatrixPage'), 'PermissionMatrixPage');
+const PermissionsPage = lazyPage(() => import('@/pages/admin/PermissionsPage'), 'PermissionsPage');
+const AuditPage = lazyPage(() => import('@/pages/admin/AuditPage'), 'AuditPage');
+const ModerationPage = lazyPage(() => import('@/pages/admin/ModerationPage'), 'ModerationPage');
+const ReportsPage = lazyPage(() => import('@/pages/admin/ReportsPage'), 'ReportsPage');
+const PostsPage = lazyPage(() => import('@/pages/admin/PostsPage'), 'PostsPage');
+const PostEditorPage = lazyPage(() => import('@/pages/admin/PostEditorPage'), 'PostEditorPage');
+const PostCommentsPage = lazyPage(() => import('@/pages/admin/PostCommentsPage'), 'PostCommentsPage');
+const TranslationsPage = lazyPage(() => import('@/pages/admin/TranslationsPage'), 'TranslationsPage');
+const ApiKeysPage = lazyPage(() => import('@/pages/admin/ApiKeysPage'), 'ApiKeysPage');
+const SettingsPage = lazyPage(() => import('@/pages/admin/SettingsPage'), 'SettingsPage');
+const RoomQrPrintPage = lazyPage(() => import('@/pages/admin/RoomQrPrintPage'), 'RoomQrPrintPage');
 
 /** Hiển thị khi tài khoản đăng nhập nhưng thiếu quyền xem màn hình quản trị. */
 function NoAccess() {
@@ -44,6 +73,7 @@ function NoAccess() {
 
 /** Bảng định tuyến toàn ứng dụng (public + admin). */
 export function AppRouter() {
+  usePreloadPublicPages();
   return (
     <Routes>
       {/* Client công khai */}
@@ -54,14 +84,16 @@ export function AppRouter() {
         <Route path="e/:exhibitId" element={<ExhibitShortLinkPage />} />
         <Route path="tour" element={<MuseumPage />} />
         <Route path="tour.html" element={<MuseumPage />} />
+        <Route path="posts" element={<PostsListPage />} />
+        <Route path="posts/:slug" element={<PostDetailPage />} />
       </Route>
 
       {/* Đăng nhập CMS (ngoài guard) */}
-      <Route path="/admin/login" element={<LoginPage />} />
+      <Route path="/admin/login" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
 
       {/* Khu vực quản trị (yêu cầu đăng nhập) */}
       <Route path="/admin" element={<RequireAuth />}>
-        <Route element={<AdminLayout />}>
+        <Route element={<Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>}>
           <Route index element={<DashboardPage />} />
           <Route
             path="rooms"
@@ -132,6 +164,31 @@ export function AppRouter() {
             element={
               <RequirePermission anyOf={[PERMISSIONS.REPORT_READ]} fallback={<NoAccess />}>
                 <ReportsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="posts"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.POST_READ]} fallback={<NoAccess />}>
+                <PostsPage />
+              </RequirePermission>
+            }
+          />
+          {/* `new` và `:id` dùng chung một route để lần lưu đầu (tạo bài) không dựng lại trình soạn thảo. */}
+          <Route
+            path="posts/:id"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.POST_READ]} fallback={<NoAccess />}>
+                <PostEditorPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="post-comments"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.COMMENT_MODERATE]} fallback={<NoAccess />}>
+                <PostCommentsPage />
               </RequirePermission>
             }
           />

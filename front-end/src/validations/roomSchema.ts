@@ -76,7 +76,13 @@ const exhibitSchema = z.object({
   // Media of the current published revision only; per-locale audio never falls back to another language.
   // The GLB uses the tour contract: a stable API route bound to this room/exhibit/version.
   model: publicModelSchema.nullable(),
-  image: mediaSchema.extend({ altText: bilingualSchema }).nullable(),
+  image: mediaSchema.extend({
+    altText: bilingualSchema,
+    // Ảnh thu nhỏ WebP (`<url>?w=<độ rộng>`); API cũ chưa có thì bỏ trống → chỉ dùng ảnh gốc.
+    width: z.number().int().positive().nullable().optional(),
+    height: z.number().int().positive().nullable().optional(),
+    variantWidths: z.array(z.number().int().positive()).optional(),
+  }).nullable(),
   audio: z.object({ vi: audioTrackSchema.nullable(), en: audioTrackSchema.nullable() }).nullable(),
   hotspots: z.array(z.object({
     id: z.string().uuid(), label: z.string(), body: z.string(),

@@ -17,18 +17,17 @@ function legalPlacements(y: number) {
 }
 
 describe('Rotunda shell around free-placement (legacy) exhibits', () => {
-  it.each([0, 0.5, 1])('every legal placement at y = %s m stays clear of wall, cornice and ceiling decoration', (y) => {
+  it.each([0, 0.5, 1, 1.66])('every legal placement at y = %s m stays clear of wall, cornice and ceiling decoration', (y) => {
     const placements = legalPlacements(y);
     expect(placements.length).toBeGreaterThan(5000);
     const blocked = placements.filter(display => !fitsRotundaClearance(getDisplayPhysicalBounds(display)));
     expect(blocked.map(display => `${display.model ? 'glb' : display.shape} @ ${display.position.join(',')}`)).toEqual([]);
   });
 
-  it('documents the remaining overlap: GLB raised more than ~1.37 m reaches the ceiling ring', () => {
-    // isDisplayOutsideRoom cho phép đỉnh mô hình tới 5 m; trần cũ (sườn 4,77 m) cũng chạm trong trường hợp này.
+  it('clears raised GLBs even at the old ceiling ring', () => {
     const raised = { model: { id: 'glb' } as never, shape: 'cube' as const, position: [0, 1.5, 0] as [number, number, number] };
     expect(isDisplayOutsideRoom(raised)).toBe(false);
-    expect(fitsRotundaClearance(getDisplayPhysicalBounds(raised))).toBe(false);
+    expect(fitsRotundaClearance(getDisplayPhysicalBounds(raised))).toBe(true);
     expect(fitsRotundaClearance(getDisplayPhysicalBounds({ ...raised, position: [0, 1.36, 0] }))).toBe(true);
   });
 });

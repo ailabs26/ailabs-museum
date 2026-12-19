@@ -59,26 +59,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastView({ toast }: { toast: ToastState }) {
   const theme = useTheme();
-  const bg =
-    toast.type === 'success'
-      ? theme.colors.primary
-      : toast.type === 'error'
-        ? theme.colors.danger
-        : theme.colors.text;
+  const colors = {
+    success: { backgroundColor: theme.colors.primary, color: theme.colors.primaryText },
+    error: { backgroundColor: theme.colors.danger, color: theme.colors.background },
+    info: { backgroundColor: theme.colors.text, color: theme.colors.background },
+  }[toast.type];
   return (
     <View pointerEvents="none" style={styles.wrap}>
       <View
         accessible
         accessibilityRole="alert"
         accessibilityLiveRegion="assertive"
-        style={[styles.toast, { backgroundColor: bg, borderRadius: theme.radius.md }]}
+        style={[styles.toast, { backgroundColor: colors.backgroundColor, borderRadius: theme.radius.md }]}
       >
-        <AppText variant="label" color="primaryText" style={{ textAlign: 'center' }}>
+        <AppText variant="label" style={{ color: colors.color, textAlign: 'center' }}>
           {toast.message}
         </AppText>
       </View>
     </View>
   );
+}
+
+/** Hook lấy API toast nếu đang nằm trong ToastProvider; trả null nếu ngoài provider. */
+export function useOptionalToast(): ToastApi | null {
+  return useContext(ToastContext);
 }
 
 /** Hook lấy API toast; ném lỗi nếu dùng ngoài ToastProvider. */

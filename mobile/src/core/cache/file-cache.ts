@@ -46,7 +46,16 @@ export interface GetFileOptions {
    */
   key?: string;
   headers?: Record<string, string>;
+  /** Tiến độ tải (byte); `total` = 0 khi máy chủ không báo độ dài. Chỉ gọi khi phải tải mới. */
+  onProgress?: (written: number, total: number) => void;
+  /**
+   * Hủy lần tải (ném `AbortError`). Lời gọi cùng khóa dùng chung một lần tải, nên hủy là hủy cho
+   * tất cả — chỉ truyền khi người dùng chủ động tải và tự quản lý việc hủy.
+   */
+  signal?: AbortSignal;
 }
+
+const abortError = () => Object.assign(new Error('Download cancelled.'), { name: 'AbortError' });
 
 interface IndexFile {
   version: 1;
@@ -122,16 +131,16 @@ export class FileCache {
     const id = entryId(options.kind, key);
     let pending = this.pending.get(id);
     if (!pending) {
-      pending = this.resolve(url, options.kind, key, options.headers).finally(() => this.pending.delete(id));
+      pending = this.resolve(url, options.kind, key, options).finally(() => this.pending.delete(id));
       this.pending.set(id, pending);
     }
     return pending;
   }
 
-  private async resolve(url: string, kind: CacheKind, key: string, headers?: Record<string, string>): Promise<CachedFileResult> {
+  private async resolve(url: string, kind: CacheKind, key: string, options: GetFileOptions): Promise<CachedFileResult> {
     const cached = await this.get(kind, key);
     if (cached) return { ...cached, fromCache: true };
-    return { ...(await this.download(url, kind, key, headers)), fromCache: false };
+    return { ...(await this.download(url, kind, key, options)), fromCache: false };
   }
 
   async remove(kind: CacheKind, key: string): Promise<void> {
@@ -176,19 +185,24 @@ export class FileCache {
     return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, stableUrl(url));
   }
 
-  private async download(url: string, kind: CacheKind, key: string, headers?: Record<string, string>): Promise<CachedFile> {
+  private async download(url: string, kind: CacheKind, key: string, { headers, onProgress, signal }: GetFileOptions): Promise<CachedFile> {
     const root = this.root as string;
     const dir = `${root}${kind}/`;
     const uri = `${dir}${key}${extensionOf(url)}`;
     const tmp = `${uri}.${this.now()}.part`;
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
     try {
-      let result: FileSystem.FileSystemDownloadResult;
+      if (signal?.aborted) throw abortError();
+      let result: FileSystem.FileSystemDownloadResult | undefined;
       try {
-        result = await FileSystem.downloadAsync(url, tmp, headers ? { headers } : undefined);
+        result = onProgress || signal
+          ? await this.downloadResumable(url, tmp, headers, onProgress, signal)
+          : await FileSystem.downloadAsync(url, tmp, headers ? { headers } : undefined);
       } catch {
-        throw new ApiException('Không tải được tệp — kiểm tra kết nối mạng', NETWORK_ERROR_STATUS);
+        throw signal?.aborted ? abortError() : new ApiException('Không tải được tệp — kiểm tra kết nối mạng', NETWORK_ERROR_STATUS);
       }
+      // `cancelAsync` làm `downloadAsync` trả undefined thay vì ném lỗi.
+      if (!result || signal?.aborted) throw abortError();
       if (result.status < 200 || result.status >= 300) {
         throw new ApiException(`Không tải được tệp (HTTP ${result.status})`, result.status);
       }
@@ -211,6 +225,26 @@ export class FileCache {
     });
     await this.enforceLimit(kind, key);
     return entry;
+  }
+
+  /** Tải có tiến độ và hủy được (createDownloadResumable), vẫn ghi vào file tạm như `downloadAsync`. */
+  private async downloadResumable(
+    url: string,
+    tmp: string,
+    headers: Record<string, string> | undefined,
+    onProgress: GetFileOptions['onProgress'],
+    signal: AbortSignal | undefined,
+  ): Promise<FileSystem.FileSystemDownloadResult | undefined> {
+    const task = FileSystem.createDownloadResumable(url, tmp, headers ? { headers } : {}, (progress) =>
+      onProgress?.(progress.totalBytesWritten, Math.max(0, progress.totalBytesExpectedToWrite)),
+    );
+    const cancel = () => void task.cancelAsync().catch(() => undefined);
+    signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      return await task.downloadAsync();
+    } finally {
+      signal?.removeEventListener('abort', cancel);
+    }
   }
 
   /** Xóa file ít dùng nhất của `kind` tới khi về dưới hạn mức; giữ file `keep` vừa tải. Trả số byte đã giải phóng. */

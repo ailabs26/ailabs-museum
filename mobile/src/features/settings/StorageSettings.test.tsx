@@ -32,7 +32,7 @@ async function open() {
     ),
   });
   jest.useRealTimers(); // renderRouter bật fake timers
-  await waitFor(() => expect(screen.getByText('4.0 MB')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('4,0 MB')).toBeTruthy());
 }
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -48,6 +48,8 @@ describe('StorageSettings', () => {
     client = createQueryClient();
     client.setQueryData(['rooms', 'list'], []);
     client.setQueryData(['session', 'me'], { id: 'u' });
+    client.setQueryDefaults(['visitor-search'], { meta: { persist: false } });
+    client.setQueryData(['visitor-search', 'vi', null, 'gốm'], []);
   });
   afterEach(() => {
     act(() => onlineManager.setOnline(true));
@@ -57,8 +59,9 @@ describe('StorageSettings', () => {
 
   it('cộng model của fileCache và glbCache; không đếm dữ liệu riêng của người dùng', async () => {
     await open();
-    expect(screen.getByText('1.0 MB')).toBeTruthy();
+    expect(screen.getByText('1,0 MB')).toBeTruthy();
     expect(screen.getByText('1 mục')).toBeTruthy();
+    expect(screen.getByText('Không đo được')).toBeTruthy();
   });
 
   it('cache khôi phục xong sau khi màn đã mở -> số mục cập nhật theo', async () => {
@@ -78,7 +81,7 @@ describe('StorageSettings', () => {
 
     press('Xóa Mô hình 3D');
     press('Xác nhận xóa Mô hình 3D');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Đã xóa mô hình 3d.'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Đã xóa Mô hình 3D.'));
     expect(screen.getByText('0 B')).toBeTruthy();
     expect(await fileCache.getUsage()).toMatchObject({ glb: { count: 0 }, audio: { count: 1 } });
     expect((await new ExpoFileSystemGlbCache().getStats()).entryCount).toBe(0);
@@ -92,6 +95,7 @@ describe('StorageSettings', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Đã xóa tất cả.'));
     expect(screen.getByText('0 mục')).toBeTruthy();
     expect(client.getQueryData(['session', 'me'])).toEqual({ id: 'u' });
+    expect(client.getQueryData(['visitor-search', 'vi', null, 'gốm'])).toEqual([]);
     expect(Image.clearDiskCache).toHaveBeenCalledTimes(1);
     expect((await fileCache.list()).length).toBe(0);
   });
@@ -103,6 +107,18 @@ describe('StorageSettings', () => {
     press('Xác nhận xóa tất cả');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Không xóa được: Hình ảnh.'));
     expect((await fileCache.list()).length).toBe(0);
+  });
+
+  it('ignores two synchronous confirm events while the cache batch is pending', async () => {
+    await open();
+    press('Xóa tất cả');
+    const confirm = screen.getByRole('button', { name: 'Xác nhận xóa tất cả' });
+    act(() => {
+      fireEvent.press(confirm);
+      fireEvent.press(confirm);
+    });
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Đã xóa tất cả.'));
+    expect(Image.clearDiskCache).toHaveBeenCalledTimes(1);
   });
 
   it('formatBytes', () => {

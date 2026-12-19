@@ -1,4 +1,5 @@
 import { Media, MediaKind, MediaProcessingState } from '../entities/media.entity';
+import { variantWidths } from '../services/image-variant.utils';
 
 export interface MediaResponse {
   id: string;
@@ -16,6 +17,11 @@ export interface MediaResponse {
   license: string | null;
   createdById: string | null;
   createdAt: Date;
+  /** Kích thước ảnh gốc; `null` với media không phải ảnh hoặc chưa xử lý ảnh thu nhỏ. */
+  width: number | null;
+  height: number | null;
+  /** Độ rộng ảnh thu nhỏ WebP có sẵn qua `<url>&w=<độ rộng>` (tăng dần; rỗng = chỉ có ảnh gốc). */
+  variantWidths: number[];
 }
 
 /** Ánh xạ entity → response; không lộ `storageKey` (chi tiết lưu trữ nội bộ). */
@@ -36,5 +42,8 @@ export function toMediaResponse(media: Media, url: string | null): MediaResponse
     license: media.license ?? null,
     createdById: media.createdById ?? null,
     createdAt: media.createdAt,
+    width: media.width ?? null,
+    height: media.height ?? null,
+    variantWidths: variantWidths(media.variants),
   };
 }

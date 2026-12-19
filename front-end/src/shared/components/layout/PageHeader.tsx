@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import { Group, Stack, Text, Title } from '@mantine/core';
+import { Group, Text, Title } from '@mantine/core';
+import classes from './PageHeader.module.css';
 
 export interface PageHeaderProps {
   title: string;
@@ -12,16 +13,16 @@ export interface PageHeaderProps {
 /** Tiêu đề trang chuẩn cho các màn hình Admin. */
 export function PageHeader({ title, description, actions, titleRef }: PageHeaderProps) {
   return (
-    <Group justify="space-between" align="flex-end" mb="lg" wrap="wrap">
-      <Stack gap={2}>
-        <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} order={2}>{title}</Title>
+    <header className={classes.header} data-motion="panel">
+      <div className={classes.copy}>
+        <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} order={2} className={classes.title}>{title}</Title>
         {description && (
           <Text c="dimmed" size="sm">
             {description}
           </Text>
         )}
-      </Stack>
-      {actions && <Group>{actions}</Group>}
-    </Group>
+      </div>
+      {actions && <Group className={classes.actions} gap="xs">{actions}</Group>}
+    </header>
   );
 }

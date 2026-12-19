@@ -1,4 +1,4 @@
-import { selectMuseumExhibit } from './fixtures/museumUi';
+import { selectMuseumExhibit, tourRoomCard } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { roomDetailSchema, roomListSchema, roomResponseSchema } from '../src/validations/roomSchema';
 import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
@@ -14,9 +14,9 @@ test('live public API content reaches the tour without intercepts or sample subs
     await expect(page.getByText('Chưa có phòng trưng bày công khai.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toHaveCount(0);
   } else {
-    await expect(page.getByLabel('Chọn phòng trưng bày')).toHaveValue(rooms[0].slug);
+    await expect(tourRoomCard(page, rooms[0].name)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(rooms[0].name);
+    await expect(page.getByRole('heading', { level: 2, name: rooms[0].name, exact: true })).toBeVisible();
     const detailResponse = await page.request.get(`http://localhost:3001/api/rooms/${encodeURIComponent(rooms[0].slug)}`);
     expect(detailResponse.status()).toBe(200);
     const detail = roomResponseSchema(roomDetailSchema).parse(await detailResponse.json()).data;

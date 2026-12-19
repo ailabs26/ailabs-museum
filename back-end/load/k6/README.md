@@ -63,13 +63,14 @@ Exit code khác 0 khi có ngưỡng trượt, nên dùng được làm gate tron
 
 | Trọng số | Tag `endpoint` | Request |
 |---|---|---|
-| 25 | `room_detail` | `GET /rooms/:slug?lang=` (phòng + hiện vật + hotspot) |
-| 20 | `rooms_list` | `GET /rooms?lang=` |
+| 32 | `room_detail` | `GET /rooms/:slug?lang=` (phòng + hiện vật + hotspot) |
+| 28 | `rooms_list` | `GET /rooms?lang=` |
 | 20 | `search` | `GET /rooms/search?q=&page=1..3&pageSize=12&lang=` (có từ khóa không khớp, có duyệt không từ khóa) |
 | 12 | `ui_translations` | `GET /public/translations?locale=` |
-| 8 | `public_rooms_list` | `GET /public/rooms?lang=` |
 | 8 | `exhibit_location` | `GET /public/exhibits/:id/location` (liên kết QR) |
-| 7 | `public_room_detail` | `GET /public/rooms/:slug?lang=` |
+
+`/public/rooms*` đã bị gỡ (10/12/2026, trùng `/rooms*`, front-end không gọi); trọng số của nó dồn vào `rooms_list`/`room_detail`,
+nên kết quả trước ngày này không so trực tiếp được (`room_detail` nặng hơn `/public/rooms/:slug`).
 
 Ngôn ngữ: ~60% `vi`, còn lại rải đều 6 locale. Mỗi response phải là HTTP 200 với envelope `success: true`.
 Ngưỡng áp cho tổng **và từng endpoint**. Summary in thêm số response 429 / 5xx / mã khác.

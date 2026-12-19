@@ -1,0 +1,10 @@
+services:
+  backend:
+    image: ghcr.io/ailabs26/aura-backend@${BACKEND_DIGEST:?Missing backend digest}
+    environment:
+      DATABASE_SSL: "true"
+      MEDIA_STORAGE_DRIVER: supabase
+  frontend:
+    image: ghcr.io/ailabs26/aura-frontend@${FRONTEND_DIGEST:?Missing frontend digest}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8081"

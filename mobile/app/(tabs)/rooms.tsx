@@ -1,79 +1,72 @@
-import { Link } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Screen } from '@/components/layout/Screen';
-import { useTheme } from '@/theme/ThemeProvider';
+import { RefreshControl, ScrollView } from 'react-native';
+import { isFeatureEnabled } from '@/config/env';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
+import { CataloguePageHeader, CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { localizeRoom } from '@/features/catalogue/localizeContent';
+import { RoomCard } from '@/features/catalogue/RoomCard';
+import { isWaitingForNetwork, useRoomsQuery } from '@/features/catalogue/room-queries';
 import { OfflineRoomButton } from '@/features/offline/OfflineRoomButton';
-import {
-  OFFLINE_NOT_CACHED_MESSAGE,
-  isWaitingForNetwork,
-  useRoomsQuery,
-} from '@/features/catalogue/room-queries';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function RoomsScreen() {
-  const theme = useTheme();
-  // Qua react-query: danh sách đã tải được lưu cache và vẫn hiện khi mất mạng (MOB-E12-01).
+  const { locale, t } = useI18n();
   const query = useRoomsQuery();
   const rooms = query.data ?? [];
-  const loading = query.data === undefined && query.isFetching;
-  const error =
-    query.data || loading
-      ? null
-      : isWaitingForNetwork(query)
-        ? OFFLINE_NOT_CACHED_MESSAGE
-        : query.isError
-          ? query.error.message || 'Không tải được danh sách phòng.'
-          : null;
+  const canVisit3d = isFeatureEnabled('scene3d');
+  const theme = useCatalogueTheme();
+  const { refreshing, onRefresh } = usePullRefresh(query.refetch);
+  let feedback;
+  if (isWaitingForNetwork(query)) {
+    feedback = <CatalogueFeedback kind="offline"
+      title={t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')}
+    />;
+  } else if (query.isPending) {
+    feedback = <CatalogueFeedback kind="loading" skeleton="room"
+      title={t('ui.rooms.loading', 'Đang tải danh sách phòng…')} />;
+  } else if (query.data === undefined && query.isError) {
+    feedback = <CatalogueFeedback kind="error"
+      title={t('ui.rooms.load-error', 'Không tải được danh sách phòng')}
+      description={t('ui.common.load-failed-detail', 'Vui lòng kiểm tra kết nối rồi thử lại.')}
+      onRetry={() => void query.refetch()}
+    />;
+  } else if (rooms.length === 0) {
+    feedback = <CatalogueFeedback kind="empty" title={t('ui.rooms.empty', 'Chưa có phòng trưng bày công khai.')} />;
+  }
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-        <Text
-          accessibilityRole="header"
-          style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700' }}
-        >
-          Danh sách phòng
-        </Text>
-        {loading ? (
-          <ActivityIndicator
-            accessibilityLabel="Đang tải danh sách phòng"
-            color={theme.colors.primary}
-          />
-        ) : null}
-        {error ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
-              {error}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={() => void query.refetch()}>
-              <Text style={{ color: theme.colors.primary }}>Thử lại</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {!loading && !error && rooms.length === 0 ? (
-          <Text style={{ color: theme.colors.textMuted }}>Chưa có phòng trưng bày công khai.</Text>
-        ) : null}
-        {!loading && !error
-          ? rooms.map((room) => (
-              <View key={room.id}>
-                <Link
-                  href={{ pathname: '/room/[slug]', params: { slug: room.slug } }}
-                  accessibilityRole="link"
-                  style={{ color: theme.colors.primary, fontSize: theme.fontSize.md }}
-                >
-                  {room.name}
-                </Link>
-                <Link
-                  href={{ pathname: '/catalogue/[slug]', params: { slug: room.slug } }}
-                  accessibilityRole="link"
-                  style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm }}
-                >
-                  Xem danh sách hiện vật
-                </Link>
-                <OfflineRoomButton slug={room.slug} name={room.name} />
-              </View>
-            ))
-          : null}
+    <CatalogueSurface>
+      <ScrollView
+        testID="rooms-scroll"
+        contentContainerStyle={{ gap: 20, padding: 16, paddingBottom: 32 }}
+        refreshControl={(
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()}
+            tintColor={theme.bronze} colors={[theme.action]}
+            title={t('ui.mobile.common.pull-refresh', 'Kéo để làm mới')} />
+        )}
+      >
+        <CataloguePageHeader
+          testID="rooms-heading"
+          eyebrow="Aura Museum"
+          title={t('ui.mobile.rooms.heading', 'Danh sách phòng')}
+          description={t('ui.mobile.rooms.intro', 'Chọn một phòng để bắt đầu hành trình khám phá.')}
+        />
+        {feedback}
+        {rooms.map((room) => {
+          const localized = localizeRoom(room, locale);
+          return (
+            <RoomCard
+              key={room.id}
+              room={localized}
+              show3d={canVisit3d}
+              renderOfflineControl={(style) => (
+                <OfflineRoomButton slug={room.slug} name={localized.name} containerStyle={style} />
+              )}
+            />
+          );
+        })}
       </ScrollView>
-    </Screen>
+    </CatalogueSurface>
   );
 }

@@ -79,7 +79,8 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
 export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
   private readonly cacheDir: string;
   private readonly indexPath: string;
-  private readonly maxBytes: number;
+  private maxBytes: number;
+  private pending: Promise<void> = Promise.resolve();
 
   constructor(options: { baseDir?: string; maxBytes?: number } = {}) {
     const root = options.baseDir ?? FileSystem.cacheDirectory ?? '';
@@ -87,6 +88,18 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
     this.cacheDir = `${normalizedRoot}aura-glb-cache/`;
     this.indexPath = `${this.cacheDir}${INDEX_FILENAME}`;
     this.maxBytes = Math.max(1024, options.maxBytes ?? DEFAULT_MAX_CACHE_BYTES);
+  }
+
+  /** Hạn mức mới áp dụng ở lần ghi kế tiếp theo chính sách LRU của cache. */
+  setMaxBytes(maxBytes: number): void {
+    this.maxBytes = Math.max(1024, maxBytes);
+  }
+
+  // Loader, prefetch, AR and Settings share one on-disk LRU index.
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.pending.then(operation);
+    this.pending = result.then(() => undefined, () => undefined);
+    return result;
   }
 
   private fileUri(checksumSha256: string): string {
@@ -131,7 +144,11 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
     });
   }
 
-  async getBuffer(checksumSha256: string): Promise<ArrayBuffer | null> {
+  getBuffer(checksumSha256: string): Promise<ArrayBuffer | null> {
+    return this.enqueue(() => this.readBuffer(checksumSha256));
+  }
+
+  private async readBuffer(checksumSha256: string): Promise<ArrayBuffer | null> {
     assertValidChecksum(checksumSha256);
     const uri = this.fileUri(checksumSha256);
     try {
@@ -151,7 +168,7 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
       await this.writeIndex(index);
       return buffer;
     } catch {
-      await this.remove(checksumSha256);
+      await this.deleteEntry(checksumSha256);
       return null;
     }
   }
@@ -162,7 +179,11 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
     return info.exists && info.size === sizeBytes;
   }
 
-  async putBuffer(checksumSha256: string, buffer: ArrayBuffer): Promise<CachedGlbEntry> {
+  putBuffer(checksumSha256: string, buffer: ArrayBuffer): Promise<CachedGlbEntry> {
+    return this.enqueue(() => this.writeBuffer(checksumSha256, buffer));
+  }
+
+  private async writeBuffer(checksumSha256: string, buffer: ArrayBuffer): Promise<CachedGlbEntry> {
     assertValidChecksum(checksumSha256);
     await this.ensureDir();
     const uri = this.fileUri(checksumSha256);
@@ -200,7 +221,11 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
     }
   }
 
-  async remove(checksumSha256: string): Promise<void> {
+  remove(checksumSha256: string): Promise<void> {
+    return this.enqueue(() => this.deleteEntry(checksumSha256));
+  }
+
+  private async deleteEntry(checksumSha256: string): Promise<void> {
     assertValidChecksum(checksumSha256);
     const uri = this.fileUri(checksumSha256);
     await FileSystem.deleteAsync(uri, { idempotent: true });
@@ -212,10 +237,11 @@ export class ExpoFileSystemGlbCache implements GlbCacheAdapter {
   }
 
   async clear(): Promise<void> {
-    await FileSystem.deleteAsync(this.cacheDir, { idempotent: true });
+    await this.enqueue(() => FileSystem.deleteAsync(this.cacheDir, { idempotent: true }));
   }
 
   async getStats(): Promise<GlbCacheStats> {
+    await this.pending;
     const index = await this.readIndex();
     const list = Object.values(index.entries);
     return {
@@ -291,3 +317,5 @@ export class InMemoryGlbCache implements GlbCacheAdapter {
     };
   }
 }
+
+export const sharedGlbCache = new ExpoFileSystemGlbCache();

@@ -1,9 +1,10 @@
 import { Readable } from 'node:stream';
 import { Injectable } from '@nestjs/common';
-import { Media } from '../entities/media.entity';
+import { Media, MediaKind } from '../entities/media.entity';
 import { MediaRepository } from '../repositories/media.repository';
 import { ByteRange } from '../storage/media-storage-driver';
-import { MediaStorageService } from './media-storage.service';
+import { pickImageVariant } from './image-variant.utils';
+import { imageVariantKey, MediaStorageService } from './media-storage.service';
 import { MediaUrlService } from './media-url.service';
 
 /** Thư mục con hợp lệ trong vùng public — khớp `MediaStorageService.createKey`. */
@@ -18,6 +19,16 @@ export interface MediaDeliveryRequest {
   /** Tham số `exp` / `sig` của URL đã ký (nếu có). */
   expires?: unknown;
   signature?: unknown;
+}
+
+/** Một file cụ thể có thể gửi cho request: file gốc hoặc một ảnh thu nhỏ của nó. */
+export interface DeliveryFile {
+  storageKey: string;
+  sizeBytes: number;
+  contentType: string;
+  etag: string;
+  /** Độ rộng ảnh thu nhỏ; `null` = file gốc. */
+  variantWidth: number | null;
 }
 
 export interface MediaDelivery {
@@ -66,8 +77,33 @@ export class MediaDeliveryService {
     return { media, viaSignature };
   }
 
-  /** Mở luồng đọc file của media đã được `resolve` cho phép; `null` nếu file không còn. */
-  open(media: Media, range?: ByteRange): Promise<Readable | null> {
-    return this.storage.openPublic(media.storageKey, range);
+  /**
+   * File gửi cho media đã được `resolve` cho phép, theo thứ tự ưu tiên: ảnh thu nhỏ hợp với `?w=` (nếu có)
+   * rồi tới file gốc làm phương án dự phòng khi file thu nhỏ không còn trong kho. Quyền xem luôn xét theo
+   * media gốc, nên Ẩn/Gỡ xuất bản có hiệu lực cho mọi bản thu nhỏ của nó.
+   */
+  files(media: Media, requestedWidth?: unknown): DeliveryFile[] {
+    const original: DeliveryFile = {
+      storageKey: media.storageKey,
+      sizeBytes: Number(media.sizeBytes),
+      contentType: media.kind === MediaKind.SUBTITLE ? 'text/vtt; charset=utf-8' : media.mimeType,
+      etag: `"${media.checksumSha256}"`,
+      variantWidth: null,
+    };
+    const width = media.kind === MediaKind.IMAGE ? pickImageVariant(media.variants, requestedWidth) : null;
+    if (width === null) return [original];
+    return [{
+      storageKey: imageVariantKey(media.storageKey, width),
+      sizeBytes: media.variants[String(width)],
+      contentType: 'image/webp',
+      // Bản thu nhỏ suy ra tất định từ file gốc + độ rộng.
+      etag: `"${media.checksumSha256}-w${width}"`,
+      variantWidth: width,
+    }, original];
+  }
+
+  /** Mở luồng đọc một file của `files()`; `null` nếu file không còn. */
+  open(file: DeliveryFile, range?: ByteRange): Promise<Readable | null> {
+    return this.storage.openPublic(file.storageKey, range);
   }
 }

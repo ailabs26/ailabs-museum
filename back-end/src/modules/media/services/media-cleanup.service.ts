@@ -5,7 +5,7 @@ import { Cron } from '@nestjs/schedule';
 import { TransactionManager } from '../../../common/database/transaction.manager';
 import { AuditService } from '../../audit/services/audit.service';
 import { MediaRepository } from '../repositories/media.repository';
-import { MediaStorageService } from './media-storage.service';
+import { imageVariantKey, MediaStorageService } from './media-storage.service';
 
 export type MediaCleanupMode = 'off' | 'dry-run' | 'on';
 
@@ -29,7 +29,8 @@ export interface MediaCleanupReport {
  * Dọn media mồ côi hằng đêm:
  * 1. Media xóa mềm quá `trashRetentionDays` và không revision nào tham chiếu → xóa bản ghi (ghi audit `media.purge`) rồi
  *    xóa file. Xóa file lỗi thì file đó thành loại 2 và được dọn ở lần sau.
- * 2. File do media quản lý (đúng mẫu key) nhưng không có bản ghi và cũ hơn 24 giờ → xóa (upload dở dang).
+ * 2. File do media quản lý (đúng mẫu key) nhưng không có bản ghi và cũ hơn 24 giờ → xóa (upload dở dang). Ảnh thu
+ *    nhỏ (`<key gốc>.w<px>.webp`) tính theo bản ghi của ảnh gốc.
  */
 @Injectable()
 export class MediaCleanupService {
@@ -79,10 +80,13 @@ export class MediaCleanupService {
           actorId: null, action: 'media.purge', resourceType: 'media', resourceId: row.id, requestId,
           reason: JSON.stringify({ storageKey: row.storageKey, retentionDays }),
         });
-        await this.storage.remove(row.storageKey).catch((error: Error) => {
-          report.errors++;
-          this.logger.warn(`Đã xóa bản ghi media ${row.id} nhưng chưa xóa được file ${row.storageKey}: ${error.message}`);
-        });
+        const keys = [...Object.keys(row.variants ?? {}).map((width) => imageVariantKey(row.storageKey, Number(width))), row.storageKey];
+        for (const key of keys) {
+          await this.storage.remove(key).catch((error: Error) => {
+            report.errors++;
+            this.logger.warn(`Đã xóa bản ghi media ${row.id} nhưng chưa xóa được file ${key}: ${error.message}`);
+          });
+        }
       }
       if (removed.length < PURGE_BATCH) return;
     }
@@ -91,8 +95,9 @@ export class MediaCleanupService {
   private async removeOrphanFiles(olderThan: Date, mode: 'dry-run' | 'on', report: MediaCleanupReport): Promise<void> {
     let batch: string[] = [];
     const flush = async () => {
-      const existing = await this.media.findExistingStorageKeys(batch);
-      for (const key of batch.filter((candidate) => !existing.has(candidate))) {
+      // Ảnh thu nhỏ thuộc về bản ghi của ảnh gốc: tra theo key gốc.
+      const existing = await this.media.findExistingStorageKeys([...new Set(batch.map((key) => this.storage.ownerKey(key)))]);
+      for (const key of batch.filter((candidate) => !existing.has(this.storage.ownerKey(candidate)))) {
         report.orphanFiles++;
         if (mode === 'on') {
           await this.storage.remove(key).catch((error: Error) => {

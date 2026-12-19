@@ -9,6 +9,53 @@ import { PUBLIC_UI_STRINGS } from './public-ui-strings';
 import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
+const MOBILE_ROOT = join(__dirname, '../../../../mobile');
+const MOBILE_VISITOR_FILES = [
+  'app/room/[slug].tsx',
+  'app/+not-found.tsx',
+  'src/features/navigation/LinkFeedback.tsx',
+  'app/(tabs)/_layout.tsx',
+  'src/features/home/HomeHero.tsx',
+  'src/features/home/HomeFeedback.tsx',
+  'src/features/home/HomeRoomsSection.tsx',
+  'src/features/home/HomeFeaturedSection.tsx',
+  'src/features/home/HomeExperienceSection.tsx',
+  'src/features/home/HomeTopBar.tsx',
+  'src/features/home/HomeContinueSection.tsx',
+  'app/_layout.tsx',
+  'app/(tabs)/rooms.tsx',
+  'app/(tabs)/settings.tsx',
+  'src/features/search/SearchScreen.tsx',
+  'src/features/search/SearchRoomFilter.tsx',
+  'src/features/search/SearchResultCard.tsx',
+  'src/features/settings/StorageSettings.tsx',
+  'src/features/settings/AppearanceSettings.tsx',
+  'src/features/settings/AboutSettings.tsx',
+  'app/catalogue/[slug].tsx',
+  'src/features/catalogue/CatalogueFeedback.tsx',
+  'src/features/catalogue/ExhibitCatalogueCard.tsx',
+  'src/features/catalogue/RoomCard.tsx',
+  'src/features/catalogue/CatalogueFilterBar.tsx',
+  'app/report/[exhibitId].tsx',
+  'src/features/catalogue/ExhibitDetailView.tsx',
+  'src/features/catalogue/ExhibitDetailMedia.tsx',
+  'src/features/catalogue/ExhibitStorySection.tsx',
+  'src/features/catalogue/AudioGuidePlayer.tsx',
+  'src/features/catalogue/ExhibitHeroActions.tsx',
+  'src/features/catalogue/ExhibitHotspotHighlights.tsx',
+  'src/features/catalogue/RelatedExhibits.tsx',
+  'src/features/audio/MiniAudioBar.tsx',
+  'src/features/qr/QrScannerScreen.tsx',
+  'src/features/saved/SavedScreen.tsx',
+  'src/features/settings/PreferencesSettings.tsx',
+  'src/features/settings/SavedShortcut.tsx',
+  'src/features/catalogue/ImageViewerModal.tsx',
+  'src/features/catalogue/ContentReportForm.tsx',
+  'src/features/tour/GuidedTourBar.tsx',
+  'src/features/scene3d/GalleryRoomView.tsx',
+  'src/features/offline/OfflineRoomButton.tsx',
+  'src/components/feedback/OfflineBanner.tsx',
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -40,12 +87,19 @@ const parameters = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match
 describe('PUBLIC_UI_STRINGS', () => {
   const byKey = new Map(PUBLIC_UI_STRINGS.map((item) => [item.namespace, item]));
 
-  it('mọi chuỗi trong code có trong seed, và bản vi trùng chữ dự phòng', () => {
+  it('seed chứa các khóa UI với bản VI hoặc tham số khớp câu dự phòng', () => {
     const used = usedStrings();
     assert.ok(used.size > 0, 'phải quét được chuỗi trong front-end');
     for (const [key, fallback] of used) {
-      assert.ok(byKey.has(key), `thiếu trong seed: ${key}`);
-      assert.equal(byKey.get(key)?.values.vi, fallback, `lệch tiếng Việt: ${key}`);
+      const seeded = byKey.get(key);
+      assert.ok(seeded, `thiếu trong seed: ${key}`);
+      const interpolations = /\$\{[^}]+\}/g;
+      if (fallback.match(interpolations)) {
+        // Phần được nội suy từ locale không phải chữ VI cố định trong mã nguồn.
+        assert.deepEqual(parameters(seeded.values.vi), parameters(fallback.replace(interpolations, '')), `lệch tham số: ${key}`);
+      } else {
+        assert.equal(seeded.values.vi, fallback, `lệch tiếng Việt: ${key}`);
+      }
     }
   });
 
@@ -55,6 +109,31 @@ describe('PUBLIC_UI_STRINGS', () => {
       for (const locale of SUPPORTED_LOCALES) {
         assert.ok(values[locale]?.trim(), `${namespace} thiếu ${locale}`);
         assert.deepEqual(parameters(values[locale]), parameters(values.vi), `${namespace} lệch tham số ở ${locale}`);
+      }
+    }
+  });
+});
+
+describe('Mobile visitor UI seed coverage', () => {
+  it('seeds literal visitor labels in all six locales with matching fallbacks', () => {
+    const seeded = new Map(PUBLIC_UI_STRINGS.map((entry) => [entry.namespace, entry.values]));
+    assert.equal(seeded.size, PUBLIC_UI_STRINGS.length, 'duplicate seed key');
+    const fallbacks = usedStrings();
+    for (const file of MOBILE_VISITOR_FILES) {
+      const source = readFileSync(join(MOBILE_ROOT, file), 'utf8');
+      const strings = [...source.matchAll(/\b(?:t|latestT\.current)\(\s*'(ui\.[\w.-]+)'\s*,\s*'([^']*)'/g)];
+      assert.ok(strings.length > 0, `no literal UI labels found in ${file}`);
+      for (const [, key, value] of strings) {
+        const fallback = value.replace(/\\n/g, '\n');
+        if (fallbacks.has(key)) assert.equal(fallback, fallbacks.get(key), `${file}: conflicting fallback for ${key}`);
+        fallbacks.set(key, fallback);
+        const values = seeded.get(key);
+        assert.ok(values, `${file}: missing seed for ${key}`);
+        assert.equal(values.vi, fallback, `${file}: mismatched Vietnamese fallback for ${key}`);
+        for (const locale of SUPPORTED_LOCALES) {
+          assert.ok(values[locale]?.trim(), `${key}: missing ${locale}`);
+          assert.deepEqual(parameters(values[locale]), parameters(fallback), `${key}: mismatched parameters in ${locale}`);
+        }
       }
     }
   });
@@ -84,6 +163,12 @@ describe('seedPublicUiStrings', () => {
     assert.equal(saved.find((item) => item.namespace === 'ui.a')?.values?.vi, 'Admin sửa');
     assert.equal(saved.find((item) => item.namespace === 'ui.a')?.values?.ko, '안녕하세요');
     assert.equal(saved.find((item) => item.namespace === 'ui.b')?.category, 'ui');
+  });
+
+  it('dryRun đếm chuỗi thiếu nhưng không ghi', async () => {
+    const { repo, saved } = repoWith([{ namespace: 'ui.a', values: { vi: 'Xin chào' } }]);
+    assert.deepEqual(await seedPublicUiStrings(repo, strings, { dryRun: true }), { created: 1, updated: 1 });
+    assert.equal(saved.length, 0);
   });
 
   it('chạy lại khi đã đủ thì không ghi gì', async () => {

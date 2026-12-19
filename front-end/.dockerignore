@@ -1,0 +1,25 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!postcss.config.cjs
+!vite.config.ts
+!nginx.conf
+!index.html
+!tour.html
+!public/
+!public/**
+!src/
+!src/**
+# Test không vào image: tsc -b lúc dựng image chỉ cần mã app (job Front-end của CI vẫn kiểm kiểu cả test).
+src/**/*.test.ts
+src/**/*.test.tsx
+!tests/fixtures/*.ts
+**/.env*
+**/*.pem
+**/*.key
+**/*.log
+**/node_modules
+**/.git

@@ -1,11 +1,42 @@
-.dockWrap { position: absolute; inset-inline: 12px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 3; display: flex; justify-content: center; pointer-events: none; }
-.dock { display: flex; gap: 4px; margin: 0; padding: 6px; list-style: none; max-width: min(820px, 100%); overflow-x: auto; scrollbar-width: thin; border: 1px solid #bdab8d70; border-radius: 12px; background: #f7f3eaf2; box-shadow: 0 8px 36px #0003; backdrop-filter: blur(12px); pointer-events: auto; }
-.item { flex-shrink: 0; }
-.btn { display: flex; gap: 10px; align-items: center; min-width: 76px; min-height: 48px; max-width: 180px; padding: 8px 14px; border: 1px solid transparent; border-radius: 7px; color: #3b4035; background: transparent; font: inherit; cursor: pointer; transition: background .15s; }
-.btn:hover { background: #e8dfcd; }
-.btn:focus-visible { outline: 2px solid #805e2c; outline-offset: -3px; }
-.btnActive { background: #313c34; color: #f4e8ce; border-color: #b9975c; }
-.num { font: 15px Georgia, serif; opacity: .8; }
-.name { font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tip { display: none; }
-@media (max-width: 600px) { .dockWrap { bottom: max(12px, env(safe-area-inset-bottom)); } .dock { gap: 0; padding: 4px; } .btn { min-width: 60px; max-width: 100px; padding: 6px 8px; flex-direction: column; gap: 2px; } .name { max-width: 80px; font-size: 10px; } }
+.dockWrap {
+  position: absolute; z-index: 3; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; width: min(890px, calc(100% - 324px)); border-radius: 12px; border: 1px solid var(--hud-stroke, #a78a5f);
+  background: var(--hud-glass, #201c18e8); backdrop-filter: blur(16px); box-shadow: 0 8px 32px #130c0659;
+}
+.dock { display: flex; width: 100%; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.item { flex: 1 0 20%; min-width: 0; scroll-snap-align: start; }
+.btn, .arrow { border: 0; color: #fff8ea; background: none; font: inherit; cursor: pointer; }
+.btn { position: relative; display: grid; grid-template-rows: 38px auto; justify-items: center; align-items: center; gap: 2px; width: 100%; height: 100%; min-height: 80px; padding: 6px 9px; border-radius: 9px; }
+.item + .item { border-left: 1px solid #ffe1ab33; }
+.btn:hover, .arrow:hover { background: #f6daad1c; }
+.btn[aria-pressed='true'] { background: linear-gradient(#95704544, #25645c66); box-shadow: inset 0 0 0 2px #ffe2a2, inset 0 0 16px #f9ce7d36; }
+.dockWrap button:focus-visible { outline: 3px solid #9df6dd; outline-offset: -4px; }
+.num { display: flex; align-items: center; position: absolute; top: 8px; left: 10px; font: 13px Georgia, serif; color: #ebce99; }
+.thumb { width: 52px; height: 38px; overflow: hidden; border-radius: 4px; }
+.thumb img { height: 100%; }
+.thumb > div { background: transparent; min-height: 0; height: 38px; padding: 0; }
+.thumb > div > div, .thumb > div::before { display: none; }
+.thumb [data-shape] { animation: none; transform: scale(.64); }
+.name { font-size: 12px; font-weight: 550; line-height: 1.22; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.arrow { display: grid; place-items: center; flex: 0 0 44px; }
+.dockWrap[data-overflow='false'] .arrow { display: none; }
+@media (prefers-reduced-motion: no-preference) { .dock { scroll-behavior: smooth; } }
+@media (max-width: 1020px) {
+  .dockWrap { max-width: none; width: calc(100% - 28px); bottom: max(10px, env(safe-area-inset-bottom)); }
+  .item { flex: 1 0 max(116px, 20%); }
+  .btn { min-height: 68px; grid-template-rows: 30px auto; padding: 5px; }
+  .num { font-size: 11px; left: 7px; }
+  .name { font-size: 11px; }
+  .thumb { width: 42px; height: 30px; }
+}
+@media (max-width: 672px) {
+  .dockWrap[data-overflow] .arrow { display: grid; flex-basis: 32px; padding: 0; }
+  .item { flex-basis: 50%; }
+}
+@media (max-width: 360px) { .dockWrap[data-overflow] .arrow { display: none; } }
+@media (max-height: 500px) {
+  .dockWrap { max-width: calc(100% - 232px); }
+  .item { flex-basis: max(110px, 33.333%); }
+  .dockWrap[data-overflow] .arrow { display: grid; flex-basis: 32px; padding: 0; }
+  .btn { min-height: 62px; }
+}

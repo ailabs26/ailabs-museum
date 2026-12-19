@@ -1,3 +1,4 @@
+import { sortForTour } from '../tour/tourOrder';
 import {
   EXHIBIT_LABEL_SIZE,
   EXHIBIT_PLINTH_SIZE,
@@ -159,11 +160,7 @@ export function mapRoomDisplays(
   room: Pick<PublicRoomPayload, 'id' | 'exhibits'>,
   locale: 'vi' | 'en' | 'fr' | 'zh' | 'ko' | 'ja' = 'vi',
 ): MuseumDisplay[] {
-  const sorted = [...room.exhibits].sort(
-    (left, right) =>
-      left.displayOrder - right.displayOrder ||
-      (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
-  );
+  const sorted = sortForTour(room.exhibits);
   const hasModels = sorted.some((exhibit) => Boolean(exhibit.model));
   const columns = hasModels
     ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(sorted.length))))
@@ -201,6 +198,7 @@ export function mapRoomDisplays(
         id: source.id,
         revisionId: source.revisionId,
         roomId: room.id,
+        displayOrder: source.displayOrder,
         title,
         description,
         position,

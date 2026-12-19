@@ -155,14 +155,11 @@ export function GlbArtifactView({
             <Text style={styles.loadingText}>Đang kiểm tra bộ nhớ đệm và giải mã GLB...</Text>
           </View>
         ) : state.status === 'error' ? (
-          <View
-            accessible
-            accessibilityRole="alert"
-            testID="glb-error-view"
-            style={styles.centerBox}
-          >
+          <View testID="glb-error-view" style={styles.centerBox}>
             <Text style={styles.errorTitle}>Không thể hiển thị mô hình 3D</Text>
-            <Text style={styles.errorMessage}>{state.message}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorMessage}>
+              {state.message}
+            </Text>
             {state.retryAfterSeconds !== undefined ? (
               <Text style={styles.errorHint}>
                 Vui lòng thử lại sau khoảng {state.retryAfterSeconds} giây.
@@ -175,7 +172,7 @@ export function GlbArtifactView({
                 onPress={() => setAttempt((prev) => prev + 1)}
                 style={[styles.actionButton, { backgroundColor: theme.colors.primary }]}
               >
-                <Text style={styles.actionText}>Thử lại</Text>
+                <Text style={[styles.actionText, { color: theme.colors.primaryText }]}>Thử lại</Text>
               </Pressable>
               {onFallback2D ? (
                 <Pressable

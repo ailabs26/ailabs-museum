@@ -17,7 +17,7 @@ export async function fetchUiStrings(locale: AppLocale, signal?: AbortSignal): P
   const data = await http.get<unknown>('/public/translations', { params: { locale }, signal });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
   const entries = Object.entries(data).filter(
-    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length > 0,
+    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim().length > 0,
   );
   return uiStringsSchema.parse(Object.fromEntries(entries));
 }

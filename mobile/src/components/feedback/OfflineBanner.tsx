@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '@/core/i18n/I18nProvider';
 import { useIsOnline } from '@/core/network/online-status';
 import { useTheme } from '@/theme/ThemeProvider';
 
+/** Chữ dự phòng tiếng Việt; bản dịch lấy từ CMS (khóa `ui.mobile.offline.banner`, đã persist nên offline vẫn có). */
 export const OFFLINE_MESSAGE = 'Không có mạng — đang hiển thị nội dung đã tải trước đó.';
 
 /**
@@ -15,6 +17,7 @@ export function OfflineAware({ children }: { children: ReactNode }) {
   const online = useIsOnline();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const t = useT();
 
   return (
     <View style={styles.fill}>
@@ -31,7 +34,7 @@ export function OfflineAware({ children }: { children: ReactNode }) {
               textAlign: 'center',
             }}
           >
-            {OFFLINE_MESSAGE}
+            {t('ui.mobile.offline.banner', 'Không có mạng — đang hiển thị nội dung đã tải trước đó.')}
           </Text>
         </View>
       )}
