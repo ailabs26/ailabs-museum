@@ -60,7 +60,10 @@ test('reports media errors and allows a deliberate retry', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Không phát được audio. Vui lòng thử lại.');
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   await page.getByRole('button', { name: 'Thử lại' }).click();
-  await expect.poll(() => page.locator('audio').evaluate((element: HTMLAudioElement) => !element.paused)).toBe(true);
+  // `paused` thành false ngay khi gọi play(), trước cả lúc request thử lại tới route: chờ request thứ hai
+  // và chờ audio phát thật (currentTime tăng) rồi mới kết luận.
+  await expect.poll(() => attempts).toBe(2);
+  await expect.poll(() => page.locator('audio').evaluate((element: HTMLAudioElement) => !element.paused && element.currentTime > 0)).toBe(true);
   expect(attempts).toBe(2);
 });
 
