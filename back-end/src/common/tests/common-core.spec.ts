@@ -111,7 +111,7 @@ describe('AllExceptionsFilter', () => {
   it('Error thường → 500 nhưng không làm lộ stack trace', () => {
     const result = filterResult(new Error('db exploded'));
     assert.equal(result.status, HttpStatus.INTERNAL_SERVER_ERROR);
-    assert.deepEqual(result.body, { success: false, data: null, message: 'db exploded' });
+    assert.deepEqual(result.body, { success: false, data: null, message: 'Lỗi hệ thống không mong muốn' });
   });
 
   it('giá trị ném không phải Error → 500 với thông điệp chung', () => {

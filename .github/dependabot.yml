@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/back-end, /front-end, /mobile]
+    target-branch: dev
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/back-end, /front-end]
+    target-branch: dev
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule: { interval: weekly }

@@ -47,6 +47,16 @@ case "$platform" in
     xcrun simctl bootstatus "$simulator" -b
     xcrun simctl list devices booted >"$results/ios-device.txt"
     xcrun simctl install "$simulator" "$derived_data/Build/Products/Debug-iphonesimulator/AuraMuseumDev.app"
+    # Bundle Metro lạnh đầu tiên trên runner iOS có lúc quá 3 phút (đã đo 214 giây), vượt mức chờ home-heading của
+    # Maestro. Mở app một lần để Metro đóng gói đúng bundle app sẽ xin, đợi xong (tối đa 10 phút) rồi mới chạy
+    # Maestro: lần mở sau lấy bundle từ bộ nhớ của Metro.
+    xcrun simctl launch "$simulator" com.auramuseum.mobile >/dev/null
+    for _ in $(seq 1 120); do
+      grep -q 'iOS Bundled' "$results/metro.log" && break
+      sleep 5
+    done
+    grep 'iOS Bundled' "$results/metro.log" || echo 'Metro has not finished the iOS bundle yet; Maestro will keep waiting.'
+    xcrun simctl terminate "$simulator" com.auramuseum.mobile || true
     ;;
   *)
     echo "Unsupported Maestro platform: $platform" >&2

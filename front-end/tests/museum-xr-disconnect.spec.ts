@@ -4,6 +4,7 @@ import { aimXr, installXrSimulation } from './fixtures/museumXr';
 import { installRendererProbe, readRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
 
+test.setTimeout(60_000); // SwiftShader có thể mất hơn 30 giây khi tải GLB lần đầu.
 const canvasName = 'Phòng trưng bày 3D';
 const phase = (page: Page, value: string) => page.locator(`[data-xr-phase="${value}"]`);
 const pageErrors = new WeakMap<Page, string[]>();
@@ -11,7 +12,7 @@ const pageErrors = new WeakMap<Page, string[]>();
 async function openRoom(page: Page) {
   await page.goto('/tour.html?room=sculpture');
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
-  await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 async function enter(page: Page) {

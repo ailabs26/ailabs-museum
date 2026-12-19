@@ -5,7 +5,7 @@
 # Sử dụng: ./start.sh hoặc bash start.sh
 # ==============================================================================
 
-set -e
+set -eu
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/back-end"
@@ -26,8 +26,12 @@ echo -e "${BLUE}================================================================
 
 # 1. Kiểm tra môi trường Node.js
 if ! command -v node >/dev/null 2>&1; then
-    echo -e "${RED}[LỖI] Chưa cài đặt Node.js. Vui lòng cài Node.js >= 20.${NC}"
+    echo -e "${RED}[LỖI] Chưa cài đặt Node.js. Vui lòng cài Node.js 24.${NC}"
     exit 1
+fi
+
+if [[ $(node -p "process.versions.node.split('.')[0]") != 24 ]]; then
+    echo "Khuyến nghị Node 24 (nvm use)." >&2
 fi
 
 if ! command -v npm >/dev/null 2>&1; then
@@ -49,22 +53,22 @@ fi
 # 3. Kiểm tra node_modules
 if [ ! -d "$BACKEND_DIR/node_modules" ]; then
     echo -e "${YELLOW}[!] Đang cài đặt thư viện cho back-end...${NC}"
-    (cd "$BACKEND_DIR" && npm install)
+    (cd "$BACKEND_DIR" && npm ci)
 fi
 
 if [ ! -d "$FRONTEND_DIR/node_modules" ]; then
     echo -e "${YELLOW}[!] Đang cài đặt thư viện cho front-end...${NC}"
-    (cd "$FRONTEND_DIR" && npm install)
+    (cd "$FRONTEND_DIR" && npm ci)
 fi
 
-# 4. Dọn dẹp cổng nếu đang bị chiếm
-for PORT in 3001 5173; do
-    PID=$(lsof -ti :$PORT 2>/dev/null || true)
-    if [ -n "$PID" ]; then
-        echo -e "${YELLOW}[!] Cổng $PORT đang có tiến trình (PID: $PID), giải phóng cổng...${NC}"
-        kill -9 $PID 2>/dev/null || true
+# Không can thiệp tiến trình bên ngoài. Mỗi dev server có nhóm riêng.
+for port in 3001 5173; do
+    if (echo >"/dev/tcp/localhost/$port") 2>/dev/null; then
+        echo "Cổng $port đang được dùng. Hãy kiểm tra trước khi chạy lại." >&2
+        exit 1
     fi
 done
+set -m
 
 echo -e "\n${CYAN}[1/2] Đang khởi động Backend (NestJS API :3001)...${NC}"
 (cd "$BACKEND_DIR" && npm run dev) &
@@ -77,29 +81,27 @@ FRONTEND_PID=$!
 # Bắt sự kiện thoát (Ctrl+C) để dọn dẹp sạch tiến trình
 cleanup() {
     echo -e "\n\n${YELLOW}[!] Đang dừng các máy chủ...${NC}"
-    kill -TERM "$BACKEND_PID" 2>/dev/null || true
-    kill -TERM "$FRONTEND_PID" 2>/dev/null || true
+    kill -TERM -- "-$BACKEND_PID" 2>/dev/null || true
+    kill -TERM -- "-$FRONTEND_PID" 2>/dev/null || true
     wait "$BACKEND_PID" 2>/dev/null || true
     wait "$FRONTEND_PID" 2>/dev/null || true
     echo -e "${GREEN}[✓] Đã dừng toàn bộ Backend & Frontend an toàn.${NC}"
-    exit 0
 }
 
-trap cleanup INT TERM EXIT
+trap cleanup EXIT
+trap "exit 130" INT TERM
 
 echo -e "\n${BLUE}================================================================${NC}"
-echo -e "${GREEN}${BOLD}  ✅ HỆ THỐNG ĐÃ SẴN SÀNG! Bạn có thể truy cập các liên kết sau:${NC}"
+echo -e "${GREEN}${BOLD}  ĐANG KHỞI ĐỘNG! Bạn có thể truy cập các liên kết sau:${NC}"
 echo -e "${BLUE}================================================================${NC}"
 echo -e "  🌐 ${BOLD}Trang chủ Client:${NC}       ${CYAN}http://localhost:5173/${NC}"
 echo -e "  🏛️  ${BOLD}Bảo tàng 3D (Tour):${NC}     ${CYAN}http://localhost:5173/tour${NC}"
 echo -e "  🔐 ${BOLD}Đăng nhập CMS Admin:${NC}    ${CYAN}http://localhost:5173/admin/login${NC}"
-echo -e "     • Email:    ${YELLOW}admin@aura.local${NC}"
-echo -e "     • Mật khẩu: ${YELLOW}Admin@123456${NC}"
 echo -e "  📚 ${BOLD}Backend Swagger Docs:${NC}   ${CYAN}http://localhost:3001/api/docs${NC}"
 echo -e "  🩺 ${BOLD}Kiểm tra Health:${NC}        ${CYAN}http://localhost:3001/api/health${NC}"
 echo -e "${BLUE}================================================================${NC}"
 echo -e "${YELLOW}Nhấn Ctrl + C bất kỳ lúc nào để tắt cả 2 máy chủ.${NC}\n"
 
 # Giữ script chạy và in log
-wait
+wait -n
 

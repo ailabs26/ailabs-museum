@@ -84,5 +84,21 @@
     "supertest": "^7.0.0",
     "ts-node": "^10.9.2",
     "typescript": "~5.7.3"
+  },
+  "overrides": {
+    "@nestjs/platform-express": {
+      "body-parser": "1.20.9",
+      "multer": "2.3.0"
+    },
+    "express": {
+      "body-parser": "1.20.9"
+    },
+    "@nestjs/swagger": {
+      "js-yaml": "4.3.3",
+      "lodash": "4.18.1"
+    },
+    "@nestjs/config": {
+      "lodash": "4.18.1"
+    }
   }
 }

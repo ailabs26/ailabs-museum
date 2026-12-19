@@ -59,3 +59,13 @@ Dự án **Aura Museum** giải quyết bài toán xây dựng một không gian
 - **Tài liệu API (Swagger/OpenAPI):** [`docs/api/`](docs/api/) — Swagger UI động tại `/api/docs`, spec tĩnh [`openapi.json`](docs/api/openapi.json), trang Redoc [`index.html`](docs/api/index.html).
 - **Yêu cầu & kiến trúc:** [`docs/requirements.md`](docs/requirements.md), [`docs/architecture/`](docs/architecture/).
 - **Chạy nhanh:** xem [bàn giao hệ thống §4](docs/handover/system-handover.md#4-cài-đặt--chạy-local) hoặc `./start.sh`.
+
+## 5. Docker và triển khai
+
+Dùng Node 24, npm và Docker Compose v2.30+ trên Linux. Đọc [hướng dẫn Docker](docs/deployment/docker-guide.md) và [biến môi trường](docs/deployment/environment-variables.md). `make dev` chạy hai dev server, `make validate` kiểm tra cấu hình, `make test` tạo PostgreSQL tạm và chạy migration **chỉ khi người phụ trách DB đã duyệt thử nghiệm**. Không đưa thông tin production vào máy test.
+
+- [Kế hoạch](docs/deployment/implementation-plan.md) · [CI/CD và GHCR](docs/deployment/ci-cd-guide.md) · [VPS và HTTPS](docs/deployment/vps-deployment.md)
+- [Bảo mật](docs/deployment/security-guide.md) · [Sao lưu, phục hồi](docs/deployment/backup-restore.md) · [Xử lý sự cố](docs/deployment/troubleshooting.md)
+- [Bằng chứng kiểm thử](docs/deployment/test-report.md) · [Đánh giá phát hành](docs/deployment/final-report.md)
+
+Swagger động chỉ dùng khi phát triển. Production mặc định chưa bật triển khai. Kiểm tra các phát hiện bảo mật trong báo cáo trước khi cấp quyền phát hành.

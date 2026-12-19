@@ -1,0 +1,9 @@
+# Phát hiện gitleaks đã review là vô hại. Job security quét checkout mount tại /repo nên đường dẫn bắt đầu bằng /repo/.
+# Chỉ thêm từng phát hiện cụ thể sau khi review, không loại trừ cả thư mục.
+
+# Ví dụ phản hồi API công khai trong tài liệu skill Neon vendored (.claude/skills/using-neon). Dự án không dùng Neon,
+# các giá trị này không phải khoá của dự án.
+/repo/.claude/skills/using-neon/references/neon-rest-api/keys.md:generic-api-key:60
+/repo/.claude/skills/using-neon/references/neon-rest-api/branches.md:generic-api-key:155
+/repo/.claude/skills/using-neon/references/neon-rest-api/projects.md:generic-api-key:192
+/repo/.claude/skills/using-neon/references/neon-rest-api/projects.md:generic-api-key:203

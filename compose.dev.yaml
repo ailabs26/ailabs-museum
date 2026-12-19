@@ -1,0 +1,13 @@
+services:
+  backend:
+    build: ./back-end
+    volumes:
+      - media:/app/public/media
+      - quarantine:/app/storage/quarantine
+  frontend:
+    build: ./front-end
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+volumes:
+  media: {}
+  quarantine: {}

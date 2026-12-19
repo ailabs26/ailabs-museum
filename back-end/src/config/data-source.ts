@@ -29,18 +29,21 @@ config();
 
 /**
  * TLS cho kết nối DB (Supabase bắt buộc). Có `DATABASE_SSL_CA` → xác thực chứng chỉ bằng CA
- * của Supabase; không có → vẫn mã hóa nhưng không xác thực chứng chỉ (chỉ nên dùng tạm).
+ * của Supabase; không có → dùng CA tin cậy của Node trong production.
  */
 function sslOptions() {
   if (process.env.DATABASE_SSL !== 'true') return undefined;
   const caPath = process.env.DATABASE_SSL_CA;
-  return caPath ? { ca: readFileSync(caPath, 'utf8') } : { rejectUnauthorized: false };
+  return caPath ? { ca: readFileSync(caPath, 'utf8') } : { rejectUnauthorized: process.env.NODE_ENV === 'production' };
 }
 
 export const dataSource = new DataSource({
   type: 'postgres',
   url: process.env.DATABASE_URL,
   ssl: sslOptions(),
+  poolSize: Number(process.env.DATABASE_POOL_MAX ?? 10),
+  connectTimeoutMS: 5000,
+  extra: { idleTimeoutMillis: 30000 },
   entities: [
     Room,
     Exhibit,

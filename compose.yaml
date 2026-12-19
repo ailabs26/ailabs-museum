@@ -1,0 +1,38 @@
+x-runtime: &runtime
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+  networks: [museum]
+
+services:
+  backend:
+    <<: *runtime
+    env_file:
+      - path: ${API_ENV_FILE:-.env.docker}
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      TRUST_PROXY: "1"
+    stop_grace_period: 45s
+    mem_limit: ${API_MEMORY:-1g}
+    cpus: ${API_CPUS:-1.5}
+
+  frontend:
+    <<: *runtime
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: ${WEB_MEMORY:-128m}
+    cpus: ${WEB_CPUS:-0.5}
+
+networks:
+  museum: {}

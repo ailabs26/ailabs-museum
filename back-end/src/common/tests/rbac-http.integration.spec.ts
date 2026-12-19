@@ -41,7 +41,7 @@ import { ResponseInterceptor } from '../interceptors/response.interceptor';
  * JwtService thật, controller thật; chỉ service nghiệp vụ là test double. Kiểm chứng chặn truy cập
  * trái phép trên toàn bộ route quản trị Users/Roles/Permissions.
  */
-const SECRET = 'rbac-integration-secret-0123456789';
+const SECRET = 'rbac-integration-secret-0123456789'; // gitleaks:allow (dữ liệu giả cho test)
 const USER_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_USER_ID = '44444444-4444-4444-8444-444444444444';
 const PRIVATE_USER_EMAIL = 'another-user-private@example.test';

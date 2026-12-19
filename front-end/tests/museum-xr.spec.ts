@@ -46,7 +46,7 @@ test('2D catalogue renders published images and permits deliberate 3D retry with
     } as typeof getContext;
   });
   await page.goto('/tour.html?room=sculpture');
-  await expect(page.getByRole('img', { name: 'Ảnh hiện vật xuất bản' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Ảnh hiện vật xuất bản' })).toBeVisible(sceneReady);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
   await openMuseumScene(page);
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
