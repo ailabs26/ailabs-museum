@@ -30,17 +30,17 @@ function archGeometry(motif: GalleryTheme['motif']) {
   return geometry;
 }
 
-function createFinishes(theme: GalleryTheme) {
+function createFinishes(theme: GalleryTheme, hasPanels: boolean) {
   const finish = (canvas: HTMLCanvasElement) => {
     const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     return new MeshBasicMaterial({ map, toneMapped: false });
   };
   const arch = archGeometry(theme.motif);
-  const skylight = finish(drawSkylight(theme)), panel = finish(drawFrieze(theme));
+  const skylight = finish(drawSkylight(theme)), panel = hasPanels ? finish(drawFrieze(theme)) : null;
   return { arch, skylight, panel, dispose() {
     arch.dispose();
-    for (const material of [skylight, panel]) { material.map?.dispose(); material.dispose(); }
+    for (const material of [skylight, panel]) { material?.map?.dispose(); material?.dispose(); }
   } };
 }
 
@@ -102,7 +102,7 @@ function wallDetails(theme: GalleryTheme) {
     for (const x of bays) {
       const r = Math.abs(x) > 11 && !yaw ? 1.95 : 2.78;
       frames.push(part(x, .42, .08, r, shaft - .18, 1));
-      const plain = Math.abs(x) > 11 || (Math.abs(yaw) === HALF_PI && Math.abs(x) < 6);
+      const plain = theme.motif === 'lotus' || Math.abs(x) > 11 || (Math.abs(yaw) === HALF_PI && Math.abs(x) < 6);
       (plain ? niches : panels).push(part(x, .46, .096, r - .065, shaft - .32, 1));
       if (plain) {
         for (const side of SIDES) {
@@ -154,18 +154,18 @@ export const RotundaArchitecture = memo(function RotundaArchitecture({ hasHeroHa
   const { theme, plaster, stone, bronze, walnut, charcoal, grout, glow } = useGallerySurfaces();
   const invalidate = useThree(state => state.invalidate);
   const [surfaces, setSurfaces] = useState<ReturnType<typeof createFinishes> | null>(null);
-  useLayoutEffect(() => {
-    const next = createFinishes(theme); setSurfaces(next); invalidate();
-    return () => next.dispose();
-  }, [theme, invalidate]);
   const walls = useMemo(() => wallDetails(theme), [theme]);
+  useLayoutEffect(() => {
+    const next = createFinishes(theme, walls.panels.length > 0); setSurfaces(next); invalidate();
+    return () => next.dispose();
+  }, [theme, walls, invalidate]);
   if (!surfaces) return null;
   return <group name="Rotunda structure">
     <mesh position={[0, H + .12, 0]} material={plaster}><boxGeometry args={[width + .4, .24, depth + .4]} /></mesh>
     <CeilingOculus skylight={surfaces.skylight} />
     <group name="Wall bays">
       <Instances placements={walls.frames} material={bronze}><primitive object={surfaces.arch} attach="geometry" /></Instances>
-      <Instances placements={walls.panels} material={surfaces.panel}><primitive object={surfaces.arch} attach="geometry" /></Instances>
+      {surfaces.panel && <Instances placements={walls.panels} material={surfaces.panel}><primitive object={surfaces.arch} attach="geometry" /></Instances>}
       <Instances placements={walls.niches} material={walls.modern ? charcoal : walnut}><primitive object={surfaces.arch} attach="geometry" /></Instances>
       <Instances placements={walls.columns} material={stone} />
       <Instances placements={walls.trims} material={bronze} />
