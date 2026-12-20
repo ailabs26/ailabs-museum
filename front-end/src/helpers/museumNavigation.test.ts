@@ -77,6 +77,42 @@ it('protects GLB loading/error placeholders and ignores displays outside the she
   expect(crystal.maxX).toBeGreaterThanOrEqual(0.64 + 0.25);
 });
 
+it('holds altitude, clears low obstacles and stops above them or below a suspended mount', () => {
+  const position = new Vector3(0, 1.7, 4);
+  const velocity = new Vector3();
+  const plinth = { minX: -1, maxX: 1, minZ: -1, maxZ: 1, maxY: 3 };
+  const overhead = { minX: 2, maxX: 4, minZ: -1, maxZ: 1, minY: 3 };
+  const boxes = [plinth, overhead];
+  for (let i = 0; i < 60; i++) stepMovement(position, velocity, { x: 0, y: 0, lift: 1 }, 0, false, 1 / 60, room, boxes);
+  expect(position.y).toBe(4.55);
+  for (let i = 0; i < 60; i++) stepMovement(position, velocity, { x: 0, y: 1 }, 0, false, 1 / 60, room, boxes);
+  expect(position.y).toBe(4.55);
+  expect(Math.abs(position.z)).toBeLessThan(1);
+  moveWithCollisions(position, 0, 0, room, boxes, -10);
+  expect(position.y).toBeGreaterThanOrEqual(3);
+  moveWithCollisions(position, 4, 0, room, boxes);
+  expect(position.x).toBeLessThanOrEqual(2);
+  moveWithCollisions(position, 0, 0, room, boxes, -10);
+  expect(position.y).toBe(0.45);
+  moveWithCollisions(position, 1, 0, room, boxes);
+  moveWithCollisions(position, 0, 0, room, boxes, 10);
+  expect(position.y).toBeLessThanOrEqual(3);
+});
+
+it('normalizes combined flight and damps to rest at the same height across frame rates', () => {
+  function fly(fps: number) {
+    const position = new Vector3(0, 1.7, 0), velocity = new Vector3();
+    for (let frame = 0; frame < fps; frame++) {
+      const amount = frame < fps / 2 ? 1 : 0;
+      stepMovement(position, velocity, { x: 0, y: amount, lift: amount }, 0, false, 1 / fps, room, []);
+    }
+    expect(velocity.length()).toBe(0);
+    expect(position.distanceTo(new Vector3(0, 1.7, 0))).toBeCloseTo(2.25, 3);
+    return position;
+  }
+  expect(fly(30).distanceTo(fly(120))).toBeLessThan(0.0001);
+});
+
 it('routes focus/reset around plinths and leaves unreachable destinations alone', () => {
   const colliders = getDisplayColliders([display]);
   const path = findNavigationPath({ x: 0, y: 5 }, { x: 0, y: -5 }, room, colliders)!;

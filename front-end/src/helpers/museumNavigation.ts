@@ -11,7 +11,10 @@ export const NAVIGATION = {
 export interface NavigationVector { x: number; y: number }
 export interface NavigationLook { yaw: number; pitch: number }
 export interface NavigationRoom { width: number; depth: number; height: number }
-export interface NavigationCollider { minX: number; maxX: number; minZ: number; maxZ: number }
+export interface NavigationCollider {
+  minX: number; maxX: number; minZ: number; maxZ: number;
+  minY?: number; maxY?: number;
+}
 export interface NavigationInput {
   keys: Set<string>; joystick: NavigationVector; look: NavigationVector;
   wake: () => void; invalidate: () => void; stop: () => void;
@@ -67,9 +70,14 @@ export function getDisplayColliders(displays: readonly MuseumDisplay[]): Navigat
   });
 }
 
-export function isNavigationPositionSafe(x: number, z: number, room: NavigationRoom, colliders: readonly NavigationCollider[]): boolean {
+export function blocksHeight(box: NavigationCollider, height: number): boolean {
+  return height > (box.minY ?? -Infinity) && height < (box.maxY ?? Infinity);
+}
+
+export function isNavigationPositionSafe(x: number, z: number, room: NavigationRoom, colliders: readonly NavigationCollider[], height?: number): boolean {
   return Math.abs(x) <= room.width / 2 - NAVIGATION.wallMargin && Math.abs(z) <= room.depth / 2 - NAVIGATION.wallMargin
-    && !colliders.some(box => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ);
+    && !colliders.some(box => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ
+      && (height === undefined || blocksHeight(box, height)));
 }
 
 function navigationCorners(room: NavigationRoom, colliders: readonly NavigationCollider[]): NavigationVector[] {
@@ -135,29 +143,39 @@ export function findNavigationPath(start: NavigationVector, end: NavigationVecto
 }
 
 /** Small swept steps prevent tunneling; independent axes permit wall sliding. */
-export function moveWithCollisions(position: Vector3, dx: number, dz: number, room: NavigationRoom, colliders: readonly NavigationCollider[]): void {
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.08));
-  const stepX = dx / steps, stepZ = dz / steps;
+export function moveWithCollisions(position: Vector3, dx: number, dz: number, room: NavigationRoom,
+  colliders: readonly NavigationCollider[], dy = 0): void {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) / 0.08));
+  const stepX = dx / steps, stepY = dy / steps, stepZ = dz / steps;
   for (let i = 0; i < steps; i++) {
-    if (isNavigationPositionSafe(position.x + stepX, position.z, room, colliders)) position.x += stepX;
-    if (isNavigationPositionSafe(position.x, position.z + stepZ, room, colliders)) position.z += stepZ;
+    if (stepY) {
+      const height = Math.max(NAVIGATION.wallMargin, Math.min(room.height - NAVIGATION.wallMargin, position.y + stepY));
+      if (isNavigationPositionSafe(position.x, position.z, room, colliders, height)) position.y = height;
+    }
+    if (stepX && isNavigationPositionSafe(position.x + stepX, position.z, room, colliders, position.y)) position.x += stepX;
+    if (stepZ && isNavigationPositionSafe(position.x, position.z + stepZ, room, colliders, position.y)) position.z += stepZ;
   }
 }
 
 /** Exact exponential velocity integration keeps acceleration consistent at 30–120 FPS. */
-export function stepMovement(position: Vector3, velocity: Vector3, input: NavigationVector, yaw: number, sprint: boolean,
+export function stepMovement(position: Vector3, velocity: Vector3, input: NavigationVector & { lift?: number }, yaw: number, sprint: boolean,
   rawDelta: number, room: NavigationRoom, colliders: readonly NavigationCollider[]): boolean {
   const delta = Math.max(0, Math.min(NAVIGATION.maxDelta, rawDelta));
-  const length = Math.max(1, Math.hypot(input.x, input.y));
+  const lift = input.lift ?? 0;
+  const length = Math.max(1, Math.hypot(input.x, input.y, lift));
   const speed = sprint ? NAVIGATION.sprintSpeed : NAVIGATION.walkSpeed;
   const targetX = (Math.cos(yaw) * input.x - Math.sin(yaw) * input.y) / length * speed;
+  const targetY = lift / length * speed;
   const targetZ = (-Math.sin(yaw) * input.x - Math.cos(yaw) * input.y) / length * speed;
   const decay = Math.exp(-NAVIGATION.damping * delta), integral = (1 - decay) / NAVIGATION.damping;
   const dx = targetX * delta + (velocity.x - targetX) * integral;
+  const dy = targetY * delta + (velocity.y - targetY) * integral;
   const dz = targetZ * delta + (velocity.z - targetZ) * integral;
   velocity.x = targetX + (velocity.x - targetX) * decay;
+  velocity.y = targetY + (velocity.y - targetY) * decay;
   velocity.z = targetZ + (velocity.z - targetZ) * decay;
-  moveWithCollisions(position, dx, dz, room, colliders);
-  if (!input.x && !input.y && velocity.lengthSq() < 1e-6) velocity.set(0, 0, 0);
-  return !!input.x || !!input.y || velocity.lengthSq() > 0;
+  moveWithCollisions(position, dx, dz, room, colliders, dy);
+  if (!lift && Math.abs(velocity.y) < 0.001) velocity.y = 0;
+  if (!input.x && !input.y && !lift && velocity.lengthSq() < 1e-6) velocity.set(0, 0, 0);
+  return !!input.x || !!input.y || !!lift || velocity.lengthSq() > 0;
 }
