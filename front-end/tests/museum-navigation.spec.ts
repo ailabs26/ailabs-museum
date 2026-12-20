@@ -58,6 +58,45 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   await page.keyboard.press('w'); expect(await cameraState(page)).toEqual(stopped);
 });
 
+test('fly up, look down and move at the chosen height, then descend and reset', async ({ page }, info) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  const height = async () => (await cameraState(page))!.position[1];
+  await page.keyboard.down('e');
+  try {
+    await expect.poll(height, { timeout: 20_000 }).toBeGreaterThan(4);
+  } finally {
+    await page.keyboard.up('e');
+  }
+  await waitForRendererIdle(page);
+  const elevated = (await cameraState(page))!.position;
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.width * 0.55, box.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.55, box.height * 0.25 + 470);
+  await page.mouse.up();
+  await expect.poll(async () => page.evaluate(() => {
+    const camera = window.museumProbe.at(-1)!.camera!.deref()!;
+    return camera.getWorldDirection(camera.position.clone()).y;
+  }), { timeout: 15_000 }).toBeLessThan(-0.999);
+  await holdKeysForFrames(page, ['w'], 5);
+  expect((await cameraState(page))!.position[2]).toBeLessThan(elevated[2]);
+  expect(await height()).toBeCloseTo(elevated[1], 4);
+  await page.screenshot({ path: info.outputPath('overhead.png') });
+  await holdKeysForFrames(page, ['q'], 5);
+  expect(await height()).toBeLessThan(elevated[1]);
+  await page.keyboard.press('Home');
+  expect((await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
+});
+
+test('focus can start directly over the central exhibit', async ({ page }) => {
+  await openTour(page);
+  await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
+  await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 15_000 });
+  expect((await cameraState(page))!.position[1]).toBeLessThan(4);
+});
+
 test('turning and zooming keep held movement keys active', async ({ page }) => {
   const canvas = await openTour(page);
   await canvas.focus();

@@ -38,6 +38,16 @@ it('claims WASD only on focused canvas, preserves shortcuts and releases keys gl
   s.doc.activeElement = {}; send(s.canvas, 'keydown', { code: 'KeyD' }); expect(s.input.keys.size).toBe(0);
   s.detach();
 });
+it.each(['KeyQ', 'KeyE', 'Space'])('only takes %s for altitude on the focused canvas', code => {
+  const s = setup();
+  expect(send(s.canvas, 'keydown', { code }).defaultPrevented).toBe(true);
+  expect(s.input.keys.has(code)).toBe(true);
+  send(s.view, 'keyup', { code });
+  expect(s.input.keys.has(code)).toBe(false);
+  s.doc.activeElement = {};
+  expect(send(s.canvas, 'keydown', { code }).defaultPrevented).toBe(false);
+  s.detach();
+});
 it('resets held keys and touch vectors on window blur or page hiding', () => {
   const s = setup(); s.input.keys.add('KeyW'); s.input.joystick.y = 1;
   send(s.view, 'blur'); expect(s.input.keys.size).toBe(0); expect(s.input.joystick.y).toBe(0);

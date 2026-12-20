@@ -2,7 +2,7 @@ import type { NavigationInput } from './museumNavigation';
 import { NAVIGATION } from './museumNavigation';
 import type { NavigationGestures } from './navigationGestures';
 
-const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
+const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'Space', 'ShiftLeft', 'ShiftRight']);
 const ACTION_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'reset', KeyF: 'focus', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' } as const;
 export type NavigationAction = typeof ACTION_KEYS[keyof typeof ACTION_KEYS];
 
