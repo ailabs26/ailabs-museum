@@ -626,15 +626,17 @@ function GalleryRoomContent({
                 quality={quality.profile}
               />
             </Canvas>
-            <TouchNavigationHud
-              input={navInput}
-              gestures={navGestures}
-              onAction={handleCameraAction}
-              onTap={handleViewportTap}
-              insetBottom={dockHeight + dockBottom}
-              insetLeft={insets.left}
-              insetRight={insets.right}
-            />
+            {sceneActive && (
+              <TouchNavigationHud
+                input={navInput}
+                gestures={navGestures}
+                onAction={handleCameraAction}
+                onTap={handleViewportTap}
+                insetBottom={dockHeight + dockBottom}
+                insetLeft={insets.left}
+                insetRight={insets.right}
+              />
+            )}
           </Scene3DErrorBoundary>
         </View>
 

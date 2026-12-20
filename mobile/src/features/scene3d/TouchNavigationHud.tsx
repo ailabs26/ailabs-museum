@@ -10,6 +10,7 @@ import {
   type LayoutRectangle,
   type NativeTouchEvent,
 } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
 import { palette, radius } from '@/theme/tokens';
 import {
   NAVIGATION,
@@ -32,6 +33,7 @@ export interface TouchNavigationHudProps {
 }
 
 const JOYSTICK_RADIUS = 34;
+type LiftAction = 'raise' | 'lower';
 
 function contains(bounds: LayoutRectangle | null, touch: NativeTouchEvent) {
   return bounds && touch.locationX >= bounds.x && touch.locationX <= bounds.x + bounds.width &&
@@ -53,7 +55,14 @@ function pinchDistance(touches: readonly NativeTouchEvent[]): number | null {
 export function TouchNavigationHud({
   input, gestures, onAction, onTap, insetBottom = 0, insetLeft = 0, insetRight = 0,
 }: TouchNavigationHudProps) {
+  const t = useT();
   const [knob] = useState(() => new Animated.ValueXY());
+  const liftBounds = useRef<Partial<Record<LiftAction, LayoutRectangle>>>({});
+  const lift = useRef<{
+    id: NativeTouchEvent['identifier'];
+    action: LiftAction;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
   const stickBounds = useRef<LayoutRectangle | null>(null);
   const stick = useRef<NativeTouchEvent | null>(null);
   const previous = useRef<NativeTouchEvent | undefined>(undefined);
@@ -65,13 +74,20 @@ export function TouchNavigationHud({
     knob.setValue({ x: 0, y: 0 });
   }, [input, knob]);
 
+  const releaseLift = useCallback(() => {
+    if (lift.current) clearTimeout(lift.current.timer);
+    lift.current = null;
+    input.lift = 0;
+  }, [input]);
+
   const cancel = useCallback(() => {
     previous.current = undefined;
     pinch.current = null;
     gestures.cancel();
     releaseStick();
+    releaseLift();
     input.stop();
-  }, [gestures, input, releaseStick]);
+  }, [gestures, input, releaseStick, releaseLift]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -86,7 +102,8 @@ export function TouchNavigationHud({
   // Android giao cả chuỗi chạm cho view nhận ngón đầu tiên. Phân vai theo
   // điểm bắt đầu và giữ nguyên identifier kể cả khi ngón tay trượt ra ngoài.
   function lookTouches(touches: NativeTouchEvent[]) {
-    return touches.filter((touch) => touch.identifier !== stick.current?.identifier);
+    return touches.filter((touch) =>
+      touch.identifier !== stick.current?.identifier && touch.identifier !== lift.current?.id);
   }
 
   function rebaseLook(touches: NativeTouchEvent[]) {
@@ -97,14 +114,22 @@ export function TouchNavigationHud({
 
   function start({ nativeEvent: { changedTouches, touches } }: GestureResponderEvent) {
     for (const touch of changedTouches) {
-      if (!stick.current && contains(stickBounds.current, touch)) {
+      const action = (['raise', 'lower'] as const).find((key) => contains(liftBounds.current[key] ?? null, touch));
+      if (action && !lift.current) {
+        input.wake();
+        // Chạm nhanh đi một bước, giữ để di chuyển liên tục.
+        const timer = setTimeout(() => {
+          input.lift = action === 'raise' ? 1 : -1;
+        }, 120);
+        lift.current = { id: touch.identifier, action, timer };
+      } else if (!stick.current && contains(stickBounds.current, touch)) {
         stick.current = touch;
         input.wake();
       } else {
         gestures.start(Number(touch.identifier), touch.pageX, touch.pageY);
       }
     }
-    if (touches.length > 1 || stick.current) gestures.cancel();
+    if (touches.length > 1 || stick.current || lift.current) gestures.cancel();
     rebaseLook(touches);
   }
 
@@ -145,6 +170,9 @@ export function TouchNavigationHud({
     for (const touch of changedTouches) {
       if (touch.identifier === stick.current?.identifier) {
         releaseStick();
+      } else if (touch.identifier === lift.current?.id) {
+        if (!input.lift) onAction(lift.current.action);
+        releaseLift();
       } else {
         const id = Number(touch.identifier);
         gestures.move(id, touch.pageX, touch.pageY);
@@ -157,8 +185,27 @@ export function TouchNavigationHud({
     rebaseLook(touches);
   }
 
+  // Dùng chung vùng chạm với joystick, vẫn giữ nút riêng cho VoiceOver và TalkBack.
+  const liftButton = (action: LiftAction, label: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => onAction(action)}
+      onLayout={({ nativeEvent }) => { liftBounds.current[action] = nativeEvent.layout; }}
+      style={[styles.hudBtn, {
+        position: 'absolute',
+        left: insetLeft + 104,
+        bottom: insetBottom + (action === 'raise' ? 62 : 12),
+      }]}
+    >
+      <Text style={styles.hudBtnLabel}>{action === 'raise' ? '↑' : '↓'}</Text>
+    </Pressable>
+  );
+
   return (
     <View testID="touch-navigation-hud" style={[styles.overlay, { paddingBottom: insetBottom }]} pointerEvents="box-none">
+      {liftButton('raise', t('ui.hud.raise', 'Nâng góc nhìn'))}
+      {liftButton('lower', t('ui.hud.lower', 'Hạ góc nhìn'))}
       <View
         testID="touch-look-surface"
         style={styles.lookArea}
@@ -242,7 +289,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
     padding: 12,
-    paddingLeft: 104,
+    paddingLeft: 156,
   },
   joystickBase: {
     position: 'absolute',

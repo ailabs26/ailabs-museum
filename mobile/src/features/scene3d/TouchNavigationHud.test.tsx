@@ -8,6 +8,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -133,6 +134,41 @@ it('giữ hướng đi khi vuốt xoay bằng ngón khác, không chụm hay ch�
   expect(input.joystick.y).toBe(0);
   fireEvent.press(screen.getByRole('button', { name: 'Bước tiến về phía trước' }));
   expect(onAction).toHaveBeenCalledWith('forward');
+  expect(onTap).not.toHaveBeenCalled();
+});
+
+it('chạm để nâng một bước và giữ để nâng liên tục trong lúc đi, không kích hoạt pinch', () => {
+  jest.useFakeTimers();
+  const { input, onTap, onAction, send, tap } = setUpHud();
+  const up = screen.getByRole('button', { name: 'Nâng góc nhìn' });
+  const down = screen.getByRole('button', { name: 'Hạ góc nhìn' });
+  fireEvent.press(down);
+  expect(onAction).toHaveBeenCalledWith('lower');
+  fireEvent(up, 'layout', { nativeEvent: { layout: { x: 104, y: 490, width: 44, height: 44 } } });
+  fireEvent(screen.getByTestId('virtual-joystick'), 'layout', {
+    nativeEvent: { layout: { x: 12, y: 500, width: 84, height: 84 } },
+  });
+  const finger = touch(2, 130, 530);
+  tap(finger);
+  expect(onAction).toHaveBeenLastCalledWith('raise');
+  const origin = touch(1, 60, 560);
+  const moved = touch(1, 60, 510);
+  send('Start', [origin]);
+  send('Start', [origin, finger], [finger]);
+  act(() => jest.advanceTimersByTime(150));
+  send('Move', [moved, finger]);
+  expect(input.lift).toBe(1);
+  expect(input.joystick.y).toBe(1);
+  expect(input.dolly).toBe(0);
+  send('End', [moved], [finger]);
+  expect(input.lift).toBe(0);
+  expect(input.joystick.y).toBe(1);
+  send('End', [], [moved]);
+  send('Start', [finger]);
+  send('Cancel');
+  act(() => jest.advanceTimersByTime(200));
+  expect(input.lift).toBe(0);
+  expect(onAction).toHaveBeenCalledTimes(2);
   expect(onTap).not.toHaveBeenCalled();
 });
 
