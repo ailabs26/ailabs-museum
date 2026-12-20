@@ -10,6 +10,8 @@ _Đặt mắt ngang mạn thuyền, ta thấy một dãy người và mái chèo
 
 Một trong những nơi còn giữ được nhiều hình thuyền của cư dân Đông Sơn là mặt ngoài các đồ vật bằng đồng. Trên phần tang phình ra ngay dưới mặt trống Ngọc Lũ, sáu con thuyền nối nhau thành một vòng. Thuyền còn xuất hiện trên trống Hoàng Hạ, trên thân thạp và cả trên một số lưỡi rìu dùng trong nghi lễ.
 
+![Trống đồng Ngọc Lũ nhìn nghiêng, tang trống phình ra, nơi khắc đoàn thuyền.](media:0e7772aa-b040-47ff-8ee5-90c232b8b480 "Trống đồng Ngọc Lũ. Đoàn thuyền được khắc quanh phần tang phình ra của trống. Ảnh: VuThiAnh · Public domain · Wikimedia Commons.")
+
 Người nghiên cứu có thể đặt những hình này cạnh các phát hiện bằng gỗ như thuyền ở Ngũ Thái, Bắc Ninh, hay quan tài hình thuyền ở Việt Khê, Hải Phòng. Một bên cho thấy người và vật được sắp xếp ra sao trong mắt nghệ nhân. Bên kia giúp hình dung kỹ thuật xử lý thân cây để tạo một khoang dài, rỗng và có thành tương đối mỏng.
 
 ## Nhìn người trên thuyền để đoán việc của thuyền
@@ -37,3 +39,5 @@ Hình khắc nhìn ngang cung cấp rất ít thông tin về khoảng cách ấ
 [Bìa dựng từ mô hình của ptdtch](https://sketchfab.com/3d-models/dong-son-bronze-age-warship-031422e44b6f4496b274c993323064e5)
 
 [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+[Ảnh trống đồng Ngọc Lũ — VuThiAnh, Public domain, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ngoc_Lu.jpg)

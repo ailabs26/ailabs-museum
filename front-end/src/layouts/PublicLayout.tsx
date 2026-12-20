@@ -18,6 +18,7 @@ import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
 import { BrandMark } from '@/shared/components/layout/BrandMark';
 import { jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
+import { CustomCursor } from '@/shared/motion/CustomCursor';
 
 const NAV = [
   { to: '/', key: 'ui.nav.home', label: 'Trang chủ', end: true },
@@ -88,6 +89,7 @@ function PublicLayoutContent() {
 
   return (
     <div data-scrolled={scrolled || undefined} className={`${classes.layout} ${isHome ? classes.layoutHome : ''}`}>
+      <CustomCursor />
       <a className={classes.skipLink} href="#public-content">{t('ui.skip-link', 'Đến nội dung chính')}</a>
       <header className={`${classes.header} ${headerState}`} data-vitrine>
         <div className={classes.headerInner}>
