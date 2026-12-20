@@ -75,11 +75,11 @@ Vietnamese Art Gallery · `9e118382-9815-4f84-b649-dd73c859e735` · `phong-nghe-
 
 | Hiện vật và ID | X,Z trước | X,Y,Z sau | Góc · tỷ lệ | Giá đỡ | Điểm đứng | Nhóm và lý do |
 |---|---|---|---|---|---|---|
-| Đám cưới chuột<br>`6e16957d-08e9-41c6-bc0f-69722b499f1b` | -4.5, -5.4 | -16.96, 2.06, -4.2 | 90° · 2.25× | Khung tường | -11.53, 1.7, -4.2 | Tranh dân gian · Khối phẳng và mỏng, quay mặt vào trong từ vách trái. |
+| Đám cưới chuột<br>`6e16957d-08e9-41c6-bc0f-69722b499f1b` | -4.5, -5.4 | -16.96, 3.06, -4.2 | 90° · 2.25× | Khung tường | -11.97, 1.7, -4.2 | Tranh dân gian · Khối phẳng và mỏng, quay mặt vào trong từ vách trái. |
 | Bình gốm dáng ngọc hồ xuân<br>`2e339ecb-cb83-41fd-bf38-284a7ddda022` | 0, -5.4 | 6.7, 0.87, -7.5 | -26° · 1.47× | Bục | 4.69, 1.7, -3.37 | Gốm · Giữ thân thanh mảnh vừa tầm, lùi vào góc phải xa cửa. |
 | Bình gốm hoa lam vẽ thiên nga<br>`14091ad0-96b5-4b4e-a1fc-88607f28f75d` | 4.5, -5.4 | 5.8, 0.77, 2.2 | -22° · 1.66× | Bục | 3.62, 1.7, 7.59 | Gốm · Dáng tròn đặt đối diện nhóm tranh để xem hoa văn từ nhiều phía. |
 | Đài thờ Mỹ Sơn E1<br>`c7a067af-6e8b-4482-a5d1-772eff05261c` | -4.5, -1.5 | -6, 0.74, -4 | 28° · 2.08× | Bệ chữ nhật | -3.25, 1.7, 1.18 | Điêu khắc · Đế chữ nhật nâng khối ngang, bao cả góc sau khi xoay. |
 | ★ Liên Hoa Đài chùa Một Cột<br>`d4699fcd-5f34-462d-b5d0-e63d871155c7` | 0, -1.5 | 0.25, 0.31, -7.3 | 0° · 2.43× | Bệ chữ nhật | 0.25, 1.7, 0.24 | Kiến trúc · Lùi về sau, cầu thang hướng thẳng cửa, hạ bệ để quan sát mái. |
 | Con rối gỗ Chú Tễu<br>`aa39f203-c852-40cc-a256-5e516deaf1ef` | 4.5, -1.5 | -5.8, 0.64, 5.1 | 31° · 1.6× | Bục | -3.26, 1.7, 9.33 | Nghệ thuật biểu diễn · Điểm đón khách ở đầu tuyến trái, quay về lối vào. |
-| Chơi ô ăn quan<br>`c42ccffb-96f3-4b11-9cc1-910646314528` | -3.6, 2.4 | -16.96, 1.96, 4.2 | 90° · 2.28× | Khung tường | -11.33, 1.7, 4.2 | Tranh lụa · Giữ mặt tranh thẳng đứng, cùng vách với tranh dân gian và tách nhịp. |
-| Vườn xuân Trung Nam Bắc<br>`6444cbb0-1e45-450b-96c5-8f78037a39a8` | 3.6, 2.4 | 16.96, 2.58, -4.2 | -90° · 2.45× | Khung tường | 11.76, 1.7, -4.2 | Tranh sơn mài · Tâm tranh khổ ngang ở vách phải ngang với hai tranh vách trái, cách sàn khoảng 3,5 m. |
+| Chơi ô ăn quan<br>`c42ccffb-96f3-4b11-9cc1-910646314528` | -3.6, 2.4 | -16.96, 2.96, 4.2 | 90° · 2.28× | Khung tường | -11.76, 1.7, 4.2 | Tranh lụa · Giữ mặt tranh thẳng đứng, cùng vách với tranh dân gian và tách nhịp. |
+| Vườn xuân Trung Nam Bắc<br>`6444cbb0-1e45-450b-96c5-8f78037a39a8` | 3.6, 2.4 | 16.96, 3.58, -4.2 | -90° · 2.45× | Khung tường | 12.23, 1.7, -4.2 | Tranh sơn mài · Tâm tranh khổ ngang ở vách phải ngang với hai tranh vách trái, cách sàn khoảng 4,5 m. |
