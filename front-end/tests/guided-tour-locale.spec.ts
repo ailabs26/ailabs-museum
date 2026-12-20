@@ -3,6 +3,7 @@ import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 import { roomDetailSchema } from '../src/validations/roomSchema';
+import { uiText } from './fixtures/uiText';
 
 test.setTimeout(120_000);
 const controls = (page: Page) => page.locator('section[data-exhibit][data-phase]');
@@ -26,10 +27,10 @@ async function openRoom(page: Page, locale: string, options: { reduced?: boolean
   await page.emulateMedia({ reducedMotion: options.reduced === false ? 'no-preference' : 'reduce' });
   await page.goto('/tour.html?room=sculpture');
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
-  const opener = page.getByRole('button', { name: 'Mở phòng 3D', exact: true });
+  const opener = page.getByRole('button', { name: uiText(locale, 'ui.tour.open', 'Mở phòng 3D'), exact: true });
   await expect(opener).toBeVisible({ timeout: 15_000 });
   await opener.click();
-  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel(uiText(locale, 'ui.tour.canvas-aria', 'Phòng trưng bày 3D'), { exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 const copies = [

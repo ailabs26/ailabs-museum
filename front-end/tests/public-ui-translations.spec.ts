@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PUBLIC_UI_STRINGS } from '../../back-end/src/database/seeds/public-ui-strings';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
+import { uiText } from './fixtures/uiText';
 
 type Locale = keyof (typeof PUBLIC_UI_STRINGS)[number]['values'];
 
@@ -119,16 +120,15 @@ test.describe('Giao diện Client theo ngôn ngữ', () => {
       await expect(gallery.getByRole('link', {
         name: value('ui.collection.details-aria').replace('{name}', exhibits[0].name),
       })).toHaveAttribute('href', `/collection/${roomA.slug}/exhibits/${exhibits[0].id}`);
-      const collectionName = locale === 'vi' ? 'Xem bộ sưu tập' : value('ui.home.cta.collection');
-      await expect(hero.getByRole('link', { name: collectionName, exact: true })).toHaveAttribute('href', '/collection');
+      await expect(hero.getByRole('link', { name: value('ui.home.cta.view-collection'), exact: true })).toHaveAttribute('href', '/collection');
     });
   }
-  test('chuỗi chưa dịch hoặc API lỗi thì hiện chữ dự phòng', async ({ page }) => {
+  test('API bản dịch lỗi: tiếng Việt dùng câu dự phòng, ngôn ngữ khác dùng từ điển dựng sẵn', async ({ page }) => {
     await page.route('**/api/public/translations**', (route) => route.abort());
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Chạm vào di sản.');
     await chooseLanguage(page, 'ko');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Chạm vào di sản.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(uiText('ko', 'ui.home.title.first', 'Chạm vào di sản.'));
   });
 
   test('sửa bản tiếng Việt trên CMS thì trang đổi theo', async ({ page }) => {
@@ -163,12 +163,12 @@ test.describe('Bộ sưu tập và chi tiết theo ngôn ngữ', () => {
     }
   });
 
-  test('collection search clear uses its fallback and then a CMS override', async ({ page }) => {
+  test('collection search clear uses the bundled dictionary when CMS is empty, then a CMS override', async ({ page }) => {
     await installStrings(page, { 'ui.collection.search-clear': '' });
     await page.goto('/collection');
     const input = page.getByRole('textbox', { name: value('ui.collection.search-aria'), exact: true });
     await input.fill('zzz');
-    await expect(page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: uiText('ko', 'ui.collection.search-clear', 'Xóa tìm kiếm'), exact: true })).toBeVisible();
 
     await installStrings(page, { 'ui.collection.search-clear': '입력한 검색어 지우기' });
     await page.reload();
