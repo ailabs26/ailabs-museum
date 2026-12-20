@@ -3,6 +3,25 @@ import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, exhibit, roomA } from './fixtures/museumContent';
 import { installRendererProbe, waitForRendererIdle } from './fixtures/museumProbe';
 
+test('the art gallery keeps the room sign without extra framed prints', async ({ page }) => {
+  test.setTimeout(90_000);
+  const slug = 'phong-nghe-thuat-viet-nam';
+  const room = { ...roomA, slug, name: 'Phòng Nghệ thuật Việt Nam' };
+  await installMuseumApi(page);
+  await installRendererProbe(page);
+  await page.route('**/api/rooms', route => fulfillMuseum(route, envelope([room])));
+  await page.route('**/api/rooms/' + slug, route => fulfillMuseum(route, envelope(room)));
+  await page.goto('/tour?room=' + slug);
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const scene = window.museumProbe.at(-1)?.scene?.deref();
+    const wall = scene?.getObjectByName('Gallery friezes');
+    if (!wall) return;
+    const [faces, frames] = wall.children as [import('three').Mesh, import('three').InstancedMesh];
+    return { triangles: faces.geometry.getAttribute('position').count / 3, frameBars: frames.count };
+  }), { timeout: 60_000 }).toEqual({ triangles: 2, frameBars: 4 });
+});
+
 test('failed suspended model and wall image retain the cradle, minimap, focus and illustrated wall', async ({ page }) => {
   test.setTimeout(120_000);
   const slug = 'phong-cong-nghe-tien-tien';
