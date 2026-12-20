@@ -1,7 +1,6 @@
 import { env } from '@/core/config/env';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { mediaVariantUrl } from '@/shared/components/media/responsive-image';
-import { lotusPetals } from './rotundaTextures';
 import type { GalleryTheme } from './galleryTheme';
 
 // Reviewed public image IDs, in wall order. See docs/tasks/grand-gallery/media.json.
@@ -10,8 +9,6 @@ const MEDIA: Partial<Record<GalleryTheme['motif'], readonly (string | undefined)
     '788e7aa3-50d5-4b0b-9031-628321044325', '09b13812-b141-4c01-999a-df44c9ddec09'],
   imperial: ['460c3e7a-fe52-4264-84a5-f3f60c85a3c3', undefined,
     '174b6f0e-8820-47db-b56a-0ef5eaebf0dd'],
-  lotus: ['55305428-7dbb-4bfc-af15-d0ba5f29eaa9', 'b0e240ce-bd3e-4905-ae74-2680561d7057',
-    'a76ebaab-155e-4c68-9e4e-7b48f5fb91da'],
 };
 
 export function wallStory(theme: GalleryTheme, index: number, displays: readonly MuseumDisplay[], low: boolean) {
@@ -80,9 +77,6 @@ export function drawPrint(ctx: CanvasRenderingContext2D, theme: GalleryTheme, in
       ctx.restore();
     }
   } else {
-    if (index < 2 && theme.motif === 'lotus') {
-      ctx.save(); ctx.translate(x, y + 70); ctx.scale(.48, .48); lotusPetals(ctx); ctx.restore();
-    }
     for (let row = 0; row < 7; row++) {
       ctx.fillStyle = row % 2 ? theme.panel : ink;
       ctx.globalAlpha = .28 + row * .09;
