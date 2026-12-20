@@ -116,11 +116,10 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     input.wake = () => { explore(); callbacks.current.onActiveChange(true); invalidate(); };
     syncLook();
     const action = (action: CameraAction) => {
-      searchRef.current?.onCancel();
-      routedMotion.current = null;
-      if (guidedRef.current?.hasSession) guidedRef.current.onManual();
-      introRef.current = null;
-      stop(); transitionRef.current = null; autoFocusRef.current.allowed = action === 'focus';
+      // Turning or using the wheel must not release a held movement key.
+      explore();
+      if (action === 'reset' || action === 'focus') stop();
+      autoFocusRef.current.allowed = action === 'focus';
       if (action === 'focus') {
         const view = selectedRef.current && getGuidedView(selectedRef.current, displaysRef.current, boundsRef.current, aspectRef.current,
           camera instanceof PerspectiveCamera ? camera.fov : 60);
@@ -149,7 +148,6 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         camera.position.y = INITIAL_CAMERA_POSITION[1]; camera.lookAt(...INITIAL_CAMERA_TARGET);
         setMode('explore'); syncLook();
       } else {
-        explore();
         if (action === 'in' || action === 'out') {
           const step = action === 'in' ? 0.55 : -0.55;
           moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, MUSEUM_ROOM_SIZE, collidersRef.current);

@@ -53,7 +53,7 @@ export function attachNavigationInput(canvas: HTMLCanvasElement, input: Navigati
   };
   const pointercancel = (event: PointerEvent) => {
     gestures.cancel();
-    if (pointer?.id === event.pointerId) { input.look.x = input.look.y = 0; releasePointer(); input.stop(); }
+    if (pointer?.id === event.pointerId) { input.look.x = input.look.y = 0; releasePointer(); }
   };
   const lostCapture = (event: PointerEvent) => { if (pointer?.id === event.pointerId) { pointer = null; input.look.x = input.look.y = 0; gestures.cancel(); } };
   const focus = () => onActive(true);

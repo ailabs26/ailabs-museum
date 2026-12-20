@@ -58,6 +58,20 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   await page.keyboard.press('w'); expect(await cameraState(page)).toEqual(stopped);
 });
 
+test('turning and zooming keep held movement keys active', async ({ page }) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  await page.keyboard.down('w');
+  try {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Equal');
+    const before = (await cameraState(page))!.position[2];
+    await expect.poll(async () => (await cameraState(page))!.position[2]).toBeLessThan(before - 0.5);
+  } finally {
+    await page.keyboard.up('w');
+  }
+});
+
 test('drag look changes orientation without selecting, returning drag stays rejected, tap still works', async ({ page }, testInfo) => {
   const canvas = await openTour(page); const before = await cameraState(page);
   const box = (await canvas.boundingBox())!, x = box.x + box.width * 0.65, y = box.y + box.height * 0.5;

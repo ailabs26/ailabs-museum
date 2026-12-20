@@ -50,7 +50,13 @@ it('owns one look pointer independently from joystick and ignores taps, then can
   send(s.canvas, 'pointermove', { pointerId: 1, clientX: 100, clientY: 100, pointerType: 'touch' }); expect(s.input.look.x).toBe(0);
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 12, clientY: 10, pointerType: 'touch' }); expect(s.input.look.x).toBe(0);
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 32, clientY: 0, pointerType: 'touch' }); expect(s.input.look.x).toBeGreaterThan(0);
-  send(s.canvas, 'pointercancel', { pointerId: 2 }); expect(s.capture.size).toBe(0); expect(s.input.look.x).toBe(0); s.detach();
+  s.input.joystick.y = 1;
+  send(s.canvas, 'pointercancel', { pointerId: 2 });
+  expect(s.capture.size).toBe(0);
+  expect(s.input.look.x).toBe(0);
+  expect(s.input.stop).not.toHaveBeenCalled();
+  expect(s.input.joystick.y).toBe(1);
+  s.detach();
 });
 it('removes all installed listeners and releases pointer capture on unmount', () => {
   for (let cycle = 0; cycle < 3; cycle++) {
