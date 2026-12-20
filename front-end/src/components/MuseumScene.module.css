@@ -87,7 +87,7 @@
 }
 @media (max-height: 500px) {
   .immersive .toolbar { top: var(--hud-top); }
-  .immersive .modelStatus:has(button) { left: 12px; right: auto; bottom: 96px; width: min(252px, 39vw); max-height: calc(100dvh - 215px); }
+  .immersive .modelStatus:has(button) { left: auto; right: 12px; bottom: 96px; width: min(252px, 39vw); max-height: calc(100dvh - 215px); }
   .wayfinding { top: var(--hud-top); left: calc(var(--hud-gap) + 50px); flex-direction: row; width: auto; }
   .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: -50px; top: 50px; }
   .immersive .modelStatus, .immersive .illustrationNote { bottom: 96px; right: 12px; max-width: 140px; }

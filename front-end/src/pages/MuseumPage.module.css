@@ -70,7 +70,7 @@
 }
 @media (max-width: 600px) and (min-height: 501px) and (any-pointer: coarse) {
   /* Clear the 108px joystick at the 16px left inset, including its touch target. */
-  .guidedDetail, .storyDetail { left: 132px; }
+  .immersiveDetail { left: 132px; }
 }
 @media (max-width: 600px) {
   :global([data-immersive-tour]:has([data-search-open='true'])) .immersiveDetail { visibility: hidden; }
