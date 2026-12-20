@@ -3,9 +3,10 @@ import type { ExhibitPresentation, MuseumDisplay } from '@/interfaces/museumScen
 import { EXHIBIT_PLINTH_SIZE } from '@/interfaces/museumScene';
 
 export const NAVIGATION = {
-  walkSpeed: 2, sprintSpeed: 3.6, damping: 12, maxDelta: 0.05,
+  walkSpeed: 4.5, sprintSpeed: 7.5, damping: 18, maxDelta: 0.05,
   eyeHeight: 1.7, headClearance: 2.7, bodyRadius: 0.25, wallMargin: 0.45,
-  mouseSensitivity: 0.003, touchSensitivity: 0.005, pitchLimit: 1.35,
+  // Keep YXZ yaw well-defined even when looking almost straight up or down.
+  mouseSensitivity: 0.004, touchSensitivity: 0.0065, pitchLimit: Math.PI / 2 - 0.001,
 } as const;
 export interface NavigationVector { x: number; y: number }
 export interface NavigationLook { yaw: number; pitch: number }

@@ -21,7 +21,8 @@ describe('shared desktop and touch movement', () => {
     const start = new Vector3(0, 1.7, 5);
     expect(travel(1, 1).distanceTo(start)).toBeCloseTo(travel(0, 1).distanceTo(start), 8);
     expect(travel(0, 1, 0, 30).z).toBeCloseTo(travel(0, 1, 0, 120).z, 8);
-    expect(travel(0, 1, 0, 60, true).z).toBeLessThan(travel(0, 1).z);
+    expect(5 - travel(0, 1).z).toBeGreaterThan(4);
+    expect(5 - travel(0, 1, 0, 60, true).z).toBeGreaterThan(7);
   });
   it('caps resume delta, decelerates on release and eventually sleeps', () => {
     const position = new Vector3(0, 1.7, 5), velocity = new Vector3();
@@ -48,8 +49,12 @@ it('mouse/touch look has correct direction and clamps pitch without roll', () =>
   const look = { yaw: 0, pitch: 0 };
   applyLook(look, 100, -100, 0.003);
   expect(look.yaw).toBeCloseTo(-0.3); expect(look.pitch).toBeCloseTo(0.3);
-  applyLook(look, 0, -10000, 0.003); expect(look.pitch).toBeLessThan(Math.PI / 2);
-  applyLook(look, 0, 10000, 0.003); expect(look.pitch).toBeGreaterThan(-Math.PI / 2);
+  applyLook(look, 0, -10000, 0.003);
+  expect(look.pitch).toBeCloseTo(Math.PI / 2, 2);
+  expect(look.pitch).toBeLessThan(Math.PI / 2);
+  applyLook(look, 0, 10000, 0.003);
+  expect(look.pitch).toBeCloseTo(-Math.PI / 2, 2);
+  expect(look.pitch).toBeGreaterThan(-Math.PI / 2);
 });
 
 it('prevents tunneling into a plinth, slides along obstacles and bounds each room', () => {

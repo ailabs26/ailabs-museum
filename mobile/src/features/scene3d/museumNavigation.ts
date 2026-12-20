@@ -6,17 +6,18 @@ import { MUSEUM_ROOM_SIZE } from './museumTypes';
  * `navigationGestures.ts` và `museumCamera.ts` (MOB-E6-05).
  */
 export const NAVIGATION = {
-  walkSpeed: 2,
-  sprintSpeed: 3.6,
-  damping: 12,
+  walkSpeed: 4.5,
+  sprintSpeed: 7.5,
+  damping: 18,
   maxDelta: 0.05,
   eyeHeight: 1.7,
   bodyRadius: 0.25,
   wallMargin: 0.45,
-  mouseSensitivity: 0.003,
-  touchSensitivity: 0.005,
+  mouseSensitivity: 0.004,
+  touchSensitivity: 0.0065,
   pinchSensitivity: 0.012,
-  pitchLimit: 1.35,
+  // Giữ góc yaw ổn định khi nhìn gần như thẳng đứng theo thứ tự YXZ.
+  pitchLimit: Math.PI / 2 - 0.001,
 } as const;
 
 export type Vec3Tuple = [number, number, number];
@@ -92,7 +93,7 @@ export function getJoystickVector(dx: number, dy: number, radius: number): Navig
     : { x: 0, y: 0 };
 }
 
-/** Cập nhật góc nhìn yaw/pitch từ thao tác vuốt cảm ứng; kẹp pitch ±1.35 rad và không có roll. */
+/** Cập nhật góc nhìn yaw/pitch từ thao tác vuốt cảm ứng, không có roll. */
 export function applyLook(
   look: NavigationLook,
   dx: number,

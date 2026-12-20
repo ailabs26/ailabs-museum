@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, StyleSheet } from 'react-native';
 import { TouchNavigationHud } from './TouchNavigationHud';
-import { createNavigationInput, NavigationGestures } from './museumNavigation';
+import { createNavigationInput, NAVIGATION, NavigationGestures } from './museumNavigation';
 
 beforeEach(() => {
   jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
@@ -77,8 +77,8 @@ it('drag quay về điểm đầu và release ngoài ngưỡng đều bị chặ
   const finger = touch(1, 80);
   send('Grant', [finger]);
   send('Move', [touch(1, 100, 110)]);
-  expect(input.look.x).toBeCloseTo(0.1);
-  expect(input.look.y).toBeCloseTo(0.05);
+  expect(input.look.x).toBeCloseTo(20 * NAVIGATION.touchSensitivity);
+  expect(input.look.y).toBeCloseTo(10 * NAVIGATION.touchSensitivity);
   send('Move', [finger]);
   send('Release', [], [finger]);
   send('Grant', [finger]);
@@ -102,7 +102,7 @@ it.each([true, false])(
     }
     send('End', [finger], [second]);
     send('Move', [touch(1, 90)]);
-    expect(input.look.x).toBeCloseTo(0.05);
+    expect(input.look.x).toBeCloseTo(10 * NAVIGATION.touchSensitivity);
     send('End', [], [finger]);
     send('Release', [], [finger]);
     expect(onTap).not.toHaveBeenCalled();
