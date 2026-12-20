@@ -154,6 +154,10 @@ npx eas update --channel preview --environment preview --message "..."  # OTA (M
 | MOB-E6-07 | 2D fallback | ⏳ chờ 3D engine (TV4, MOB-E6) |
 | MOB-E9-04 | Thoát AR | ⏳ chờ AR (TV4, MOB-E9) |
 
+## Di chuyển trong phòng 3D
+
+Dùng joystick bên trái để đi và vuốt bằng ngón khác để nhìn quanh. Chạm **↑** hoặc **↓** để nâng hoặc hạ một bước, giữ để di chuyển liên tục. Thả nút để giữ độ cao. Muốn xem hiện vật từ trên xuống, giữ **↑** rồi vuốt xuống trên vùng nhìn. Chụm hoặc tách hai ngón trên vùng nhìn để lùi hoặc tiến. Chọn **↺** để đặt lại góc nhìn ban đầu.
+
 ## Trạng thái task TV4 (3D & AR Engine)
 
 Tài liệu kỹ thuật: [`docs/architecture/mobile/`](../docs/architecture/mobile/README.md).

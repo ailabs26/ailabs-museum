@@ -81,7 +81,7 @@ const NO_COLLIDERS: readonly NavigationCollider[] = [];
 
 function hasManualInput(input: NavigationInput): boolean {
   return input.look.x !== 0 || input.look.y !== 0 || input.joystick.x !== 0 ||
-    input.joystick.y !== 0 || input.dolly !== 0;
+    input.joystick.y !== 0 || input.dolly !== 0 || input.lift !== 0;
 }
 
 function focusDuration(route: PlannedFocusRoute): number {
@@ -127,7 +127,6 @@ export function TouchCameraController({
       goal: { yaw: 0, pitch: 0 },
       direction: new Vector3(),
       lerpTarget: new Vector3(),
-      isWalking: false,
     }),
     [],
   );
@@ -166,7 +165,7 @@ export function TouchCameraController({
     const safe = findSafeNavigationPoint(
       { x: camera.position.x, y: camera.position.z },
       MUSEUM_ROOM_SIZE,
-      colliders,
+      colliders.filter(box => camera.position.y < (box.maxY ?? Infinity)),
     );
     if (safe && (safe.x !== camera.position.x || safe.y !== camera.position.z)) {
       clearTransition();
@@ -184,8 +183,8 @@ export function TouchCameraController({
       input.look.x = 0;
       input.look.y = 0;
       input.dolly = 0;
+      input.lift = 0;
       runtime.velocity.set(0, 0, 0);
-      runtime.isWalking = false;
       syncLookFromCamera();
     };
 
@@ -213,6 +212,10 @@ export function TouchCameraController({
       }
 
       cancelFocus();
+      if (action === 'raise' || action === 'lower') {
+        moveHandler(camera.position, 0, 0, MUSEUM_ROOM_SIZE, colliders, action === 'raise' ? 0.45 : -0.45);
+        return;
+      }
       if (action === 'forward' || action === 'back') {
         const step = action === 'forward' ? 0.6 : -0.6;
         moveHandler(
@@ -285,7 +288,6 @@ export function TouchCameraController({
 
     guidedCamera.onMoving(request);
     runtime.velocity.set(0, 0, 0);
-    runtime.isWalking = false;
     const toTarget = new Vector3(...view.target);
 
     if (reducedMotion) {
@@ -354,7 +356,6 @@ export function TouchCameraController({
     }
 
     runtime.velocity.set(0, 0, 0);
-    runtime.isWalking = false;
     syncLookFromCamera();
     const [destX, destY, destZ] = view.position;
     const dx = target[0] - destX;
@@ -427,6 +428,19 @@ export function TouchCameraController({
 
     const activeTransition = transitionRef.current;
     if (activeTransition) {
+      // When hovering over an exhibit, clear its footprint before descending.
+      const entry = activeTransition.route.path[0]!;
+      if (!reducedMotion && activeTransition.elapsed === 0) {
+        const dx = entry.x - camera.position.x;
+        const dz = entry.y - camera.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance > 1e-6) {
+          const fraction = Math.min(1, NAVIGATION.walkSpeed * delta / distance);
+          camera.position.x += dx * fraction;
+          camera.position.z += dz * fraction;
+          return;
+        }
+      }
       activeTransition.elapsed += delta;
       const { orientation, route } = activeTransition;
       const progress = reducedMotion && orientation.kind === 'hotspot'
@@ -521,15 +535,8 @@ export function TouchCameraController({
       MUSEUM_ROOM_SIZE,
       colliders,
       moveHandler,
+      input.lift,
     );
-
-    if (input.joystick.x !== 0 || input.joystick.y !== 0) {
-      runtime.isWalking = true;
-    }
-    if (runtime.isWalking && Math.abs(camera.position.y - NAVIGATION.eyeHeight) > 1e-4) {
-      const blendY = reducedMotion ? 1 : 1 - Math.exp(-12 * delta);
-      camera.position.y += (NAVIGATION.eyeHeight - camera.position.y) * blendY;
-    }
   });
 
   return null;

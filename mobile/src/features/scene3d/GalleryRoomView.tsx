@@ -8,7 +8,7 @@ import {
   useState,
   type MutableRefObject,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
@@ -162,6 +162,8 @@ function GalleryRoomContent({
   const catalogue = useCatalogueTheme();
   const t = useT();
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const { height } = useWindowDimensions();
+  const dockBottom = insets.bottom + DOCK_GAP;
   const [dockHeight, setDockHeight] = useState(0);
   const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
@@ -624,13 +626,17 @@ function GalleryRoomContent({
                 quality={quality.profile}
               />
             </Canvas>
-            <TouchNavigationHud
-              input={navInput}
-              gestures={navGestures}
-              onAction={handleCameraAction}
-              onTap={handleViewportTap}
-              insetBottom={dockHeight + DOCK_GAP}
-            />
+            {sceneActive && (
+              <TouchNavigationHud
+                input={navInput}
+                gestures={navGestures}
+                onAction={handleCameraAction}
+                onTap={handleViewportTap}
+                insetBottom={dockHeight + dockBottom}
+                insetLeft={insets.left}
+                insetRight={insets.right}
+              />
+            )}
           </Scene3DErrorBoundary>
         </View>
 
@@ -664,7 +670,12 @@ function GalleryRoomContent({
           style={[
             styles.dock,
             catalogue.cardShadow,
-            { bottom: insets.bottom + DOCK_GAP, backgroundColor: catalogue.glass, borderColor: catalogue.hairline },
+            {
+              bottom: dockBottom,
+              maxHeight: height < 500 ? '32%' : '58%',
+              backgroundColor: catalogue.glass,
+              borderColor: catalogue.hairline,
+            },
           ]}
         >
           <ScrollView style={styles.dockScroll} contentContainerStyle={styles.dockContent} bounces={false}>
@@ -816,7 +827,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: DOCK_GAP,
     right: DOCK_GAP,
-    maxHeight: '58%',
     borderRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { GALLERY_PLINTHS, presentGallery, GALLERY_SLOTS, getGalleryColliders, getGallerySlotColliders, getSlotOccupancy, matchGallerySlot, pickFreeSlot, resolveGalleryLayout, snapDisplaysToSlots } from './gallerySlots';
+import { GALLERY_PLINTHS, presentGallery, GALLERY_SLOTS, getFlightColliders, getGalleryColliders, getGallerySlotColliders, getSlotOccupancy, matchGallerySlot, pickFreeSlot, resolveGalleryLayout, snapDisplaysToSlots } from './gallerySlots';
 import { CINEMATIC_START_POSITION, getCinematicEntrance } from './cinematicIntro';
 import { INITIAL_CAMERA_POSITION } from './museumCamera';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
@@ -91,6 +91,20 @@ describe('snapDisplaysToSlots', () => {
 });
 
 describe('getGalleryColliders', () => {
+  it('uses presented model height, empty plinths and ceiling cables during flight', () => {
+    const { displays } = presentGallery([onSlot('hero', 0, { model: { id: 'm' } as never })]);
+    const flight = getFlightColliders(displays);
+    expect(flight).toHaveLength(5);
+    expect(isNavigationPositionSafe(0, -1.6, MUSEUM_ROOM_SIZE, flight, 5)).toBe(false);
+    expect(isNavigationPositionSafe(0, -1.6, MUSEUM_ROOM_SIZE, flight, 6)).toBe(true);
+    expect(isNavigationPositionSafe(-7.8, -9.4, MUSEUM_ROOM_SIZE, flight, 1.7)).toBe(false);
+    const hanging = getFlightColliders([at('hanging', [0, 0, 0], {
+      presentation: { mode: 'suspended', baseY: 4, footprintRadius: 1, scale: 1 },
+    })]);
+    expect(isNavigationPositionSafe(0, 0, MUSEUM_ROOM_SIZE, hanging, 1.7)).toBe(true);
+    expect(isNavigationPositionSafe(0, 0, MUSEUM_ROOM_SIZE, hanging, 9)).toBe(false);
+  });
+
   it('blocks all five plinths even when the room is empty', () => {
     const colliders = getGalleryColliders([]);
     expect(colliders).toHaveLength(5);

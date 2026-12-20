@@ -59,26 +59,6 @@ function panel(ctx: CanvasRenderingContext2D, theme: GalleryTheme, background: s
   flecks(ctx, 45000);
 }
 
-function lotus(ctx: CanvasRenderingContext2D) {
-  ctx.translate(256, 690);
-  lotusPetals(ctx);
-}
-
-export function lotusPetals(ctx: CanvasRenderingContext2D) {
-  for (let i = -3; i <= 3; i++) {
-    ctx.save(); ctx.rotate(i * .39);
-    const h = 360 - Math.abs(i) * 49;
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-55, -h * .5, -82, -h * .65, 0, -h);
-    ctx.bezierCurveTo(82, -h * .65, 55, -h * .5, 0, 0);
-    ctx.fillStyle = '#d4b37b30'; ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
-  for (let i = 0; i < 5; i++) {
-    ctx.beginPath(); ctx.ellipse(0, 18 + i * 18, 90 + i * 25, 12, 0, 0, TAU); ctx.stroke();
-  }
-}
-
 function aerospace(ctx: CanvasRenderingContext2D, orbit: boolean) {
   if (orbit) {
     flecks(ctx, 480, true);
@@ -105,11 +85,10 @@ export function drawFrieze(theme: GalleryTheme) {
   const { canvas, context: ctx } = canvasOf(512, 1024);
   if (!ctx) return canvas;
   panel(ctx, theme, theme.motif === 'imperial' ? '#86503b' : theme.panel);
-  ctx.strokeStyle = theme.motif === 'lotus' ? '#debd86' : theme.accent;
+  ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 2; ctx.shadowColor = '#0009'; ctx.shadowOffsetY = 3;
   ctx.save();
   switch (theme.motif) {
-    case 'lotus': lotus(ctx); break;
     case 'orbit': case 'wing': aerospace(ctx, theme.motif === 'orbit'); break;
     case 'relief': case 'imperial': {
       const imperial = theme.motif === 'imperial';
