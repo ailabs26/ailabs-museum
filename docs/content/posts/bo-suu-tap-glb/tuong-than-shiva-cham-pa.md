@@ -16,6 +16,8 @@ Trong sổ kiểm kê của bảo tàng, hiện vật mang số BTLS 24408. Còn
 
 Ở chính diện, khối mũ cao, sống mũi, cằm và hai bàn tay gần như nằm trên một trục. Hai đầu gối mở sang hai phía tạo thành phần đế rộng, đỡ lấy thân người vươn thẳng. Giữa những đường thẳng ấy, chuỗi hạt trước ngực rủ xuống thành một vòng cung.
 
+![Tượng thần Shiva bằng sa thạch ngồi xếp chân, đội mũ cao, hai tay đặt trước bụng.](media:24dc107a-d30d-4ae8-ba4d-759855d3dd95 "Tượng Shiva Đại Hữu (Bình Định) tại Bảo tàng Lịch sử Thành phố Hồ Chí Minh. Ảnh: Daderot · CC0 · Wikimedia Commons.")
+
 Nhìn nghiêng, bạn sẽ thấy các hạt nổi lên khỏi mặt đá, còn cánh tay gập lại, đưa bàn tay ra trước bụng. Sự tập trung của nhân vật được gợi ra từ những cử chỉ rất nhỏ. Tác giả bản dựng gọi đây là Shiva trong dáng một người tu khổ hạnh.
 
 ## Điều dòng chữ cho biết
@@ -37,3 +39,5 @@ Các nguồn cũng có cách định niên đại khác nhau. Tác giả mô hì
 [Bìa dựng từ mô hình của michelon_e](https://sketchfab.com/3d-models/statue-of-shiva-ascetic-817f1b8906f144748c1e346bd64251e8)
 
 [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+[Ảnh tượng Shiva Đại Hữu — Daderot, CC0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Shiva,_Dai_Huu,_Binh_Dinh,_15th_century_AD,_sandstone_-_Museum_of_Vietnamese_History_-_Ho_Chi_Minh_City_-_DSC06136.JPG)
