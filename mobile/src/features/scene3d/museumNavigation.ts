@@ -45,11 +45,13 @@ export interface NavigationCollider {
   maxX: number;
   minZ: number;
   maxZ: number;
+  maxY?: number;
 }
 
 export interface NavigationInput {
   joystick: NavigationVector;
   look: NavigationVector;
+  lift: number;
   dolly: number;
   sprint: boolean;
   /** Identifies manual activity that can supersede a focus before the Canvas receives it. */
@@ -58,12 +60,13 @@ export interface NavigationInput {
   stop: () => void;
 }
 
-export type CameraAction = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' | 'reset';
+export type CameraAction = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' | 'raise' | 'lower' | 'reset';
 
 export function createNavigationInput(): NavigationInput {
   const markManualInput = () => { input.manualInputVersion += 1; };
   const input: NavigationInput = {
     joystick: { x: 0, y: 0 },
+    lift: 0,
     look: { x: 0, y: 0 },
     dolly: 0,
     sprint: false,
@@ -163,6 +166,7 @@ export type MovePositionHandler = (
   dz: number,
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
+  dy?: number,
 ) => void;
 
 /** Kẹp cơ bản trong tường phòng khi chưa truyền bộ va chạm bục chi tiết. */
@@ -171,11 +175,14 @@ export function moveClampedToRoom(
   dx: number,
   dz: number,
   room: NavigationRoom = MUSEUM_ROOM_SIZE,
+  _colliders: readonly NavigationCollider[] = [],
+  dy = 0,
 ): void {
   const limitX = Math.max(0, room.width / 2 - NAVIGATION.wallMargin);
   const limitZ = Math.max(0, room.depth / 2 - NAVIGATION.wallMargin);
   position.x = Math.max(-limitX, Math.min(limitX, position.x + dx));
   position.z = Math.max(-limitZ, Math.min(limitZ, position.z + dz));
+  if (dy) position.y = Math.max(NAVIGATION.wallMargin, Math.min(room.height - NAVIGATION.wallMargin, position.y + dy));
 }
 
 /**
@@ -192,25 +199,30 @@ export function stepMovement(
   room: NavigationRoom = MUSEUM_ROOM_SIZE,
   colliders: readonly NavigationCollider[] = [],
   moveHandler: MovePositionHandler = moveClampedToRoom,
+  lift = 0,
 ): boolean {
   const delta = Math.max(0, Math.min(NAVIGATION.maxDelta, rawDelta));
-  const length = Math.max(1, Math.hypot(input.x, input.y));
+  const length = Math.max(1, Math.hypot(input.x, input.y, lift));
   const speed = sprint ? NAVIGATION.sprintSpeed : NAVIGATION.walkSpeed;
   const targetX = ((Math.cos(yaw) * input.x - Math.sin(yaw) * input.y) / length) * speed;
+  const targetY = (lift / length) * speed;
   const targetZ = ((-Math.sin(yaw) * input.x - Math.cos(yaw) * input.y) / length) * speed;
 
   const decay = Math.exp(-NAVIGATION.damping * delta);
   const integral = (1 - decay) / NAVIGATION.damping;
   const dx = targetX * delta + (velocity.x - targetX) * integral;
+  const dy = targetY * delta + (velocity.y - targetY) * integral;
   const dz = targetZ * delta + (velocity.z - targetZ) * integral;
 
   velocity.x = targetX + (velocity.x - targetX) * decay;
+  velocity.y = targetY + (velocity.y - targetY) * decay;
   velocity.z = targetZ + (velocity.z - targetZ) * decay;
 
-  moveHandler(position, dx, dz, room, colliders);
+  moveHandler(position, dx, dz, room, colliders, dy);
 
-  if (!input.x && !input.y && velocity.lengthSq() < 1e-6) {
+  if (!lift && Math.abs(velocity.y) < 0.001) velocity.y = 0;
+  if (!input.x && !input.y && !lift && velocity.lengthSq() < 1e-6) {
     velocity.set(0, 0, 0);
   }
-  return Boolean(input.x || input.y || velocity.lengthSq() > 0);
+  return Boolean(input.x || input.y || lift || velocity.lengthSq() > 0);
 }

@@ -70,6 +70,37 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
     expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);
   });
 
+  it('flies over the centre plinth, holds height while moving and descends only in free space', () => {
+    const input = createNavigationInput();
+    const commandHandler: TouchCameraControllerProps['commandHandler'] = { current: null };
+    const colliders = getGalleryColliders([]);
+    render(<TouchCameraController {...{ input, commandHandler, colliders }} />);
+    const frames = (count: number) => {
+      for (let i = 0; i < count; i++) mockFrameCb?.({}, 1 / 60);
+    };
+    input.lift = 1;
+    frames(60);
+    const ceiling = MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin;
+    expect(mockCamera.position.y).toBe(ceiling);
+    input.lift = 0;
+    input.joystick.y = 1;
+    frames(104);
+    input.joystick.y = 0;
+    frames(40);
+    expect(mockCamera.position.y).toBe(ceiling);
+    expect(mockCamera.position.z).toBeCloseTo(-2, 2);
+    input.lift = -1;
+    frames(60);
+    expect(mockCamera.position.y).toBeGreaterThanOrEqual(colliders[0]!.maxY!);
+    expect(mockCamera.position.y).toBeLessThan(ceiling);
+    commandHandler.current?.('reset');
+    expect(input.lift).toBe(0);
+    commandHandler.current?.('lower');
+    expect(mockCamera.position.y).toBeLessThan(INITIAL_CAMERA_POSITION[1]);
+    commandHandler.current?.('raise');
+    expect(mockCamera.position.y).toBeCloseTo(INITIAL_CAMERA_POSITION[1]);
+  });
+
   it('tôn trọng reducedMotion bằng cách khớp ngay góc nhìn không quán tính', () => {
     const input = createNavigationInput();
     const commandRef: { current: ((action: CameraAction) => void) | null } = { current: null };
