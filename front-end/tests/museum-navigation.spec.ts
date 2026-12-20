@@ -58,6 +58,59 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   await page.keyboard.press('w'); expect(await cameraState(page)).toEqual(stopped);
 });
 
+test('fly up, look down and move at the chosen height, then descend and reset', async ({ page }, info) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  const height = async () => (await cameraState(page))!.position[1];
+  await page.keyboard.down('e');
+  try {
+    await expect.poll(height, { timeout: 20_000 }).toBeGreaterThan(4);
+  } finally {
+    await page.keyboard.up('e');
+  }
+  await waitForRendererIdle(page);
+  const elevated = (await cameraState(page))!.position;
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.width * 0.55, box.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.55, box.height * 0.25 + 470);
+  await page.mouse.up();
+  await expect.poll(async () => page.evaluate(() => {
+    const camera = window.museumProbe.at(-1)!.camera!.deref()!;
+    return camera.getWorldDirection(camera.position.clone()).y;
+  }), { timeout: 15_000 }).toBeLessThan(-0.999);
+  await holdKeysForFrames(page, ['w'], 5);
+  expect((await cameraState(page))!.position[2]).toBeLessThan(elevated[2]);
+  expect(await height()).toBeCloseTo(elevated[1], 4);
+  await page.screenshot({ path: info.outputPath('overhead.png') });
+  await holdKeysForFrames(page, ['q'], 5);
+  expect(await height()).toBeLessThan(elevated[1]);
+  await page.keyboard.press('Home');
+  expect((await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
+});
+
+test('focus can start directly over the central exhibit', async ({ page }) => {
+  await openTour(page);
+  await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
+  await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 15_000 });
+  expect((await cameraState(page))!.position[1]).toBeLessThan(4);
+});
+
+test('turning and zooming keep held movement keys active', async ({ page }) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  await page.keyboard.down('w');
+  try {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Equal');
+    const before = (await cameraState(page))!.position[2];
+    await expect.poll(async () => (await cameraState(page))!.position[2]).toBeLessThan(before - 0.5);
+  } finally {
+    await page.keyboard.up('w');
+  }
+});
+
 test('drag look changes orientation without selecting, returning drag stays rejected, tap still works', async ({ page }, testInfo) => {
   const canvas = await openTour(page); const before = await cameraState(page);
   const box = (await canvas.boundingBox())!, x = box.x + box.width * 0.65, y = box.y + box.height * 0.5;
@@ -166,6 +219,43 @@ test('a selected delayed GLB still reframes after resize and remains fully visib
 
 test.describe('touch exploration', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('lift and joystick are independent and reachable after rotation', async ({ page, context }, info) => {
+    await openTour(page);
+    const raise = page.getByRole('button', { name: 'Nâng góc nhìn', exact: true });
+    const lower = page.getByRole('button', { name: 'Hạ góc nhìn', exact: true });
+    const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });
+    const session = await context.newCDPSession(page);
+    const button = (await raise.boundingBox())!, stick = (await joystick.boundingBox())!;
+    const up = { id: 1, x: button.x + 22, y: button.y + 22 };
+    const forward = { id: 2, x: stick.x + stick.width / 2, y: stick.y + 16 };
+    const initial = (await cameraState(page))!.position;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up, forward] });
+    await expect.poll(async () => (await cameraState(page))!.position[1], { timeout: 15_000 }).toBeGreaterThan(initial[1] + 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [up] });
+    const afterLift = (await cameraState(page))!.position;
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 15_000 }).toBeLessThan(afterLift[2] - 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await waitForRendererIdle(page);
+    const raised = (await cameraState(page))!.position[1];
+    await lower.tap();
+    await expect.poll(async () => (await cameraState(page))!.position[1]).toBeLessThan(raised);
+    await session.detach();
+    for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      const note = (await page.getByText('Hình khối minh họa cho hiện vật chưa có mô hình').boundingBox())!;
+      for (const control of [raise, lower, joystick, page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true })]) {
+        await control.tap({ trial: true });
+        const box = (await control.boundingBox())!;
+        expect(note.x >= box.x + box.width || note.y + note.height <= box.y).toBe(true);
+      }
+      await page.screenshot({ path: info.outputPath(`touch-${viewport.width}.png`) });
+      await page.getByRole('button', { name: 'Lia camera tới Hiện vật 2', exact: true }).tap();
+      const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
+      for (const control of [raise, lower, joystick]) await control.tap({ trial: true });
+      await panel.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).tap();
+    }
+  });
   test('analog joystick and look work simultaneously, release/cancel stops, UI does not rotate camera', async ({ page, context }, testInfo) => {
     const canvas = await openTour(page); await canvas.scrollIntoViewIfNeeded();
     const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });

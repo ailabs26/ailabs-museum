@@ -1,6 +1,7 @@
 import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
 import { curateDisplay } from './galleryCollection';
 import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
+import { getDisplayPhysicalBounds } from './rotundaClearance';
 
 export type GallerySlotId = 'S01' | 'S02' | 'S03' | 'S04' | 'S05';
 
@@ -144,6 +145,29 @@ export function getGalleryColliders(displays: readonly MuseumDisplay[], exceptId
   const except = exceptId && displays.find(display => display.id === exceptId);
   const excluded = except && (except.presentation?.slotId ?? matchGallerySlot(except.position)?.id);
   return getGallerySlotColliders(GALLERY_PLINTHS.filter(slot => slot.id !== excluded));
+}
+
+/** Manual flight uses world-space mounts. Keep the floor plan for walking routes and XR. */
+export function getFlightColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
+  const radius = NAVIGATION.bodyRadius;
+  const boxes = displays.filter(display => !display.isOutsideRoom).map((display): NavigationCollider => {
+    const bounds = getDisplayPhysicalBounds(display);
+    const suspended = display.presentation?.mode === 'suspended';
+    return {
+      minX: bounds.minX - radius, maxX: bounds.maxX + radius,
+      minZ: bounds.minZ - radius, maxZ: bounds.maxZ + radius,
+      // The suspension cables continue all the way to the rail.
+      minY: suspended ? bounds.minY - radius : 0,
+      maxY: suspended ? Infinity : Math.max(NAVIGATION.eyeHeight, bounds.maxY) + radius,
+    };
+  });
+  if (!displays.length || displays[0].presentation?.slotId) {
+    const empty = GALLERY_PLINTHS.filter(slot => !displays.some(display => display.presentation?.slotId === slot.id));
+    for (const box of getGallerySlotColliders(empty)) {
+      boxes.push({ ...box, maxY: NAVIGATION.eyeHeight + radius });
+    }
+  }
+  return boxes;
 }
 
 /** Vị trí theo dạng payload của CMS/API. */

@@ -5190,6 +5190,42 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.hud.raise",
+    context: "Nút điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Nâng góc nhìn",
+      en: "Raise viewpoint",
+      fr: "Monter le point de vue",
+      zh: "升高视角",
+      ko: "시점 높이기",
+      ja: "視点を上げる",
+    },
+  },
+  {
+    namespace: "ui.hud.lower",
+    context: "Nút điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Hạ góc nhìn",
+      en: "Lower viewpoint",
+      fr: "Abaisser le point de vue",
+      zh: "降低视角",
+      ko: "시점 낮추기",
+      ja: "視点を下げる",
+    },
+  },
+  {
+    namespace: "ui.hud.height-help",
+    context: "Hướng dẫn điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Giữ E hoặc Space để lên, Q để xuống. Bạn cũng có thể giữ nút nâng hoặc hạ góc nhìn.",
+      en: "Hold E or Space to rise and Q to descend. You can also hold the raise or lower viewpoint buttons.",
+      fr: "Maintenez E ou Espace pour monter, Q pour descendre. Vous pouvez aussi maintenir les boutons de hauteur.",
+      zh: "按住 E 或空格键上升，按住 Q 下降。也可以长按升高或降低视角按钮。",
+      ko: "E 또는 스페이스바를 길게 눌러 올라가고 Q를 길게 눌러 내려가세요. 시점 높이기 또는 낮추기 버튼을 길게 눌러도 됩니다.",
+      ja: "E またはスペースキーを長押しすると上昇し、Q を長押しすると下降します。視点を上げる・下げるボタンも長押しできます。",
+    },
+  },
+  {
     namespace: "ui.hud.joystick-aria",
     context: "Nhãn joystick",
     values: {

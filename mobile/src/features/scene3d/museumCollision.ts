@@ -4,7 +4,7 @@ import {
   getPrimitiveExhibitView,
   type MuseumCameraView,
 } from './museumCamera';
-import { EXHIBIT_PLINTH_SIZE, MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
+import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 import {
   GALLERY_SLOTS,
   isDisplayOutsideRoom,
@@ -19,8 +19,11 @@ import {
   type Vec3Tuple,
 } from './museumNavigation';
 
+// Cover the normalized 2.2 m GLB envelope even while a placeholder is visible.
+const DISPLAY_CLEARANCE = ARTIFACT_BASE_Y + 2.2 + NAVIGATION.bodyRadius;
+
 /**
- * Tính hộp va chạm XZ cho từng hiện vật ở chế độ phòng legacy (MOB-E6-06).
+ * Tính hộp va chạm cho từng hiện vật ở chế độ phòng legacy (MOB-E6-06).
  * Bao gồm bán kính bục + `NAVIGATION.bodyRadius` (0.25 m); bỏ qua hiện vật ngoài vỏ phòng.
  */
 export function getDisplayColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
@@ -35,6 +38,7 @@ export function getDisplayColliders(displays: readonly MuseumDisplay[]): Navigat
           : Math.max(EXHIBIT_PLINTH_SIZE.squareWidth / 2, display.shape === 'icosahedron' ? 0.64 : 0);
       const radius = halfSize + NAVIGATION.bodyRadius;
       return {
+        maxY: display.position[1] + DISPLAY_CLEARANCE,
         minX: display.position[0] - radius,
         maxX: display.position[0] + radius,
         minZ: display.position[2] - radius,
@@ -50,6 +54,7 @@ export function getGallerySlotColliders(
   return slots.map(({ position, footprintRadius }) => {
     const radius = footprintRadius + NAVIGATION.bodyRadius;
     return {
+      maxY: DISPLAY_CLEARANCE,
       minX: position[0] - radius,
       maxX: position[0] + radius,
       minZ: position[2] - radius,
@@ -85,12 +90,14 @@ export function isNavigationPositionSafe(
   z: number,
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
+  height?: number,
 ): boolean {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   return (
     Math.abs(x) <= room.width / 2 - NAVIGATION.wallMargin &&
     Math.abs(z) <= room.depth / 2 - NAVIGATION.wallMargin &&
-    !colliders.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ)
+    !colliders.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ
+      && (height === undefined || height < (box.maxY ?? Infinity)))
   );
 }
 
@@ -252,15 +259,21 @@ export function moveWithCollisions(
   dz: number,
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
+  dy = 0,
 ): void {
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.08));
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) / 0.08));
   const stepX = dx / steps;
+  const stepY = dy / steps;
   const stepZ = dz / steps;
   for (let i = 0; i < steps; i++) {
-    if (isNavigationPositionSafe(position.x + stepX, position.z, room, colliders)) {
+    if (stepY) {
+      const height = Math.max(NAVIGATION.wallMargin, Math.min(room.height - NAVIGATION.wallMargin, position.y + stepY));
+      if (isNavigationPositionSafe(position.x, position.z, room, colliders, height)) position.y = height;
+    }
+    if (stepX && isNavigationPositionSafe(position.x + stepX, position.z, room, colliders, position.y)) {
       position.x += stepX;
     }
-    if (isNavigationPositionSafe(position.x, position.z + stepZ, room, colliders)) {
+    if (stepZ && isNavigationPositionSafe(position.x, position.z + stepZ, room, colliders, position.y)) {
       position.z += stepZ;
     }
   }
@@ -275,11 +288,18 @@ export interface PlannedFocusRoute {
 }
 
 function buildFocusRoute(
-  start: NavigationVector,
+  fromPosition: Vec3Tuple,
   view: MuseumCameraView,
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
 ): PlannedFocusRoute | null {
+  // Rời phần phía trên bục ở độ cao hiện tại trước khi đi theo đường dưới sàn.
+  const current = { x: fromPosition[0], y: fromPosition[2] };
+  const start = findSafeNavigationPoint(current, room, colliders);
+  if (!start) return null;
+  const obstacles = colliders.filter(box => fromPosition[1] < (box.maxY ?? Infinity));
+  if (!isNavigationSegmentSafe(current, start, room, obstacles)) return null;
+
   const [x, destinationY, z] = view.position;
   const path = findNavigationPath(start, { x, y: z }, room, colliders);
   if (!path || path.length < 2) return null;
@@ -330,14 +350,7 @@ export function planExhibitFocusRoute(
     if (!found) return null;
   }
 
-  const start = findSafeNavigationPoint(
-    { x: fromPosition[0], y: fromPosition[2] },
-    room,
-    colliders,
-  );
-  if (!start) return null;
-
-  return buildFocusRoute(start, { position: [destX, position[1], destZ], target }, room, colliders);
+  return buildFocusRoute(fromPosition, { position: [destX, position[1], destZ], target }, room, colliders);
 }
 
 /** Dùng đủ collider khi đi tới góc ngắm. Camera controller giải thoát pose bị kẹt trước khi lập đường. */
@@ -369,7 +382,7 @@ export function planHotspotFocusRoute(
   ) {
     return null;
   }
-  return buildFocusRoute({ x: fromPosition[0], y: fromPosition[2] }, view, room, colliders);
+  return buildFocusRoute(fromPosition, view, room, colliders);
 }
 
 /** Lấy mẫu tọa độ (x, z) tại tỷ lệ `progress` ∈ [0, 1] dọc theo đường đi đa giác đã tính. */

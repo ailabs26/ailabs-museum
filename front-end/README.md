@@ -12,7 +12,12 @@ Regression mới: `npm.cmd test -- museum-fullscreen.spec.ts museum-immersive-ui
 
 ## Phòng GLB từ Storage private
 
-Sau khi backend được cấu hình Storage và seed bộ model đã xác minh (xem `../back-end/README.md`), chạy `npm run dev` và mở `http://localhost:5173/tour.html?room=bo-suu-tap-glb`. Nhấn **Mở phòng 3D**; chờ **Đã tải 5/5 mô hình 3D**, click/tap vào hiện vật hoặc chọn từ danh mục. Chọn khung 3D rồi dùng **WASD** để đi, **Shift** để đi nhanh; giữ và kéo chuột để nhìn. Trên thiết bị touch, dùng joystick trái và vuốt vùng nhìn bên phải đồng thời. **F / Tập trung hiện vật** để xem gần, **Home / Góc nhìn ban đầu** để đặt lại; mũi tên xoay, **+/−** hoặc cuộn chuột để tiến/lùi. **Escape** đóng chi tiết, **Tab** rời khung. HUD có thể ẩn hướng dẫn. Không cần pointer lock; tap/click vẫn chọn hiện vật/hotspot, drag không chọn.
+Sau khi backend được cấu hình Storage và seed bộ model đã xác minh (xem `../back-end/README.md`), chạy `npm run dev` và mở `http://localhost:5173/tour.html?room=bo-suu-tap-glb`. Nhấn **Mở phòng 3D**, chờ **Đã tải 5/5 mô hình 3D** rồi chọn hiện vật trực tiếp hoặc từ danh mục.
+
+- Chọn khung 3D rồi dùng **WASD** để đi, giữ **Shift** để đi nhanh. Kéo chuột hoặc dùng phím mũi tên để nhìn quanh. Dùng **+/−** hoặc cuộn chuột để tiến/lùi.
+- Giữ **E** hoặc **Space** để nâng góc nhìn, **Q** để hạ. Thả phím để giữ độ cao. Muốn xem từ trên xuống, nâng lên rồi kéo chuột xuống và dùng **WASD** để di chuyển ngang.
+- Trên màn hình cảm ứng, dùng joystick trái để đi, vuốt vùng nhìn để xoay và giữ nút **Nâng góc nhìn** hoặc **Hạ góc nhìn**. Có thể dùng các thao tác này đồng thời. Chạm nhanh vào hiện vật hoặc điểm tương tác để chọn.
+- Dùng **F / Tập trung hiện vật** để xem gần, **Home / Góc nhìn ban đầu** để trở về lối vào. **Escape** đóng chi tiết, **Tab** rời khung.
 
 Frontend chỉ tải binary qua NestJS bằng http-client. GLTFLoader nằm trong lazy scene chunk; không có Supabase SDK/key/signed URL ở frontend. Chỉ tải model của phòng đang mở, tối đa hai lượt đồng thời, cache chung theo checksum trong vòng đời phòng. Đóng 3D/chuyển phòng hủy tải và dispose tài nguyên; mở lại sẽ tải mới để không giữ vô hạn model cũ. Model lỗi có retry và trạng thái DOM; model lỗi/hình khối thay thế không được tính vào số model tải thành công.
 
@@ -173,7 +178,7 @@ Lỗi tải/parse/normalize chỉ thay model đó bằng biểu tượng 3D có 
 Kiểm chứng: `npm.cmd run test:unit`, `npm.cmd test -- museum-hotspots.spec.ts museum-glb.spec.ts`. Khi backend được cấu hình sẵn và đang chạy, bật `MUSEUM_LIVE_TEST=1` rồi chạy `museum-glb-live.spec.ts museum-hotspots-live.spec.ts`. Live failure test chỉ chặn một request trong browser, không sửa/xóa file Storage. Kết quả thực tế và giới hạn ở [museum-tour-progress.md](../docs/museum-tour-progress.md).
 
 - Mở `/tour.html`, chọn phòng rồi **Mở phòng 3D**. Scene chỉ tải sau thao tác này; **Thoát tham quan** tháo Canvas. `?room=<slug>` hỗ trợ mở trực tiếp một phòng; **Làm mới** cập nhật danh sách/chi tiết, **Thử lại** xử lý lỗi.
-- Kéo chuột hoặc vuốt để nhìn, dùng WASD hoặc joystick để đi. Mũi tên xoay, +/− tiến hoặc lùi, Home trở về lối vào. Tab chuyển đến điều khiển DOM.
+- Kéo chuột hoặc vuốt để nhìn, dùng WASD hoặc joystick để đi. Giữ E/Space để lên, Q để xuống hoặc dùng hai nút nâng hạ. Home trở về lối vào. Tab chuyển đến điều khiển DOM.
 - Phòng dùng kiến trúc Rotunda chung. Gallery có tường inset, ceiling coffers, đá/plaster/bronze và bệ tròn/vuông theo hình khối. Số hiện vật, tên, mô tả, hình khối, màu và vị trí đến từ phòng đang chọn; không suy đoán hình dáng thật của hiện vật từ tên.
 - Day 3: chọn hiện vật trực tiếp trong scene hoặc bằng **Xem chi tiết** trong catalogue (Enter/Space). Nhãn/hover/selection liên kết cùng ID với panel không modal; tên, mô tả, transcript và điểm chú ý là text backend đã xuất bản. Escape/Đóng trở về trigger và đưa focus vào vùng nhìn thấy. Nội dung DOM vẫn dùng được khi chưa mở 3D hoặc renderer lỗi.
 - Camera tìm góc nhìn và đường đi tránh vật cản khi chọn hiện vật. Dùng **Tập trung hiện vật** hoặc F để xem lại. Điều khiển thủ công hủy chuyển động đang chạy. Reduced motion chuyển tức thời. Hiện vật ngoài miền tọa độ vẫn đọc được trong DOM.

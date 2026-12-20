@@ -58,6 +58,17 @@ inventory.forEach(({ slug, layout }, index) => describe(slug, () => {
   });
 }));
 
+it('aligns the three Vietnamese art paintings at a common centre height after scaling', () => {
+  const i = inventory.findIndex(r => r.slug === 'phong-nghe-thuat-viet-nam');
+  const { displays } = presentGallery(sources[i], inventory[i].slug);
+  const paintings = displays.filter(d => d.presentation?.mode === 'wall');
+  expect(paintings).toHaveLength(3);
+  for (const painting of paintings) {
+    const { baseY, size } = painting.presentation!;
+    expect(baseY + size![1] / 2, painting.title).toBeCloseTo(4.5, 2);
+  }
+});
+
 it('only clears the floor below verified high slings, including during failure and loading', () => {
   const i = inventory.findIndex(r => r.theme === 'orbit');
   const source = sources[i], slug = inventory[i].slug;

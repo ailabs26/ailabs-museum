@@ -15,7 +15,7 @@
 .searchMatch { fill: none; stroke: #9df6dd; stroke-width: 1.2; }
 .searchTarget { fill: none; stroke: #ffe598; stroke-width: 1.7; stroke-dasharray: 3 1.5; }
 .halo { fill: #68f4ca40; stroke: #9df6dd; stroke-width: 1; }
-@media (max-width: 1020px), (pointer: coarse) {
+@media (max-width: 1020px), (any-pointer: coarse) {
   .map { left: auto; right: 12px; bottom: 98px; width: 96px; }
 }
 @media (max-height: 500px) { .map { left: auto; right: 12px; bottom: 10px; width: 84px; } }

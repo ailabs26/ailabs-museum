@@ -57,26 +57,10 @@ function tapViewport(x: number, y: number) {
   const surface = screen.getByTestId('touch-look-surface');
   const touch = { identifier: 1, pageX: x + 4, pageY: y + 24, locationX: x, locationY: y };
   const event = (touches: (typeof touch)[]) => ({
-    nativeEvent: { touches, changedTouches: [touch] },
-    touchHistory: {
-      numberActiveTouches: touches.length,
-      indexOfSingleActiveTouch: touch.identifier,
-      mostRecentTimeStamp: 1,
-      touchBank: [
-        undefined,
-        {
-          touchActive: true,
-          currentPageX: touch.pageX,
-          currentPageY: touch.pageY,
-          currentTimeStamp: 1,
-        },
-      ],
-    },
+    nativeEvent: { ...touch, touches, changedTouches: [touch] },
   });
-  fireEvent(surface, 'responderGrant', event([touch]));
-  fireEvent(surface, 'responderStart', event([touch]));
-  fireEvent(surface, 'responderEnd', event([]));
-  fireEvent(surface, 'responderRelease', event([]));
+  fireEvent(surface, 'touchStart', event([touch]));
+  fireEvent(surface, 'touchEnd', event([]));
 }
 
 const roomId = 'room-museum';
