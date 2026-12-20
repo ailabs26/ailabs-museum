@@ -14,8 +14,7 @@ export function ExhibitSearchPanel({ isOpen, setIsOpen, query, onQueryChange, re
   roomSlug: string; navigation: ExhibitSearchBinding;
   activeHotspotId?: string;
 }) {
-  const { locale, t } = usePublicLocale();
-  const text = (key: string, vi: string, en: string, params?: Record<string, string | number>) => t(`ui.room-search.${key}`, locale === 'vi' ? vi : en, params);
+  const { t } = usePublicLocale();
   const [limit, setLimit] = useState(6);
   const opener = useRef<HTMLButtonElement>(null), input = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -43,19 +42,19 @@ export function ExhibitSearchPanel({ isOpen, setIsOpen, query, onQueryChange, re
       opener.current?.focus();
     }
   }, [navigation.phase, setIsOpen]);
-  const phaseText = navigation.phase === 'moving' ? text('moving', 'Đang đi tới hiện vật…', 'Moving to exhibit…')
-    : navigation.phase === 'arrived' ? text('arrived', 'Đã đến hiện vật.', 'Arrived at exhibit.')
-      : navigation.phase === 'blocked' ? text('blocked', 'Không có đường đi an toàn. Bạn có thể đọc chi tiết 2D.', 'No safe route. You can read the 2D details.')
-        : navigation.phase === 'cancelled' ? text('cancelled', 'Đã dừng điều hướng.', 'Navigation stopped.') : '';
-  return <section className={classes.panel} aria-label={text('title', 'Tìm trong phòng', 'Search this room')}
+  const phaseText = navigation.phase === 'moving' ? t('ui.room-search.moving', 'Đang đi tới hiện vật…')
+    : navigation.phase === 'arrived' ? t('ui.room-search.arrived', 'Đã đến hiện vật.')
+      : navigation.phase === 'blocked' ? t('ui.room-search.blocked', 'Không có đường đi an toàn. Bạn có thể đọc chi tiết 2D.')
+        : navigation.phase === 'cancelled' ? t('ui.room-search.cancelled', 'Đã dừng điều hướng.') : '';
+  return <section className={classes.panel} aria-label={t('ui.room-search.title', 'Tìm trong phòng')}
     data-exhibit-search data-search-open={isOpen} data-search-phase={navigation.phase}>
-    <Button ref={opener} variant="default" title={text('title', 'Tìm trong phòng', 'Search this room')} aria-label={text('title', 'Tìm trong phòng', 'Search this room')}
+    <Button ref={opener} variant="default" title={t('ui.room-search.title', 'Tìm trong phòng')} aria-label={t('ui.room-search.title', 'Tìm trong phòng')}
       aria-expanded={isOpen} aria-controls={id} onClick={() => {
         if (isOpen) close(); else setIsOpen(true);
       }}><IconSearch size={20} aria-hidden="true" /></Button>
     {isOpen && <div id={id} className={classes.content}>
-      <TextInput ref={input} label={text('input', 'Tìm hiện vật trong phòng', 'Find an exhibit in this room')}
-        placeholder={text('placeholder', 'Tên hoặc từ khóa…', 'Name or keyword…')} value={query}
+      <TextInput ref={input} label={t('ui.room-search.input', 'Tìm hiện vật trong phòng')}
+        placeholder={t('ui.room-search.placeholder', 'Tên hoặc từ khóa…')} value={query}
         leftSection={<IconSearch size={16} aria-hidden="true" />} onChange={event => onQueryChange(event.currentTarget.value)}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
@@ -63,27 +62,27 @@ export function ExhibitSearchPanel({ isOpen, setIsOpen, query, onQueryChange, re
             const first = results.find(display => !display.isOutsideRoom);
             if (first) navigation.onNavigate(first.id);
           }
-        }} rightSection={query ? <ActionIcon variant="subtle" color="dark" aria-label={text('clear', 'Xóa tìm kiếm', 'Clear search')}
+        }} rightSection={query ? <ActionIcon variant="subtle" color="dark" aria-label={t('ui.room-search.clear', 'Xóa tìm kiếm')}
           onClick={() => { onQueryChange(''); input.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined} />
       <p className={classes.count} role="status">{query.trim()
-        ? results.length ? text('count', '{count} hiện vật khớp', '{count} matching exhibits', { count: results.length })
-          : text('empty', 'Không tìm thấy hiện vật. Hãy thử từ khóa khác.', 'No exhibits found. Try another keyword.')
-        : text('all', '{count} hiện vật trong phòng', '{count} exhibits in this room', { count: results.length })}</p>
-      <ul className={classes.results} aria-label={text('results', 'Kết quả tìm kiếm', 'Search results')}>
+        ? results.length ? t('ui.room-search.count', '{count} hiện vật khớp', { count: results.length })
+          : t('ui.room-search.empty', 'Không tìm thấy hiện vật. Hãy thử từ khóa khác.')
+        : t('ui.room-search.all', '{count} hiện vật trong phòng', { count: results.length })}</p>
+      <ul className={classes.results} aria-label={t('ui.room-search.results', 'Kết quả tìm kiếm')}>
         {results.slice(0, limit).map(display => <li key={display.id}>
           <h3>{display.title}</h3>
           {display.description && <p className={classes.description}>{display.description}</p>}
           <span className={classes.availability}>{display.isOutsideRoom
-            ? text('outside', 'Chỉ xem chi tiết 2D', '2D details only') : text('available', 'Có trong phòng 3D', 'In the 3D room')}</span>
+            ? t('ui.room-search.outside', 'Chỉ xem chi tiết 2D') : t('ui.room-search.available', 'Có trong phòng 3D')}</span>
           <Button fullWidth size="sm" color="teal.9" disabled={display.isOutsideRoom} onClick={() => navigation.onNavigate(display.id)}>
-            {text('go', 'Đi tới hiện vật', 'Go to exhibit')}</Button>
+            {t('ui.room-search.go', 'Đi tới hiện vật')}</Button>
           <Link to={`/collection/${encodeURIComponent(roomSlug)}/exhibits/${encodeURIComponent(display.id)}`}>
-            {text('read', 'Đọc chi tiết 2D', 'Read 2D details')}</Link>
+            {t('ui.room-search.read', 'Đọc chi tiết 2D')}</Link>
         </li>)}
       </ul>
-      {results.length > limit && <Button fullWidth variant="default" onClick={() => setLimit(value => value + 6)}>{text('more', 'Xem thêm kết quả', 'Show more results')}</Button>}
+      {results.length > limit && <Button fullWidth variant="default" onClick={() => setLimit(value => value + 6)}>{t('ui.room-search.more', 'Xem thêm kết quả')}</Button>}
     </div>}
     {phaseText && <p className={classes.status} role="status">{phaseText}</p>}
-    {navigation.phase === 'moving' && <Button variant="subtle" color="dark" onClick={navigation.onCancel}>{text('stop', 'Dừng điều hướng', 'Stop navigation')}</Button>}
+    {navigation.phase === 'moving' && <Button variant="subtle" color="dark" onClick={navigation.onCancel}>{t('ui.room-search.stop', 'Dừng điều hướng')}</Button>}
   </section>;
 }

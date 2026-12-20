@@ -10,8 +10,6 @@ import { z } from 'zod';
 import { MediaCreditList } from '@/components/museum/MediaCreditList';
 import { GuidedTour2DControls } from '@/components/museum/GuidedTour2DControls';
 import { collectMediaCredits } from '@/helpers/mediaCredits';
-import { GUIDED_TOUR_2D_MESSAGES } from '@/helpers/guidedTour2dMessages';
-import { GUIDED_TOUR_MESSAGES } from '@/helpers/guidedTourMessages';
 import { guidedTour3dPath } from '@/helpers/guidedTour2dNavigation';
 import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { useGuidedTour2D } from '@/hooks/useGuidedTour2D';
@@ -31,9 +29,6 @@ import { usePageTitle, useSocialMeta } from '@/hooks/usePageTitle';
 
 export function ExhibitDetailPage() {
   const { locale, t } = usePublicLocale();
-  const tourMessages = GUIDED_TOUR_2D_MESSAGES[locale as keyof typeof GUIDED_TOUR_2D_MESSAGES]
-    ?? GUIDED_TOUR_2D_MESSAGES.vi;
-  const guidedMessages = GUIDED_TOUR_MESSAGES[locale] ?? GUIDED_TOUR_MESSAGES.vi;
   const errorText = usePublicErrorText();
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [audioOverride, setAudioOverride] = useState<{ key: string; locale: AudioTrackLocale } | null>(null);
@@ -56,15 +51,15 @@ export function ExhibitDetailPage() {
   const tourStepExhibit = detail?.exhibits.find((item) => item.id === tour2d.currentStep?.exhibitId);
   const tourStepExhibitName = tourStepExhibit ? localizeExhibit(tourStepExhibit, locale).name : undefined;
   const recovery = tour2d.isSameRoom && !tour2d.isCurrentRoute && tour2d.currentStep ? (
-    <section className={classes.tourRecovery} aria-label={t('ui.guided2d.recovery-label', tourMessages.recoveryLabel)}>
-      <p role="status">{t('ui.guided2d.route-drift', tourMessages.routeDrift, {
+    <section className={classes.tourRecovery} aria-label={t('ui.guided2d.recovery-label', 'Phục hồi bước tham quan')}>
+      <p role="status">{t('ui.guided2d.route-drift', 'Hành trình đang ở hiện vật {exhibit}. Bạn có thể quay lại bước đó hoặc thoát hướng dẫn.', {
         exhibit: tourStepExhibitName ?? tour2d.currentStep.exhibitId,
       })}</p>
       <div className={classes.headerActions}>
         <Button color="teal.9" onClick={() => tour2d.continueToCurrent(detail)}>
-          {t('ui.guided2d.return', tourMessages.returnToStep)}
+          {t('ui.guided2d.return', 'Quay lại bước đang tham quan')}
         </Button>
-        <Button variant="default" onClick={tour2d.exit}>{t('ui.guided.exit', guidedMessages.exit)}</Button>
+        <Button variant="default" onClick={tour2d.exit}>{t('ui.guided.exit', 'Thoát hướng dẫn')}</Button>
       </div>
     </section>
   ) : null;
@@ -186,12 +181,12 @@ export function ExhibitDetailPage() {
                 : guidedTour3dPath(detail.slug, exhibit.id)}
               onClick={tour2d.isSameRoom ? tour2d.pause : undefined}>
               <IconCube size={18} aria-hidden="true" /> {tour2d.isSameRoom
-                ? t('ui.guided2d.continue-3d', tourMessages.continue3d)
+                ? t('ui.guided2d.continue-3d', 'Tiếp tục trong 3D')
                 : t('ui.exhibit.view-3d', 'Xem trong không gian 3D')}
             </Link>}
             <FavoriteButton isIcon target={{ roomId: detail.id, exhibitId: exhibit.id }} name={exhibit.name} />
             {!tour2d.isSameRoom && <Button className={classes.quiet} variant="transparent" onClick={() => tour2d.startFromExhibit(detail, exhibit.id)}>
-              {t('ui.guided2d.start-from-exhibit', tourMessages.startFromExhibit)}
+              {t('ui.guided2d.start-from-exhibit', 'Bắt đầu từ hiện vật này')}
             </Button>}
             <VisitorStorageStatus error={favorites.error} />
           </div>

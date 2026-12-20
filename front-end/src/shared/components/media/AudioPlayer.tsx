@@ -3,6 +3,7 @@ import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume, IconVolume2, IconVolume3 } from '@tabler/icons-react';
 import { usePublicT, type Translator } from '@/core/i18n/public-locale';
 import { clampAudioTime, formatAudioTime, getSeekDuration } from '@/helpers/audioTime';
+import { LOCALES } from '@/services/translations.service';
 import classes from './AudioPlayer.module.css';
 
 export interface AudioPlayerProps {
@@ -206,7 +207,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
                 <Button key={code} size="compact-sm" variant={active ? 'filled' : 'default'}
                   styles={{ root: { minHeight: 36 } }} aria-pressed={active}
                   onClick={() => onLocaleChange(code)}>
-                  {code === 'vi' ? 'Tiếng Việt' : 'English'}
+                  {LOCALES.find((item) => item.code === code)?.label ?? code}
                 </Button>
               );
             })}
