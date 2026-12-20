@@ -65,7 +65,7 @@ it('aligns the three Vietnamese art paintings at a common centre height after sc
   expect(paintings).toHaveLength(3);
   for (const painting of paintings) {
     const { baseY, size } = painting.presentation!;
-    expect(baseY + size![1] / 2, painting.title).toBeCloseTo(3.5, 2);
+    expect(baseY + size![1] / 2, painting.title).toBeCloseTo(4.5, 2);
   }
 });
 

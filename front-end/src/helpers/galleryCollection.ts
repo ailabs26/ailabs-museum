@@ -159,10 +159,10 @@ const PLANS = new Map<string, ReadonlyMap<string, Placement>>([
     }],
   ])],
   ['phong-nghe-thuat-viet-nam', new Map<string, Placement>([
-    // Align the three painting centres at 3.5 m after scaling.
+    // Align the three painting centres at 4.5 m after scaling.
     // Đám cưới chuột
     ['6e16957d-08e9-41c6-bc0f-69722b499f1b', {
-      x: -16.96, z: -4.2, degrees: 90, scale: 2.25, baseY: 2.06, mode: 'wall',
+      x: -16.96, z: -4.2, degrees: 90, scale: 2.25, baseY: 3.06, mode: 'wall',
       checksum: '7d4865bc0aa0b3fbb3226c42d7b174384744fbe9c1719d7bcbce5b758eb6f935', size: [1.8, 1.28335, 0.05883],
     }],
     // Bình gốm dáng ngọc hồ xuân
@@ -192,12 +192,12 @@ const PLANS = new Map<string, ReadonlyMap<string, Placement>>([
     }],
     // Chơi ô ăn quan
     ['c42ccffb-96f3-4b11-9cc1-910646314528', {
-      x: -16.96, z: 4.2, degrees: 90, scale: 2.28, baseY: 1.96, mode: 'wall',
+      x: -16.96, z: 4.2, degrees: 90, scale: 2.28, baseY: 2.96, mode: 'wall',
       checksum: '26928cf5d7124c17255e66c2e249e150c7638f5145c2c5f096e319c5b4971588', size: [1.8, 1.35389, 0.05883],
     }],
     // Vườn xuân Trung Nam Bắc
     ['6444cbb0-1e45-450b-96c5-8f78037a39a8', {
-      x: 16.96, z: -4.2, degrees: -90, scale: 2.45, baseY: 2.58, mode: 'wall',
+      x: 16.96, z: -4.2, degrees: -90, scale: 2.45, baseY: 3.58, mode: 'wall',
       checksum: '7dbadc090a8557bc9773d8948ed8dbe943e3ff9f30b00d61a80232bae74c7f83', size: [1.8, 0.75449, 0.06068],
     }],
   ])],
