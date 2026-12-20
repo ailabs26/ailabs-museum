@@ -20,7 +20,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await expect(canvas).toBeVisible({ timeout: 30_000 });
     expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
     await expect(page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true })).toHaveAttribute('aria-expanded', 'false');
-    for (const name of ['Thoát tham quan', 'Góc nhìn ban đầu', 'Chụp ảnh']) {
+    for (const name of ['Thoát tham quan', 'Góc nhìn ban đầu', 'Chụp ảnh', 'Nâng góc nhìn', 'Hạ góc nhìn']) {
       const control = page.getByRole('button', { name, exact: true });
       await expect(control).toBeVisible();
       const box = (await control.boundingBox())!;
@@ -32,6 +32,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
     }
+    const note = (await page.getByText('Hình khối minh họa cho hiện vật chưa có mô hình').boundingBox())!;
+    const lower = page.getByRole('button', { name: 'Hạ góc nhìn', exact: true });
+    const button = (await lower.boundingBox())!;
+    expect(note.x >= button.x + button.width || note.y + note.height <= button.y).toBe(true);
     await page.screenshot({ path: info.outputPath('immersive.png') });
     await openTourTools(page);
     const search = page.getByRole('button', { name: 'Tìm trong phòng', exact: true });
@@ -49,6 +53,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await expect(page.getByRole('list', { name: 'Các hiện vật' })).toBeVisible();
     await page.getByRole('button', { name: 'Xem chi tiết Hiện vật 1', exact: true }).click();
     await expect(panel).toContainText('Hiện vật 1');
+    await lower.click({ trial: true });
     await page.screenshot({ path: info.outputPath('detail.png') });
     await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Mở phòng 3D' })).toBeFocused();

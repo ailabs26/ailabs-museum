@@ -241,12 +241,19 @@ test.describe('touch exploration', () => {
     await lower.tap();
     await expect.poll(async () => (await cameraState(page))!.position[1]).toBeLessThan(raised);
     await session.detach();
-    for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
+    for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(viewport);
-      for (const control of [raise, lower, joystick]) {
+      const note = (await page.getByText('Hình khối minh họa cho hiện vật chưa có mô hình').boundingBox())!;
+      for (const control of [raise, lower, joystick, page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true })]) {
         await control.tap({ trial: true });
+        const box = (await control.boundingBox())!;
+        expect(note.x >= box.x + box.width || note.y + note.height <= box.y).toBe(true);
       }
       await page.screenshot({ path: info.outputPath(`touch-${viewport.width}.png`) });
+      await page.getByRole('button', { name: 'Lia camera tới Hiện vật 2', exact: true }).tap();
+      const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
+      for (const control of [raise, lower, joystick]) await control.tap({ trial: true });
+      await panel.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).tap();
     }
   });
   test('analog joystick and look work simultaneously, release/cancel stops, UI does not rotate camera', async ({ page, context }, testInfo) => {

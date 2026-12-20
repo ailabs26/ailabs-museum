@@ -64,9 +64,18 @@
   .immersiveDetail > aside { padding: 16px; }
   .guidedDetail { top: auto; bottom: 112px; left: 68px; height: min(36dvh, 280px); }
 }
-@media (max-height: 500px) { .immersiveDetail { top: 156px; right: 120px; bottom: 90px; width: min(380px, 48vw); height: auto; } .immersiveDetail > aside { padding: 12px; } }
+@media (max-height: 500px) {
+  .immersiveDetail { top: 156px; left: auto; right: 120px; bottom: 90px; width: min(380px, 48vw, calc(100vw - 300px)); height: auto; }
+  .immersiveDetail > aside { padding: 12px; }
+}
 @media (max-width: 600px) and (min-height: 501px) {
   .storyDetail { top: auto; left: 12px; width: auto; height: clamp(140px, calc(50dvh - 126px), 380px); }
+  :global([data-immersive-tour]:has([data-tools-open='true'])) .immersiveDetail {
+    max-height: calc(100dvh - var(--hud-top) - 260px);
+  }
+}
+@media (max-width: 600px) and (min-height: 501px) and (not (any-pointer: coarse)) {
+  .immersiveDetail { bottom: 160px; left: 68px; }
 }
 @media (max-width: 600px) and (min-height: 501px) and (any-pointer: coarse) {
   /* Clear the 108px joystick at the 16px left inset, including its touch target. */

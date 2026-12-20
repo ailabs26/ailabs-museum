@@ -79,11 +79,15 @@
   .immersive .toolbar { top: var(--hud-top); gap: 4px; }
   .immersive .modelStatus { right: var(--hud-gap); bottom: 198px; }
   .immersive .modelStatus:has(button) { max-width: calc(100vw - 160px); bottom: 102px; }
-  .immersive .illustrationNote { bottom: 96px; left: 50%; right: auto; transform: translateX(-50%); }
-  .immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 96px; }
+  .immersive .illustrationNote { bottom: 202px; right: var(--hud-gap); }
+  .immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 268px; }
   .wayfinding > .hotspotMenu > div { width: min(160px, calc(50vw - 76px)); }
   .wayfinding .hotspotMenu > div button { padding: 4px; overflow-wrap: anywhere; }
   .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { padding: 6px; }
+}
+@media (max-width: 600px) and (min-height: 501px) and (max-height: 735px) {
+  .wayfinding { flex-direction: row; width: auto; }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: 0; top: 50px; }
 }
 @media (max-height: 500px) {
   .immersive .toolbar { top: var(--hud-top); }
