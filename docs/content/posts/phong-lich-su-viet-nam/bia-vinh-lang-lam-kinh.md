@@ -10,7 +10,11 @@ _Trong khoảng 750 chữ Hán, Nguyễn Trãi phải kể cả một đời ng�
 
 Năm 1433, vua Lê Thái Tổ qua đời ở Đông Kinh. Linh cữu được đưa về an táng ở Lam Sơn, Thanh Hóa, quê hương của ông và cũng là nơi cuộc khởi nghĩa bắt đầu. Gần lăng, triều đình dựng một tấm bia trên lưng rùa đá. Tên đầy đủ của bia là Lam Sơn Vĩnh Lăng bi.
 
+![Cổng Ngọ Môn khu di tích Lam Kinh và cây đa lớn nhìn từ sân Rồng.](media:dd92a141-499b-43a6-a5d1-eef0a8891b57 "Ngọ Môn ở khu di tích Lam Kinh, Thanh Hóa, quê hương của Lê Lợi. Ảnh: Bùi Lê Việt Cường · CC BY-SA 4.0 · Wikimedia Commons.")
+
 Phiến đá cao 2,79 mét, rộng 1,94 mét và dày 27 cm. Đứng trước bia, người xem phải ngước lên mới thấy hết phần trán. Chữ ở đây khác với những hàng chữ dày đặc bên dưới. Tên bia viết theo lối chữ triện, các nét uốn và xếp gọn vào nhau. Phần văn dùng chữ chân, từng chữ có kết cấu rõ ràng để người đọc lần theo các hàng dọc.
+
+![Tấm bia đá Vĩnh Lăng đặt trên lưng rùa đá, trán bia chạm rồng, mặt bia kín chữ Hán.](media:381d8bbb-0453-43cb-a384-691e929171b4 "Bia Vĩnh Lăng đặt trên lưng rùa đá. Mặt trước khắc bài văn của Nguyễn Trãi. Ảnh: ​Vietnames Wikipedia user Rungbachduong, the copyright holder of this work, hereby publishes it under the following license: · CC BY-SA 3.0 · Wikimedia Commons.")
 
 ## Người từng ở trong cuộc kể chuyện Lam Sơn
 
@@ -24,6 +28,8 @@ Mặt sau có hai dải hoa văn chạy dọc từ trán xuống đế. Mỗi b�
 
 Xuống tận chân bia, con rùa đỡ phiến đá lại có dáng đang bơi, đầu vươn cao và bốn chân lộ rõ. Từ mặt chữ trang trọng ở phía trước tới dáng rùa chuyển động ở dưới cùng, công việc của người soạn văn và người chạm đá gặp nhau trong một công trình còn đứng ở Lam Kinh gần sáu thế kỷ.
 
+![Ba tượng đá voi, tê giác và ngựa từ lăng Lê Lợi, trưng bày cạnh nhau trong bảo tàng.](media:1e42d2fe-e440-4819-92fd-7314c0187e8a "Voi, tê giác và ngựa đá từ lăng Lê Lợi (1433), nay ở Bảo tàng Mỹ thuật Việt Nam. Cùng thời với con rùa đỡ bia. Ảnh: Daderot · CC0 · Wikimedia Commons.")
+
 [Xem hiện vật trong bảo tàng](/e/e2d125fa-b462-41c8-bd2b-1afe795ab68f)
 
 ## Nguồn và hình ảnh
@@ -35,3 +41,9 @@ Xuống tận chân bia, con rùa đỡ phiến đá lại có dáng đang bơi,
 [Bảo tàng Lịch sử Quốc gia · Bài văn bia của Nguyễn Trãi](https://baotanglichsu.vn/vi/Articles/3101/15649/bao-vat-quoc-gia-ky-8-bia-vinh-lang-ban-hung-ca-tren-dja.html)
 
 [Tư liệu bìa · Cục Di sản văn hóa](https://dsvh.gov.vn/lam-son-vinh-lang-bi-3059)
+
+[Ảnh Ngọ Môn khu di tích Lam Kinh — Bùi Lê Việt Cường, CC BY-SA 4.0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lam_Kinh.jpg)
+
+[Ảnh bia Vĩnh Lăng — ​Vietnames Wikipedia user Rungbachduong, the copyright holder of this work, hereby publishes it under the following license:, CC BY-SA 3.0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bia_Vinh_Lang.JPG)
+
+[Ảnh tượng thú đá ở lăng Lê Lợi — Daderot, CC0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elephant,_rhino,_and_horse,_Le_Loi_mausoleum,_Thanh_Hoa_province,_1433_AD,_stone_-_Vietnam_National_Museum_of_Fine_Arts_-_Hanoi,_Vietnam_-_DSC04853.JPG)
