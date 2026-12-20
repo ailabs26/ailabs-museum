@@ -288,11 +288,18 @@ export interface PlannedFocusRoute {
 }
 
 function buildFocusRoute(
-  start: NavigationVector,
+  fromPosition: Vec3Tuple,
   view: MuseumCameraView,
   room: NavigationRoom,
   colliders: readonly NavigationCollider[],
 ): PlannedFocusRoute | null {
+  // Rời phần phía trên bục ở độ cao hiện tại trước khi đi theo đường dưới sàn.
+  const current = { x: fromPosition[0], y: fromPosition[2] };
+  const start = findSafeNavigationPoint(current, room, colliders);
+  if (!start) return null;
+  const obstacles = colliders.filter(box => fromPosition[1] < (box.maxY ?? Infinity));
+  if (!isNavigationSegmentSafe(current, start, room, obstacles)) return null;
+
   const [x, destinationY, z] = view.position;
   const path = findNavigationPath(start, { x, y: z }, room, colliders);
   if (!path || path.length < 2) return null;
@@ -343,14 +350,7 @@ export function planExhibitFocusRoute(
     if (!found) return null;
   }
 
-  const start = findSafeNavigationPoint(
-    { x: fromPosition[0], y: fromPosition[2] },
-    room,
-    colliders,
-  );
-  if (!start) return null;
-
-  return buildFocusRoute(start, { position: [destX, position[1], destZ], target }, room, colliders);
+  return buildFocusRoute(fromPosition, { position: [destX, position[1], destZ], target }, room, colliders);
 }
 
 /** Dùng đủ collider khi đi tới góc ngắm. Camera controller giải thoát pose bị kẹt trước khi lập đường. */
@@ -382,13 +382,7 @@ export function planHotspotFocusRoute(
   ) {
     return null;
   }
-  const current = { x: fromPosition[0], y: fromPosition[2] };
-  if (!isNavigationPositionSafe(current.x, current.y, room, colliders, fromPosition[1])) return null;
-  const start = findSafeNavigationPoint(current, room, colliders);
-  if (!start) return null;
-  const obstacles = colliders.filter(box => fromPosition[1] < (box.maxY ?? Infinity));
-  if (!isNavigationSegmentSafe(current, start, room, obstacles)) return null;
-  return buildFocusRoute(start, view, room, colliders);
+  return buildFocusRoute(fromPosition, view, room, colliders);
 }
 
 /** Lấy mẫu tọa độ (x, z) tại tỷ lệ `progress` ∈ [0, 1] dọc theo đường đi đa giác đã tính. */
