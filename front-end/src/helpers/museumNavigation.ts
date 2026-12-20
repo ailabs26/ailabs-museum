@@ -17,10 +17,12 @@ export interface NavigationCollider {
 }
 export interface NavigationInput {
   keys: Set<string>; joystick: NavigationVector; look: NavigationVector;
+  lift: number; liftTap: number;
   wake: () => void; invalidate: () => void; stop: () => void;
 }
 export function createNavigationInput(): NavigationInput {
-  return { keys: new Set(), joystick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, wake: () => {}, invalidate: () => {}, stop: () => {} };
+  return { keys: new Set(), joystick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, lift: 0, liftTap: 0,
+    wake: () => {}, invalidate: () => {}, stop: () => {} };
 }
 
 export function getJoystickVector(dx: number, dy: number, radius: number): NavigationVector {

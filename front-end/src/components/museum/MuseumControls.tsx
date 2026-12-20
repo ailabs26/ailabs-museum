@@ -130,6 +130,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     };
     const stop = () => {
       input.keys.clear(); input.joystick.x = input.joystick.y = input.look.x = input.look.y = 0;
+      input.lift = input.liftTap = 0;
       runtime.velocity.set(0, 0, 0); syncLook();
     };
     const explore = () => {
@@ -400,7 +401,11 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     const keys = input.keys;
     runtime.movement.x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + input.joystick.x;
     runtime.movement.y = Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + input.joystick.y;
-    runtime.movement.lift = Number(keys.has('KeyE') || keys.has('Space')) - Number(keys.has('KeyQ'));
+    runtime.movement.lift = Number(keys.has('KeyE') || keys.has('Space') || input.lift > 0)
+      - Number(keys.has('KeyQ') || input.lift < 0);
+    // A tap or screen-reader activation may finish between two demand frames.
+    if (input.liftTap && !input.lift) moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flight, input.liftTap * 0.45);
+    input.liftTap = 0;
     applyLook(runtime.goal, input.look.x, input.look.y, 1); input.look.x = input.look.y = 0;
     const hasLook = Math.abs(runtime.goal.yaw - runtime.look.yaw) + Math.abs(runtime.goal.pitch - runtime.look.pitch) > 0.00001;
     if (hasLook) {

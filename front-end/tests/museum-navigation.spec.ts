@@ -219,6 +219,36 @@ test('a selected delayed GLB still reframes after resize and remains fully visib
 
 test.describe('touch exploration', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('lift and joystick are independent and reachable after rotation', async ({ page, context }, info) => {
+    await openTour(page);
+    const raise = page.getByRole('button', { name: 'Nâng góc nhìn', exact: true });
+    const lower = page.getByRole('button', { name: 'Hạ góc nhìn', exact: true });
+    const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });
+    const session = await context.newCDPSession(page);
+    const button = (await raise.boundingBox())!, stick = (await joystick.boundingBox())!;
+    const up = { id: 1, x: button.x + 22, y: button.y + 22 };
+    const forward = { id: 2, x: stick.x + stick.width / 2, y: stick.y + 16 };
+    const initial = (await cameraState(page))!.position;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up, forward] });
+    await expect.poll(async () => (await cameraState(page))!.position[1], { timeout: 15_000 }).toBeGreaterThan(initial[1] + 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [up] });
+    const afterLift = (await cameraState(page))!.position;
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 15_000 }).toBeLessThan(afterLift[2] - 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await waitForRendererIdle(page);
+    const raised = (await cameraState(page))!.position[1];
+    await lower.tap();
+    await expect.poll(async () => (await cameraState(page))!.position[1]).toBeLessThan(raised);
+    await session.detach();
+    for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      for (const control of [raise, lower, joystick]) {
+        await control.tap({ trial: true });
+      }
+      await page.screenshot({ path: info.outputPath(`touch-${viewport.width}.png`) });
+    }
+  });
   test('analog joystick and look work simultaneously, release/cancel stops, UI does not rotate camera', async ({ page, context }, testInfo) => {
     const canvas = await openTour(page); await canvas.scrollIntoViewIfNeeded();
     const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });
