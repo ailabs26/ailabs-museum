@@ -76,7 +76,23 @@ Khách ──POST /public/ai/ask──▶ AiAssistantService
 - Tích hợp: migration chạy/revert trên Postgres docker local; reindex + ask với client giả.
 - E2E trình duyệt: hỏi từ trang khách, trang admin.
 
+## Kết quả (2026-12-21)
+
+- Back-end: module `modules/ai-assistant/` (4 bảng, migration `1794800000000`), 48 test (unit + HTTP + tích hợp
+  Postgres local); migration chạy/revert/chạy lại sạch, không lệch schema.
+- Front-end: nút "Hỏi trợ lý" + khung hỏi đáp (trích nguồn [n] bấm được), trang `/admin/ai-assistant` 4 tab,
+  23 chuỗi `ui.ai.*` × 6 ngôn ngữ; 508 test vitest, lint/typecheck/build sạch.
+- Chạy thật với Google AI Studio (`gemini-flash-lite-latest` + `gemini-embedding-001`): thử kết nối ~1.2s,
+  lập chỉ mục 6 nguồn ~1s (lần 2 embed 0), trả lời ~0.9s/câu (~700 token), câu ngoài lề → `no_context`
+  không gọi LLM, câu chèn lệnh bị từ chối và không kèm nguồn.
+- E2E trình duyệt 14/14: trang khách (hỏi, nguồn, Esc, bấm nguồn, tiếng Anh, ẩn ở tour 3D, mobile) và admin
+  (số liệu, nhà cung cấp + thử kết nối, preset, lập chỉ mục, chi tiết câu hỏi, tải CSV).
+- Chỉnh sau E2E: chỉ trả nguồn được trích và đánh số lại; Esc đóng khung kể cả khi focus rời khung;
+  biểu đồ dùng cùng đơn vị (câu hỏi / câu trả lời được).
+
 ## Việc còn lại sau merge
 
-- Chạy migration + `seed:translations` trên Supabase (cần người dùng đồng ý).
+- Chạy migration `CreateAiAssistant` + `seed:translations` trên Supabase (cần người dùng đồng ý), đặt
+  `AI_EMBEDDING_API_KEY` (và nên đặt `AI_SECRET_KEY` riêng) trên máy chủ, rồi vào CMS → Trợ lý AI: thêm nhà
+  cung cấp → Lập chỉ mục ngay → bật trợ lý.
 - Turnstile chống bot nếu bị lạm dụng; streaming câu trả lời.
