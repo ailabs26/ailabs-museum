@@ -328,7 +328,7 @@ function ProviderDrawer({ opened, onClose, editing, onSaved }: {
           <TextInput label="Base URL" withAsterisk description="Không gồm /chat/completions" {...form.getInputProps('baseUrl')} />
           <TextInput label="Model" withAsterisk description="Tên model đúng như nhà cung cấp quy định" {...form.getInputProps('model')} />
           <PasswordInput label="API key"
-            description={editing?.hasApiKey ? `Đang có khóa ••••${editing.apiKeyLast4}. Để trống để giữ nguyên.` : `Lấy tại: ${preset?.keyHint ?? '—'}`}
+            description={editing?.hasApiKey ? `Đang có khóa ••••${editing.apiKeyLast4}. Để trống để giữ nguyên (đổi Base URL sang máy chủ khác thì phải nhập lại).` : `Lấy tại: ${preset?.keyHint ?? '—'}`}
             autoComplete="off" {...form.getInputProps('apiKey')} />
           {editing?.hasApiKey && (
             <Switch label="Xóa khóa đang lưu" {...form.getInputProps('clearKey', { type: 'checkbox' })} disabled={!!form.values.apiKey} />

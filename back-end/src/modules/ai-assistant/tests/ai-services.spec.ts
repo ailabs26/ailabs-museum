@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AiContentChunk } from '../entities/ai-content-chunk.entity';
 import { AiProvider, AiProviderKind } from '../entities/ai-provider.entity';
 import { AiQuestion, AiQuestionStatus } from '../entities/ai-question.entity';
@@ -277,6 +277,32 @@ describe('AiAdminService', () => {
     await admin.updateProvider('p1', { apiKey: '' });
     assert.equal(stored.apiKeySealed, null);
     assert.equal(toProviderView(stored).hasApiKey, false);
+  });
+
+  it('đổi base URL sang origin khác mà để trống khóa → 400, không giữ khóa cũ cho máy chủ mới', async () => {
+    const stored = provider({ baseUrl: 'https://g/openai' });
+    let saved = 0;
+    const admin = adminWith({
+      findProviderWithKey: () => Promise.resolve(stored),
+      saveProvider: (p: AiProvider) => { saved += 1; return Promise.resolve(p); },
+    });
+    await assert.rejects(admin.updateProvider('p1', { baseUrl: 'https://attacker.example/v1' }), BadRequestException);
+    assert.equal(saved, 0);
+    assert.equal(stored.baseUrl, 'https://g/openai');
+    assert.equal(stored.apiKeySealed, 'sealed:key-1234');
+
+    // Cùng origin (chỉ đổi đường dẫn) → giữ khóa.
+    await admin.updateProvider('p1', { baseUrl: 'https://g/v1beta/openai' });
+    assert.equal(stored.apiKeySealed, 'sealed:key-1234');
+    // Origin mới kèm khóa mới → lưu khóa mới.
+    await admin.updateProvider('p1', { baseUrl: 'https://groq/v1', apiKey: 'key-5678' });
+    assert.equal(stored.apiKeySealed, 'sealed:key-5678');
+    // Origin mới và xóa khóa → không còn khóa.
+    await admin.updateProvider('p1', { baseUrl: 'https://other/v1', apiKey: '' });
+    assert.equal(stored.apiKeySealed, null);
+    // Không có khóa thì đổi origin thoải mái.
+    await admin.updateProvider('p1', { baseUrl: 'http://localhost:11434/v1' });
+    assert.equal(stored.baseUrl, 'http://localhost:11434/v1');
   });
 
   it('thử kết nối: lỗi nhà cung cấp trả về ok=false kèm thông điệp, không ném', async () => {
