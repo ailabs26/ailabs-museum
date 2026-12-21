@@ -138,6 +138,38 @@ class Environment {
   @Max(100000)
   PUBLIC_MEDIA_RATE_LIMIT: number = 3000;
 
+  /** Lượt đăng ký nhận tin mỗi phút cho một IP (mỗi lượt có thể gửi một mail xác nhận). */
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  PUBLIC_NEWSLETTER_RATE_LIMIT: number = 5;
+
+  /** Người gửi email, vd `Aura Museum <no-reply@example.com>`. */
+  @IsOptional()
+  @IsString()
+  MAIL_FROM?: string;
+
+  /** Máy chủ SMTP; để trống → không gửi thật, chỉ in mail ra log. */
+  @IsOptional()
+  @IsString()
+  SMTP_HOST?: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT: number = 587;
+
+  @IsIn(['true', 'false'])
+  SMTP_SECURE: string = 'false';
+
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
+
   /** Cost factor hash bcrypt. */
   @IsInt()
   @Min(10)

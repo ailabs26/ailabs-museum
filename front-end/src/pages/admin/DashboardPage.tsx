@@ -8,6 +8,8 @@ import { BarChart, ChartCard, ComboChart, DonutChart, categorical, reportStatusC
 import { useAuth } from '@/core/auth/use-auth';
 import { statsService } from '@/services/stats.service';
 import classes from './DashboardPage.module.css';
+import { NewsletterCard } from './NewsletterCard';
+import { PERMISSIONS } from '@/core/auth/permissions';
 
 const REPORT_STATUS_VI: Record<string, string> = {
   open: 'Đang mở',
@@ -33,7 +35,7 @@ function formatUptime(sec: number): string {
 
 /** Dashboard tổng quan Admin CMS: số liệu thật + trạng thái hệ thống + biểu đồ. */
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const scheme = useComputedColorScheme('light');
 
   const overview = useQuery({
@@ -140,6 +142,8 @@ export function DashboardPage() {
           </>
         )}
       </SimpleGrid>
+
+      {hasPermission(PERMISSIONS.REVISION_PUBLISH) && <NewsletterCard />}
 
       <Paper withBorder radius="md" p="md" mt="lg">
         <Group justify="space-between" wrap="wrap">
