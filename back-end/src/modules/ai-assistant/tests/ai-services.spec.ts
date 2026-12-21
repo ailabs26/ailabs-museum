@@ -51,7 +51,11 @@ describe('keepCitedSources', () => {
 
 describe('AiAssistantService.ask', () => {
   let questions: Partial<AiQuestion>[];
-  let state: { settings: AiSettings; provider: AiProvider | null; todayCalls: number; chunks: AiContentChunk[]; embeddingConfigured: boolean };
+  let state: {
+    settings: AiSettings; provider: AiProvider | null; todayCalls: number; chunks: AiContentChunk[]; embeddingConfigured: boolean;
+    /** Khóa `type:id` còn công khai trong DB; null = mọi nguồn trong chỉ mục đều còn công khai. */
+    publicKeys: Set<string> | null;
+  };
   let llmCalls: { messages: { role: string; content: string }[]; apiKey: string | null }[];
   let llmImpl: () => Promise<{ text: string; promptTokens: number; completionTokens: number; latencyMs: number }>;
   let service: AiAssistantService;
@@ -65,6 +69,7 @@ describe('AiAssistantService.ask', () => {
       todayCalls: 0,
       chunks: [chunk('c1', 'exhibit', 'e1', [1, 0, 0]), chunk('c2', 'exhibit', 'e1', [0.95, 0.05, 0], 1), chunk('c3', 'post', 'p1', [0, 1, 0])],
       embeddingConfigured: true,
+      publicKeys: null,
     };
     llmImpl = () => Promise.resolve({ text: 'Trống đồng [1]', promptTokens: 120, completionTokens: 30, latencyMs: 900 });
     const repo = {
@@ -72,6 +77,8 @@ describe('AiAssistantService.ask', () => {
       findActiveProviderWithKey: () => Promise.resolve(state.provider),
       countLlmCallsToday: () => Promise.resolve(state.todayCalls),
       insertQuestion: (data: Partial<AiQuestion>) => { questions.push(data); return Promise.resolve(data as AiQuestion); },
+      publicSourceKeys: (sources: { type: string; id: string }[]) =>
+        Promise.resolve(new Set(sources.map((s) => `${s.type}:${s.id}`).filter((key) => !state.publicKeys || state.publicKeys.has(key)))),
     } as unknown as AiRepository;
     const index = { chunks: () => Promise.resolve(state.chunks) } as unknown as AiIndexService;
     const embeddings = {
@@ -132,6 +139,33 @@ describe('AiAssistantService.ask', () => {
     state.chunks = [];
     assert.equal((await service.ask({ question: 'x y' })).status, AiQuestionStatus.NO_CONTEXT);
     assert.equal(llmCalls.length, 0);
+  });
+
+  it('chỉ mục còn đoạn của nguồn đã gỡ công khai (lần lập chỉ mục kế tiếp lỗi) → no_context, không gọi LLM', async () => {
+    // Chỉ mục trong RAM vẫn có e1 vì lần lập chỉ mục sau khi gỡ bị lỗi; DB không còn nguồn công khai nào.
+    const index = new AiIndexService({
+      listChunks: () => Promise.resolve(state.chunks),
+      listIndexableExhibits: () => Promise.reject(new Error('DB tạm lỗi')),
+      listIndexablePosts: () => Promise.resolve([]),
+    } as unknown as AiRepository, { model: 'm', configured: true } as unknown as EmbeddingClient);
+    await index.chunks();
+    await assert.rejects(index.rebuild(), /DB tạm lỗi/);
+    (service as unknown as { index: AiIndexService }).index = index;
+    state.publicKeys = new Set();
+
+    const result = await service.ask({ question: 'Trống đồng?' });
+    assert.deepEqual(result, { status: AiQuestionStatus.NO_CONTEXT, answer: null, sources: [] });
+    assert.equal(llmCalls.length, 0);
+    assert.equal(questions[0].status, AiQuestionStatus.NO_CONTEXT);
+  });
+
+  it('chỉ một phần nguồn đã gỡ → ngữ cảnh và nguồn trích chỉ gồm nguồn còn công khai', async () => {
+    state.chunks = [chunk('c1', 'exhibit', 'e1', [1, 0, 0]), chunk('c3', 'post', 'p1', [0.98, 0.2, 0])];
+    state.publicKeys = new Set(['post:p1']);
+    const result = await service.ask({ question: 'Trống đồng?' });
+    assert.equal(result.status, AiQuestionStatus.ANSWERED);
+    assert.deepEqual(result.sources.map((s) => s.id), ['p1']);
+    assert.doesNotMatch(llmCalls[0].messages[1].content, /nội dung e1/);
   });
 
   it('phạm vi trang đang xem được ưu tiên xếp hạng (bài viết theo slug)', async () => {

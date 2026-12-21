@@ -139,6 +139,31 @@ export class AiRepository {
     return rows.map((post) => ({ id: post.id, slug: post.slug, published: post.published! }));
   }
 
+  /**
+   * Khóa `type:id` của các nguồn VẪN công khai ngay lúc này (cùng điều kiện với lúc lập chỉ mục). Chỉ mục trong
+   * RAM có thể cũ tới lần lập chỉ mục thành công kế tiếp, nên phải lọc lại trước khi gửi ngữ cảnh cho LLM.
+   */
+  async publicSourceKeys(sources: readonly { type: AiSourceType; id: string }[]): Promise<Set<string>> {
+    const idsOf = (type: AiSourceType) => [...new Set(sources.filter((source) => source.type === type).map((source) => source.id))];
+    const exhibitIds = idsOf('exhibit');
+    const postIds = idsOf('post');
+    const [exhibits, posts] = await Promise.all([
+      exhibitIds.length
+        ? this.exhibits.buildPublicSearchIdQuery().andWhere('exhibit.id IN (:...sourceIds)', { sourceIds: exhibitIds }).getMany()
+        : Promise.resolve([]),
+      postIds.length
+        ? this.posts
+          .createQueryBuilder('post')
+          .select(['post.id'])
+          .where('post.isDeleted = false')
+          .andWhere('post.published IS NOT NULL')
+          .andWhere('post.id IN (:...sourceIds)', { sourceIds: postIds })
+          .getMany()
+        : Promise.resolve([]),
+    ]);
+    return new Set([...exhibits.map((row) => `exhibit:${row.id}`), ...posts.map((row) => `post:${row.id}`)]);
+  }
+
   // ---------- Chỉ mục ----------
 
   listChunks(): Promise<AiContentChunk[]> {

@@ -94,7 +94,16 @@ export class AiAssistantService {
     }
 
     const best = hits.reduce((max, hit) => Math.max(max, hit.score), 0);
-    const used = hits.filter((hit) => hit.score >= settings.minScore - RELATIVE_CUTOFF && hit.score >= best - RELATIVE_CUTOFF);
+    let used = hits.filter((hit) => hit.score >= settings.minScore - RELATIVE_CUTOFF && hit.score >= best - RELATIVE_CUTOFF);
+    if (used.length > 0 && best >= settings.minScore) {
+      // Chỉ mục có thể còn đoạn của nội dung vừa gỡ/ẩn (tới lần lập chỉ mục thành công kế tiếp): bỏ trước khi gửi LLM.
+      try {
+        const live = await this.repo.publicSourceKeys(this.sourcesOf(used));
+        used = used.filter(({ item }) => live.has(`${item.sourceType}:${item.sourceId}`));
+      } catch (error) {
+        return this.fail(base, `Kiểm tra nguồn công khai lỗi: ${(error as Error).message}`, provider.name, provider.model, best);
+      }
+    }
     if (best < settings.minScore || used.length === 0) {
       await this.repo.insertQuestion({ ...base, status: AiQuestionStatus.NO_CONTEXT, topScore: hits.length ? best : null });
       return { status: AiQuestionStatus.NO_CONTEXT, answer: null, sources: [] };

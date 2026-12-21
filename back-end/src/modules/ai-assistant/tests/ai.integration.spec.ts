@@ -199,4 +199,17 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     assert.ok(!JSON.stringify(report).includes('sealed:'));
     assert.ok(report.index.summary.reduce((sum, row) => sum + row.chunks, 0) >= 2);
   });
+
+  it('hiện vật vừa bị ẩn nhưng chưa lập chỉ mục lại → không gửi cho LLM, trả no_context', async () => {
+    await admin.updateSettings({ dailyLimit: 0 });
+    await index.chunks(); // chỉ mục trong RAM vẫn có đoạn của trống đồng
+    await db.query(`UPDATE exhibits SET visibility = 'hidden' WHERE id = $1`, [ids.drum]);
+    try {
+      const result = await assistant.ask({ question: 'Kể về trống đồng', locale: 'vi' });
+      assert.equal(result.status, AiQuestionStatus.NO_CONTEXT);
+      assert.ok((await index.chunks()).some((c) => c.sourceId === ids.drum), 'chỉ mục vẫn cũ, chỉ lọc lúc hỏi');
+    } finally {
+      await db.query(`UPDATE exhibits SET visibility = 'visible' WHERE id = $1`, [ids.drum]);
+    }
+  });
 });
