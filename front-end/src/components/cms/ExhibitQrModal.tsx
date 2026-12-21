@@ -10,6 +10,7 @@ export interface ExhibitQrTarget {
   name: string;
   /** Đã xuất bản và đang hiển thị: khách quét mã mở được ngay. */
   isPublic: boolean;
+  roomStatus?: 'active' | 'archived';
 }
 
 /** Mã QR của một hiện vật: xem, sao chép liên kết, tải PNG/SVG để in. */
@@ -43,7 +44,11 @@ export function ExhibitQrModal({ target, onClose }: { target: ExhibitQrTarget | 
       {target && (
         <Stack>
           {!target.isPublic && (
-            <Alert color="yellow">Hiện vật chưa xuất bản hoặc đang ẩn: khách quét mã sẽ thấy "Không tìm thấy hiện vật" cho tới khi hiện vật được công khai.</Alert>
+            <Alert color="yellow">{target.roomStatus === 'archived'
+              ? 'Phòng đang lưu trữ: khách quét mã sẽ chưa mở được hiện vật.'
+              : target.roomStatus === undefined
+                ? 'Chưa xác nhận được trạng thái phòng. Hãy kiểm tra liên kết trước khi in mã QR.'
+                : 'Hiện vật chưa xuất bản hoặc đang ẩn: khách quét mã sẽ thấy "Không tìm thấy hiện vật" cho tới khi hiện vật được công khai.'}</Alert>
           )}
           <Center mih={240}>
             {svg ? <Image src={svgDataUrl(svg)} alt={`Mã QR mở trang hiện vật ${target.name}`} w={240} h={240} />
