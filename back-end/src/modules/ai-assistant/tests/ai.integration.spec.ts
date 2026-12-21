@@ -200,6 +200,19 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     assert.ok(report.index.summary.reduce((sum, row) => sum + row.chunks, 0) >= 2);
   });
 
+  it('hai câu hỏi cùng lúc khi chỉ còn một lượt/ngày → khóa advisory cho đúng một câu gọi LLM', async () => {
+    const before = await repo.countLlmCallsToday();
+    await admin.updateSettings({ dailyLimit: before + 1 });
+    const results = await Promise.all([
+      assistant.ask({ question: 'Kể về trống đồng', locale: 'vi' }),
+      assistant.ask({ question: 'Trống đồng Đông Sơn?', locale: 'vi' }),
+    ]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [AiQuestionStatus.ANSWERED, AiQuestionStatus.LIMITED]);
+    assert.equal(await repo.countLlmCallsToday(), before + 1);
+    const pending = await db.query(`SELECT count(*)::int AS n FROM ai_questions WHERE error LIKE 'Gián đoạn%'`);
+    assert.equal(pending[0].n, 0, 'dòng giữ chỗ đã được cập nhật kết quả');
+  });
+
   it('hiện vật vừa bị ẩn nhưng chưa lập chỉ mục lại → không gửi cho LLM, trả no_context', async () => {
     await admin.updateSettings({ dailyLimit: 0 });
     await index.chunks(); // chỉ mục trong RAM vẫn có đoạn của trống đồng

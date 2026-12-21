@@ -75,7 +75,14 @@ describe('AiAssistantService.ask', () => {
     const repo = {
       getSettings: () => Promise.resolve(state.settings),
       findActiveProviderWithKey: () => Promise.resolve(state.provider),
-      countLlmCallsToday: () => Promise.resolve(state.todayCalls),
+      // Giống DB: kiểm và giữ chỗ là một bước nguyên tử (khóa advisory + đếm + ghi trong một transaction).
+      reserveLlmCall: (limit: number, data: Partial<AiQuestion>) => {
+        if (limit > 0 && state.todayCalls >= limit) return Promise.resolve(null);
+        state.todayCalls += 1;
+        questions.push(data);
+        return Promise.resolve(data as AiQuestion);
+      },
+      finishQuestion: (row: AiQuestion, data: Partial<AiQuestion>) => Promise.resolve(Object.assign(row, data)),
       insertQuestion: (data: Partial<AiQuestion>) => { questions.push(data); return Promise.resolve(data as AiQuestion); },
       publicSourceKeys: (sources: { type: string; id: string }[]) =>
         Promise.resolve(new Set(sources.map((s) => `${s.type}:${s.id}`).filter((key) => !state.publicKeys || state.publicKeys.has(key)))),
@@ -128,6 +135,31 @@ describe('AiAssistantService.ask', () => {
     state.settings = settings({ dailyLimit: 0 });
     state.todayCalls = 10_000;
     assert.equal((await service.ask({ question: 'a b' })).status, AiQuestionStatus.ANSWERED);
+  });
+
+  it('hai câu hỏi cùng lúc khi chỉ còn một lượt → chỉ một lần gọi LLM, câu còn lại limited', async () => {
+    state.settings = settings({ dailyLimit: 1 });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    // LLM trả lời chậm: câu đầu chưa xong thì câu sau đã tới bước kiểm hạn mức.
+    llmImpl = async () => { await gate; return { text: 'Trống đồng [1]', promptTokens: 1, completionTokens: 1, latencyMs: 1 }; };
+    const both = Promise.all([service.ask({ question: 'Trống đồng?' }), service.ask({ question: 'Trống đồng nữa?' })]);
+    await new Promise((resolve) => setImmediate(resolve));
+    release();
+    const statuses = (await both).map((r) => r.status).sort();
+    assert.deepEqual(statuses, [AiQuestionStatus.ANSWERED, AiQuestionStatus.LIMITED]);
+    assert.equal(llmCalls.length, 1);
+    assert.deepEqual(questions.map((q) => q.status).sort(), [AiQuestionStatus.ANSWERED, AiQuestionStatus.LIMITED]);
+  });
+
+  it('nhà cung cấp lỗi sau khi giữ chỗ → dòng giữ chỗ chuyển thành error, vẫn tính một lượt', async () => {
+    state.settings = settings({ dailyLimit: 5 });
+    llmImpl = () => Promise.reject(new LlmError('hết giờ'));
+    await service.ask({ question: 'Trống đồng?' });
+    assert.equal(questions.length, 1);
+    assert.equal(questions[0].status, AiQuestionStatus.ERROR);
+    assert.equal(questions[0].error, 'hết giờ');
+    assert.equal(state.todayCalls, 1);
   });
 
   it('không có đoạn đủ liên quan / chỉ mục rỗng → no_context, không gọi LLM', async () => {
