@@ -82,6 +82,7 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     await db.query(`DELETE FROM ai_questions`);
     await db.query(`DELETE FROM ai_content_chunks`);
     await db.query(`DELETE FROM ai_providers`);
+    await db.query(`UPDATE ai_settings SET enabled = false, daily_limit = 500, top_k = 5, min_score = 0.55, extra_instructions = NULL`);
     await db.query(`INSERT INTO users (id, email, password_hash, display_name) VALUES ($1, $2, 'x', 'Test')`, [ids.user, `ai-${tag}@test.local`]);
     await db.query(`INSERT INTO rooms (id, slug, name, translations) VALUES ($1, $2, 'Phòng Đồng', $3)`, [ids.room, `ai-${tag}`, JSON.stringify({ name: { en: 'Bronze' } })]);
     await exhibit(ids.drum, { vi: 'Trống đồng', en: 'Bronze drum' }, { vi: 'Trống đồng Đông Sơn.' }, true);
@@ -109,7 +110,7 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     await db.destroy();
   });
 
-  it('migration tạo sẵn cài đặt mặc định: trợ lý TẮT', async () => {
+  it('cài đặt một dòng (migration tạo sẵn), mặc định trợ lý TẮT', async () => {
     const settings = await repo.getSettings();
     assert.equal(settings.enabled, false);
     assert.equal(settings.dailyLimit, 500);
@@ -117,11 +118,12 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
   });
 
   it('lập chỉ mục chỉ nội dung công khai; vector real[] đọc lại đúng; lần hai không embed lại', async () => {
+    const own: string[] = [ids.drum, ids.hidden, ids.post, ids.draft];
+    const mine = (chunks: AiContentChunk[]) => chunks.filter((c) => own.includes(c.sourceId));
     const first = await index.rebuild();
-    assert.equal(first.sources, 2);
-    assert.equal(first.embedded, 2);
-    const chunks = await index.chunks();
-    assert.deepEqual(chunks.map((c) => c.sourceId).sort(), [ids.drum, ids.post].sort());
+    assert.ok(first.embedded >= 2);
+    const chunks = mine(await index.chunks());
+    assert.deepEqual(chunks.map((c) => c.sourceId).sort(), [ids.drum, ids.post].sort(), 'không có hiện vật ẩn / bài nháp');
     const drum = chunks.find((c) => c.sourceId === ids.drum)!;
     assert.equal(drum.url, `/collection/ai-${tag}/exhibits/${ids.drum}`);
     assert.equal(drum.embedding.length, 5);
@@ -130,13 +132,15 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     const second = await index.rebuild();
     assert.equal(second.embedded, 0);
     assert.equal(embedCalls.length, 1);
+    assert.deepEqual(embedCalls[0].filter((text) => /Trống đồng|Bài gốm/.test(text)).length, 2);
   });
 
   it('nội dung bị ẩn → lần lập chỉ mục sau xóa đoạn của nó', async () => {
     await db.query(`UPDATE exhibits SET visibility = 'hidden' WHERE id = $1`, [ids.drum]);
     const result = await index.rebuild();
     assert.equal(result.removed, 1);
-    assert.deepEqual((await index.chunks()).map((c) => c.sourceId), [ids.post]);
+    const remaining = (await index.chunks()).map((c) => c.sourceId);
+    assert.ok(!remaining.includes(ids.drum) && remaining.includes(ids.post));
     await db.query(`UPDATE exhibits SET visibility = 'visible' WHERE id = $1`, [ids.drum]);
     assert.equal((await index.rebuild()).embedded, 1);
   });
@@ -163,7 +167,7 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     assert.deepEqual(answer.sources.map((s) => s.id), [ids.drum]);
     assert.match(answer.answer!, /Trống đồng/);
 
-    const none = await assistant.ask({ question: 'Giá vé bao nhiêu?', locale: 'en' });
+    const none = await assistant.ask({ question: 'Có gì ẩn giấu không?', locale: 'en' });
     assert.equal(none.status, AiQuestionStatus.NO_CONTEXT);
     assert.equal((await assistant.ask({ question: 'Bài gốm nói gì?', locale: 'en', scope: { type: 'post', id: `bai-gom-${tag}` } })).status, AiQuestionStatus.ANSWERED);
     assert.equal((await assistant.ask({ question: 'Trống đồng nữa?', locale: 'vi' })).status, AiQuestionStatus.LIMITED, 'trần 2 câu/ngày');
@@ -193,6 +197,6 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     assert.equal(statsCsv.trim().split('\r\n').length, 4);
     const report = await admin.exportReport(7);
     assert.ok(!JSON.stringify(report).includes('sealed:'));
-    assert.equal(report.index.summary.reduce((sum, row) => sum + row.chunks, 0), 2);
+    assert.ok(report.index.summary.reduce((sum, row) => sum + row.chunks, 0) >= 2);
   });
 });

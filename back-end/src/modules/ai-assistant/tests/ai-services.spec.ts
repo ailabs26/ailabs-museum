@@ -8,7 +8,7 @@ import { AiQuestion, AiQuestionStatus } from '../entities/ai-question.entity';
 import { AiSettings } from '../entities/ai-settings.entity';
 import type { AiRepository, ChunkInput, IndexableExhibit, IndexablePost } from '../repositories/ai.repository';
 import { AiAdminService, lastDaysRange, questionsCsv, toProviderView, vnDate } from '../services/ai-admin.service';
-import { AiAssistantService } from '../services/ai-assistant.service';
+import { AiAssistantService, keepCitedSources } from '../services/ai-assistant.service';
 import { AiIndexService, exhibitDocument, postDocument } from '../services/ai-index.service';
 import type { AiSecretService } from '../services/ai-secret.service';
 import { sha256Hex } from '../services/ai-text';
@@ -35,6 +35,19 @@ function chunk(id: string, sourceType: 'exhibit' | 'post', sourceId: string, emb
     content: `nội dung ${sourceId} #${chunkIndex}`, contentHash: 'h',
   });
 }
+
+describe('keepCitedSources', () => {
+  it('chỉ giữ nguồn được trích, đánh số lại theo thứ tự xuất hiện; số ngoài phạm vi giữ nguyên', () => {
+    assert.deepEqual(keepCitedSources('B [3], A [1], lại B [3], lạ [9].', ['a', 'b', 'c']), {
+      answer: 'B [1], A [2], lại B [1], lạ [9].',
+      sources: ['c', 'a'],
+    });
+  });
+
+  it('không trích gì → không nguồn', () => {
+    assert.deepEqual(keepCitedSources('Xin lỗi, tôi không thể làm vậy.', ['a']), { answer: 'Xin lỗi, tôi không thể làm vậy.', sources: [] });
+  });
+});
 
 describe('AiAssistantService.ask', () => {
   let questions: Partial<AiQuestion>[];

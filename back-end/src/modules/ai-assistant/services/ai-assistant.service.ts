@@ -15,6 +15,23 @@ const SCOPE_BOOST = 0.08;
 /** Đoạn kém đoạn tốt nhất quá mức này thì không đưa vào ngữ cảnh (tránh nhiễu). */
 const RELATIVE_CUTOFF = 0.12;
 
+/**
+ * Chỉ giữ nguồn mà câu trả lời thực sự trích ([n]) và đánh số lại liên tục theo thứ tự xuất hiện,
+ * để khách không thấy nguồn thừa. Câu trả lời không trích gì (vd từ chối) → không kèm nguồn.
+ */
+export function keepCitedSources<T>(answer: string, sources: T[]): { answer: string; sources: T[] } {
+  const order: number[] = [];
+  for (const match of answer.matchAll(/\[(\d{1,2})\]/g)) {
+    const index = Number(match[1]) - 1;
+    if (index >= 0 && index < sources.length && !order.includes(index)) order.push(index);
+  }
+  const renumbered = answer.replace(/\[(\d{1,2})\]/g, (raw, digits: string) => {
+    const position = order.indexOf(Number(digits) - 1);
+    return position === -1 ? raw : `[${position + 1}]`;
+  });
+  return { answer: renumbered, sources: order.map((index) => sources[index]) };
+}
+
 export interface AskResult {
   status: AiQuestionStatus;
   answer: string | null;
@@ -111,11 +128,12 @@ export class AiAssistantService {
       }));
       const messages = buildMessages(dto.question, contexts, locale, settings.extraInstructions);
       const result = await this.llm.chat(target, messages);
+      const cited = keepCitedSources(result.text, sources);
       await this.repo.insertQuestion({
         ...base,
         status: AiQuestionStatus.ANSWERED,
-        answer: result.text,
-        sources,
+        answer: cited.answer,
+        sources: cited.sources,
         providerName: provider.name,
         model: provider.model,
         promptTokens: result.promptTokens,
@@ -123,7 +141,7 @@ export class AiAssistantService {
         latencyMs: result.latencyMs,
         topScore: best,
       });
-      return { status: AiQuestionStatus.ANSWERED, answer: result.text, sources: sources.map((source) => ({ type: source.type, id: source.id, title: source.title, url: source.url })) };
+      return { status: AiQuestionStatus.ANSWERED, answer: cited.answer, sources: cited.sources.map((source) => ({ type: source.type, id: source.id, title: source.title, url: source.url })) };
     } catch (error) {
       return this.fail(base, (error as Error).message, provider.name, provider.model, best);
     }
