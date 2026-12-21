@@ -9,6 +9,8 @@ import { EmbeddingClient } from './embedding.client';
 
 /** Số đoạn embed rồi lưu mỗi lượt: nhỏ để một lô không vượt hạn mức token/phút của gói Gemini miễn phí. */
 const EMBED_SAVE_BATCH = 20;
+/** Đọc lại chỉ mục từ DB sau khoảng này, để instance khác (hoặc lần chạy ngoài tiến trình) lập chỉ mục cũng được thấy. */
+const CACHE_TTL_MS = 10 * 60_000;
 
 /** Một tài liệu nguồn trước khi cắt đoạn. */
 export interface SourceDocument {
@@ -76,6 +78,7 @@ export class AiIndexService {
   private readonly logger = new Logger(AiIndexService.name);
   private running: Promise<IndexResult> | null = null;
   private cache: AiContentChunk[] | null = null;
+  private cachedAt = 0;
   private lastResult: (IndexResult & { finishedAt: Date }) | null = null;
   private lastError: string | null = null;
 
@@ -92,9 +95,12 @@ export class AiIndexService {
     return { running: this.isRunning, lastResult: this.lastResult, lastError: this.lastError, embeddingModel: this.embeddings.model, embeddingConfigured: this.embeddings.configured };
   }
 
-  /** Các đoạn đã embed (đọc DB lần đầu, sau đó dùng bản trong RAM tới lần lập chỉ mục kế tiếp). */
+  /** Các đoạn đã embed: giữ trong RAM tối đa CACHE_TTL_MS hoặc tới lần lập chỉ mục kế tiếp. */
   async chunks(): Promise<AiContentChunk[]> {
-    if (!this.cache) this.cache = await this.repo.listChunks();
+    if (!this.cache || Date.now() - this.cachedAt > CACHE_TTL_MS) {
+      this.cache = await this.repo.listChunks();
+      this.cachedAt = Date.now();
+    }
     return this.cache;
   }
 
