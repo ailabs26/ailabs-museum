@@ -7,6 +7,9 @@ import { AI_TIMEZONE, AiRepository, ChunkInput, IndexableExhibit, IndexablePost 
 import { chunkText, sha256Hex } from './ai-text';
 import { EmbeddingClient } from './embedding.client';
 
+/** Số đoạn embed rồi lưu mỗi lượt (bằng một lô gửi Gemini). */
+const EMBED_SAVE_BATCH = 100;
+
 /** Một tài liệu nguồn trước khi cắt đoạn. */
 export interface SourceDocument {
   type: AiSourceType;
@@ -137,13 +140,16 @@ export class AiIndexService {
         if (unchanged > 0) await this.repo.updateChunkMeta(doc.type, doc.id, doc.title.slice(0, 300), doc.url.slice(0, 300));
       }
 
-      const vectors = pending.length ? await this.embeddings.embed(pending.map((row) => row.content), 'RETRIEVAL_DOCUMENT') : [];
-      const rows: ChunkInput[] = pending.map((row, i) => ({ ...row, embedding: vectors[i] }));
-      for (let i = 0; i < rows.length; i += 100) await this.repo.upsertChunks(rows.slice(i, i + 100));
+      // Embed và lưu từng lô: nếu lỗi giữa chừng (vd. hết hạn mức) thì phần đã lưu không phải embed lại.
+      for (let i = 0; i < pending.length; i += EMBED_SAVE_BATCH) {
+        const slice = pending.slice(i, i + EMBED_SAVE_BATCH);
+        const vectors = await this.embeddings.embed(slice.map((row) => row.content), 'RETRIEVAL_DOCUMENT');
+        await this.repo.upsertChunks(slice.map((row, j): ChunkInput => ({ ...row, embedding: vectors[j] })));
+      }
       const removed = await this.repo.pruneChunks(keep);
 
       this.cache = null;
-      const result = { sources: documents.length, chunks: total, embedded: rows.length, removed, durationMs: Date.now() - started };
+      const result = { sources: documents.length, chunks: total, embedded: pending.length, removed, durationMs: Date.now() - started };
       this.lastResult = { ...result, finishedAt: new Date() };
       this.lastError = null;
       this.logger.log(`Lập chỉ mục AI xong: ${result.sources} nguồn, ${result.chunks} đoạn, embed ${result.embedded}, xóa ${result.removed}`);

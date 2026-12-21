@@ -5,6 +5,17 @@ export type EmbeddingTask = 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY';
 
 const BATCH_SIZE = 100;
 const TIMEOUT_MS = 30_000;
+/** Số lần thử lại khi lập chỉ mục bị giới hạn tốc độ (429); gói miễn phí giới hạn theo phút. */
+const MAX_RATE_LIMIT_RETRIES = 5;
+const DEFAULT_RETRY_MS = 60_000;
+const MAX_RETRY_MS = 90_000;
+
+/** Đọc `retryDelay` ("37s") Google trả kèm lỗi 429; thiếu thì chờ 60 giây. */
+export function retryDelayMs(body: string): number {
+  const match = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
+  const ms = match ? Math.ceil(Number(match[1]) * 1000) + 1000 : DEFAULT_RETRY_MS;
+  return Math.min(ms, MAX_RETRY_MS);
+}
 
 /** Lỗi khi gọi API embedding; thông điệp đã lược bỏ khóa, hiển thị được cho quản trị viên. */
 export class EmbeddingError extends Error {}
@@ -25,6 +36,8 @@ export class EmbeddingClient {
   readonly dimensions: number;
   /** Ghi đè được trong test. */
   fetchFn: typeof fetch = (...args) => fetch(...args);
+  /** Ghi đè được trong test để không phải chờ thật. */
+  sleepFn: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   constructor(config: ConfigService) {
     this.apiKey = config.get<string | null>('ai.embedding.apiKey') ?? null;
@@ -51,7 +64,11 @@ export class EmbeddingClient {
     return vectors;
   }
 
-  private async embedBatch(texts: string[], task: EmbeddingTask, apiKey: string): Promise<number[][]> {
+  /**
+   * Gọi một lô. Khi lập chỉ mục (RETRIEVAL_DOCUMENT) mà gặp 429 thì chờ theo `retryDelay` rồi thử lại;
+   * câu hỏi của khách (RETRIEVAL_QUERY) không chờ để khách không phải đợi cả phút.
+   */
+  private async embedBatch(texts: string[], task: EmbeddingTask, apiKey: string, attempt = 0): Promise<number[][]> {
     const model = `models/${this.model}`;
     let response: Response;
     try {
@@ -72,7 +89,12 @@ export class EmbeddingClient {
       throw new EmbeddingError(`Không kết nối được API embedding: ${(error as Error).name}`);
     }
     if (!response.ok) {
-      const detail = (await response.text().catch(() => '')).replaceAll(apiKey, '***').slice(0, 200);
+      const raw = await response.text().catch(() => '');
+      if (response.status === 429 && task === 'RETRIEVAL_DOCUMENT' && attempt < MAX_RATE_LIMIT_RETRIES) {
+        await this.sleepFn(retryDelayMs(raw));
+        return this.embedBatch(texts, task, apiKey, attempt + 1);
+      }
+      const detail = raw.replaceAll(apiKey, '***').slice(0, 200);
       throw new EmbeddingError(`API embedding trả lỗi ${response.status}: ${detail}`);
     }
     const body = (await response.json()) as BatchEmbedResponse;

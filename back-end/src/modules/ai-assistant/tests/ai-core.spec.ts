@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AiProviderKind } from '../entities/ai-provider.entity';
 import { buildMessages, systemPrompt } from '../services/ai-prompt';
 import { CHUNK_TARGET, chunkText, cosine, normalizeText, sha256Hex, topK } from '../services/ai-text';
-import { EmbeddingClient, EmbeddingError } from '../services/embedding.client';
+import { EmbeddingClient, EmbeddingError, retryDelayMs } from '../services/embedding.client';
 import { LlmClient, LlmError, LlmTarget, normalizeBaseUrl } from '../services/llm.client';
 
 interface Captured {
@@ -192,5 +192,25 @@ describe('EmbeddingClient', () => {
     await assert.rejects(client.embed(['a'], 'RETRIEVAL_QUERY'), (error: Error) => error instanceof EmbeddingError && !error.message.includes('g-key'));
     client.fetchFn = fakeFetch([json({ embeddings: [] })], []);
     await assert.rejects(client.embedOne('a', 'RETRIEVAL_QUERY'), /thiếu vector/);
+  });
+
+  it('lập chỉ mục gặp 429 → chờ theo retryDelay rồi thử lại; câu hỏi của khách thì báo lỗi ngay', async () => {
+    const limited = () => new Response('{"error":{"code":429,"details":[{"retryDelay":"37s"}]}}', { status: 429 });
+    const waits: number[] = [];
+    const client = new EmbeddingClient(config('g-key'));
+    client.sleepFn = (ms) => { waits.push(ms); return Promise.resolve(); };
+    client.fetchFn = fakeFetch([limited(), json({ embeddings: [{ values: [1, 0, 0] }] })], []);
+    assert.equal((await client.embed(['a'], 'RETRIEVAL_DOCUMENT')).length, 1);
+    assert.deepEqual(waits, [38_000]);
+
+    client.fetchFn = fakeFetch([limited()], []);
+    await assert.rejects(client.embed(['a'], 'RETRIEVAL_QUERY'), /429/);
+    assert.equal(waits.length, 1);
+  });
+
+  it('retryDelayMs: đọc "Ns" (+1s đệm), thiếu thì 60s, tối đa 90s', () => {
+    assert.equal(retryDelayMs('"retryDelay": "12.5s"'), 13_500);
+    assert.equal(retryDelayMs('quota'), 60_000);
+    assert.equal(retryDelayMs('"retryDelay":"600s"'), 90_000);
   });
 });
