@@ -1,22 +1,57 @@
 /* Trợ lý AI cho khách: nút nổi góc phải dưới + khung hỏi đáp. Dùng token màu của PublicLayout. */
+/*
+ * Chuyển động kiểu Apple: lò xo tắt dần (~4% nảy) qua linear(); trình duyệt cũ dùng cubic-bezier gần đúng.
+ * Khung "nở" ra từ chính góc của nút và thu về đó khi đóng.
+ */
+.launcher, .panel { --ai-spring: cubic-bezier(.2, .9, .3, 1.04); }
+@supports (transition-timing-function: linear(0, 1)) {
+  .launcher, .panel {
+    --ai-spring: linear(0, .0218 2.1%, .0862 4.3%, .3427 9.9%, .6202 16.1%, .7967 21.4%, .9131 26.6%, .9836 31.9%,
+      1.0216 37.4%, 1.0369 42.6%, 1.0373 49.6%, 1.0186 62.1%, 1.0051 74.4%, .9993 88.8%, 1);
+  }
+}
+
 .launcher {
   position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 190;
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px;
-  border: 1px solid var(--public-border); border-radius: var(--public-radius-control);
-  background: var(--public-action-bg); color: var(--public-action-text); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45);
-  font: 600 15px/1 var(--public-font-body); cursor: pointer; transition: background .2s ease, transform .2s ease;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px;
+  background: var(--public-action-bg); color: var(--public-action-text);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 14px 34px -12px rgba(0, 0, 0, .5);
+  font: 600 15px/1 var(--public-font-body); cursor: pointer; transform-origin: bottom right;
+  transition: background .2s ease, transform .45s var(--ai-spring), box-shadow .3s ease;
+  animation: launcherIn .5s var(--ai-spring) both;
 }
-.launcher:hover { background: var(--public-action-hover); transform: translateY(-1px); }
+.launcher:hover { background: var(--public-action-hover); transform: translateY(-2px) scale(1.02); box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 18px 40px -12px rgba(0, 0, 0, .55); }
+.launcher:active { transform: scale(.95); transition-duration: .12s; }
 .launcher[hidden] { display: none; }
 
 .panel {
   position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 200;
   display: flex; flex-direction: column; width: min(420px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 32px));
-  border: 1px solid var(--public-border); border-radius: 14px; overflow: hidden;
-  background: var(--public-paper); color: var(--public-ink); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .5);
-  font-family: var(--public-font-body);
+  border: 1px solid var(--public-border); border-radius: 22px; overflow: hidden;
+  background: var(--public-paper); color: var(--public-ink); font-family: var(--public-font-body);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .08), 0 32px 80px -24px rgba(0, 0, 0, .55);
+  transform-origin: bottom right; will-change: transform, opacity;
+  animation: panelIn .56s var(--ai-spring) both;
 }
+/* Kính mờ (vibrancy) khi trình duyệt hỗ trợ: nền hơi trong, làm mờ và tăng bão hòa phần phía sau. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel {
+    background: color-mix(in srgb, var(--public-paper) 84%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px);
+  }
+}
+.panel[data-closing] { animation: panelOut .24s cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+/* Nội dung hiện lần lượt sau khi khung nở ra. */
+.panel > * { animation: rise .5s var(--ai-spring) both; }
+.panel > :nth-child(1) { animation-delay: .06s; }
+.panel > :nth-child(2) { animation-delay: .11s; }
+.panel > :nth-child(3) { animation-delay: .16s; }
+.panel[data-closing] > * { animation: none; }
 .header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--public-border); background: var(--public-sand); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header { background: color-mix(in srgb, var(--public-sand) 70%, transparent); }
+}
 .title { flex: 1; margin: 0; font: 500 1.15rem/1.2 var(--public-font-display); }
 .close {
   display: grid; place-items: center; width: 36px; height: 36px; border: none; border-radius: 50%;
@@ -31,9 +66,12 @@
   padding: 10px 14px; border: 1px solid var(--public-border); border-radius: 10px; background: transparent;
   color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
-.suggestion:hover { border-color: var(--public-forest); }
+.suggestion { transition: border-color .2s ease, transform .35s var(--ai-spring, ease-out); }
+.suggestion:hover { border-color: var(--public-forest); transform: translateX(2px); }
+.suggestion:active, .send:not(:disabled):active, .close:active { transform: scale(.94); }
+.send, .close { transition: transform .3s var(--ai-spring, ease-out), background .2s ease, opacity .2s ease; }
 
-.turn { display: flex; flex-direction: column; gap: 8px; }
+.turn { display: flex; flex-direction: column; gap: 8px; animation: rise .45s var(--ai-spring, ease-out) both; }
 .question {
   align-self: flex-end; max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 14px 14px 4px 14px;
   background: var(--public-action-bg); color: var(--public-action-text); line-height: 1.45; overflow-wrap: anywhere;
@@ -72,12 +110,30 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @keyframes pulse { 50% { opacity: .5; } }
+@keyframes panelIn {
+  from { opacity: 0; transform: scale(.16); border-radius: 32px; filter: blur(8px); }
+  40% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes panelOut { to { opacity: 0; transform: scale(.16); border-radius: 32px; filter: blur(6px); } }
+@keyframes launcherIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheetOut { to { transform: translateY(100%); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+
 @media (max-width: 520px) {
-  .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; border: none; }
+  /* Điện thoại: khung là một "sheet" trượt từ đáy lên. */
+  .panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; border: none; animation-name: sheetIn; }
+  .panel[data-closing] { animation-name: sheetOut; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .launcher { transition: none; }
-  .launcher:hover { transform: none; }
+  .launcher { transition: none; animation: fadeIn .15s ease both; }
+  .launcher:hover, .launcher:active, .suggestion:hover, .suggestion:active, .send:active, .close:active { transform: none; }
+  .panel { animation: fadeIn .15s ease both; }
+  .panel[data-closing] { animation: fadeOut .15s ease both; }
+  .panel > *, .turn { animation: none; }
   .thinking { animation: none; }
 }
 @media (forced-colors: active) { .launcher, .send, .question { border: 1px solid ButtonText; } }

@@ -39,6 +39,9 @@ export function renderAnswer(text: string, sources: AiSource[], onNavigate: () =
   });
 }
 
+/** Thời gian hiệu ứng thu khung (khớp `panelOut` trong CSS). */
+const CLOSE_ANIMATION_MS = 240;
+
 /**
  * Nút "Hỏi trợ lý" nổi ở trang khách + khung hỏi đáp. Chỉ hiện khi quản trị viên đã bật trợ lý.
  * Câu trả lời do AI tạo từ nội dung bảo tàng, luôn kèm nguồn để khách tự kiểm chứng.
@@ -48,6 +51,8 @@ export function AskAssistant() {
   const location = useLocation();
   const id = useId();
   const [open, setOpen] = useState(false);
+  // Đang chạy hiệu ứng thu khung về nút; hết hiệu ứng mới gỡ khung khỏi DOM.
+  const [closing, setClosing] = useState(false);
   const [draft, setDraft] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -80,11 +85,20 @@ export function AskAssistant() {
     wasOpen.current = true;
     inputRef.current?.focus();
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') setClosing(true);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => {
+      setClosing(false);
+      setOpen(false);
+    }, CLOSE_ANIMATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
@@ -92,7 +106,7 @@ export function AskAssistant() {
 
   if (!status.data?.enabled) return null;
 
-  const close = () => setOpen(false);
+  const close = () => setClosing(true);
 
   const submit = (question: string) => {
     const clean = question.replace(/\s+/g, ' ').trim();
@@ -151,6 +165,7 @@ export function AskAssistant() {
         <section
           id={`${id}-panel`}
           className={classes.panel}
+          data-closing={closing || undefined}
           role="dialog"
           aria-labelledby={`${id}-title`}
         >
