@@ -7,8 +7,8 @@ import { AI_TIMEZONE, AiRepository, ChunkInput, IndexableExhibit, IndexablePost 
 import { chunkText, sha256Hex } from './ai-text';
 import { EmbeddingClient } from './embedding.client';
 
-/** Số đoạn embed rồi lưu mỗi lượt (bằng một lô gửi Gemini). */
-const EMBED_SAVE_BATCH = 100;
+/** Số đoạn embed rồi lưu mỗi lượt: nhỏ để một lô không vượt hạn mức token/phút của gói Gemini miễn phí. */
+const EMBED_SAVE_BATCH = 20;
 
 /** Một tài liệu nguồn trước khi cắt đoạn. */
 export interface SourceDocument {
