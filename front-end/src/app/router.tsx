@@ -58,6 +58,7 @@ const PostEditorPage = lazyPage(() => import('@/pages/admin/PostEditorPage'), 'P
 const PostCommentsPage = lazyPage(() => import('@/pages/admin/PostCommentsPage'), 'PostCommentsPage');
 const TranslationsPage = lazyPage(() => import('@/pages/admin/TranslationsPage'), 'TranslationsPage');
 const ApiKeysPage = lazyPage(() => import('@/pages/admin/ApiKeysPage'), 'ApiKeysPage');
+const AiAssistantPage = lazyPage(() => import('@/pages/admin/AiAssistantPage'), 'AiAssistantPage');
 const SettingsPage = lazyPage(() => import('@/pages/admin/SettingsPage'), 'SettingsPage');
 const RoomQrPrintPage = lazyPage(() => import('@/pages/admin/RoomQrPrintPage'), 'RoomQrPrintPage');
 
@@ -152,6 +153,14 @@ export function AppRouter() {
             element={
               <RequirePermission anyOf={[PERMISSIONS.APIKEY_READ]} fallback={<NoAccess />}>
                 <ApiKeysPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="ai-assistant"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.APIKEY_READ]} fallback={<NoAccess />}>
+                <AiAssistantPage />
               </RequirePermission>
             }
           />
