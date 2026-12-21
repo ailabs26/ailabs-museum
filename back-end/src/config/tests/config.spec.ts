@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
+import { aiConfig } from '../ai.config';
 import { appConfig, parseTrustProxy } from '../app.config';
 import { databaseConfig } from '../database.config';
 import { DEV_JWT_ACCESS_SECRET, DEV_MEDIA_URL_SIGNING_SECRET, DEV_TOTP_ENCRYPTION_KEY, validateEnvironment } from '../env.validation';
@@ -12,7 +13,8 @@ const BASE = { DATABASE_URL: 'postgres://u:p@localhost:5432/db' };
 const ENV_KEYS = ['PORT', 'FRONTEND_ORIGIN', 'DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_ACCESS_TTL',
   'JWT_REFRESH_TTL_DAYS', 'REFRESH_COOKIE_NAME', 'BCRYPT_ROUNDS', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'TRUST_PROXY',
   'REFRESH_RATE_LIMIT_PER_SESSION', 'REFRESH_RATE_LIMIT_PER_IP', 'REFRESH_RATE_LIMIT_INVALID_PER_IP', 'PUBLIC_REPORT_RATE_LIMIT', 'TOTP_ENCRYPTION_KEY',
-  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT',
+  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT', 'PUBLIC_AI_RATE_LIMIT',
+  'AI_EMBEDDING_API_KEY', 'AI_EMBEDDING_MODEL', 'AI_SECRET_KEY',
   'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
 const saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -205,12 +207,12 @@ describe('registerAs config', () => {
       JWT_ACCESS_SECRET: 's'.repeat(20), JWT_ACCESS_TTL: '5m', JWT_REFRESH_TTL_DAYS: '3', TOTP_ENCRYPTION_KEY: 'k'.repeat(32),
       REFRESH_COOKIE_NAME: 'rt', BCRYPT_ROUNDS: '11', SEED_ADMIN_EMAIL: 'a@b.c', TRUST_PROXY: '1',
       REFRESH_RATE_LIMIT_PER_SESSION: '12', REFRESH_RATE_LIMIT_PER_IP: '500', REFRESH_RATE_LIMIT_INVALID_PER_IP: '7',
-      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000', PUBLIC_NEWSLETTER_RATE_LIMIT: '3',
+      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000', PUBLIC_NEWSLETTER_RATE_LIMIT: '3', PUBLIC_AI_RATE_LIMIT: '4',
     });
     assert.deepEqual(appConfig(), {
       port: 4000, frontendOrigin: 'https://museum.example', apiPrefix: 'api', trustProxy: 1,
       seedAdminEmail: 'a@b.c', seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
-      publicRateLimit: { api: 900, media: 5000, newsletter: 3 },
+      publicRateLimit: { api: 900, media: 5000, newsletter: 3, ai: 4 },
     });
     assert.deepEqual(databaseConfig(), { url: 'postgres://x' });
     assert.deepEqual(jwtConfig(), {
@@ -251,5 +253,23 @@ describe('registerAs config', () => {
     assert.match(invalidFields({ ...BASE, SMTP_SECURE: 'yes' }), /SMTP_SECURE/);
     assert.match(invalidFields({ ...BASE, SMTP_PORT: '70000' }), /SMTP_PORT/);
     assert.match(invalidFields({ ...BASE, PUBLIC_NEWSLETTER_RATE_LIMIT: '0' }), /PUBLIC_NEWSLETTER_RATE_LIMIT/);
+  });
+
+  it('ai: không có khóa embedding → null; khóa mã hóa rơi về TOTP_ENCRYPTION_KEY; giới hạn hỏi mặc định 10', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    process.env.TOTP_ENCRYPTION_KEY = 't'.repeat(32);
+    assert.equal(aiConfig().embedding.apiKey, null);
+    assert.equal(aiConfig().embedding.model, 'gemini-embedding-001');
+    assert.equal(aiConfig().secretKey, 't'.repeat(32));
+    assert.equal(appConfig().publicRateLimit.ai, 10);
+  });
+
+  it('ai: đọc khóa embedding/model/khóa mã hóa; AI_SECRET_KEY ngắn hoặc giới hạn hỏi 0 → lỗi env', () => {
+    Object.assign(process.env, { AI_EMBEDDING_API_KEY: ' key ', AI_EMBEDDING_MODEL: 'gemini-embedding-2', AI_SECRET_KEY: 's'.repeat(40) });
+    assert.equal(aiConfig().embedding.apiKey, 'key');
+    assert.equal(aiConfig().embedding.model, 'gemini-embedding-2');
+    assert.equal(aiConfig().secretKey, 's'.repeat(40));
+    assert.match(invalidFields({ ...BASE, AI_SECRET_KEY: 'short' }), /AI_SECRET_KEY/);
+    assert.match(invalidFields({ ...BASE, PUBLIC_AI_RATE_LIMIT: '0' }), /PUBLIC_AI_RATE_LIMIT/);
   });
 });
