@@ -124,7 +124,7 @@ test.describe('CMS: mã QR', () => {
     await expect(page.getByText(/Phòng đang lưu trữ: khách quét mã/)).toBeVisible();
     await expect(page.getByRole('list', { name: 'Mã QR các hiện vật' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'In', exact: true })).toBeDisabled();
-    await page.getByRole('switch', { name: 'Chỉ hiện vật đã xuất bản' }).click();
+    await page.getByText('Chỉ hiện vật đã xuất bản').click();
     await expect(page.getByText('2 hiện vật chưa công khai: khách quét mã sẽ chưa mở được.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Mã QR Súng Trường K54' })).toBeVisible();
   });

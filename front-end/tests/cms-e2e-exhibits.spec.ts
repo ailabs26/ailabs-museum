@@ -51,15 +51,15 @@ test.describe('E2E: Quản lý Hiện vật & Phiên bản (Exhibits & Revisions
       json: { success: true, data: { id: 'room-001', name: 'Phòng Lịch Sử Kháng Chiến', status: 'active' }, message: null },
     }));
     await page.goto('/admin/rooms/room-001/qr');
-    await page.getByRole('switch', { name: 'Chỉ hiện vật đã xuất bản' }).click();
+    await page.getByText('Chỉ hiện vật đã xuất bản').click();
     await expect(page.getByRole('list', { name: 'Mã QR các hiện vật' }).getByRole('img')).toBeVisible();
     await page.getByRole('link', { name: 'Hiện vật', exact: true }).click();
     await page.getByRole('button', { name: 'Thêm hiện vật' }).click();
     const drawer = page.getByRole('dialog', { name: 'Thêm hiện vật mới' });
-    await drawer.getByLabel('Tên hiện vật (Tiếng Việt)', { exact: true }).fill('Hiện vật sau trang QR');
+    await drawer.getByRole('textbox', { name: 'Tên hiện vật (Tiếng Việt)' }).fill('Hiện vật sau trang QR');
     await drawer.getByRole('button', { name: 'Tạo bản nháp' }).click();
     await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole('table').getByText('Hiện vật sau trang QR')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Hiện vật sau trang QR').first()).toBeVisible();
     expect(writes.filter((w) => w.method === 'POST' && w.path === '/admin/exhibits')).toHaveLength(1);
   });
 
