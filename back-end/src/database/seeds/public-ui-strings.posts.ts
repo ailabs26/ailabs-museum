@@ -219,6 +219,42 @@ export const POSTS_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.posts.zoom-image",
+    context: "Trang đọc bài viết, nút phóng to ảnh trong bài (kèm mô tả ảnh nếu có)",
+    values: {
+      vi: "Phóng to ảnh",
+      en: "Enlarge image",
+      fr: "Agrandir l’image",
+      zh: "放大图片",
+      ko: "이미지 확대",
+      ja: "画像を拡大",
+    },
+  },
+  {
+    namespace: "ui.posts.zoomed-image",
+    context: "Trang đọc bài viết, tên khung ảnh phóng to khi ảnh không có mô tả",
+    values: {
+      vi: "Ảnh phóng to",
+      en: "Enlarged image",
+      fr: "Image agrandie",
+      zh: "放大的图片",
+      ko: "확대된 이미지",
+      ja: "拡大画像",
+    },
+  },
+  {
+    namespace: "ui.posts.close-image",
+    context: "Trang đọc bài viết, nút đóng ảnh phóng to",
+    values: {
+      vi: "Đóng ảnh",
+      en: "Close image",
+      fr: "Fermer l’image",
+      zh: "关闭图片",
+      ko: "이미지 닫기",
+      ja: "画像を閉じる",
+    },
+  },
+  {
     namespace: "ui.posts.copied",
     context: "Trang đọc bài viết — sau khi chép link",
     values: {
