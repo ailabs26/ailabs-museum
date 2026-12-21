@@ -68,8 +68,22 @@ export function AskAssistant() {
   });
   const nextTurnId = useRef(1);
 
+  // Mở: focus ô nhập + Esc đóng khung (kể cả khi focus đã rời khung, vd nút Gửi vừa bị khóa).
+  // Đóng: trả focus về nút mở — chạy sau render vì lúc đóng nút vẫn đang `hidden`.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (!open) {
+      if (wasOpen.current) launcherRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    inputRef.current?.focus();
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   useEffect(() => {
@@ -78,10 +92,7 @@ export function AskAssistant() {
 
   if (!status.data?.enabled) return null;
 
-  const close = () => {
-    setOpen(false);
-    launcherRef.current?.focus();
-  };
+  const close = () => setOpen(false);
 
   const submit = (question: string) => {
     const clean = question.replace(/\s+/g, ' ').trim();
@@ -90,6 +101,7 @@ export function AskAssistant() {
     const turnId = nextTurnId.current++;
     setTurns((list) => [...list, { id: turnId, question: clean }]);
     ask.mutate({ turnId, input: { question: clean, locale, scope } });
+    inputRef.current?.focus();
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -141,7 +153,6 @@ export function AskAssistant() {
           className={classes.panel}
           role="dialog"
           aria-labelledby={`${id}-title`}
-          onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
         >
           <header className={classes.header}>
             <IconMessageCircleQuestion size={20} aria-hidden="true" />

@@ -120,14 +120,14 @@ function OverviewTab() {
               icon={<IconHistory size={22} />} subtitle={totals ? `p95 ${(totals.p95LatencyMs / 1000).toFixed(1)}s · ${totals.error} lỗi` : undefined} />
           </SimpleGrid>
 
-          <ChartCard title="Lưu lượng theo ngày" description="Cột: số câu hỏi · đường: token đã dùng" loading={stats.isLoading}
+          <ChartCard title="Lưu lượng theo ngày" description="Cột: số câu hỏi · đường: số câu trả lời được" loading={stats.isLoading}
             empty={!!data && data.totals.total === 0}>
             {data && (
               <ComboChart
-                ariaLabel="Số câu hỏi và token theo ngày"
+                ariaLabel="Số câu hỏi và số câu trả lời được theo ngày"
                 categories={data.daily.map((row) => row.day.slice(5))}
                 columns={{ name: 'Câu hỏi', color: ramp[0] ?? '', data: data.daily.map((row) => row.total) }}
-                line={{ name: 'Token', color: ramp[2] ?? '', data: data.daily.map((row) => row.tokens) }}
+                line={{ name: 'Trả lời được', color: ramp[2] ?? '', data: data.daily.map((row) => row.answered) }}
               />
             )}
           </ChartCard>
