@@ -1,0 +1,29 @@
+/* Ô đăng ký nhận tin trên nền chân trang tối. */
+.signup { position: relative; max-width: 620px; margin: clamp(36px, 5vw, 72px) auto 0; padding-inline: var(--public-gutter); text-align: center; }
+.title { margin: 0 0 8px; font: 400 clamp(1.5rem, 2.4vw, 2.2rem)/1.15 var(--public-font-display); letter-spacing: -.02em; }
+.note { margin: 0 auto 18px; max-width: 52ch; color: var(--public-muted); font-size: 15px; line-height: 1.5; }
+.form { display: grid; gap: 12px; }
+.row { display: flex; gap: 8px; }
+.input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--public-radius-control);
+  background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-size: 16px;
+}
+.input::placeholder { color: var(--public-muted); }
+.input:focus-visible, .button:focus-visible, .consent input:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 2px; }
+.button {
+  min-height: 48px; padding: 0 22px; border: none; border-radius: var(--public-radius-control); background: #f6cf94; color: #1b140d;
+  font: 600 15px/1 var(--public-font-body); cursor: pointer; transition: background .2s ease;
+}
+.button:hover:not(:disabled) { background: #ffdcaa; }
+.button:disabled, .input:disabled { opacity: .6; cursor: progress; }
+.consent { display: flex; gap: 10px; align-items: flex-start; text-align: left; color: var(--public-muted); font-size: 13px; line-height: 1.45; cursor: pointer; }
+.consent input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: #f6cf94; }
+.error { margin: 0; color: #fca5a5; font-size: 14px; text-align: left; }
+.honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .row { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+@media (forced-colors: active) { .button { border: 1px solid ButtonText; } }

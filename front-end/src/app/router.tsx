@@ -19,6 +19,8 @@ const ExhibitDetailPage = lazyPage(() => import('@/pages/client/ExhibitDetailPag
 const MuseumPage = lazyPage(() => import('@/pages/MuseumPage'), 'MuseumPage');
 const PostsListPage = lazyPage(() => import('@/pages/client/PostsListPage'), 'PostsListPage');
 const PostDetailPage = lazyPage(() => import('@/pages/client/PostDetailPage'), 'PostDetailPage');
+const NewsletterConfirmPage = lazyPage(() => import('@/pages/client/NewsletterConfirmPage'), 'NewsletterConfirmPage');
+const NewsletterUnsubscribePage = lazyPage(() => import('@/pages/client/NewsletterUnsubscribePage'), 'NewsletterUnsubscribePage');
 
 /**
  * Sau khi trang đầu vẽ xong, tải trước chunk Bộ sưu tập và Chi tiết lúc trình duyệt rảnh: đây là hai bước đi tiếp phổ biến
@@ -86,6 +88,8 @@ export function AppRouter() {
         <Route path="tour.html" element={<MuseumPage />} />
         <Route path="posts" element={<PostsListPage />} />
         <Route path="posts/:slug" element={<PostDetailPage />} />
+        <Route path="newsletter/confirm" element={<NewsletterConfirmPage />} />
+        <Route path="newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
       </Route>
 
       {/* Đăng nhập CMS (ngoài guard) */}

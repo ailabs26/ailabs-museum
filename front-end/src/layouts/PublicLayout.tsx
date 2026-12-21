@@ -13,6 +13,7 @@ import { PageLoader } from '@/shared/components/feedback/PageLoader';
 import { ThemeToggle } from '@/shared/components/layout/ThemeToggle';
 import '@/styles/vitrine.css';
 import { FooterGallery } from './FooterGallery';
+import { NewsletterSignup } from './NewsletterSignup';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
@@ -156,6 +157,7 @@ function PublicLayoutContent() {
           <Link to="/tour" onClick={is3dRoute ? scrollToTop : undefined}>{t('ui.footer.tour', 'Tham quan 3D WebXR')}</Link>
           <Link to="/posts">{t('ui.nav.posts', 'Bài viết')}</Link>
         </nav>
+        <NewsletterSignup />
         <div className={classes.footerBottom}>
           <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
           <nav aria-label={t('ui.footer.system', 'Hệ thống')}>
