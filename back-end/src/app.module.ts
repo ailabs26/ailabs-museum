@@ -14,6 +14,7 @@ import { HealthModule } from './modules/health/health.module';
 import { MediaModule } from './modules/media/media.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
 import { NewsletterModule } from './modules/newsletter/newsletter.module';
+import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PartnerApiKeysModule } from './modules/partner-api-keys/partner-api-keys.module';
 import { RolesModule } from './modules/roles/roles.module';
@@ -57,6 +58,8 @@ import { UsersModule } from './modules/users/users.module';
     NotificationsModule,
     // Bản tin email hiện vật mới cho khách (double opt-in).
     NewsletterModule,
+    // Trợ lý AI hỏi đáp về hiện vật/bài viết (RAG, nhà cung cấp LLM cấu hình trong CMS).
+    AiAssistantModule,
     // Liveness + readiness (kiểm tra DB).
     HealthModule,
   ],
