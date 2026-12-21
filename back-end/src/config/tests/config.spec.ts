@@ -5,13 +5,15 @@ import { appConfig, parseTrustProxy } from '../app.config';
 import { databaseConfig } from '../database.config';
 import { DEV_JWT_ACCESS_SECRET, DEV_MEDIA_URL_SIGNING_SECRET, DEV_TOTP_ENCRYPTION_KEY, validateEnvironment } from '../env.validation';
 import { jwtConfig } from '../jwt.config';
+import { mailConfig } from '../mail.config';
 import { reportsConfig } from '../reports.config';
 
 const BASE = { DATABASE_URL: 'postgres://u:p@localhost:5432/db' };
 const ENV_KEYS = ['PORT', 'FRONTEND_ORIGIN', 'DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_ACCESS_TTL',
   'JWT_REFRESH_TTL_DAYS', 'REFRESH_COOKIE_NAME', 'BCRYPT_ROUNDS', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'TRUST_PROXY',
   'REFRESH_RATE_LIMIT_PER_SESSION', 'REFRESH_RATE_LIMIT_PER_IP', 'REFRESH_RATE_LIMIT_INVALID_PER_IP', 'PUBLIC_REPORT_RATE_LIMIT', 'TOTP_ENCRYPTION_KEY',
-  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT'];
+  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT',
+  'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
 const saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 function invalidFields(input: Record<string, unknown>): string {
@@ -203,12 +205,12 @@ describe('registerAs config', () => {
       JWT_ACCESS_SECRET: 's'.repeat(20), JWT_ACCESS_TTL: '5m', JWT_REFRESH_TTL_DAYS: '3', TOTP_ENCRYPTION_KEY: 'k'.repeat(32),
       REFRESH_COOKIE_NAME: 'rt', BCRYPT_ROUNDS: '11', SEED_ADMIN_EMAIL: 'a@b.c', TRUST_PROXY: '1',
       REFRESH_RATE_LIMIT_PER_SESSION: '12', REFRESH_RATE_LIMIT_PER_IP: '500', REFRESH_RATE_LIMIT_INVALID_PER_IP: '7',
-      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000',
+      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000', PUBLIC_NEWSLETTER_RATE_LIMIT: '3',
     });
     assert.deepEqual(appConfig(), {
       port: 4000, frontendOrigin: 'https://museum.example', apiPrefix: 'api', trustProxy: 1,
       seedAdminEmail: 'a@b.c', seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
-      publicRateLimit: { api: 900, media: 5000 },
+      publicRateLimit: { api: 900, media: 5000, newsletter: 3 },
     });
     assert.deepEqual(databaseConfig(), { url: 'postgres://x' });
     assert.deepEqual(jwtConfig(), {
@@ -234,5 +236,20 @@ describe('registerAs config', () => {
   it('đọc giới hạn báo cáo từ biến môi trường dưới dạng số', () => {
     process.env.PUBLIC_REPORT_RATE_LIMIT = '23';
     assert.deepEqual(reportsConfig(), { publicRateLimit: 23 });
+  });
+
+  it('mail: không đặt SMTP_HOST → chế độ log (host null), có mặc định cổng 587', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    assert.deepEqual(mailConfig().smtp, { host: null, port: 587, secure: false, user: null, pass: null });
+    assert.match(mailConfig().from, /Aura Museum/);
+    assert.equal(appConfig().publicRateLimit.newsletter, 5);
+  });
+
+  it('mail: đọc cấu hình SMTP; SMTP_SECURE/SMTP_PORT/giới hạn nhận tin sai → lỗi env', () => {
+    Object.assign(process.env, { SMTP_HOST: ' smtp.example.com ', SMTP_PORT: '465', SMTP_SECURE: 'true', SMTP_USER: 'u', SMTP_PASS: 'p', MAIL_FROM: 'A <a@b.c>' });
+    assert.deepEqual(mailConfig(), { from: 'A <a@b.c>', smtp: { host: 'smtp.example.com', port: 465, secure: true, user: 'u', pass: 'p' } });
+    assert.match(invalidFields({ ...BASE, SMTP_SECURE: 'yes' }), /SMTP_SECURE/);
+    assert.match(invalidFields({ ...BASE, SMTP_PORT: '70000' }), /SMTP_PORT/);
+    assert.match(invalidFields({ ...BASE, PUBLIC_NEWSLETTER_RATE_LIMIT: '0' }), /PUBLIC_NEWSLETTER_RATE_LIMIT/);
   });
 });

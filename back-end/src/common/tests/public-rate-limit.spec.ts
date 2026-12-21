@@ -19,8 +19,8 @@ function limiterWith(api: number, media: number): PublicRateLimiter {
 }
 
 describe('PublicRateLimiter', () => {
-  it('mặc định rộng cho khách chung IP: api 600, media 3000 mỗi phút', () => {
-    assert.deepEqual(new PublicRateLimiter().limits, { api: 600, media: 3000 });
+  it('mặc định rộng cho khách chung IP: api 600, media 3000; đăng ký nhận tin chỉ 5 mỗi phút', () => {
+    assert.deepEqual(new PublicRateLimiter().limits, { api: 600, media: 3000, newsletter: 5 });
   });
 
   it('chặn khi đủ ngưỡng trong cửa sổ, mở lại khi sang cửa sổ mới', () => {
