@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CommonModule } from './common/common.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
-import { appConfig, databaseConfig, jwtConfig, mailConfig, mediaConfig, reportsConfig, validateEnvironment } from './config';
+import { aiConfig, appConfig, databaseConfig, jwtConfig, mailConfig, mediaConfig, reportsConfig, validateEnvironment } from './config';
 import { DatabaseModule } from './database/database.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -26,7 +26,7 @@ import { UsersModule } from './modules/users/users.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, jwtConfig, mailConfig, mediaConfig, reportsConfig],
+      load: [aiConfig, appConfig, databaseConfig, jwtConfig, mailConfig, mediaConfig, reportsConfig],
       validate: validateEnvironment,
     }),
     // Bộ lập lịch cron (dọn refresh_sessions...).
