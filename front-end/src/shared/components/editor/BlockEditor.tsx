@@ -127,7 +127,9 @@ export function BlockEditor({ initialContent, onChange, upload, onError, editabl
   editorRef.current = editor;
   const s = useMarks(editor);
 
-  useEffect(() => { editor?.setEditable(editable); }, [editor, editable]);
+  // emitUpdate = false: chỉ khóa/mở khóa, nội dung không đổi. Mặc định TipTap phát `update` ở đây, làm trang soạn bài
+  // tưởng bài vừa bị sửa (báo "Bài vừa thay đổi trong khi lưu" và tự lưu thêm) mỗi khi khóa trình soạn lúc xuất bản.
+  useEffect(() => { editor?.setEditable(editable, false); }, [editor, editable]);
 
   if (!editor) return null;
 

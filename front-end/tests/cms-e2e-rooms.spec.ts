@@ -81,6 +81,41 @@ test.describe('E2E: Quản lý Phòng trưng bày (Rooms CRUD)', () => {
     });
   });
 
+  test('Xóa trắng mô tả và lưu, mở lại không còn mô tả cũ', async ({ page }) => {
+    const { writes } = await installCmsRoomsApi(page);
+    await page.goto('/admin/rooms');
+    const row = page.getByRole('row').filter({ hasText: 'Phòng Lịch Sử Kháng Chiến' });
+    await row.getByRole('button', { name: 'Sửa' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Cập nhật phòng trưng bày' });
+    await drawer.getByLabel('Mô tả phòng').fill('');
+    await drawer.getByRole('button', { name: 'Lưu thay đổi' }).click();
+    await expect(drawer).toHaveCount(0);
+    expect(writes.find((w) => w.method === 'PATCH')?.data).toMatchObject({ description: '' });
+    await page.reload();
+    await row.getByRole('button', { name: 'Sửa' }).click();
+    await expect(drawer.getByLabel('Mô tả phòng')).toHaveValue('');
+  });
+
+  test('Lưu trữ phòng rồi mở lại và khôi phục trạng thái hoạt động', async ({ page }) => {
+    const { writes } = await installCmsRoomsApi(page);
+    await page.goto('/admin/rooms');
+    const row = page.getByRole('row').filter({ hasText: 'Phòng Lịch Sử Kháng Chiến' });
+    const drawer = page.getByRole('dialog', { name: 'Cập nhật phòng trưng bày' });
+    for (const [option, status, badge] of [
+      ['Đã lưu trữ', 'archived', 'Đã lưu trữ'], ['Đang hoạt động', 'active', 'Hoạt động'],
+    ]) {
+      await row.getByRole('button', { name: 'Sửa' }).click();
+      await drawer.getByLabel('Trạng thái hoạt động').click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+      await drawer.getByRole('button', { name: 'Lưu thay đổi' }).click();
+      await expect(drawer).toHaveCount(0);
+      expect(writes.filter((w) => w.method === 'PATCH').at(-1)?.data).toMatchObject({ status });
+      await expect(row.getByText(badge, { exact: true })).toBeVisible();
+      await page.reload();
+      await expect(row.getByText(badge, { exact: true })).toBeVisible();
+    }
+  });
+
   test('Xác nhận Modal khi xóa phòng', async ({ page }) => {
     const { writes } = await installCmsRoomsApi(page);
     await page.goto('/admin/rooms');
