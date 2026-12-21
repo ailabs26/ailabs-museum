@@ -139,6 +139,31 @@ export class AiRepository {
     return rows.map((post) => ({ id: post.id, slug: post.slug, published: post.published! }));
   }
 
+  /**
+   * Khóa `type:id` của các nguồn VẪN công khai ngay lúc này (cùng điều kiện với lúc lập chỉ mục). Chỉ mục trong
+   * RAM có thể cũ tới lần lập chỉ mục thành công kế tiếp, nên phải lọc lại trước khi gửi ngữ cảnh cho LLM.
+   */
+  async publicSourceKeys(sources: readonly { type: AiSourceType; id: string }[]): Promise<Set<string>> {
+    const idsOf = (type: AiSourceType) => [...new Set(sources.filter((source) => source.type === type).map((source) => source.id))];
+    const exhibitIds = idsOf('exhibit');
+    const postIds = idsOf('post');
+    const [exhibits, posts] = await Promise.all([
+      exhibitIds.length
+        ? this.exhibits.buildPublicSearchIdQuery().andWhere('exhibit.id IN (:...sourceIds)', { sourceIds: exhibitIds }).getMany()
+        : Promise.resolve([]),
+      postIds.length
+        ? this.posts
+          .createQueryBuilder('post')
+          .select(['post.id'])
+          .where('post.isDeleted = false')
+          .andWhere('post.published IS NOT NULL')
+          .andWhere('post.id IN (:...sourceIds)', { sourceIds: postIds })
+          .getMany()
+        : Promise.resolve([]),
+    ]);
+    return new Set([...exhibits.map((row) => `exhibit:${row.id}`), ...posts.map((row) => `post:${row.id}`)]);
+  }
+
   // ---------- Chỉ mục ----------
 
   listChunks(): Promise<AiContentChunk[]> {
@@ -200,12 +225,33 @@ export class AiRepository {
   }
 
   /** Số câu đã gửi tới nhà cung cấp LLM trong ngày hiện tại (giờ Việt Nam). */
-  countLlmCallsToday(): Promise<number> {
-    return this.questions
+  countLlmCallsToday(questions: Repository<AiQuestion> = this.questions): Promise<number> {
+    return questions
       .createQueryBuilder('q')
       .where(`q.createdAt >= (date_trunc('day', now() AT TIME ZONE :tz) AT TIME ZONE :tz)`, { tz: AI_TIMEZONE })
       .andWhere('q.status IN (:...statuses)', { statuses: [AiQuestionStatus.ANSWERED, AiQuestionStatus.ERROR] })
       .getCount();
+  }
+
+  /**
+   * Giữ chỗ một lượt gọi LLM trong hạn mức/ngày: khóa advisory theo transaction để các request đếm-rồi-ghi lần
+   * lượt, đếm lượt hôm nay rồi ghi sẵn dòng nhật ký (`data`, trạng thái được đếm) trước khi gọi LLM. Hết lượt →
+   * null. `dailyLimit = 0` là không giới hạn (không cần khóa).
+   */
+  async reserveLlmCall(dailyLimit: number, data: Partial<AiQuestion>): Promise<AiQuestion | null> {
+    return this.dataSource.transaction(async (manager) => {
+      const questions = manager.getRepository(AiQuestion);
+      if (dailyLimit > 0) {
+        await manager.query("SELECT pg_advisory_xact_lock(hashtext('ai.daily_quota'))");
+        if ((await this.countLlmCallsToday(questions)) >= dailyLimit) return null;
+      }
+      return questions.save(questions.create(data));
+    });
+  }
+
+  /** Ghi kết quả cuối vào dòng nhật ký đã giữ chỗ. */
+  finishQuestion(row: AiQuestion, data: Partial<AiQuestion>): Promise<AiQuestion> {
+    return this.questions.save(Object.assign(row, data));
   }
 
   private filteredQuestions(filter: QuestionFilter) {

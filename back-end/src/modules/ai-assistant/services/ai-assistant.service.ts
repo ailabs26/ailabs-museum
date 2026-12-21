@@ -14,6 +14,8 @@ import { LlmClient, LlmTarget } from './llm.client';
 const SCOPE_BOOST = 0.08;
 /** Đoạn kém đoạn tốt nhất quá mức này thì không đưa vào ngữ cảnh (tránh nhiễu). */
 const RELATIVE_CUTOFF = 0.12;
+/** Lỗi ghi sẵn ở dòng giữ chỗ; còn nguyên nghĩa là tiến trình dừng giữa lúc chờ nhà cung cấp trả lời. */
+const PENDING_ERROR = 'Gián đoạn khi đang chờ nhà cung cấp trả lời';
 
 /**
  * Chỉ giữ nguồn mà câu trả lời thực sự trích ([n]) và đánh số lại liên tục theo thứ tự xuất hiện,
@@ -75,11 +77,6 @@ export class AiAssistantService {
       return { status: AiQuestionStatus.DISABLED, answer: null, sources: [] };
     }
 
-    if (settings.dailyLimit > 0 && (await this.repo.countLlmCallsToday()) >= settings.dailyLimit) {
-      await this.repo.insertQuestion({ ...base, status: AiQuestionStatus.LIMITED });
-      return { status: AiQuestionStatus.LIMITED, answer: null, sources: [] };
-    }
-
     let hits: Scored<AiContentChunk>[];
     try {
       const vector = await this.embeddings.embedOne(dto.question, 'RETRIEVAL_QUERY');
@@ -94,7 +91,16 @@ export class AiAssistantService {
     }
 
     const best = hits.reduce((max, hit) => Math.max(max, hit.score), 0);
-    const used = hits.filter((hit) => hit.score >= settings.minScore - RELATIVE_CUTOFF && hit.score >= best - RELATIVE_CUTOFF);
+    let used = hits.filter((hit) => hit.score >= settings.minScore - RELATIVE_CUTOFF && hit.score >= best - RELATIVE_CUTOFF);
+    if (used.length > 0 && best >= settings.minScore) {
+      // Chỉ mục có thể còn đoạn của nội dung vừa gỡ/ẩn (tới lần lập chỉ mục thành công kế tiếp): bỏ trước khi gửi LLM.
+      try {
+        const live = await this.repo.publicSourceKeys(this.sourcesOf(used));
+        used = used.filter(({ item }) => live.has(`${item.sourceType}:${item.sourceId}`));
+      } catch (error) {
+        return this.fail(base, `Kiểm tra nguồn công khai lỗi: ${(error as Error).message}`, provider.name, provider.model, best);
+      }
+    }
     if (best < settings.minScore || used.length === 0) {
       await this.repo.insertQuestion({ ...base, status: AiQuestionStatus.NO_CONTEXT, topScore: hits.length ? best : null });
       return { status: AiQuestionStatus.NO_CONTEXT, answer: null, sources: [] };
@@ -115,6 +121,21 @@ export class AiAssistantService {
       return this.fail(base, 'Không giải mã được API key (khóa mã hóa đã đổi?) — nhập lại khóa', provider.name, provider.model, best);
     }
 
+    // Giữ chỗ hạn mức/ngày (nguyên tử trong DB) ngay trước khi gọi LLM: hai request cùng lúc không thể cùng dùng
+    // lượt cuối. Dòng nhật ký được ghi sẵn với trạng thái được đếm, gọi xong thì cập nhật kết quả vào chính dòng đó.
+    const reserved = await this.repo.reserveLlmCall(settings.dailyLimit, {
+      ...base,
+      status: AiQuestionStatus.ERROR,
+      error: PENDING_ERROR,
+      providerName: provider.name,
+      model: provider.model,
+      topScore: best,
+    });
+    if (!reserved) {
+      await this.repo.insertQuestion({ ...base, status: AiQuestionStatus.LIMITED, topScore: best });
+      return { status: AiQuestionStatus.LIMITED, answer: null, sources: [] };
+    }
+
     try {
       // Gộp đoạn theo nguồn: số [n] trong câu trả lời trỏ đúng phần tử thứ n của `sources`.
       const contexts = sources.map((source) => ({
@@ -129,21 +150,21 @@ export class AiAssistantService {
       const messages = buildMessages(dto.question, contexts, locale, settings.extraInstructions);
       const result = await this.llm.chat(target, messages);
       const cited = keepCitedSources(result.text, sources);
-      await this.repo.insertQuestion({
-        ...base,
+      await this.repo.finishQuestion(reserved, {
         status: AiQuestionStatus.ANSWERED,
+        error: null,
         answer: cited.answer,
         sources: cited.sources,
-        providerName: provider.name,
-        model: provider.model,
         promptTokens: result.promptTokens,
         completionTokens: result.completionTokens,
         latencyMs: result.latencyMs,
-        topScore: best,
       });
       return { status: AiQuestionStatus.ANSWERED, answer: cited.answer, sources: cited.sources.map((source) => ({ type: source.type, id: source.id, title: source.title, url: source.url })) };
     } catch (error) {
-      return this.fail(base, (error as Error).message, provider.name, provider.model, best);
+      const message = (error as Error).message;
+      this.logger.warn(`Trợ lý AI lỗi (${provider.name}/${provider.model}): ${message}`);
+      await this.repo.finishQuestion(reserved, { status: AiQuestionStatus.ERROR, error: message.slice(0, 300) });
+      return { status: AiQuestionStatus.ERROR, answer: null, sources: [] };
     }
   }
 

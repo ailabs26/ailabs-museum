@@ -19,6 +19,15 @@ const DAY_MS = 86_400_000;
 /** Trần dòng một lần xuất CSV câu hỏi. */
 export const EXPORT_LIMIT = 50_000;
 
+/** Origin (scheme + host + port) của base URL; URL hỏng thì so nguyên chuỗi đã hạ chữ thường. */
+export function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url.trim().toLowerCase();
+  }
+}
+
 /** Nhà cung cấp trả về cho CMS — không bao giờ kèm khóa. */
 export interface AiProviderView {
   id: string;
@@ -125,7 +134,14 @@ export class AiAdminService {
     if (!provider) throw new NotFoundException('Không tìm thấy nhà cung cấp');
     if (dto.name !== undefined) provider.name = dto.name;
     if (dto.kind !== undefined) provider.kind = dto.kind;
-    if (dto.baseUrl !== undefined) provider.baseUrl = normalizeBaseUrl(dto.baseUrl);
+    if (dto.baseUrl !== undefined) {
+      const baseUrl = normalizeBaseUrl(dto.baseUrl);
+      // Không gửi khóa cũ sang máy chủ khác: đổi origin mà để trống khóa thì bắt nhập lại (hoặc xóa khóa).
+      if (provider.apiKeySealed && dto.apiKey === undefined && originOf(baseUrl) !== originOf(provider.baseUrl)) {
+        throw new BadRequestException('Đổi Base URL sang máy chủ khác cần nhập lại API key (hoặc bật "Xóa khóa đang lưu")');
+      }
+      provider.baseUrl = baseUrl;
+    }
     if (dto.model !== undefined) provider.model = dto.model;
     if (dto.temperature !== undefined) provider.temperature = dto.temperature;
     if (dto.maxTokens !== undefined) provider.maxTokens = dto.maxTokens;

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AiContentChunk } from '../entities/ai-content-chunk.entity';
 import { AiProvider, AiProviderKind } from '../entities/ai-provider.entity';
 import { AiQuestion, AiQuestionStatus } from '../entities/ai-question.entity';
@@ -51,7 +51,11 @@ describe('keepCitedSources', () => {
 
 describe('AiAssistantService.ask', () => {
   let questions: Partial<AiQuestion>[];
-  let state: { settings: AiSettings; provider: AiProvider | null; todayCalls: number; chunks: AiContentChunk[]; embeddingConfigured: boolean };
+  let state: {
+    settings: AiSettings; provider: AiProvider | null; todayCalls: number; chunks: AiContentChunk[]; embeddingConfigured: boolean;
+    /** Khóa `type:id` còn công khai trong DB; null = mọi nguồn trong chỉ mục đều còn công khai. */
+    publicKeys: Set<string> | null;
+  };
   let llmCalls: { messages: { role: string; content: string }[]; apiKey: string | null }[];
   let llmImpl: () => Promise<{ text: string; promptTokens: number; completionTokens: number; latencyMs: number }>;
   let service: AiAssistantService;
@@ -65,13 +69,23 @@ describe('AiAssistantService.ask', () => {
       todayCalls: 0,
       chunks: [chunk('c1', 'exhibit', 'e1', [1, 0, 0]), chunk('c2', 'exhibit', 'e1', [0.95, 0.05, 0], 1), chunk('c3', 'post', 'p1', [0, 1, 0])],
       embeddingConfigured: true,
+      publicKeys: null,
     };
     llmImpl = () => Promise.resolve({ text: 'Trống đồng [1]', promptTokens: 120, completionTokens: 30, latencyMs: 900 });
     const repo = {
       getSettings: () => Promise.resolve(state.settings),
       findActiveProviderWithKey: () => Promise.resolve(state.provider),
-      countLlmCallsToday: () => Promise.resolve(state.todayCalls),
+      // Giống DB: kiểm và giữ chỗ là một bước nguyên tử (khóa advisory + đếm + ghi trong một transaction).
+      reserveLlmCall: (limit: number, data: Partial<AiQuestion>) => {
+        if (limit > 0 && state.todayCalls >= limit) return Promise.resolve(null);
+        state.todayCalls += 1;
+        questions.push(data);
+        return Promise.resolve(data as AiQuestion);
+      },
+      finishQuestion: (row: AiQuestion, data: Partial<AiQuestion>) => Promise.resolve(Object.assign(row, data)),
       insertQuestion: (data: Partial<AiQuestion>) => { questions.push(data); return Promise.resolve(data as AiQuestion); },
+      publicSourceKeys: (sources: { type: string; id: string }[]) =>
+        Promise.resolve(new Set(sources.map((s) => `${s.type}:${s.id}`).filter((key) => !state.publicKeys || state.publicKeys.has(key)))),
     } as unknown as AiRepository;
     const index = { chunks: () => Promise.resolve(state.chunks) } as unknown as AiIndexService;
     const embeddings = {
@@ -123,6 +137,31 @@ describe('AiAssistantService.ask', () => {
     assert.equal((await service.ask({ question: 'a b' })).status, AiQuestionStatus.ANSWERED);
   });
 
+  it('hai câu hỏi cùng lúc khi chỉ còn một lượt → chỉ một lần gọi LLM, câu còn lại limited', async () => {
+    state.settings = settings({ dailyLimit: 1 });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    // LLM trả lời chậm: câu đầu chưa xong thì câu sau đã tới bước kiểm hạn mức.
+    llmImpl = async () => { await gate; return { text: 'Trống đồng [1]', promptTokens: 1, completionTokens: 1, latencyMs: 1 }; };
+    const both = Promise.all([service.ask({ question: 'Trống đồng?' }), service.ask({ question: 'Trống đồng nữa?' })]);
+    await new Promise((resolve) => setImmediate(resolve));
+    release();
+    const statuses = (await both).map((r) => r.status).sort();
+    assert.deepEqual(statuses, [AiQuestionStatus.ANSWERED, AiQuestionStatus.LIMITED]);
+    assert.equal(llmCalls.length, 1);
+    assert.deepEqual(questions.map((q) => q.status).sort(), [AiQuestionStatus.ANSWERED, AiQuestionStatus.LIMITED]);
+  });
+
+  it('nhà cung cấp lỗi sau khi giữ chỗ → dòng giữ chỗ chuyển thành error, vẫn tính một lượt', async () => {
+    state.settings = settings({ dailyLimit: 5 });
+    llmImpl = () => Promise.reject(new LlmError('hết giờ'));
+    await service.ask({ question: 'Trống đồng?' });
+    assert.equal(questions.length, 1);
+    assert.equal(questions[0].status, AiQuestionStatus.ERROR);
+    assert.equal(questions[0].error, 'hết giờ');
+    assert.equal(state.todayCalls, 1);
+  });
+
   it('không có đoạn đủ liên quan / chỉ mục rỗng → no_context, không gọi LLM', async () => {
     state.settings = settings({ minScore: 0.99 });
     state.chunks = [chunk('c3', 'post', 'p1', [0.5, 0.5, 0])];
@@ -132,6 +171,33 @@ describe('AiAssistantService.ask', () => {
     state.chunks = [];
     assert.equal((await service.ask({ question: 'x y' })).status, AiQuestionStatus.NO_CONTEXT);
     assert.equal(llmCalls.length, 0);
+  });
+
+  it('chỉ mục còn đoạn của nguồn đã gỡ công khai (lần lập chỉ mục kế tiếp lỗi) → no_context, không gọi LLM', async () => {
+    // Chỉ mục trong RAM vẫn có e1 vì lần lập chỉ mục sau khi gỡ bị lỗi; DB không còn nguồn công khai nào.
+    const index = new AiIndexService({
+      listChunks: () => Promise.resolve(state.chunks),
+      listIndexableExhibits: () => Promise.reject(new Error('DB tạm lỗi')),
+      listIndexablePosts: () => Promise.resolve([]),
+    } as unknown as AiRepository, { model: 'm', configured: true } as unknown as EmbeddingClient);
+    await index.chunks();
+    await assert.rejects(index.rebuild(), /DB tạm lỗi/);
+    (service as unknown as { index: AiIndexService }).index = index;
+    state.publicKeys = new Set();
+
+    const result = await service.ask({ question: 'Trống đồng?' });
+    assert.deepEqual(result, { status: AiQuestionStatus.NO_CONTEXT, answer: null, sources: [] });
+    assert.equal(llmCalls.length, 0);
+    assert.equal(questions[0].status, AiQuestionStatus.NO_CONTEXT);
+  });
+
+  it('chỉ một phần nguồn đã gỡ → ngữ cảnh và nguồn trích chỉ gồm nguồn còn công khai', async () => {
+    state.chunks = [chunk('c1', 'exhibit', 'e1', [1, 0, 0]), chunk('c3', 'post', 'p1', [0.98, 0.2, 0])];
+    state.publicKeys = new Set(['post:p1']);
+    const result = await service.ask({ question: 'Trống đồng?' });
+    assert.equal(result.status, AiQuestionStatus.ANSWERED);
+    assert.deepEqual(result.sources.map((s) => s.id), ['p1']);
+    assert.doesNotMatch(llmCalls[0].messages[1].content, /nội dung e1/);
   });
 
   it('phạm vi trang đang xem được ưu tiên xếp hạng (bài viết theo slug)', async () => {
@@ -277,6 +343,32 @@ describe('AiAdminService', () => {
     await admin.updateProvider('p1', { apiKey: '' });
     assert.equal(stored.apiKeySealed, null);
     assert.equal(toProviderView(stored).hasApiKey, false);
+  });
+
+  it('đổi base URL sang origin khác mà để trống khóa → 400, không giữ khóa cũ cho máy chủ mới', async () => {
+    const stored = provider({ baseUrl: 'https://g/openai' });
+    let saved = 0;
+    const admin = adminWith({
+      findProviderWithKey: () => Promise.resolve(stored),
+      saveProvider: (p: AiProvider) => { saved += 1; return Promise.resolve(p); },
+    });
+    await assert.rejects(admin.updateProvider('p1', { baseUrl: 'https://attacker.example/v1' }), BadRequestException);
+    assert.equal(saved, 0);
+    assert.equal(stored.baseUrl, 'https://g/openai');
+    assert.equal(stored.apiKeySealed, 'sealed:key-1234');
+
+    // Cùng origin (chỉ đổi đường dẫn) → giữ khóa.
+    await admin.updateProvider('p1', { baseUrl: 'https://g/v1beta/openai' });
+    assert.equal(stored.apiKeySealed, 'sealed:key-1234');
+    // Origin mới kèm khóa mới → lưu khóa mới.
+    await admin.updateProvider('p1', { baseUrl: 'https://groq/v1', apiKey: 'key-5678' });
+    assert.equal(stored.apiKeySealed, 'sealed:key-5678');
+    // Origin mới và xóa khóa → không còn khóa.
+    await admin.updateProvider('p1', { baseUrl: 'https://other/v1', apiKey: '' });
+    assert.equal(stored.apiKeySealed, null);
+    // Không có khóa thì đổi origin thoải mái.
+    await admin.updateProvider('p1', { baseUrl: 'http://localhost:11434/v1' });
+    assert.equal(stored.baseUrl, 'http://localhost:11434/v1');
   });
 
   it('thử kết nối: lỗi nhà cung cấp trả về ok=false kèm thông điệp, không ném', async () => {
