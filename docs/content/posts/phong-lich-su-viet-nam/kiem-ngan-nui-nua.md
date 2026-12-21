@@ -10,11 +10,15 @@ _Ở chỗ bàn tay thường nắm lấy một thanh kiếm, người thợ đ�
 
 Năm 1961, thanh kiếm được sưu tầm dưới chân núi Nưa, xã Tân Ninh, Thanh Hóa. Kiếm thuộc giai đoạn muộn của văn hóa Đông Sơn, cách nay khoảng 2.000 năm. Một lớp gỉ xanh xám phủ trên mặt đồng, còn mũi kiếm có một vết sứt nhỏ. Hiện vật nặng 620 gam, được lưu giữ tại Bảo tàng tỉnh Thanh Hóa và được công nhận là bảo vật quốc gia năm 2013. Trong các tài liệu khảo cổ, nó còn mang tên kiếm ngắn cán hình người.
 
+![Thanh kiếm ngắn bằng đồng có chuôi đúc hình người phụ nữ, trưng bày dựng đứng trong tủ kính.](media:bd1242e0-99e2-4a7e-8e03-170bbb840c7b "Kiếm ngắn núi Nưa tại Bảo tàng Lịch sử Quốc gia. Chuôi kiếm đúc thành hình một người phụ nữ. Ảnh: Gary Todd · CC0 · Wikimedia Commons.")
+
 Phần lưỡi mỏng, hai cạnh sắc thu về một mũi nhọn như đầu lá tre. Gần chỗ tiếp giáp với cán, hai nhánh chắn tay cong ra như sừng trâu. Từ đường cong ấy, mắt ta đi thẳng lên thân hình người phụ nữ. Lưỡi và cán được đúc liền, nên việc chuyển từ một mặt đồng mỏng sang khối tượng tròn diễn ra ngay trong cùng một vật đúc.
 
 ## Cả một bộ trang phục trên chuôi kiếm
 
 Chuôi kiếm chỉ dài 18 cm. Trên khoảng ngắn ấy, người thợ vẫn dành chỗ cho vành khăn quấn cao thành chóp, chiếc cằm hơi nhô, đôi khuyên tai lớn buông gần chạm vai và những vòng trang sức ở cổ tay.
+
+![Các chuôi dao găm đồng Đông Sơn đúc hình người cùng trâm cài và khóa thắt lưng trong tủ trưng bày.](media:c1640dce-de6a-4fff-957c-83a8b5cdf323 "Những chuôi dao găm hình người khác của văn hóa Đông Sơn, trưng bày cùng trâm cài và khóa thắt lưng. Ảnh: Gryffindor · CC BY-SA 3.0 · Wikimedia Commons.")
 
 Nhìn sát gương mặt, ta nhận ra mỗi mắt được tạo bằng những vòng tròn đồng tâm. Những chấm nhỏ nối tiếp nhau thành đường mày cong. Xuống đến thân áo và váy, các vòng tròn trở lại, xen với từng dãy vạch ngắn song song. Cùng một vốn hình học quen thuộc trên đồ đồng Đông Sơn đã diễn tả được cả nét mặt lẫn hoa văn trên vải.
 
@@ -35,3 +39,7 @@ Núi Nưa gắn với ký ức về cuộc khởi nghĩa của Bà Triệu. Đ�
 [Bảo tàng Lịch sử Quốc gia · Kiếm ngắn núi Nưa](https://baotanglichsu.vn/vi/Articles/3101/15648/bao-vat-quoc-gia-ky-7-kiem-ngan-nui-nua.html)
 
 [Tư liệu bìa · Cục Di sản văn hóa](https://dsvh.gov.vn/kiem-ngan-nui-nua-3044)
+
+[Ảnh kiếm ngắn núi Nưa — Gary Todd, CC0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nua_mountain_short_sword.jpg)
+
+[Ảnh chuôi dao găm hình người Đông Sơn — Gryffindor, CC BY-SA 3.0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:National_Museum_Vietnamese_History_26.jpg)

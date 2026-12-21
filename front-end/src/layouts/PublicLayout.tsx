@@ -13,11 +13,14 @@ import { PageLoader } from '@/shared/components/feedback/PageLoader';
 import { ThemeToggle } from '@/shared/components/layout/ThemeToggle';
 import '@/styles/vitrine.css';
 import { FooterGallery } from './FooterGallery';
+import { NewsletterSignup } from './NewsletterSignup';
+import { AskAssistant } from './AskAssistant';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
 import { BrandMark } from '@/shared/components/layout/BrandMark';
 import { jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
+import { CustomCursor } from '@/shared/motion/CustomCursor';
 
 const NAV = [
   { to: '/', key: 'ui.nav.home', label: 'Trang chủ', end: true },
@@ -88,6 +91,7 @@ function PublicLayoutContent() {
 
   return (
     <div data-scrolled={scrolled || undefined} className={`${classes.layout} ${isHome ? classes.layoutHome : ''}`}>
+      <CustomCursor />
       <a className={classes.skipLink} href="#public-content">{t('ui.skip-link', 'Đến nội dung chính')}</a>
       <header className={`${classes.header} ${headerState}`} data-vitrine>
         <div className={classes.headerInner}>
@@ -154,6 +158,7 @@ function PublicLayoutContent() {
           <Link to="/tour" onClick={is3dRoute ? scrollToTop : undefined}>{t('ui.footer.tour', 'Tham quan 3D WebXR')}</Link>
           <Link to="/posts">{t('ui.nav.posts', 'Bài viết')}</Link>
         </nav>
+        <NewsletterSignup />
         <div className={classes.footerBottom}>
           <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
           <nav aria-label={t('ui.footer.system', 'Hệ thống')}>
@@ -163,6 +168,8 @@ function PublicLayoutContent() {
           </nav>
         </div>
       </footer>
+      {/* Trợ lý AI: ẩn ở tour 3D để không che khung WebXR. */}
+      {!is3dRoute && <AskAssistant />}
     </div>
   );
 }

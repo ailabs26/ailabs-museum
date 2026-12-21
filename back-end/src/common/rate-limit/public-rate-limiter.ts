@@ -1,8 +1,12 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-/** Nhóm giới hạn: `api` cho JSON/XML nội dung, `media` cho tệp (ảnh, audio, GLB) — một trang mở ra nhiều tệp. */
-export type PublicRateBucket = 'api' | 'media';
+/**
+ * Nhóm giới hạn: `api` cho JSON/XML nội dung, `media` cho tệp (ảnh, audio, GLB) — một trang mở ra nhiều tệp,
+ * `newsletter` cho đăng ký nhận tin (mỗi lượt có thể gửi một email, nên ngưỡng rất thấp),
+ * `ai` cho câu hỏi gửi trợ lý AI (mỗi lượt tốn tiền gọi nhà cung cấp LLM).
+ */
+export type PublicRateBucket = 'api' | 'media' | 'newsletter' | 'ai';
 
 export interface PublicRateResult {
   allowed: boolean;
@@ -13,7 +17,7 @@ export interface PublicRateResult {
 }
 
 export const PUBLIC_RATE_WINDOW_MS = 60_000;
-const DEFAULT_LIMITS: Record<PublicRateBucket, number> = { api: 600, media: 3000 };
+const DEFAULT_LIMITS: Record<PublicRateBucket, number> = { api: 600, media: 3000, newsletter: 5, ai: 10 };
 const MAX_KEYS = 10_000;
 
 /**

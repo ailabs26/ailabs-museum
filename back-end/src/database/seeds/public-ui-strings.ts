@@ -3,6 +3,8 @@
  * front-end; `public-ui-strings.spec.ts` kiểm tra điều này. Bản dịch là bản nháp, Admin sửa tiếp ở /admin/translations.
  */
 import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
+import { NEWSLETTER_UI_STRINGS } from './public-ui-strings.newsletter';
+import { AI_UI_STRINGS } from './public-ui-strings.ai';
 import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
 import { HOME_GALLERY_UI_STRINGS } from './public-ui-strings.home';
 import { TOUR_UI_STRINGS } from './public-ui-strings.tour';
@@ -5827,6 +5829,8 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   },
   ...MOBILE_LUXURY_UI_STRINGS,
   ...POSTS_UI_STRINGS,
+  ...NEWSLETTER_UI_STRINGS,
+  ...AI_UI_STRINGS,
   ...HOME_GALLERY_UI_STRINGS,
   ...TOUR_UI_STRINGS,
 ];

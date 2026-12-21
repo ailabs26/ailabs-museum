@@ -19,6 +19,8 @@ const ExhibitDetailPage = lazyPage(() => import('@/pages/client/ExhibitDetailPag
 const MuseumPage = lazyPage(() => import('@/pages/MuseumPage'), 'MuseumPage');
 const PostsListPage = lazyPage(() => import('@/pages/client/PostsListPage'), 'PostsListPage');
 const PostDetailPage = lazyPage(() => import('@/pages/client/PostDetailPage'), 'PostDetailPage');
+const NewsletterConfirmPage = lazyPage(() => import('@/pages/client/NewsletterConfirmPage'), 'NewsletterConfirmPage');
+const NewsletterUnsubscribePage = lazyPage(() => import('@/pages/client/NewsletterUnsubscribePage'), 'NewsletterUnsubscribePage');
 
 /**
  * Sau khi trang đầu vẽ xong, tải trước chunk Bộ sưu tập và Chi tiết lúc trình duyệt rảnh: đây là hai bước đi tiếp phổ biến
@@ -56,6 +58,7 @@ const PostEditorPage = lazyPage(() => import('@/pages/admin/PostEditorPage'), 'P
 const PostCommentsPage = lazyPage(() => import('@/pages/admin/PostCommentsPage'), 'PostCommentsPage');
 const TranslationsPage = lazyPage(() => import('@/pages/admin/TranslationsPage'), 'TranslationsPage');
 const ApiKeysPage = lazyPage(() => import('@/pages/admin/ApiKeysPage'), 'ApiKeysPage');
+const AiAssistantPage = lazyPage(() => import('@/pages/admin/AiAssistantPage'), 'AiAssistantPage');
 const SettingsPage = lazyPage(() => import('@/pages/admin/SettingsPage'), 'SettingsPage');
 const RoomQrPrintPage = lazyPage(() => import('@/pages/admin/RoomQrPrintPage'), 'RoomQrPrintPage');
 
@@ -86,6 +89,8 @@ export function AppRouter() {
         <Route path="tour.html" element={<MuseumPage />} />
         <Route path="posts" element={<PostsListPage />} />
         <Route path="posts/:slug" element={<PostDetailPage />} />
+        <Route path="newsletter/confirm" element={<NewsletterConfirmPage />} />
+        <Route path="newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
       </Route>
 
       {/* Đăng nhập CMS (ngoài guard) */}
@@ -148,6 +153,14 @@ export function AppRouter() {
             element={
               <RequirePermission anyOf={[PERMISSIONS.APIKEY_READ]} fallback={<NoAccess />}>
                 <ApiKeysPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="ai-assistant"
+            element={
+              <RequirePermission anyOf={[PERMISSIONS.APIKEY_READ]} fallback={<NoAccess />}>
+                <AiAssistantPage />
               </RequirePermission>
             }
           />

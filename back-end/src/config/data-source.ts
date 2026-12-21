@@ -13,6 +13,12 @@ import { Exhibit } from '../modules/exhibits/entities/exhibit.entity';
 import { Hotspot } from '../modules/exhibits/entities/hotspot.entity';
 import { Media } from '../modules/media/entities/media.entity';
 import { MediaUploadJob } from '../modules/media/entities/media-upload-job.entity';
+import { AiContentChunk } from '../modules/ai-assistant/entities/ai-content-chunk.entity';
+import { AiProvider } from '../modules/ai-assistant/entities/ai-provider.entity';
+import { AiQuestion } from '../modules/ai-assistant/entities/ai-question.entity';
+import { AiSettings } from '../modules/ai-assistant/entities/ai-settings.entity';
+import { NewsletterAnnouncedExhibit } from '../modules/newsletter/entities/newsletter-announced-exhibit.entity';
+import { NewsletterSubscriber } from '../modules/newsletter/entities/newsletter-subscriber.entity';
 import { Notification } from '../modules/notifications/entities/notification.entity';
 import { Permission } from '../modules/roles/entities/permission.entity';
 import { RefreshSession } from '../modules/auth/entities/refresh-session.entity';
@@ -58,6 +64,12 @@ export const dataSource = new DataSource({
     RolePermission,
     RefreshSession,
     ContentReport,
+    NewsletterSubscriber,
+    NewsletterAnnouncedExhibit,
+    AiProvider,
+    AiSettings,
+    AiContentChunk,
+    AiQuestion,
     Post,
     PostLike,
     PostComment,

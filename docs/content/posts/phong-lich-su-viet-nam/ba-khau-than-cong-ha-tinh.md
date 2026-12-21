@@ -12,9 +12,13 @@ Tháng 8 năm 2003, trong lúc lặn bắt sò ở vùng biển Hà Tĩnh, ngư 
 
 Ba khẩu súng được đưa về Bảo tàng Hà Tĩnh. Mỗi khẩu dài khoảng 2,43 mét. Lớp hàu biển bám dày và những chỗ đồng bị rỗ khiến nhiều đường nét rất khó nhận ra. Ở vài dải trang trí, một chất liệu khác vẫn còn lấp lánh giữa nền đồng, đó là những phần bạc nạm vào hoa văn.
 
+![Mấy khẩu súng đồng thời Lê trung hưng nằm trên bệ, phía trước là những viên đạn đá tròn.](media:9d96b7ff-df6c-4cd9-87e6-24325f9bbdb5 "Súng đồng và đạn đá thời Lê trung hưng tại Bảo tàng Lịch sử Quốc gia, cho thấy cỡ súng thần công thời ấy. Ảnh: Daderot · CC0 · Wikimedia Commons.")
+
 ## Đọc trên mặt đồng cong
 
 Nhìn dọc một khẩu súng, ta có thể phân biệt ba phần chính là chuôi, bầu nòng và nòng. Những đường đai nhô lên chia thân súng thành từng khoảng. Có khoảng dành cho dây hoa cúc, có khoảng dành cho chữ. Trên lưng bầu nòng là ô chữ nhật chứa bài minh.
+
+![Một khẩu súng thần công bằng đồng thời Nguyễn đặt nằm ngang, thấy rõ chuôi, bầu và nòng.](media:387d26ef-0553-4a13-bcbf-37a1d4f62121 "Một khẩu thần công thời Nguyễn, thế kỷ XIX. Từ chuôi tới miệng nòng có thể chia thành chuôi, bầu và nòng. Ảnh: Gary Todd from Xinzheng, China · CC0 · Wikimedia Commons.")
 
 Cả ba cùng mang danh hiệu Bảo quốc An dân Đại tướng quân, gửi gắm ý giữ nước và yên dân. Riêng trên khẩu thứ hai, sau danh hiệu có thêm bốn chữ “tam vị chi nhị”, nghĩa là vị thứ hai trong ba vị. Ngay cả khi một phần bài minh đã mờ, dòng chữ ngắn ấy vẫn xác định được vị trí của hiện vật trong bộ ba.
 
@@ -33,3 +37,7 @@ Trong giai đoạn 2006–2010, Bảo tàng Hà Tĩnh phối hợp với Bảo t
 [Cục Di sản văn hóa · Số thứ tự, minh văn và phần nạm bạc của từng khẩu](https://dsvh.gov.vn/sung-than-cong-3066)
 
 [Bảo tàng Lịch sử Quốc gia · Ba khẩu thần công Bảo quốc An dân Đại tướng quân · Tư liệu bìa](https://baotanglichsu.vn/vi/Articles/3099/14446/ba-khau-than-cong-bao-quoc-an-dan-djai-tuong-quan-djuc-nam-1821.html)
+
+[Ảnh súng thần công và đạn đá — Daderot, CC0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cannons_and_cannon_balls,_Restored_Le_dynasty,_17th-18th_century_AD,_bronze_and_stone_-_National_Museum_of_Vietnamese_History_-_Hanoi,_Vietnam_-_DSC05706.JPG)
+
+[Ảnh súng thần công thời Nguyễn — Gary Todd from Xinzheng, China, CC0, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nguyen_Dynasty,_19th_Century_Cannon_(9738788866).jpg)

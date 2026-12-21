@@ -1,6 +1,7 @@
 import {
   IconLayoutDashboard, IconBuildingArch, IconArtboard, IconPhoto, IconChecklist,
   IconFlag, IconUsers, IconNews, IconMessageCircle, IconShieldLock, IconKey, IconHistory, IconLanguage, IconPlugConnected,
+  IconSparkles,
 } from '@tabler/icons-react';
 import { PERMISSIONS } from '@/core/auth/permissions';
 
@@ -41,6 +42,7 @@ export const ADMIN_NAV: { section: string; items: NavItem[] }[] = [
       { label: 'Vai trò', to: '/admin/roles', icon: IconShieldLock, anyOf: [PERMISSIONS.ROLE_READ], keywords: 'role rbac' },
       { label: 'Danh sách quyền', to: '/admin/permissions', icon: IconKey, anyOf: [PERMISSIONS.PERMISSION_READ], keywords: 'permission quyen' },
       { label: 'Ma trận phân quyền', to: '/admin/permission-matrix', icon: IconShieldLock, allOf: [PERMISSIONS.PERMISSION_READ, PERMISSIONS.ROLE_READ], keywords: 'matrix rbac' },
+      { label: 'Trợ lý AI', to: '/admin/ai-assistant', icon: IconSparkles, anyOf: [PERMISSIONS.APIKEY_READ], keywords: 'ai tro ly hoi dap chatbot llm gemini openrouter thong ke luu luong' },
       { label: 'API Key đối tác', to: '/admin/api-keys', icon: IconPlugConnected, anyOf: [PERMISSIONS.APIKEY_READ], keywords: 'api key doi tac partner token tich hop integration' },
       { label: 'Nhật ký hệ thống', to: '/admin/audit', icon: IconHistory, anyOf: [PERMISSIONS.AUDIT_READ], keywords: 'audit log nhat ky' },
     ],

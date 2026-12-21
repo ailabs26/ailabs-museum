@@ -16,6 +16,8 @@ Kiểu dáng ấy có thể quan sát trên mô hình trong phòng. Muốn biế
 
 Trên mặt trống Ngọc Lũ, giữa 14 tia của ngôi sao là những họa tiết nhỏ tựa lông công. Bao quanh tâm có đến 16 vành trang trí. Để tìm người đánh trống, hãy bỏ qua những dải răng cưa hẹp và dừng ở vành có nhà sàn mái cong.
 
+![Trống đồng Ngọc Lũ nhìn nghiêng, thấy mặt trống có ngôi sao ở tâm và tang trống phình ra.](media:0e7772aa-b040-47ff-8ee5-90c232b8b480 "Trống đồng Ngọc Lũ (Hà Nam), cao 63 cm, đường kính mặt 79,3 cm. Ảnh: VuThiAnh · Public domain · Wikimedia Commons.")
+
 Bên mái nhà, người đội mũ lông chim nhảy múa, người cầm chày giã gạo, người đánh trống. Vài nét ngắn đủ gợi ra tư thế của từng người. Thử nhìn hai chiếc chày bên cối rồi chuyển sang những chiếc dùi trên mặt trống. Những động tác vốn nối nhau trong thời gian được đặt cạnh nhau trên cùng một vòng đồng.
 
 Sự có mặt của cảnh đánh trống cho ta một đầu mối hiếm có về cách sử dụng nhạc cụ. Còn dịp tụ họp ấy là lễ gì, ai được tham dự và âm thanh khi ấy ra sao, hình khắc không kể hết.
@@ -41,3 +43,5 @@ Trở lại bản dựng Đông Sơn, bạn có thể xoay trống một vòng r
 [Bìa dựng từ mô hình của ndnguyen3d](https://sketchfab.com/3d-models/trong-ong-ong-son-viet-nam-21e418a517a74b49a17ebbad94ba26c0)
 
 [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+[Ảnh trống đồng Ngọc Lũ — VuThiAnh, Public domain, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ngoc_Lu.jpg)

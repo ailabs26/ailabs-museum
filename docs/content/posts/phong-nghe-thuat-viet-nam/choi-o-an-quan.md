@@ -16,6 +16,8 @@ Câu chuyện ấy giúp ta hiểu vì sao người xem tranh có cảm giác nh
 
 Trong trò ô ăn quan, người chơi nhặt quân ở một ô rồi lần lượt rải sang các ô tiếp theo. Vị trí viên cuối cùng rơi xuống có thể quyết định người chơi được ăn quân hay phải dừng lượt. Vì vậy, ngay cả người ngồi đợi cũng phải theo từng lần bàn tay chuyển ô.
 
+![Mấy em gái ngồi xổm trên sân, rải những viên sỏi trắng vào các ô kẻ phấn trên nền xi măng.](media:f7bf7d6d-a6d9-4988-8d74-22ae01f1b642 "Trẻ em ngày nay vẫn kẻ ô trên sân và rải sỏi theo luật chơi cũ. Ảnh: Tieu ngao giang ho1970 · Public domain · Wikimedia Commons.")
+
 Nguyễn Phan Chánh dành rất ít nét cho đường biên bàn chơi. Những chấm sẫm nhỏ nằm rải trên nền sáng là vừa đủ. Thay vào đó, ông dùng cả bốn dáng ngồi để vạch ra khoảng đất chơi. Một đầu gối co lên, một thân người nghiêng tới, một cánh tay hạ thấp. Tất cả đều dừng ngay sát rìa khoảng trống.
 
 Thử lùi mắt ra xa đến khi không còn đếm được những viên sỏi. Bàn chơi vẫn hiện ra giữa các mảng áo nâu, đen và phần quần sáng màu. Trên nền lụa, đường chuyển sắc mềm ở mép áo khiến những dáng người vừa tách khỏi nhau vừa quây lại thành một nhóm.
@@ -37,3 +39,5 @@ Trở lại với bốn em gái, ta vẫn chưa biết ai thắng. Viên sỏi d
 [Bảo tàng Lịch sử Quốc gia · Nguyễn Phan Chánh và Chơi ô ăn quan](https://baotanglichsu.vn/vi/Articles/1508/52267/long-djong-so-phan-cac-kiet-tac-cua-hoi-hoa-viet-nam.html)
 
 [Bìa dựng theo ảnh tác phẩm trong bài của Lan Hương](https://baotanglichsu.vn/vi/Articles/3091/17458/long-djong-so-phan-cac-kiet-tac-cua-hoi-hoa-viet-nam.html)
+
+[Ảnh các em nhỏ chơi ô ăn quan — Tieu ngao giang ho1970, Public domain, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oanquan0.JPG)
