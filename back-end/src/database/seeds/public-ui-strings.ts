@@ -4,8 +4,10 @@
  */
 import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
 import { NEWSLETTER_UI_STRINGS } from './public-ui-strings.newsletter';
+import { AI_UI_STRINGS } from './public-ui-strings.ai';
 import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
 import { HOME_GALLERY_UI_STRINGS } from './public-ui-strings.home';
+import { TOUR_UI_STRINGS } from './public-ui-strings.tour';
 
 export interface PublicUiString {
   namespace: string;
@@ -5828,5 +5830,7 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   ...MOBILE_LUXURY_UI_STRINGS,
   ...POSTS_UI_STRINGS,
   ...NEWSLETTER_UI_STRINGS,
+  ...AI_UI_STRINGS,
   ...HOME_GALLERY_UI_STRINGS,
+  ...TOUR_UI_STRINGS,
 ];

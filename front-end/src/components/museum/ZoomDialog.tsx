@@ -27,10 +27,12 @@ function originTransform(dialog: HTMLElement, origin: HTMLElement | null) {
  */
 export const ZoomDialog = forwardRef<ZoomDialogHandle, {
   label: string;
+  /** Lớp thêm cho khung, vd. khung ôm vừa ảnh thay vì rộng cố định. */
+  className?: string;
   getOrigin: () => HTMLElement | null;
   onClosed: () => void;
   children: ReactNode;
-}>(function ZoomDialog({ label, getOrigin, onClosed, children }, ref) {
+}>(function ZoomDialog({ label, className, getOrigin, onClosed, children }, ref) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const isClosing = useRef(false);
   const isMounted = useRef(false);
@@ -77,7 +79,7 @@ export const ZoomDialog = forwardRef<ZoomDialogHandle, {
   useImperativeHandle(ref, () => ({ close, get element() { return dialogRef.current; } }));
 
   return (
-    <dialog ref={dialogRef} className={classes.dialog} aria-label={label} data-zoom-dialog data-vitrine
+    <dialog ref={dialogRef} className={className ? `${classes.dialog} ${className}` : classes.dialog} aria-label={label} data-zoom-dialog data-vitrine
       onCancel={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }}
       onClose={(event) => {
         // Sự kiện `close` đến muộn: bỏ qua nếu khung đã mở lại (StrictMode chạy effect hai lần) hoặc đã bị gỡ (chuyển trang).

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, exhibit, roomA, roomB, roomC, roomSummaries, ROOM_B_ID } from './fixtures/museumContent';
+import { LANGUAGE_LABEL } from './fixtures/uiText';
 
 function contrastRatio(first: string, second: string) {
   const luminance = (color: string) => {
@@ -155,7 +156,7 @@ test('changing locale reuses the public room query cache', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => requests.filter((path) => path === '/api/rooms/ceramics').length).toBe(1);
   await expect.poll(() => requests.filter((path) => path === '/api/rooms/empty').length).toBe(1);
-  const localeSelect = page.getByRole('combobox', { name: 'Ngôn ngữ' });
+  const localeSelect = page.getByRole('combobox', { name: LANGUAGE_LABEL });
   await localeSelect.selectOption('en');
   await expect(localeSelect).toHaveValue('en');
   await page.waitForLoadState('networkidle');

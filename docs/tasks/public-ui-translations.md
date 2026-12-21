@@ -42,5 +42,38 @@ Nội dung hiện vật đã có 6 ngôn ngữ, nhưng chữ giao diện trang C
 - Ảnh kỷ niệm trong tour: chữ in trên ảnh và định dạng ngày theo ngôn ngữ.
 - Nhãn khung 3D cho trình đọc màn hình theo ngôn ngữ.
 - Xóa `sampleDisplays.ts` (không còn dùng).
-- Thêm chuỗi mới: sửa trực tiếp `back-end/src/database/seeds/public-ui-strings.ts`.
+- Thêm chuỗi mới: xem quy trình ở mục dưới (đã thay cách cũ "chỉ sửa seed").
+
+## Chế độ dịch không rơi về tiếng Việt (`fix/fe-public-i18n`)
+
+Phương án và danh sách lỗi: `docs/plans/261219-2109-public-translation-mode/plan.md`.
+
+- `t()` lấy chữ theo thứ tự: chuỗi CMS → từ điển dựng sẵn của ngôn ngữ đang chọn → câu tiếng Việt trong code. Trước đây CMS
+  đang tải, API lỗi hoặc DB chưa seed chuỗi mới thì khách nước ngoài thấy tiếng Việt.
+- Từ điển dựng sẵn `front-end/src/core/i18n/ui-strings/<en|fr|zh|ko|ja>.json` sinh từ seed bằng `npm run i18n:export`
+  (back-end), không viết tay. Mỗi ngôn ngữ một chunk, chỉ tải ngôn ngữ đang chọn.
+- Seed thêm `public-ui-strings.tour.ts` (56 chuỗi tour có hướng dẫn, tour 2D, câu chuyện hotspot, nút cuộn dock, ô tìm trong
+  phòng 3D, nhãn trang chủ) để Admin sửa được ở `/admin/translations`.
+- Xóa bảng dịch cứng trong code: `guidedTourMessages.ts`, `guidedTour2dMessages.ts`, bảng trong `HotspotStory`,
+  `ArtifactDock`, `ExhibitSearchPanel`. Ô tìm trong phòng 3D có đủ 6 ngôn ngữ (trước chỉ Việt/Anh).
+- Bỏ key ghép động (`` t(`ui.room-search.${key}`) ``…); trang chủ dùng key mới `ui.home.cta.view-collection` thay vì so chữ
+  đã dịch; nút chọn bản thu audio lấy tên ngôn ngữ từ `LOCALES`.
+- `test:seed` thêm 2 kiểm tra: từ điển khớp seed; front-end không có key `t()` ghép động.
+- Thêm chuỗi mới: `t('ui.khu-vuc.ten', 'Câu Việt')` (key tĩnh) → thêm vào seed đủ 6 ngôn ngữ → `cd back-end && npm run
+  i18n:export` → commit cả JSON → `npm run test:seed` xanh.
+- Chưa làm (đợt 2): mã lỗi thay câu tiếng Việt cho lỗi 3D/VR; nháy tiếng Việt lần mở trang đầu; audio/phụ đề fr/zh/ko/ja.
+- Bản fr/zh/ko/ja của 18 chuỗi ô tìm trong phòng và nhãn trang chủ là bản nháp, cần người đọc lại.
+
+### Kiểm chứng ngày 20/12/2026
+
+- Back-end: `test:seed` 19/19, typecheck, lint đạt. Chạy lại `i18n:export` không đổi file JSON.
+- Front-end: typecheck, lint đạt; `test:unit` 499/499.
+- E2E (Chromium kèm Playwright, máy local): chạy 20 spec liên quan ngôn ngữ, tour, bộ sưu tập, chi tiết, audio; sau đó chạy lại
+  các spec đã sửa cùng `public-foundation`, `room-translations`, `exhibit-qr-codes`, `exhibit-translations`.
+  - 18 test đỏ vì test viết theo hành vi cũ: CMS giả thiếu key thì giao diện rơi về tiếng Việt, test tìm nhãn tiếng Việt
+    sau khi đã chọn ngôn ngữ khác. Đã sửa test: helper `tests/fixtures/uiText.ts` lấy chữ từ chính từ điển dựng sẵn
+    (`uiText`) và nhãn ô ngôn ngữ ở mọi ngôn ngữ (`LANGUAGE_LABEL`), không chép tay bản dịch. Sau khi sửa đều xanh.
+  - Còn đỏ trên máy, đỏ y hệt trên code `dev` chưa sửa: `collection-redesign` :131 :179, `collection` :102 :308,
+    `exhibit-detail` D02, `public-language` "trang chi tiết hiện vật…", `public-foundation` (đếm 3 link điều hướng, cuộn về
+    đầu trang), `museum-hotspot-storytelling` :409 (đổi kích thước cửa sổ khi toàn màn hình, chỉ lỗi ở Chromium local).
 

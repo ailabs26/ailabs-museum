@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { installExhibitEditApi } from './fixtures/exhibitEditApi';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
+import { LANGUAGE_LABEL, uiText } from './fixtures/uiText';
 
 test.describe('CMS: tab Bản dịch', () => {
   test('nhập bản dịch mới, giữ bản dịch cũ và ô trống không gửi lên', async ({ page }) => {
@@ -51,11 +52,11 @@ test.describe('Khách: đổi ngôn ngữ và fallback', () => {
   test('có bản dịch thì hiện bản dịch, ô thiếu về tiếng Việt; chưa dịch thì báo rõ', async ({ page }) => {
     await page.goto(`/collection/sculpture/exhibits/${translated.id}`);
     await expect(page.getByRole('heading', { name: 'Hiện vật 1', level: 1 })).toBeVisible();
-    const language = page.getByRole('combobox', { name: 'Ngôn ngữ' }).first();
+    const language = page.getByRole('combobox', { name: LANGUAGE_LABEL }).first();
 
     await language.selectOption('ko');
     await expect(page.getByRole('heading', { name: '꽃병', level: 1 })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Câu chuyện hiện vật' })
+    await expect(page.getByRole('region', { name: uiText('ko', 'ui.exhibit.story', 'Câu chuyện hiện vật') })
       .getByText('Mô tả hiện vật 1', { exact: true })).toBeVisible();
     await expect(page.getByText('한국어 해설')).toBeVisible();
     await expect(page.getByText('입구')).toBeVisible();
@@ -64,6 +65,6 @@ test.describe('Khách: đổi ngôn ngữ và fallback', () => {
 
     await language.selectOption('ja');
     await expect(page.getByRole('heading', { name: 'Hiện vật 1', level: 1 })).toBeVisible();
-    await expect(page.getByRole('note')).toHaveText('Chưa có bản dịch, đang hiển thị tiếng Việt.');
+    await expect(page.getByRole('note')).toHaveText(uiText('ja', 'ui.exhibit.translationMissing', 'Chưa có bản dịch, đang hiển thị tiếng Việt.'));
   });
 });

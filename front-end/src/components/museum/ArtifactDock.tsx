@@ -5,22 +5,12 @@ import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
 import classes from './ArtifactDock.module.css';
 
-const DOCK_SCROLL_LABELS: Record<string, { left: string; right: string }> = {
-  vi: { left: 'Cuộn danh sách hiện vật sang trái', right: 'Cuộn danh sách hiện vật sang phải' },
-  en: { left: 'Scroll exhibit list left', right: 'Scroll exhibit list right' },
-  fr: { left: 'Faire défiler la liste des objets vers la gauche', right: 'Faire défiler la liste des objets vers la droite' },
-  zh: { left: '向左滚动展品列表', right: '向右滚动展品列表' },
-  ko: { left: '전시품 목록을 왼쪽으로 스크롤', right: '전시품 목록을 오른쪽으로 스크롤' },
-  ja: { left: '展示物一覧を左にスクロール', right: '展示物一覧を右にスクロール' },
-};
-
 /** The selected id belongs to the tour. Scrolling or moving focus never issues a camera command. */
 export function ArtifactDock({ displays, selectedId, onSelect, onFocus }: {
   displays: readonly MuseumDisplay[]; selectedId: string | null;
   onSelect: (id: string) => void; onFocus: () => void;
 }) {
-  const { t, locale } = usePublicLocale();
-  const labels = DOCK_SCROLL_LABELS[locale] ?? DOCK_SCROLL_LABELS.vi;
+  const { t } = usePublicLocale();
   const list = useRef<HTMLUListElement>(null);
   const items = displays.filter(d => !d.isOutsideRoom);
   useEffect(() => {
@@ -32,7 +22,7 @@ export function ArtifactDock({ displays, selectedId, onSelect, onFocus }: {
     if (element) element.scrollBy({ left: direction * (element.firstElementChild?.clientWidth ?? element.clientWidth) });
   };
   return <div className={classes.dockWrap} data-overflow={items.length > 5}>
-    <button type="button" className={classes.arrow} aria-label={t('ui.dock.scroll-left', labels.left)}
+    <button type="button" className={classes.arrow} aria-label={t('ui.dock.scroll-left', 'Cuộn danh sách hiện vật sang trái')}
       onClick={() => scroll(-1)}><IconChevronLeft size={18} /></button>
     <ul ref={list} className={classes.dock} role="group" aria-label={t('ui.dock.aria', 'Chọn nhanh hiện vật')}>
       {items.map((d, i) => <li key={d.id} className={classes.item}>
@@ -54,7 +44,7 @@ export function ArtifactDock({ displays, selectedId, onSelect, onFocus }: {
         </button>
       </li>)}
     </ul>
-    <button type="button" className={classes.arrow} aria-label={t('ui.dock.scroll-right', labels.right)}
+    <button type="button" className={classes.arrow} aria-label={t('ui.dock.scroll-right', 'Cuộn danh sách hiện vật sang phải')}
       onClick={() => scroll(1)}><IconChevronRight size={18} /></button>
   </div>;
 }

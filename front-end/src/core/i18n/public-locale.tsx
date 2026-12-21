@@ -15,6 +15,32 @@ export function fillParams(text: string, params?: TranslationParams): string {
 
 const PublicTranslationsContext = createContext<Translator>((_key, fallback, params) => fillParams(fallback, params));
 
+type Dictionary = Readonly<Record<string, string>>;
+
+/**
+ * Từ điển dựng sẵn theo ngôn ngữ, sinh từ seed (`npm run i18n:export` ở back-end). Mỗi ngôn ngữ một chunk, chỉ tải
+ * ngôn ngữ đang chọn. Không có bản tiếng Việt: câu dự phòng trong code đã là bản Việt.
+ */
+const BUNDLED_DICTIONARIES = import.meta.glob<Dictionary>('./ui-strings/*.json', { import: 'default' });
+
+function loadBundledDictionary(locale: string): Promise<Dictionary> {
+  return BUNDLED_DICTIONARIES[`./ui-strings/${locale}.json`]?.() ?? Promise.resolve({});
+}
+
+/**
+ * Thứ tự lấy chữ: chuỗi CMS (Admin sửa) → từ điển dựng sẵn của ngôn ngữ đang chọn → câu tiếng Việt trong code.
+ * Nhờ từ điển dựng sẵn, khách không thấy tiếng Việt khi CMS chưa tải xong, lỗi, hoặc DB chưa chạy seed chuỗi mới.
+ */
+export function translate(
+  sources: readonly (Dictionary | undefined)[], key: string, fallback: string, params?: TranslationParams,
+): string {
+  for (const source of sources) {
+    const text = source?.[key];
+    if (text) return fillParams(text, params);
+  }
+  return fillParams(fallback, params);
+}
+
 /** Ngôn ngữ của phần công khai: lưu trên trình duyệt, đồng bộ `<html lang>`, chuỗi lấy từ CMS (loại `ui`). */
 export function PublicLocaleProvider({ children }: { children: ReactNode }) {
   return <StoredLocaleProvider><PublicTranslationsProvider>{children}</PublicTranslationsProvider></StoredLocaleProvider>;
@@ -29,14 +55,25 @@ function PublicTranslationsProvider({ children }: { children: ReactNode }) {
     retry: false,
     staleTime: 5 * 60_000,
   });
+  const bundled = useQuery({
+    queryKey: ['public-translations-bundled', locale],
+    queryFn: () => loadBundledDictionary(locale),
+    enabled: locale !== SOURCE_LOCALE,
+    meta: { public: true },
+    retry: false,
+    staleTime: Infinity,
+  });
 
   useEffect(() => {
     document.documentElement.lang = locale;
     return () => { document.documentElement.lang = SOURCE_LOCALE; };
   }, [locale]);
 
-  // Cả tiếng Việt cũng đọc từ CMS để sửa được không cần deploy; chưa tải xong hoặc lỗi thì dùng chữ dự phòng.
-  const t = useMemo<Translator>(() => (key, fallback, params) => fillParams(strings.data?.[key] || fallback, params), [strings.data]);
+  // Cả tiếng Việt cũng đọc từ CMS để sửa được không cần deploy.
+  const t = useMemo<Translator>(
+    () => (key, fallback, params) => translate([strings.data, bundled.data], key, fallback, params),
+    [strings.data, bundled.data],
+  );
 
   return <PublicTranslationsContext.Provider value={t}>{children}</PublicTranslationsContext.Provider>;
 }

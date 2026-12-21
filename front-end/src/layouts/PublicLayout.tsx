@@ -14,6 +14,7 @@ import { ThemeToggle } from '@/shared/components/layout/ThemeToggle';
 import '@/styles/vitrine.css';
 import { FooterGallery } from './FooterGallery';
 import { NewsletterSignup } from './NewsletterSignup';
+import { AskAssistant } from './AskAssistant';
 import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
@@ -167,6 +168,8 @@ function PublicLayoutContent() {
           </nav>
         </div>
       </footer>
+      {/* Trợ lý AI: ẩn ở tour 3D để không che khung WebXR. */}
+      {!is3dRoute && <AskAssistant />}
     </div>
   );
 }
