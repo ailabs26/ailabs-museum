@@ -1,11 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { installMedia } from './fixtures/publicMediaApi';
+import { LANGUAGE_LABEL, uiText } from './fixtures/uiText';
+
+const transcript = (locale: string) => uiText(locale, 'ui.exhibit.transcript', 'Bản thuyết minh');
+const trackGroupName = (locale: string) => uiText(locale, 'ui.audio.language-switch', 'Ngôn ngữ bản thu');
+const audioNote = (locale: string, language: string) =>
+  uiText(locale, 'ui.exhibit.audioLanguage', 'Thuyết minh và phụ đề hiện có bằng {language}.').replace('{language}', language);
+const panelName = (locale: string) => uiText(locale, 'ui.panel.aria', 'Chi tiết hiện vật');
 
 test('card text and image alt use the selected locale', async ({ page }) => {
   await installMedia(page);
   await page.goto('/collection');
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
-  const card = page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem').first();
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
+  const card = page.getByRole('list', { name: uiText('en', 'ui.collection.grid-aria', 'Hiện vật trong bộ sưu tập') }).getByRole('listitem').first();
   await expect(card.getByRole('heading', { name: 'Ceramic vase' })).toBeVisible();
   await expect(card.getByRole('img', { name: 'Vase photo' })).toBeAttached();
 });
@@ -25,29 +32,30 @@ test('2D detail and 3D tour panel switch audio tracks across locales and show la
 
   // 2D detail page: switch to English, then French + manual English audio track selection.
   await page.goto(`/collection/${room.slug}/exhibits/${exhibit.id}`);
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
   await expect(page.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /3d6c8cb8-/);
-  await expect(page.getByRole('region', { name: 'Bản thuyết minh' })).toContainText('Narration');
+  await expect(page.getByRole('region', { name: transcript('en') })).toContainText('Narration');
 
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('fr');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('fr');
   await expect(page.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /guide\.wav/);
-  await expect(page.getByText('Thuyết minh và phụ đề hiện có bằng Tiếng Việt.')).toBeVisible();
-  const trackGroup = page.getByRole('group', { name: 'Ngôn ngữ bản thu' });
+  await expect(page.getByText(audioNote('fr', 'Tiếng Việt'))).toBeVisible();
+  const trackGroup = page.getByRole('group', { name: trackGroupName('fr') });
   await trackGroup.getByRole('button', { name: 'English' }).click();
   await expect(page.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /3d6c8cb8-/);
-  await expect(page.getByText('Thuyết minh và phụ đề hiện có bằng English.').first()).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Bản thuyết minh' })).toContainText('Narration');
+  await expect(page.getByText(audioNote('fr', 'English')).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: transcript('fr') })).toContainText('Narration');
 
   // 3D tour panel (DOM mode before opening WebGL): selects English audio/transcript and supports switching.
   await page.goto(`/tour?room=${room.slug}&exhibit=${exhibit.id}`);
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
-  const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
-  await expect(panel.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /3d6c8cb8-/);
-  await expect(panel.getByRole('region', { name: 'Bản thuyết minh' })).toContainText('Narration');
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('fr');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
+  const enPanel = page.getByRole('complementary', { name: panelName('en') });
+  await expect(enPanel.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /3d6c8cb8-/);
+  await expect(enPanel.getByRole('region', { name: transcript('en') })).toContainText('Narration');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('fr');
+  const panel = page.getByRole('complementary', { name: panelName('fr') });
   await expect(panel.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /guide\.wav/);
-  await expect(panel.getByText('Thuyết minh và phụ đề hiện có bằng Tiếng Việt.')).toBeVisible();
-  await panel.getByRole('group', { name: 'Ngôn ngữ bản thu' }).getByRole('button', { name: 'English' }).click();
+  await expect(panel.getByText(audioNote('fr', 'Tiếng Việt'))).toBeVisible();
+  await panel.getByRole('group', { name: trackGroupName('fr') }).getByRole('button', { name: 'English' }).click();
   await expect(panel.locator('audio[data-guide-audio="true"]')).toHaveAttribute('src', /3d6c8cb8-/);
-  await expect(panel.getByRole('region', { name: 'Bản thuyết minh' })).toContainText('Narration');
+  await expect(panel.getByRole('region', { name: transcript('fr') })).toContainText('Narration');
 });

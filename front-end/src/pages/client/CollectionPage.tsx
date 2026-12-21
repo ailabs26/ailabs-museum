@@ -20,15 +20,10 @@ import { ExhibitComparison } from './visitor/ExhibitComparison';
 import classes from './CollectionPage.module.css';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useGuidedTour2D } from '@/hooks/useGuidedTour2D';
-import { GUIDED_TOUR_2D_MESSAGES } from '@/helpers/guidedTour2dMessages';
-import { GUIDED_TOUR_MESSAGES } from '@/helpers/guidedTourMessages';
 import { guidedTour3dPath } from '@/helpers/guidedTour2dNavigation';
 
 export function CollectionPage() {
   const { locale, t } = usePublicLocale();
-  const tourMessages = GUIDED_TOUR_2D_MESSAGES[locale as keyof typeof GUIDED_TOUR_2D_MESSAGES]
-    ?? GUIDED_TOUR_2D_MESSAGES.vi;
-  const guidedMessages = GUIDED_TOUR_MESSAGES[locale] ?? GUIDED_TOUR_MESSAGES.vi;
   const errorText = usePublicErrorText();
   usePageTitle(t('ui.collection.title', 'Bộ sưu tập'));
   const [reportTarget, setReportTarget] = useState<{ exhibitId: string; reportedRevisionId: string } | null>(null);
@@ -133,19 +128,19 @@ export function CollectionPage() {
           actions={<>
             {canContinueTour ? <>
               <Button variant="filled" className={classes.roomAction} onClick={tour2d.resume}>
-                {t('ui.guided2d.continue', tourMessages.continue)}
+                {t('ui.guided2d.continue', 'Tiếp tục tham quan')}
               </Button>
-              <Button variant="default" className={classes.roomAction} onClick={tour2d.exit}>{t('ui.guided.exit', guidedMessages.exit)}</Button>
+              <Button variant="default" className={classes.roomAction} onClick={tour2d.exit}>{t('ui.guided.exit', 'Thoát hướng dẫn')}</Button>
             </> : <Button variant="filled" className={classes.roomAction} disabled={isEmptyRoom}
               aria-describedby={isEmptyRoom ? 'collection-room-empty' : undefined}
               onClick={() => tour2d.startFromRoom(detail)}>
-              {t('ui.guided2d.start', tourMessages.start)}
+              {t('ui.guided2d.start', 'Bắt đầu tham quan 2D')}
             </Button>}
             <Link to={canContinueTour && tour2d.currentStep
               ? guidedTour3dPath(detail.slug, tour2d.currentStep.exhibitId)
               : `/tour?${new URLSearchParams({ room: detail.slug })}`}
               onClick={canContinueTour ? tour2d.pause : undefined} className={classes.tourLink}>
-              {canContinueTour ? t('ui.guided2d.continue-3d', tourMessages.continue3d)
+              {canContinueTour ? t('ui.guided2d.continue-3d', 'Tiếp tục trong 3D')
                 : t('ui.collection.tour-link', 'Tham quan phòng này trong 3D')} <IconArrowRight size={18} aria-hidden="true" />
             </Link>
           </>} />

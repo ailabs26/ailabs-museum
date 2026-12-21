@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
 import { publicRoomWithMediaResponse } from './fixtures/publicRoomWithMedia';
+import { LANGUAGE_LABEL, uiText } from './fixtures/uiText';
 
 test('public shell does not overflow across supported widths in both themes', async ({ page }) => {
   await installMuseumApi(page);
@@ -124,16 +125,18 @@ test('mobile Drawer styles its portal and keeps theme and locale controls usable
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  const trigger = page.getByRole('button', { name: 'Mở menu điều hướng' });
+  // Bài test đổi sang English giữa chừng, nên nút mở menu phải khớp cả tên tiếng Việt và tiếng Anh.
+  const menuLabels = ['Mở menu điều hướng', uiText('en', 'ui.nav.open-menu', 'Mở menu điều hướng')];
+  const trigger = page.getByRole('button', { name: new RegExp(`^(${menuLabels.join('|')})$`) });
   await trigger.click();
   const drawer = page.getByRole('dialog');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-light.png' });
   const background = () => drawer.evaluate((element) => getComputedStyle(element).backgroundColor);
   await expect.poll(background).toBe('rgb(242, 237, 228)');
   await expect(drawer.getByRole('link', { name: 'Trang chủ', exact: true })).toHaveCSS('text-decoration-line', 'none');
-  await drawer.getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
+  await drawer.getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await drawer.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
+  await drawer.getByRole('button', { name: uiText('en', 'ui.theme.to-dark', 'Chuyển sang giao diện tối') }).click();
   await expect.poll(background).toBe('rgb(14, 13, 11)');
   if (process.env.PUBLIC_FOUNDATION_CAPTURE) await drawer.screenshot({ path: 'test-results/public-foundation-after-drawer-390-dark.png' });
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');

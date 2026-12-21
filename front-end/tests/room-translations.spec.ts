@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { installCmsRoomsApi } from './fixtures/cmsRoomsApi';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomSummaries } from './fixtures/museumContent';
+import { LANGUAGE_LABEL } from './fixtures/uiText';
 
 test('CMS: dịch tên phòng trong form, ô trống không gửi lên', async ({ page }) => {
   const { writes } = await installCmsRoomsApi(page);
@@ -33,11 +34,11 @@ test('Khách: tên phòng đổi theo ngôn ngữ, không tải lại; chưa d�
   await expect(title).toBeVisible();
   const loads = roomLoads;
 
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).first().selectOption('ko');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).first().selectOption('ko');
   await expect(page.getByRole('heading', { level: 2, name: '조각 공간' })).toBeVisible();
   // Trang Bộ sưu tập (vitrine) không còn hiện mô tả phòng; chỉ kiểm tra tên phòng đổi theo ngôn ngữ.
 
-  await page.getByRole('combobox', { name: 'Ngôn ngữ' }).first().selectOption('ja');
+  await page.getByRole('combobox', { name: LANGUAGE_LABEL }).first().selectOption('ja');
   await expect(title).toBeVisible();
   expect(roomLoads).toBe(loads);
 });

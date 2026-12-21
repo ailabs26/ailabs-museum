@@ -44,7 +44,6 @@ export function HomePage() {
     .sort((left, right) => left.displayOrder - right.displayOrder || left.id.localeCompare(right.id))
     .slice(0, 3) : [];
   const heroSlides = useHomeHeroSlides({ rooms, room, selectedRoom });
-  const collectionLabel = t('ui.home.cta.collection', 'Xem Danh mục Bộ sưu tập');
   const roomList = rooms.isSuccess ? rooms.data.map((item) => localizeRoom(item, locale)) : [];
 
   usePageTitle(null);
@@ -77,7 +76,7 @@ export function HomePage() {
                   {t('ui.nav.tour', 'Tham quan 3D')}
                 </Link>
                 <Link to="/collection" className={classes.ctaSecondary}>
-                  {collectionLabel === 'Xem Danh mục Bộ sưu tập' ? 'Xem bộ sưu tập' : collectionLabel}
+                  {t('ui.home.cta.view-collection', 'Xem bộ sưu tập')}
                   <IconArrowRight size={17} aria-hidden="true" />
                 </Link>
               </div>

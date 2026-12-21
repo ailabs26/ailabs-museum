@@ -7,6 +7,7 @@ import type { Translation } from '../../modules/translations/entities/translatio
 import { SUPPORTED_LOCALES } from '../../modules/translations/constants/locales';
 import { PUBLIC_UI_STRINGS } from './public-ui-strings';
 import { mergeMissingLocales, seedPublicUiStrings } from './seed-translations';
+import { dictionaryJson, FRONT_END_DICTIONARY_DIR, publicUiDictionaries } from './export-public-ui-strings';
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
@@ -101,6 +102,19 @@ describe('PUBLIC_UI_STRINGS', () => {
         assert.equal(seeded.values.vi, fallback, `lệch tiếng Việt: ${key}`);
       }
     }
+  });
+
+  it('từ điển dựng sẵn của web khớp seed (sửa seed thì chạy `npm run i18n:export`)', () => {
+    for (const [locale, dictionary] of Object.entries(publicUiDictionaries())) {
+      const file = join(FRONT_END_DICTIONARY_DIR, `${locale}.json`);
+      assert.equal(readFileSync(file, 'utf8'), dictionaryJson(dictionary), `front-end/src/core/i18n/ui-strings/${locale}.json lệch seed`);
+    }
+  });
+
+  it('front-end không ghép key động cho t() (key động lọt khỏi kiểm tra seed)', () => {
+    const dynamic = sourceFiles(FRONT_END_SRC).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/\bt\(\s*`ui\.[^`]*\$\{/g)].map(() => file.slice(FRONT_END_SRC.length + 1)));
+    assert.deepEqual(dynamic, []);
   });
 
   it('không trùng key; đủ 6 ngôn ngữ; tham số giống nhau ở mọi ngôn ngữ', () => {
