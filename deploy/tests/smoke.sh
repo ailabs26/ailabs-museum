@@ -34,6 +34,12 @@ compose up --no-build --wait --wait-timeout 120 backend frontend
 echo "Ready after $((SECONDS-start)) s"
 base=http://127.0.0.1:$WEB_PORT
 bash deploy/scripts/healthcheck.sh "$base"
+# Qua Caddy (header Via) vẫn nén JS/CSS và JSON công khai; đăng nhập/quản trị thì không nén.
+encoding() { curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' -H 'Via: 1.1 Caddy' "$base$1" | tr -d '\r' | awk 'tolower($1)=="content-encoding:" {print $2}'; }
+script=$(curl -fsS "$base/" | grep -oE '/assets/[^"]+\.js' | head -1)
+[[ -n $script && $(encoding "$script") == gzip ]]
+[[ $(encoding "/api/public/translations?locale=en") == gzip ]]
+[[ -z $(encoding /api/admin/media) ]]
 compose exec -T backend node -e "const fs=require('node:fs'); if (!process.getuid() || ['.env','src','node_modules/ts-node'].some(p=>fs.existsSync(p))) process.exit(1)"
 [[ $(compose exec -T frontend id -u) != 0 ]]
 compose exec -T frontend sh -ec 'test ! -f .env && test ! -d src'
