@@ -110,13 +110,29 @@
 }
 
 @media (max-width: 48em) {
-  .page { --bar-top: 68px; --bar: 106px; }
-  .toolbarInner { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  /*
+   * Điện thoại: một hàng duy nhất — tên phòng bên trái, kính lúp bên phải. Đang tìm thì ô tìm kiếm trượt ra chiếm
+   * cả hàng, tên phòng thu lại (vẫn focus được bằng bàn phím). Bỏ nút làm mới: kéo xuống để tải lại là đủ.
+   */
+  .page { --bar-top: 68px; --bar: 54px; }
+  .toolbarInner { display: flex; gap: 12px; padding-bottom: 8px; }
+  .toolbarInner > :not(.title, .toolbarRight) { flex: 1 1 0; transition: flex-grow .45s var(--aura-motion-reveal), opacity .25s ease; }
+  .toolbarRight { flex: 0 0 44px; transition: flex-grow .45s var(--aura-motion-reveal); }
+  .search { flex: 1 1 44px; }
+  .refresh { display: none; }
+  .toolbarInner:is(:has(.search:focus-within), :has(.search[data-filled]):not(:has(> :not(.title, .toolbarRight):focus-within))) {
+    gap: 0;
+    & > :not(.title, .toolbarRight) { flex-grow: 0; overflow: hidden; opacity: 0; }
+    & > .toolbarRight { flex-grow: 1; }
+  }
   .roomAction, .tourLink { flex: 1 1 auto; justify-content: center; }
+  /* Khối tiêu đề bên trái thường trống: xếp dọc để bộ lọc thẳng lề với ảnh thay vì bị đẩy sang phải. */
+  .galleryHeader { flex-direction: column; align-items: flex-start; gap: 0; }
+  .galleryHeader .count { margin: 0 0 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tourLink, .tourLink svg, .searchInput { transition: none; }
+  .tourLink, .tourLink svg, .searchInput, .toolbarInner > * { transition: none; }
 }
 
 .globalSearch { margin-block: 28px; }
