@@ -50,7 +50,8 @@ export interface GetFileOptions {
   onProgress?: (written: number, total: number) => void;
   /**
    * Hủy lần tải (ném `AbortError`). Lời gọi cùng khóa dùng chung một lần tải, nên hủy là hủy cho
-   * tất cả — chỉ truyền khi người dùng chủ động tải và tự quản lý việc hủy.
+   * tất cả — chỉ truyền khi người dùng chủ động tải và tự quản lý việc hủy. Lời gọi đến sau khi đã
+   * hủy thì tải lượt mới.
    */
   signal?: AbortSignal;
 }
@@ -83,7 +84,7 @@ export class FileCache {
   private readonly root: string | null;
   private readonly now: () => number;
   private readonly limits: Readonly<Record<CacheKind, number>>;
-  private readonly pending = new Map<string, Promise<CachedFileResult>>();
+  private readonly pending = new Map<string, { promise: Promise<CachedFileResult>; signal?: AbortSignal }>();
   /** Ghi index tuần tự: hai thao tác song song không làm mất cập nhật của nhau. */
   private indexLock: Promise<unknown> = Promise.resolve();
 
@@ -129,12 +130,17 @@ export class FileCache {
     // Cả bước "xem cache rồi tải" nằm trong một promise dùng chung theo khóa: lời gọi đến sau
     // không thể lọt vào khe giữa lúc kiểm tra cache và lúc bắt đầu tải.
     const id = entryId(options.kind, key);
-    let pending = this.pending.get(id);
-    if (!pending) {
-      pending = this.resolve(url, options.kind, key, options).finally(() => this.pending.delete(id));
-      this.pending.set(id, pending);
-    }
-    return pending;
+    const running = this.pending.get(id);
+    if (running && !running.signal?.aborted) return running.promise;
+
+    // Lượt đang chạy đã bị hủy nhưng chưa dừng hẳn: không dùng chung (sẽ nhận `AbortError` của nó), mà chờ nó
+    // dọn file tạm xong rồi mới tải lại.
+    const start = () => this.resolve(url, options.kind, key, options);
+    const promise = (running ? running.promise.then(start, start) : start()).finally(() => {
+      if (this.pending.get(id)?.promise === promise) this.pending.delete(id);
+    });
+    this.pending.set(id, { promise, signal: options.signal });
+    return promise;
   }
 
   private async resolve(url: string, kind: CacheKind, key: string, options: GetFileOptions): Promise<CachedFileResult> {
