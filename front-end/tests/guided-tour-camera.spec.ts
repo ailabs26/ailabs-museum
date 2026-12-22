@@ -60,8 +60,8 @@ test('arrival selects in CMS order, dwell pauses with time remaining, completes 
 });
 
 test('normal travel detours colliders, pauses at actual pose, replans on Next and yields to WASD', async ({ page }, info) => {
-  // Longest detour uses real RAF motion, capped at 50 ms of travel per frame.
-  test.setTimeout(210_000);
+  // The detour uses real RAF motion, capped at 50 ms of travel per frame.
+  test.setTimeout(270_000);
   await page.setViewportSize({ width: 640, height: 480 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
   await open(page, false);
@@ -88,9 +88,13 @@ test('normal travel detours colliders, pauses at actual pose, replans on Next an
   const paused = await position(page);
   await waitForRendererIdle(page);
   expect(await position(page)).toEqual(paused);
+  // Skip the straight, empty approach: the full route needs over 350 frames, which CI
+  // (about 2 fps) cannot render in time. Resume replans from here, still on the far side
+  // of the central plinth, so the camera must detour around it to arrive.
+  await page.evaluate(() => { window.museumProbe.at(-1)!.camera!.deref()!.position.z = 3; });
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   try {
-    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 160_000 });
+    await expect(bar(page)).toHaveAttribute('data-phase', 'viewing', { timeout: 220_000 });
   } finally {
     await info.attach('guided-camera-samples.json', { contentType: 'application/json', body: JSON.stringify(await page.evaluate(() => ({
       samples: Reflect.get(window, 'guidedSamples'), rotations: Reflect.get(window, 'guidedRotations'), frames: window.museumProbe.at(-1)!.frames,
@@ -190,10 +194,17 @@ test('empty room disables Start, one exhibit finishes, close/reopen requires exp
   await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();
   await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(bar(page)).toHaveAttribute('data-status', 'paused');
-  await page.clock.install();
-  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.clock.runFor(6_000);
-  await expect(bar(page)).toHaveAttribute('data-phase', 'viewing');
+  // Reopening builds a new WebGL context. Let it settle, then stop the clock: a running one
+  // follows real time, so a slow frame could skip past the whole 15 s viewing phase.
+  await waitForRendererIdle(page);
+  const clockStart = new Date('2026-11-12T00:00:00Z');
+  await page.clock.install({ time: clockStart });
+  await page.clock.pauseAt(new Date(clockStart.getTime() + 1));
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).evaluate(button => button.click());
+  await expect(async () => {
+    await page.clock.runFor(100);
+    expect(await bar(page).getAttribute('data-phase')).toBe('viewing');
+  }).toPass(sceneReady);
   await page.clock.runFor(15_100);
   await expect(bar(page)).toHaveAttribute('data-status', 'completed');
 });

@@ -22,7 +22,8 @@ test('static gallery stays within the reduced draw and resource budgets', async 
 });
 
 test('repeated room switches release previous contexts and keep current-room resources bounded', async ({ page }) => {
-  test.setTimeout(90_000);
+  // Seven room loads take about 85 s on a slow CI runner.
+  test.setTimeout(240_000);
   // Keep the seven switches inside the 30 s query freshness window, even on software WebGL.
   // Only Date is fixed. Animation frames, timers and renderer teardown run in real time.
   const now = Date.now();
@@ -34,7 +35,7 @@ test('repeated room switches release previous contexts and keep current-room res
   const budgets = new Map<string, { geometries: number; textures: number; materials: number; objects: number }>();
   for (const slug of ['sculpture', 'ceramics', 'sculpture', 'ceramics', 'sculpture', 'ceramics', 'sculpture']) {
     await page.getByLabel('Chọn phòng trưng bày').selectOption(slug);
-    await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible({ timeout: 30_000 });
     await waitForGallerySurfaces(page);
     await waitForRendererIdle(page);
     await expect(page.locator('canvas')).toHaveCount(1);
