@@ -355,7 +355,7 @@
   display: flex; align-items: baseline; gap: 14px; margin: 0 0 4px; color: var(--home-gold);
   font: 600 11px/1.4 var(--public-font-body); letter-spacing: .22em; text-transform: uppercase;
 }
-.galleryCount { color: var(--home-cream); font: 400 1.6rem/1 var(--public-font-display); letter-spacing: -.02em; text-transform: none; }
+.galleryCount { flex: none; white-space: nowrap; color: var(--home-cream); font: 400 1.6rem/1 var(--public-font-display); letter-spacing: -.02em; text-transform: none; }
 .galleryCount span { color: var(--home-cream-muted); font-size: .9rem; }
 
 .galleryTarget { position: absolute; inset: 0 clamp(12px, 2vw, 32px) 16px; pointer-events: none; }
@@ -404,7 +404,7 @@
   margin: 0;
   padding: 16px 22px;
   border: 1px solid #d4b98d66;
-  border-radius: var(--public-radius-control);
+  border-radius: 14px; /* bo vừa phải: bo tròn hết cỡ sẽ cắt chữ ở các góc */
   background: #271f17;
   color: #f5ede0;
   opacity: var(--gallery-caption-opacity);
@@ -631,6 +631,22 @@
   .roomRow { grid-template-columns: 2.2rem minmax(0, 1fr) auto; min-height: 96px; padding-block: 18px; }
   .roomArrow { width: 46px; height: 46px; }
   .storyCard { min-height: 340px; border-radius: 16px; }
+  /* Điện thoại: một hàng chữ vuốt ngang thay cho các viên nút xếp chồng; mép phải mờ dần báo còn phòng phía sau. */
+  .galleryCategories {
+    flex-wrap: nowrap; gap: 24px; padding-bottom: 0; margin-bottom: 18px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  }
+  .galleryCategories::-webkit-scrollbar { display: none; }
+  .galleryCategoriesLabel { display: none; }
+  .galleryCategory, .galleryCategory[aria-pressed='true'] {
+    flex: none; max-width: 72vw; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--home-cream-muted); font: 400 1.15rem/44px var(--public-font-display); letter-spacing: -.015em;
+  }
+  .galleryCategory[aria-pressed='true'] { color: var(--home-gold); box-shadow: inset 0 -1px 0 var(--home-gold); }
+  .galleryCategory:hover { transform: none; }
+  .galleryCategory:focus-visible { outline-offset: -3px; }
   .galleryGrid, .galleryGrid[data-count] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto;

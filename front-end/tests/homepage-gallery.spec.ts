@@ -448,3 +448,27 @@ test('reduced motion keeps the gallery still and hides the pause control', async
   await page.getByRole('button', { name: 'Ảnh tiếp theo' }).click();
   await expect(title).toHaveText('Still exhibit 2');
 });
+
+test('on phones the room filter is one swipeable row and still filters', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await installHeroSlides(page, 'Filter');
+  const longName = 'Phòng Công nghệ tiên tiến – Chinh phục không gian vũ trụ';
+  await page.route('**/api/rooms', (route) => fulfillMuseum(route, envelope([
+    roomSummaries[0], { ...roomSummaries[1], name: longName }, roomSummaries[2]])));
+  await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, envelope({ ...roomB, name: longName, exhibits: [{
+    ...roomB.exhibits[0], image: { id: '30000000-0000-4000-8000-000000000099', url: 'https://media.example/ceramic.svg',
+      mimeType: 'image/svg+xml', sizeBytes: 128, rights: { source: null, author: null, license: null }, altText: { vi: 'Gốm', en: 'Ceramic' } },
+  }] })));
+  await page.goto('/');
+  const filter = page.getByRole('group', { name: 'Khám phá theo phòng' });
+  await expect(filter.getByRole('button')).toHaveCount(3);
+  await filter.scrollIntoViewIfNeeded();
+  expect((await filter.boundingBox())!.height).toBeLessThanOrEqual(48);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  if (process.env.PUBLIC_FOUNDATION_CAPTURE) await page.screenshot({ path: 'test-results/home-filter.png' });
+  const room = filter.getByRole('button', { name: longName });
+  await room.click();
+  await expect(room).toHaveAttribute('aria-pressed', 'true');
+  await expect(room).toBeInViewport({ ratio: 0.95 });
+  await expect(page.locator('[data-gallery-photo]')).toHaveCount(1);
+});
