@@ -58,7 +58,7 @@ export function AskAssistant() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
-  const status = useQuery({ queryKey: ['public-ai-status'], queryFn: aiService.status, staleTime: 5 * 60_000, retry: false });
+  const status = useQuery({ queryKey: ['public-ai-status'], meta: { public: true }, queryFn: aiService.status, staleTime: 5 * 60_000, retry: false });
   const scope = scopeOf(location.pathname);
 
   const ask = useMutation({
@@ -152,6 +152,7 @@ export function AskAssistant() {
         ref={launcherRef}
         type="button"
         className={classes.launcher}
+        data-ai-launcher
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         onClick={() => (open ? close() : setOpen(true))}

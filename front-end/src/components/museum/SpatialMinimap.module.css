@@ -19,3 +19,6 @@
   .map { left: auto; right: 12px; bottom: 98px; width: 96px; }
 }
 @media (max-height: 500px) { .map { left: auto; right: 12px; bottom: 10px; width: 84px; } }
+@media (pointer: coarse) and (max-height: 500px) {
+  .map { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 72px; border-color: var(--hud-stroke); background: var(--hud-glass); box-shadow: none; }
+}

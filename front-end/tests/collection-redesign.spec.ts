@@ -224,3 +224,31 @@ test('the stage lights the chosen exhibit and folds away while searching', async
   await expect(thumbs).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem')).toHaveCount(1);
 });
+
+test('on phones the room and search share one row, and search takes it over while in use', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/collection');
+  const toolbar = page.locator('[data-toolbar]');
+  const search = page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' });
+  const trigger = roomTrigger(page);
+  await expect(trigger).toBeVisible();
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(56);
+  const [room, icon] = [(await trigger.boundingBox())!, (await search.boundingBox())!];
+  expect(room.x + room.width).toBeLessThanOrEqual(icon.x);
+  expect(icon.width).toBeGreaterThanOrEqual(44);
+  // Bộ lọc yêu thích thẳng lề trái với lưới hiện vật.
+  const filter = (await page.getByRole('checkbox', { name: 'Chỉ hiện vật yêu thích trong phòng này' }).boundingBox())!;
+  const wall = (await page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).boundingBox())!;
+  expect(Math.abs(filter.x - wall.x)).toBeLessThanOrEqual(2);
+  if (process.env.PUBLIC_FOUNDATION_CAPTURE) await page.screenshot({ path: 'test-results/toolbar-idle.png' });
+
+  await search.click();
+  await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(300);
+  await search.fill('Bình gốm');
+  if (process.env.PUBLIC_FOUNDATION_CAPTURE) await page.screenshot({ path: 'test-results/toolbar-search.png' });
+  await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
+  await search.blur();
+  await expect.poll(async () => (await search.boundingBox())!.width).toBeLessThan(60);
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
+  await expect(trigger).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomB.name}`);
+});

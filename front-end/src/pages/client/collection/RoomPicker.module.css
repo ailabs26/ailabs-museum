@@ -37,7 +37,6 @@
 .trigger:focus-visible, .room:focus-visible { outline: 2px solid var(--public-focus); outline-offset: 2px; }
 
 @media (max-width: 48em) {
-  .trigger { width: 100%; justify-content: space-between; }
   .grid { gap: 4px; padding-block: 12px 20px; }
   .room { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; font-size: 1.12rem; }
 }

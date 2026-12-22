@@ -148,7 +148,11 @@ export function HomeExhibitGallery({ exhibits: allExhibits }: { exhibits: readon
         <span className={classes.galleryCategoriesLabel} aria-hidden="true">{t('ui.home.gallery.categories', 'Khám phá theo phòng')}</span>
         {[[null, t('ui.home.gallery.all', 'Tất cả')] as const, ...categories].map(([slug, name]) => (
           <button key={slug ?? 'all'} type="button" className={classes.galleryCategory} aria-pressed={activeCategory === slug}
-            onClick={() => setCategory(slug)}>{name}</button>
+            onClick={(event) => {
+              setCategory(slug);
+              // Điện thoại: hàng phòng vuốt ngang, đưa phòng vừa chọn vào giữa để thấy cả phòng kế bên.
+              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+            }}>{name}</button>
         ))}
       </div>}
       <div className={classes.galleryGrid} data-count={slots.length}

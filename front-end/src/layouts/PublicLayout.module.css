@@ -161,6 +161,19 @@
 .footerLinks a:hover { color: #f6cf94; }
 .footerBottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-top: clamp(28px, 3.5vw, 56px); padding: 0 var(--public-gutter) 16px; color: var(--public-muted); font-size: 13px; }
 .footerBottom small { font-size: inherit; }
+/* Chừa chỗ cho hai nút nổi ở đáy (mũi tên lên đầu trang, "Hỏi trợ lý": cao 48px, cách đáy 16px) để không che hàng cuối trang. */
+.footerBottom { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
+/* Mũi tên lên đầu trang: góc trái dưới, đối xứng với nút trợ lý; chỉ hiện khi đã cuộn xuống. */
+.backToTop {
+  position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 190;
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(246, 239, 226, .28); border-radius: 50%;
+  background: rgba(20, 15, 10, .78); color: #f6efe2; backdrop-filter: blur(10px); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .55); cursor: pointer;
+  visibility: hidden; opacity: 0; translate: 0 10px; transition: opacity .25s ease, translate .25s ease, visibility .25s, border-color .2s ease, color .2s ease;
+}
+.backToTop[data-visible] { visibility: visible; opacity: 1; translate: none; }
+.backToTop:hover { border-color: #f6cf94; color: #f6cf94; }
+.backToTop:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .backToTop { translate: none; transition: none; } }
 .adminLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; transition: color .2s ease; }
 .adminLink:hover { color: #f6cf94; }
 /* Chưa có chuột: tường tranh xoay theo nhịp cuộn tới cuối trang. */
@@ -180,10 +193,16 @@
 .drawerContent .navLink { padding-block: 8px; color: var(--public-ink); font-size: clamp(2.4rem, 11vw, 3.6rem); line-height: 1.1; letter-spacing: -.04em; white-space: normal; }
 .drawerContent .navLink[aria-current='page'] { color: var(--public-forest); font-style: italic; }
 .drawerContent .navLink:hover { color: var(--public-forest); }
-.drawerContent .languageSelect { margin-top: 24px; }
+/* Tùy chọn hiển thị: một hàng gọn dưới menu, không khung viền, ngăn bằng một đường mảnh. */
+.drawerSettings { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--public-border); }
+.drawerSettings .languageSelect select { width: auto; field-sizing: content; padding-inline: 32px 34px; border-color: transparent; border-radius: 999px; font: 400 1.25rem/1.2 var(--public-font-display); letter-spacing: -.015em; cursor: pointer; }
+.drawerSettings .languageSelect :global(.mantine-Input-section) { color: var(--public-muted); pointer-events: none; }
+.drawerSettings .languageSelect :global(.mantine-Input-section[data-position='left']) { width: 24px; justify-content: flex-start; color: var(--public-forest); }
+.drawerSettings .languageSelect select:hover { color: var(--public-forest); }
+.drawerSettings .languageSelect select:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 2px; }
 .drawerClose { width: 44px; height: 44px; color: var(--public-ink); }
 .drawerClose:hover { background: var(--public-sand); }
-.drawerThemeToggle { align-self: flex-start; border-color: var(--public-border); background: var(--public-paper); color: var(--public-ink); }
+.drawerThemeToggle { width: 44px; height: 44px; border: 0; background: none; color: var(--public-forest); }
 .drawerThemeToggle:hover { background: var(--public-sand); }
 .drawerBody :global(a:focus-visible), .drawerBody :global(button:focus-visible), .drawerBody :global(input:focus-visible) { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 

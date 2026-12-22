@@ -34,6 +34,14 @@
 .breadcrumb a { color: inherit; }
 .breadcrumb a:hover { color: var(--public-ink); text-decoration: underline; text-underline-offset: .3em; }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: 32px; }
+/* Điện thoại: chỉ giữ một dòng "‹ tên phòng" để quay lại; tên hiện vật đã là tiêu đề lớn ngay bên dưới. */
+@media (max-width: 48em) {
+  .breadcrumb { padding-block: var(--public-space-2); }
+  .breadcrumb ol { flex-wrap: nowrap; }
+  .breadcrumb li:not(:nth-child(2)) { display: none; }
+  .breadcrumb li svg { rotate: 180deg; width: 18px; height: 18px; margin-left: -4px; }
+  .breadcrumb a { display: block; min-height: 44px; overflow: hidden; line-height: 44px; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 .hero {
   display: grid;

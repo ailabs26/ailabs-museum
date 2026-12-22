@@ -97,3 +97,17 @@
 :global([data-immersive-tour]) .panel :global(.mantine-Button-root):enabled:hover { background: #306650; }
 :global([data-immersive-tour]) .story { background: #173e36; }
 :global([data-immersive-tour]) .story [aria-disabled='true'] { color: #c0b8a9; }
+
+/* Phòng 3D trên điện thoại: tên cạnh nút đóng tròn, nội dung trước; link rời phòng (đọc 2D) xuống cuối để không bấm nhầm. */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  :global([data-immersive-tour]) .panel { border-radius: 14px; }
+  :global([data-immersive-tour]) .panel > div { gap: 12px; }
+  :global([data-immersive-tour]) .header { position: sticky; top: 0; z-index: 1; height: 0; margin-bottom: -12px; align-items: flex-start; justify-content: flex-end; }
+  :global([data-immersive-tour]) :is(.header :global(.mantine-Badge-root), .closeText, .hint) { display: none; }
+  :global([data-immersive-tour]) .header button { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #3a332b; }
+  :global([data-immersive-tour]) .closeIcon { display: block; }
+  :global([data-immersive-tour]) .title { display: grid; align-items: center; min-height: 44px; padding-right: 54px; font-size: 1.2rem; }
+  :global([data-immersive-tour]) .media { order: 1; }
+  :global([data-immersive-tour]) .actions a { order: 2; display: inline-flex; align-items: center; min-height: 44px; }
+  :global([data-immersive-tour]) .report { order: 3; }
+}

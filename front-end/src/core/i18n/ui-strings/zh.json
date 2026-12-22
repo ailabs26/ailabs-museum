@@ -166,6 +166,7 @@
   "ui.favorite.aria": "收藏 {name}",
   "ui.footer.accessibility": "✦ 承诺符合 WCAG 2.2 AA 无障碍标准",
   "ui.footer.admin": "管理员入口",
+  "ui.footer.back-to-top": "返回顶部",
   "ui.footer.collection": "2D 馆藏",
   "ui.footer.copyright": "© 2026 Aura Museum · 数字博物馆项目 · ailabs26 团队",
   "ui.footer.design": "基于 Aura Design System 2.0 设计",
