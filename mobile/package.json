@@ -81,5 +81,13 @@
         "eslint-config-expo"
       ]
     }
+  },
+  "overrides": {
+    "jsdom": {
+      "parse5": "^8.1.1"
+    },
+    "@types/jsdom": {
+      "parse5": "^8.1.1"
+    }
   }
 }
