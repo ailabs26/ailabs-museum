@@ -705,6 +705,7 @@
   "ui.tour.controls-help": "Maintenez et faites glisser la souris ou balayez pour regarder · Joystick gauche pour marcher sur écran tactile. Sélectionnez un objet pour voir ses détails. Dans la vue 3D : WASD pour se déplacer, Maj pour aller plus vite, flèches pour tourner, +/− pour s’approcher ou reculer, F pour cibler l’objet choisi, Origine pour revenir au départ. Échap ferme les détails · Tab quitte la vue.",
   "ui.tour.controls-help-short": "WASD pour se déplacer, faites glisser ou balayez pour regarder, F pour cibler, Origine pour réinitialiser. Échap ferme les détails puis quitte la visite.",
   "ui.tour.exhibit-not-in-room": "L’objet est introuvable dans cette salle.",
+  "ui.tour.eye-level": "Revenir à hauteur des yeux",
   "ui.tour.eyebrow": "Aura / Visite du musée",
   "ui.tour.focus": "Cibler l’objet",
   "ui.tour.focus-title": "Cibler l’objet (F)",

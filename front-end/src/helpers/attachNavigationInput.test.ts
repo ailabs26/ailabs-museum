@@ -82,3 +82,9 @@ it('stops look when focus moves to overlay UI during a drag', () => {
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 100, clientY: 100, pointerType: 'mouse' });
   expect(s.input.look.x).toBe(0); expect(s.capture.size).toBe(0); s.detach();
 });
+it('steps the camera height with PageUp and PageDown', () => {
+  const s = setup();
+  expect(send(s.canvas, 'keydown', { code: 'PageUp' }).defaultPrevented).toBe(true);
+  expect(send(s.canvas, 'keydown', { code: 'PageDown' }).defaultPrevented).toBe(true);
+  expect(s.action.mock.calls).toEqual([['raise'], ['lower']]); s.detach();
+});

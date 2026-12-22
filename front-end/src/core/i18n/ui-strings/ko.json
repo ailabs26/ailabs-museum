@@ -705,6 +705,7 @@
   "ui.tour.controls-help": "마우스를 누른 채 끌거나 스와이프해 둘러보세요 · 터치 기기에서는 왼쪽 조이스틱으로 이동합니다. 전시품을 선택하면 자세한 내용을 볼 수 있습니다. 3D 화면 선택 시: WASD 이동, Shift 빠르게, 방향키 회전, +/− 가까이·멀리, F 선택한 전시품에 집중, Home 처음 위치. Escape 상세 닫기 · Tab 화면 나가기.",
   "ui.tour.controls-help-short": "WASD 이동, 마우스 끌기나 스와이프로 보기, F 집중, Home 초기화. Escape는 상세를 닫은 뒤 투어를 종료합니다.",
   "ui.tour.exhibit-not-in-room": "이 전시실에서 전시품을 찾을 수 없습니다.",
+  "ui.tour.eye-level": "눈높이로 돌아가기",
   "ui.tour.eyebrow": "Aura / 박물관 투어",
   "ui.tour.focus": "전시품에 집중",
   "ui.tour.focus-title": "전시품에 집중 (F)",

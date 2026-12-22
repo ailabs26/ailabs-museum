@@ -89,6 +89,26 @@ test('fly up, look down and move at the chosen height, then descend and reset', 
   expect((await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
 });
 
+test('PageUp and PageDown step the height and "Về tầm mắt" returns to eye level in place', async ({ page }) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  const position = async () => (await cameraState(page))!.position;
+  const start = await position();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('PageUp');
+  expect((await position())[1]).toBeCloseTo(3.5, 2);
+  await page.keyboard.press('PageDown');
+  expect((await position())[1]).toBeCloseTo(3.05, 2);
+  await holdKeysForFrames(page, ['w'], 5);
+  await waitForRendererIdle(page);
+  const walked = await position();
+  expect(walked[2]).toBeLessThan(start[2]);
+  await page.getByLabel('Thêm điều khiển', { exact: true }).click();
+  await page.getByRole('button', { name: 'Về tầm mắt', exact: true }).click();
+  const landed = await position();
+  expect(landed[1]).toBeCloseTo(1.7, 2);
+  expect(landed[2]).toBeCloseTo(walked[2], 2);
+});
+
 test('focus can start directly over the central exhibit', async ({ page }) => {
   await openTour(page);
   await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));

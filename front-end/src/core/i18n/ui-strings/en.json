@@ -705,6 +705,7 @@
   "ui.tour.controls-help": "Hold and drag the mouse or swipe to look around · Use the left joystick to walk on touch devices. Select an exhibit to see its details. With the 3D view focused: WASD to move, Shift to go faster, arrow keys to turn, +/− to move closer or back, F to focus the selected exhibit, Home to reset. Escape closes the details · Tab leaves the view.",
   "ui.tour.controls-help-short": "WASD to move, drag the mouse or swipe to look, F to focus, Home to reset. Escape closes the details, then exits the tour.",
   "ui.tour.exhibit-not-in-room": "The exhibit was not found in this room.",
+  "ui.tour.eye-level": "Back to eye level",
   "ui.tour.eyebrow": "Aura / Museum tour",
   "ui.tour.focus": "Focus the exhibit",
   "ui.tour.focus-title": "Focus the exhibit (F)",

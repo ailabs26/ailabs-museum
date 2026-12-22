@@ -705,6 +705,7 @@
   "ui.tour.controls-help": "按住并拖动鼠标或滑动来观看 · 在触屏设备上用左侧摇杆行走。选择展品可查看详情。聚焦 3D 画面时：WASD 移动，Shift 加速，方向键转向，+/− 靠近或后退，F 聚焦所选展品，Home 回到初始位置。Escape 关闭详情 · Tab 离开画面。",
   "ui.tour.controls-help-short": "WASD 移动，拖动鼠标或滑动观看，F 聚焦，Home 重置。Escape 先关闭详情，再退出参观。",
   "ui.tour.exhibit-not-in-room": "此展厅中未找到该展品。",
+  "ui.tour.eye-level": "回到视线高度",
   "ui.tour.eyebrow": "Aura / 博物馆参观",
   "ui.tour.focus": "聚焦展品",
   "ui.tour.focus-title": "聚焦展品 (F)",

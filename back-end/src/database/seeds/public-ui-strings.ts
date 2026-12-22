@@ -4748,6 +4748,18 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.tour.eye-level",
+    context: "Tour, nút",
+    values: {
+      vi: "Về tầm mắt",
+      en: "Back to eye level",
+      fr: "Revenir à hauteur des yeux",
+      zh: "回到视线高度",
+      ko: "눈높이로 돌아가기",
+      ja: "目の高さに戻す",
+    },
+  },
+  {
     namespace: "ui.tour.xr.checking",
     context: "Tour, trạng thái VR",
     values: {
