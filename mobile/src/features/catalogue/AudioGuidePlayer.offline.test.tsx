@@ -125,13 +125,15 @@ describe.each([
 
   it('double-tap không tự hủy; Hủy sau đó thì dừng và không lưu', async () => {
     let release: () => void = () => undefined;
+    let markStopped: () => void = () => undefined;
+    const stopped = new Promise<void>((resolve) => (markStopped = resolve));
     fs.__setDownload(() => ({ status: 200, body: BODY }));
     const gate = new Promise<void>((resolve) => (release = resolve));
     const original = (FileSystem as unknown as { createDownloadResumable: jest.Mock }).createDownloadResumable;
     const real = original.getMockImplementation() as (...args: unknown[]) => { downloadAsync: () => Promise<unknown>; cancelAsync: () => Promise<void> };
     original.mockImplementationOnce((...args: unknown[]) => {
       const task = real(...args);
-      return { ...task, downloadAsync: async () => (await gate, task.downloadAsync()) };
+      return { ...task, downloadAsync: async () => (await gate, task.downloadAsync().finally(markStopped)) };
     });
     open();
     await settle();
@@ -143,6 +145,8 @@ describe.each([
     await act(() => new Promise((resolve) => setTimeout(resolve, AUDIO_CANCEL_GUARD_MS + 10)));
     fireEvent.press(screen.getByRole('button', { name: 'Hủy tải bản thu' }));
     release();
+    // Chờ lượt tải bị hủy dừng hẳn, nếu không lượt tải cùng bản thu ở test sau sẽ dính vào nó.
+    await stopped;
     await settle();
     expect(screen.getByRole('button', { name: 'Tải bản thu (8 B) để nghe offline' })).toBeTruthy();
     expect(await fileCache.get('audio', 'media-vi')).toBeNull();
