@@ -129,6 +129,13 @@
       "reason": "Chuỗi phụ thuộc cũ của expo-three (@expo/browser-polyfill → fbjs → isomorphic-fetch); app React Native dùng fetch có sẵn. Bản vá cần expo-three mới, đi cùng nâng Expo SDK."
     },
     {
+      "package": "plist",
+      "advisories": [
+        "GHSA-rwwr-mcmf-whxp"
+      ],
+      "reason": "Chỉ chạy khi prebuild iOS (@reactvision/react-viro qua @expo/config-plugins, xcode, simple-plist), đọc file plist của chính dự án, không nằm trong app. Bản vá ở plist 5 chỉ có ESM nên lỗi ERR_REQUIRE_ESM trên Node 20.18 của image EAS cho SDK 52. Đi cùng nâng Expo SDK."
+    },
+    {
       "package": "postcss",
       "advisories": [
         "GHSA-6g55-p6wh-862q",
