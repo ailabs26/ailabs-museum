@@ -66,6 +66,15 @@ const press = async (name: string) => {
   fireEvent.press(screen.getByRole('button', { name }));
   await settle();
 };
+/**
+ * Tải bản thu và chờ tải xong thật. Lượt tải giả kết thúc bằng một timer riêng: máy bận thì `settle` hết giờ
+ * trước timer đó, nên phải chờ theo giao diện thay vì chờ một khoảng cố định.
+ */
+const downloadRecording = async () => {
+  await press(DOWNLOAD);
+  expect(await screen.findByText('Đã tải bản thu về máy, nghe được khi offline.')).toBeTruthy();
+  await settle();
+};
 
 /** Mở trang, bấm Phát và nghe tới 0:30 từ stream. */
 async function listenTo30s() {
@@ -111,8 +120,7 @@ afterEach(() => act(() => onlineManager.setOnline(true)));
 describe('rời trang rồi mở lại', () => {
   it('đã tải bản thu trong lúc nghe -> nghe tiếp đúng chỗ, không nạp lại', async () => {
     const go = await listenTo30s();
-    await press(DOWNLOAD);
-    expect(screen.getByText('Đã tải bản thu về máy, nghe được khi offline.')).toBeTruthy();
+    await downloadRecording();
 
     await go(false);
     await go(true);
@@ -156,7 +164,7 @@ describe('rời trang rồi mở lại', () => {
 
   it('đã đóng thanh mini -> phiên mới chọn lại nguồn, phát từ file đã tải', async () => {
     const go = await listenTo30s();
-    await press(DOWNLOAD);
+    await downloadRecording();
     await go(false);
     await press('Đóng trình phát thuyết minh');
     expect(sounds[0]!.unloadAsync).toHaveBeenCalledTimes(1);
@@ -170,7 +178,7 @@ describe('rời trang rồi mở lại', () => {
 describe('mất mạng khi nghe qua thanh mini', () => {
   it('bản thu đã tải -> phát tiếp từ file ở đúng vị trí', async () => {
     const go = await listenTo30s();
-    await press(DOWNLOAD);
+    await downloadRecording();
     await go(false);
 
     await setOnline(false);
@@ -187,7 +195,7 @@ describe('mất mạng khi nghe qua thanh mini', () => {
 
   it('stream hỏng trước khi app biết mất mạng -> chuyển sang file, giữ vị trí nhưng không tự phát', async () => {
     const go = await listenTo30s();
-    await press(DOWNLOAD);
+    await downloadRecording();
     await go(false);
     act(() => sounds[0]!.fail());
 
@@ -199,7 +207,7 @@ describe('mất mạng khi nghe qua thanh mini', () => {
 
   it('đang tạm dừng -> chuyển sang file, giữ vị trí và không tự phát', async () => {
     const go = await listenTo30s();
-    await press(DOWNLOAD);
+    await downloadRecording();
     await press('Tạm dừng audio');
     await go(false);
 
