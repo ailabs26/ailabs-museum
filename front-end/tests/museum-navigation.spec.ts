@@ -105,7 +105,9 @@ test('turning and zooming keep held movement keys active', async ({ page }) => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Equal');
     const before = (await cameraState(page))!.position[2];
-    await expect.poll(async () => (await cameraState(page))!.position[2]).toBeLessThan(before - 0.5);
+    // Needs about four capped-delta frames; CI rendered only two or three in 5 s.
+    // A released key coasts at most 0.25 m, so waiting longer cannot hide a regression.
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 30_000 }).toBeLessThan(before - 0.5);
   } finally {
     await page.keyboard.up('w');
   }
