@@ -116,6 +116,11 @@ giữ nguyên, đổi nơi giữ nguồn phát:
 - Gate: `GlobalAudioProvider.offline.test.tsx`; `AudioGuidePlayer.offline.test.tsx` chạy cả trong và ngoài provider.
   Chuyển stream sang file trên expo-av native: **PENDING_DEVICE** (#268).
 
+**Sửa lỗi Hủy rồi Tải lại ngay (nhánh `fix/mob-audio-cancel-redownload`)** — trước đây lượt tải mới bị gộp vào lượt
+vừa hủy chưa dừng hẳn, nên app báo hết dung lượng và không lưu được bản thu. `FileCache.getOrDownload` giờ chờ lượt đã
+hủy dừng rồi tải lượt mới; các lời gọi cùng khóa khác vẫn dùng chung một lần tải. Hủy thật trên native:
+**PENDING_DEVICE** (#268).
+
 ### MD-09 — Audio & modal lifecycle
 
 - [ ] Kiểm thử: Test blur khi play, app background, unmount, same URI khác exhibit, VI→EN→VI pending, stale callback, play/seek reject, fast tap, focus return không autoplay. Assert unload trước detach và một lần cho từng owner; modal đóng khi blur.

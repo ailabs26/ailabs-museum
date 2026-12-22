@@ -171,6 +171,20 @@ describe.each([
     expect(await screen.findByRole('button', { name: 'Tải bản thu (8 B) để nghe offline' })).toBeTruthy();
   });
 
+  it('Hủy rồi Tải lại ngay -> tải lại được, không báo lỗi hết dung lượng', async () => {
+    open();
+    await settle();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải bản thu (8 B) để nghe offline' }));
+    // Ba lần bấm liền nhau, không nhường event loop: lượt đầu chưa kịp dừng khi khách bấm tải lại.
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + AUDIO_CANCEL_GUARD_MS);
+    fireEvent.press(screen.getByRole('button', { name: 'Hủy tải bản thu' }));
+    now.mockRestore();
+    fireEvent.press(screen.getByRole('button', { name: 'Tải bản thu (8 B) để nghe offline' }));
+    expect(await screen.findByText('Đã tải bản thu về máy, nghe được khi offline.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await fileCache.get('audio', 'media-vi')).not.toBeNull();
+  });
+
   it('payload không có mã media -> không hiện tính năng tải', async () => {
     const legacy = { audio: { url: 'https://cdn.test/vi.mp3', mimeType: 'audio/mpeg' }, subtitle: null, transcript: null };
     open({ vi: legacy, en: null });
