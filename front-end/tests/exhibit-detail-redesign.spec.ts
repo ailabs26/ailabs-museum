@@ -26,6 +26,20 @@ test('breadcrumb links to the actual room and summary preserves the full story',
   await expect(page.getByRole('region', { name: 'Câu chuyện hiện vật' }).locator('p')).toHaveJSProperty('textContent', description);
 });
 
+test('on phones the breadcrumb is a single truncated line back to the room', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, envelope({ ...roomA, name: 'Phòng Lịch sử Việt Nam qua các thời kỳ dựng nước' })));
+  await page.goto(path(first.id));
+  const breadcrumb = page.getByRole('navigation', { name: 'Đường dẫn hiện vật' });
+  const back = breadcrumb.getByRole('link');
+  await expect(back).toHaveCount(1);
+  await expect(back).toHaveAttribute('href', '/collection?room=sculpture');
+  expect((await back.boundingBox())!.height).toBe(44);
+  expect((await breadcrumb.boundingBox())!.height).toBeLessThanOrEqual(60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  if (process.env.PUBLIC_FOUNDATION_CAPTURE) await page.screenshot({ path: 'test-results/breadcrumb.png' });
+});
+
 test('same-room exhibits are sorted, capped and navigate with a fresh owner', async ({ page }) => {
   const [, second, third, fourth, fifth] = roomA.exhibits;
   const room = { ...roomA, exhibits: [{ ...fifth, displayOrder: 2 }, fourth, first,
