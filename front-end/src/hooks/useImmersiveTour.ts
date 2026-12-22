@@ -37,7 +37,8 @@ export function useImmersiveTour() {
       if (document.fullscreenElement === host) hasNativeFullscreen = true;
       else if (hasNativeFullscreen) {
         hasNativeFullscreen = false;
-        if (!isXrPresentingRef.current) close();
+        // Trang đã tự đóng (vd. 3D lỗi): đóng lần nữa ở đây sẽ vượt trước cập nhật «phòng đã lỗi» và bị hiểu là khách chủ động thoát.
+        if (isOpenRef.current && !isXrPresentingRef.current) close();
       }
     };
     document.addEventListener('fullscreenchange', change);

@@ -67,6 +67,30 @@ for (const failure of ['webgl', 'context', 'chunk']) {
   }
 }
 
+test('[F03] leaving fullscreen after a 3D failure is not mistaken for the visitor closing the room', async ({ page }) => {
+  // Máy bận: React nhường luồng chính sau 5 ms, nên `fullscreenchange` tới trước khi trang kịp ghi nhận phòng đã lỗi.
+  await page.addInitScript(() => {
+    let current: Element | null = null;
+    const change = (next: Element | null) => { current = next; document.dispatchEvent(new Event('fullscreenchange')); };
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => current });
+    Element.prototype.requestFullscreen = async function () { change(this); };
+    document.exitFullscreen = async () => {
+      const busyUntil = performance.now() + 50;
+      while (performance.now() < busyUntil) { /* giữ luồng chính */ }
+      queueMicrotask(() => change(null));
+    };
+  });
+  await page.route('**/*MuseumScene*', (route) => route.abort());
+  const item = roomA.exhibits[1];
+  await page.goto(`/tour?room=sculpture&exhibit=${item.id}`);
+  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(page.getByRole('link', { name: 'Tiếp tục đọc trong giao diện 2D', exact: true }))
+    .toHaveAttribute('href', `/collection/sculpture/exhibits/${item.id}`);
+  await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${item.id}`);
+});
+
 test('[F04] missing WebGL cancels pending models and focuses collection after deliberate navigation', async ({ page }) => {
   const checksum = 'a'.repeat(64);
   const item = roomA.exhibits[0];
