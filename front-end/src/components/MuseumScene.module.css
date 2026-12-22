@@ -105,7 +105,7 @@
 /* Mobile: tool panels (search, guided tour, catalogue, hotspots) collapse behind one toggle so
    they do not cover the scene. A running/paused guided tour and an open search stay visible. */
 .toolsToggle { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
   .toolsToggle { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; color: var(--hud-ink); background: var(--hud-glass); border: 1px solid var(--hud-stroke); border-radius: 8px; cursor: pointer; }
   .toolsToggle[aria-expanded='true'] { background: #306650; border-color: #e4c995; }
   .toolsToggle:focus-visible { outline: 2px solid #9df6dd; outline-offset: 2px; }
@@ -115,3 +115,21 @@
   .wayfinding[data-tools-open='false'] > :not(.toolsToggle):not(:global(section[data-status='running'])):not(:global(section[data-status='paused'])):not(:global([data-search-open='true'])) { display: none; }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) { .toolsChevron { transition: none; } }
+
+/* Điện thoại: nút tròn; ẩn nút "Tập trung" khi chưa chọn hiện vật và dòng trạng thái khi mọi mô hình đã tải xong. */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .immersive .toolbar > button, .immersive .moreControls summary, .wayfinding summary, .wayfinding > section > button:first-child, .toolsToggle { width: 44px; border-radius: 50%; box-shadow: none; }
+  .immersive .toolbar > button:not([aria-label]) { width: auto; border-radius: 999px; }
+  .immersive .toolbar > button[aria-label]:nth-of-type(2):disabled { display: none; }
+  .immersive .modelStatus:has([data-ready='true']):not(:has(button)) { opacity: 0; transition: opacity .6s ease 1.5s; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .immersive .toolbar { right: calc(max(var(--hud-gap), env(safe-area-inset-right)) + 50px); }
+  .wayfinding { left: max(var(--hud-gap), env(safe-area-inset-left)); }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: 0; max-height: calc(100dvh - var(--hud-top) - 64px); }
+}
+/* Khung chi tiết đang mở (nằm ngang): bỏ ghi chú và tiến độ tải ở cùng chỗ; lỗi tải mô hình dời sang trái khung. */
+@media (pointer: coarse) and (max-height: 500px) {
+  :global([data-immersive-tour]:has([data-exhibit-detail-title])) :is(.illustrationNote, .modelStatus:not(:has(button))) { display: none; }
+  :global([data-immersive-tour]:has([data-exhibit-detail-title])) .modelStatus:has(button) { right: calc(min(300px, 36vw) + 24px); bottom: 68px; }
+}

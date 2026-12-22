@@ -47,3 +47,12 @@
   .immersive:has(.joystick) .height { bottom: calc(var(--stick-bottom) + 104px); left: var(--stick-left); }
   .immersive:has(.joystick) .help { bottom: calc(var(--stick-bottom) + 104px); left: calc(var(--stick-left) + 106px); }
 }
+
+/* Điện thoại nằm ngang: nút nâng/hạ xếp dọc sát cần điều khiển; hướng dẫn lên góc trên trái. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .immersive .joystick { border-width: 1px; }
+  .height button { width: 44px; min-width: 44px; height: 44px; border-radius: 50%; }
+  .immersive:has(.joystick) .height { flex-direction: column; gap: 8px; bottom: calc(var(--stick-bottom) + 1px); left: calc(var(--stick-left) + 108px); }
+  .immersive:has(.joystick) .help { top: calc(var(--hud-top) + 52px); bottom: auto; left: var(--hud-gap); }
+  .immersive .help { border-radius: 22px; }
+}

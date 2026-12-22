@@ -94,3 +94,11 @@
     bottom: 274px; max-height: calc(100dvh - 434px);
   }
 }
+
+/* Điện thoại nằm ngang: chi tiết là cột hẹp bên phải, trên sơ đồ, để hiện vật ở giữa màn hình không bị che. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .immersiveDetail, .guidedDetail { top: calc(var(--hud-top) + 54px); right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 82px); left: auto; width: min(300px, 36vw); height: auto; }
+  /* Chọn phòng nằm cạnh nút công cụ; nhường chỗ khi hàng công cụ, ô tìm kiếm hoặc chuyến tham quan đang mở. */
+  .immersiveRoomSelect { left: calc(max(var(--hud-gap), env(safe-area-inset-left)) + 50px); border-radius: 50%; }
+  :global([data-immersive-tour]:has([data-tools-open='true'], [data-search-open='true'], section[data-status='running'], section[data-status='paused'])) .immersiveRoomSelect { visibility: hidden; }
+}

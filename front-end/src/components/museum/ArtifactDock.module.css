@@ -40,3 +40,22 @@
   .dockWrap[data-overflow] .arrow { display: grid; flex-basis: 32px; padding: 0; }
   .btn { min-height: 62px; }
 }
+
+/* Điện thoại nằm ngang: dải chip một hàng, vuốt ngang; nằm giữa cụm di chuyển và sơ đồ. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .dockWrap {
+    left: calc(max(10px, env(safe-area-inset-left)) + 164px); right: calc(max(12px, env(safe-area-inset-right)) + 82px); bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto; max-width: none; transform: none; border: 0; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .dockWrap[data-overflow] .arrow { display: none; }
+  .dock { gap: 6px; padding-right: 28px; scroll-snap-type: x proximity; }
+  .item { flex: 0 0 auto; }
+  .item + .item { border-left: 0; }
+  .btn { display: flex; gap: 8px; width: auto; max-width: 176px; height: 44px; min-height: 44px; padding: 4px 14px 4px 5px; border-radius: 999px; background: var(--hud-glass); }
+  .btn[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px #ffe2a2; }
+  .num { display: none; }
+  .thumb { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+  .thumb img { width: 100%; object-fit: cover; }
+  .name { font-size: 11px; line-height: 1.2; text-align: left; }
+}
