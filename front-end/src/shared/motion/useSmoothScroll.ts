@@ -16,6 +16,12 @@ export function jumpTo(top: number) {
   else window.scrollTo({ top, behavior: 'instant' });
 }
 
+/** Cuộn mượt về đầu trang; khi người dùng chọn giảm chuyển động (không có Lenis) thì nhảy thẳng. */
+export function glideToTop() {
+  if (active) active.scrollTo(0, { duration: 1.2, force: true });
+  else jumpTo(0);
+}
+
 /**
  * Cuộn trang có quán tính (con lăn chuột, bàn di chuột): trang trôi tiếp rồi chậm dần thay vì giật theo từng nấc.
  * Cảm ứng giữ cuộn gốc của thiết bị (vốn đã có quán tính). Tắt khi người dùng chọn giảm chuyển động.

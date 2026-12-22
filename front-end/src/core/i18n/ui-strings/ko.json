@@ -166,6 +166,7 @@
   "ui.favorite.aria": "{name} 즐겨찾기",
   "ui.footer.accessibility": "✦ WCAG 2.2 AA 접근성 준수",
   "ui.footer.admin": "관리자 포털",
+  "ui.footer.back-to-top": "맨 위로",
   "ui.footer.collection": "2D 컬렉션",
   "ui.footer.copyright": "© 2026 Aura Museum · 디지털 박물관 프로젝트 · ailabs26 팀",
   "ui.footer.design": "Aura Design System 2.0 기반 디자인",

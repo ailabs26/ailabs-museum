@@ -1512,6 +1512,18 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.footer.back-to-top",
+    context: "Nút cuối chân trang, cuộn về đầu trang",
+    values: {
+      vi: "Lên đầu trang",
+      en: "Back to top",
+      fr: "Haut de page",
+      zh: "返回顶部",
+      ko: "맨 위로",
+      ja: "ページの先頭へ",
+    },
+  },
+  {
     namespace: "ui.footer.copyright",
     context: "Chân trang",
     values: {

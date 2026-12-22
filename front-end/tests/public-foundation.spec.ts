@@ -202,6 +202,39 @@ test('footer links open the next page at the top and Back restores the old posit
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
+test('floating back-to-top arrow appears after scrolling, sits opposite the assistant and returns to the top', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.route('**/api/public/ai/status', (route) => route.fulfill({ json: envelope({ enabled: true }) }));
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  const button = page.getByRole('button', { name: 'Lên đầu trang' });
+  const launcher = page.locator('[data-ai-launcher]');
+  await expect(launcher).toBeVisible();
+  await expect(button).toBeHidden();
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Nội dung lười tải làm trang dài thêm: cuộn lại cho tới khi chạm đáy thật.
+    await expect.poll(() => page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      return document.documentElement.scrollHeight - innerHeight - scrollY;
+    })).toBeLessThan(2);
+    await expect(button).toBeVisible();
+    // Mũi tên ở góc trái, nút trợ lý ở góc phải; hàng cuối trang nằm trên cả hai.
+    await expect.poll(async () => (await button.boundingBox())!.y + 48).toBe(900 - 16);
+    const arrow = (await button.boundingBox())!, assistant = (await launcher.boundingBox())!;
+    expect(arrow.x).toBe(16);
+    expect(arrow.x + arrow.width).toBeLessThan(assistant.x);
+    const lastRow = (await footer.getByRole('link', { name: 'Cổng Quản trị viên' }).boundingBox())!;
+    expect(lastRow.y + lastRow.height, `${width}px`).toBeLessThanOrEqual(Math.min(arrow.y, assistant.y));
+    if (process.env.PUBLIC_FOUNDATION_CAPTURE) await page.screenshot({ path: `test-results/back-to-top-${width}.png` });
+    await button.click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.locator('#public-content')).toBeFocused();
+    await expect(button).toBeHidden();
+  }
+});
+
 test('footer gallery hangs published images only once the footer is reached', async ({ page }) => {
   const requests = await installMuseumApi(page);
   const url = 'https://media.example/tile.svg';

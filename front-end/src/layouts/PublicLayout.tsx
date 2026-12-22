@@ -1,6 +1,6 @@
 import { Burger, Drawer, NativeSelect, type NativeSelectProps, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconCube, IconShieldLock } from '@tabler/icons-react';
+import { IconArrowUp, IconCube, IconShieldLock, IconWorld } from '@tabler/icons-react';
 import { Suspense, useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { PublicLocaleProvider, usePublicLocale } from '@/core/i18n/public-locale';
@@ -19,7 +19,7 @@ import classes from './PublicLayout.module.css';
 import { usePageDescription } from '@/hooks/usePageTitle';
 import { useScrollReveal } from '@/shared/motion/useScrollReveal';
 import { BrandMark } from '@/shared/components/layout/BrandMark';
-import { jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
+import { glideToTop, jumpTo, useSmoothScroll } from '@/shared/motion/useSmoothScroll';
 import { CustomCursor } from '@/shared/motion/CustomCursor';
 
 const NAV = [
@@ -30,7 +30,7 @@ const NAV = [
 ];
 
 /** Ô chọn ngôn ngữ dạng native: dùng được bàn phím và trình đọc màn hình sẵn. */
-function LanguageSelect(props: Pick<NativeSelectProps, 'visibleFrom'>) {
+function LanguageSelect(props: Pick<NativeSelectProps, 'visibleFrom' | 'leftSection'>) {
   const { locale, setLocale, t } = usePublicLocale();
   return (
     <NativeSelect {...props} className={classes.languageSelect} size="xs" aria-label={t('ui.language.label', 'Ngôn ngữ')} value={locale}
@@ -40,6 +40,12 @@ function LanguageSelect(props: Pick<NativeSelectProps, 'visibleFrom'>) {
 }
 
 const scrollToTop = () => jumpTo(0);
+
+/** Nút mũi tên nổi: cuộn lên và đưa focus về nội dung chính, để phím Tab đi tiếp từ đầu trang. */
+const backToTop = () => {
+  glideToTop();
+  document.getElementById('public-content')?.focus({ preventScroll: true });
+};
 
 /**
  * Sang trang khác thì bắt đầu từ đỉnh. Back/Forward giữ vị trí cũ do trình duyệt trả lại;
@@ -78,6 +84,7 @@ function PublicLayoutContent() {
   };
   usePageDescription();
   const scrolled = useScrolled();
+  const farDown = useScrolled(400);
   // Trang chủ và trang hiện vật: header trong suốt nằm đè lên ảnh, chuyển sang kính mờ khi bắt đầu cuộn.
   const isHome = location.pathname === '/';
   const headerState = isHome && !scrolled ? classes.headerOverlay : scrolled ? classes.headerScrolled : '';
@@ -134,8 +141,10 @@ function PublicLayoutContent() {
                 {t(item.key, item.label)}
               </NavLink>
             ))}
-            <LanguageSelect />
-            <ThemeToggle className={classes.drawerThemeToggle} />
+            <div className={classes.drawerSettings}>
+              <LanguageSelect leftSection={<IconWorld size={20} stroke={1.5} aria-hidden="true" />} />
+              <ThemeToggle className={classes.drawerThemeToggle} />
+            </div>
           </Stack>
         </nav>
       </Drawer>
@@ -168,6 +177,10 @@ function PublicLayoutContent() {
           </nav>
         </div>
       </footer>
+      <button type="button" className={classes.backToTop} data-visible={farDown || undefined} onClick={backToTop}
+        aria-label={t('ui.footer.back-to-top', 'Lên đầu trang')} title={t('ui.footer.back-to-top', 'Lên đầu trang')}>
+        <IconArrowUp size={22} stroke={1.75} aria-hidden="true" />
+      </button>
       {/* Trợ lý AI: ẩn ở tour 3D để không che khung WebXR. */}
       {!is3dRoute && <AskAssistant />}
     </div>

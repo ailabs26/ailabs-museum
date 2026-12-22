@@ -166,6 +166,7 @@
   "ui.favorite.aria": "{name}をお気に入りに追加",
   "ui.footer.accessibility": "✦ WCAG 2.2 AAのアクセシビリティに対応",
   "ui.footer.admin": "管理者ポータル",
+  "ui.footer.back-to-top": "ページの先頭へ",
   "ui.footer.collection": "2Dコレクション",
   "ui.footer.copyright": "© 2026 Aura Museum · デジタルミュージアムプロジェクト · ailabs26チーム",
   "ui.footer.design": "Aura Design System 2.0で設計",
