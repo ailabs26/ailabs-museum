@@ -16,12 +16,24 @@ config.resolver.assetExts = Array.from(
   new Set([...(config.resolver.assetExts ?? []), ...extraAssetExts]),
 );
 
-// Quay màn hình web của Sentry: app không dùng (MOB-E11-03). Tùy chọn includeWebReplay của SDK 6.10 không có
-// tác dụng vì so tên gói cũ `@sentry/replay`.
+// Phần chỉ dành cho web của Sentry, app không dùng (MOB-E11-03): quay màn hình và widget góp ý.
+// Tùy chọn includeWebReplay của SDK 6.10 không có tác dụng vì so tên gói cũ `@sentry/replay`.
+const SENTRY_WEB_ONLY = /^@sentry-internal\/(replay|replay-canvas|feedback)$/;
+// Hai file này gọi `@sentry-internal/feedback` ngay khi nạp, nên phải bỏ cùng nó.
+const SENTRY_FEEDBACK_ENTRY = /^\.\/feedback(Async|Sync)\.js$/;
+const SENTRY_BROWSER_DIR = /[\\/]@sentry[\\/]browser[\\/]/;
+
 const upstreamResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (/^@sentry-internal\/replay(-canvas)?$/.test(moduleName)) return { type: 'empty' };
-  return (upstreamResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+  if (
+    SENTRY_WEB_ONLY.test(moduleName) ||
+    (SENTRY_FEEDBACK_ENTRY.test(moduleName) && SENTRY_BROWSER_DIR.test(context.originModulePath))
+  ) {
+    return { type: 'empty' };
+  }
+  // @expo/metro-runtime nạp hai bản build của cùng một polyfill; bản chính đã export đủ các lớp của bản kia.
+  const name = moduleName === 'web-streams-polyfill/ponyfill/es6' ? 'web-streams-polyfill' : moduleName;
+  return (upstreamResolveRequest ?? context.resolveRequest)(context, name, platform);
 };
 
 module.exports = config;
