@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { ApiException } from '@/core/api/api-error';
+import { analytics } from '@/core/observability/analytics';
 import { fetchExhibitLocation } from '@/features/navigation/exhibit-location-api';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
 import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
@@ -82,6 +83,38 @@ it('uses the scoped detail surface without reserving space for the existing Stac
   expect(screen.UNSAFE_getByType(CatalogueSurface).props.edges).toEqual(['bottom', 'left', 'right']);
   expect(screen.getByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
+});
+
+it('ghi một lượt xem trang 2D khi có nội dung, làm mới dữ liệu không tính thêm', async () => {
+  const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+  try {
+    let resolve!: (value: PublicRoomPayload) => void;
+    jest.mocked(publicRoomApi.detail).mockReturnValue(new Promise((done) => { resolve = done; }));
+    const { client, wrap } = setup(false);
+    render(wrap(<ExhibitDetailScreen />));
+    expect(track).not.toHaveBeenCalled();
+    await act(async () => resolve(room));
+    expect(await screen.findByRole('header', { name: 'Bình gốm' })).toBeOnTheScreen();
+    act(() => {
+      client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [{ ...exhibit, name: 'Bình gốm mới' }] });
+    });
+    expect(await screen.findByRole('header', { name: 'Bình gốm mới' })).toBeOnTheScreen();
+    expect(track.mock.calls).toEqual([['exhibit_view', { exhibitId, mode: 'detail' }]]);
+  } finally {
+    track.mockRestore();
+  }
+});
+
+it('không ghi lượt xem khi hiện vật không có trong phòng', () => {
+  const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+  try {
+    const { client, wrap } = setup();
+    client.setQueryData(roomKeys.detail('gom'), { ...room, exhibits: [] });
+    render(wrap(<ExhibitDetailScreen />));
+    expect(track).not.toHaveBeenCalled();
+  } finally {
+    track.mockRestore();
+  }
 });
 
 it('uses the cached room context for the legacy roomSlug parameter', () => {
