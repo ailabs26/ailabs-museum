@@ -1,12 +1,12 @@
 
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Ionicons } from './ionicons';
 import { VisitorIcon } from './VisitorIcon';
 
-jest.mock('@expo/vector-icons/Ionicons', () => {
+jest.mock('./ionicons', () => {
   const { Text } = jest.requireActual('react-native');
-  return Object.assign(({ name }: { name: string }) => <Text>{name}</Text>, { loadFont: jest.fn() });
+  return { Ionicons: Object.assign(({ name }: { name: string }) => <Text>{name}</Text>, { loadFont: jest.fn() }) };
 });
 
 it('loads the local font once and leaves labels visible before it is ready', async () => {
