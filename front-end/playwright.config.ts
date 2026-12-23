@@ -12,6 +12,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   globalSetup: './tests/global-setup.ts',
+  // Software WebGL on CI can drop below one frame per second, and loading a room takes
+  // up to 10 s there. The 5 s default was measured passing with only 0.2 s to spare.
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     browserName: 'chromium',

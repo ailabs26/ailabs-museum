@@ -10,6 +10,7 @@ import { AppModule } from './app.module';
 import { TrustProxy } from './config/app.config';
 import { PermissionDeniedFilter } from './modules/audit/filters/permission-denied.filter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { scopedJsonParser } from './common/middleware/scoped-json-parser.middleware';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { SECURITY_HEADERS } from './common/security/security-headers';
 import { MEDIA_DELIVERY_ROUTE } from './modules/media/controllers/media-delivery.controller';
@@ -31,11 +32,18 @@ async function bootstrap() {
     exclude: [{ path: MEDIA_DELIVERY_ROUTE, method: RequestMethod.GET }],
   });
 
+  // Nội dung bài viết (JSON của trình soạn thảo) có thể vượt 100KB mặc định của Express. Chỉ nâng giới hạn cho
+  // đường dẫn lưu bài; parser này chạy trước parser mặc định của Nest nên các API khác giữ nguyên 100KB.
+  // Không gắn thẳng express.json() ở đây: Nest sẽ tưởng đã có parser toàn cục và các API khác nhận body rỗng.
+  app.use(`/${config.getOrThrow<string>('app.apiPrefix').replace(/^\/+|\/+$/g, '')}/posts`, scopedJsonParser({ limit: '1mb' }));
+
   // Đọc refresh token từ httpOnly cookie (AuthController).
   app.use(cookieParser());
 
+  const frontendOrigin = config.getOrThrow<string>('app.frontendOrigin');
+  const mobileWebOrigin = config.get<string>('MOBILE_WEB_ORIGIN')?.trim();
   app.enableCors({
-    origin: config.getOrThrow<string>('app.frontendOrigin'),
+    origin: mobileWebOrigin ? [frontendOrigin, mobileWebOrigin] : frontendOrigin,
     credentials: true,
     // Không thuộc header CORS mặc định nên phải mở: Retry-After để FE báo đúng số giây chờ khi bị 429,
     // Content-Disposition để FE lấy tên file khi tải xuống (xuất CSV nhật ký).
@@ -52,7 +60,9 @@ async function bootstrap() {
 
   // Swagger tại /api/docs, có ô nhập Bearer token. Cấu hình dùng chung với
   // script xuất spec tĩnh (xem src/config/swagger.config.ts).
-  SwaggerModule.setup(OPENAPI_DOCS_PATH, app, SwaggerModule.createDocument(app, buildOpenApiConfig()));
+  if (process.env.NODE_ENV !== 'production') {
+    SwaggerModule.setup(OPENAPI_DOCS_PATH, app, SwaggerModule.createDocument(app, buildOpenApiConfig()));
+  }
 
   // Nhận SIGTERM/SIGINT khi deploy hoặc restart: dừng cron, đóng kết nối DB rồi mới thoát.
   app.enableShutdownHooks();

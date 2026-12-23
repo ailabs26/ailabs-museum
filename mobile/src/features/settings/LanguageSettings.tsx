@@ -1,23 +1,19 @@
-import { Pressable, Text, View } from 'react-native';
-import { useI18n } from '@/core/i18n/I18nProvider';
-import { LOCALES } from '@/core/i18n/locales';
-import { useTheme } from '@/theme/ThemeProvider';
 
-/**
- * Mục "Ngôn ngữ" trong Cài đặt (MOB-E10-02): chọn 1 trong 6 ngôn ngữ, áp dụng ngay không cần
- * khởi động lại. Nhóm radio để VoiceOver/TalkBack đọc "đã chọn".
- */
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { VisitorIcon } from '@/components/ui/VisitorIcon';
+import { useI18n } from '@/core/i18n/I18nProvider';
+import { toBcp47 } from '@/core/i18n/format';
+import { LOCALES, type AppLocale } from '@/core/i18n/locales';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+
 export function LanguageSettings() {
-  const theme = useTheme();
-  const { locale, setLocale, t } = useI18n();
+  const theme = useCatalogueTheme();
+  const { locale, setLocale } = useI18n();
+  const [focused, setFocused] = useState<AppLocale | null>(null);
+
   return (
-    <View style={{ gap: theme.spacing.xs }} accessibilityRole="radiogroup">
-      <Text
-        accessibilityRole="header"
-        style={{ color: theme.colors.text, fontSize: theme.fontSize.md, fontWeight: '700' }}
-      >
-        {t('ui.mobile.settings.language', 'Ngôn ngữ')}
-      </Text>
+    <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
       {LOCALES.map((item) => {
         const selected = item.code === locale;
         return (
@@ -26,21 +22,27 @@ export function LanguageSettings() {
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             accessibilityLabel={item.label}
-            onPress={() => setLocale(item.code)}
+            accessibilityLanguage={toBcp47(item.code)}
+            onPress={() => { if (!selected) setLocale(item.code); }}
+            onFocus={() => setFocused(item.code)}
+            onBlur={() => setFocused(null)}
             style={{
-              minHeight: 44,
-              justifyContent: 'center',
-              paddingHorizontal: theme.spacing.md,
-              borderRadius: theme.radius.md,
-              borderWidth: 1,
-              borderColor: selected ? theme.colors.primary : theme.colors.border,
-              backgroundColor: theme.colors.surface,
+              minHeight: 48,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: 10,
+              borderWidth: 2,
+              borderColor: focused === item.code ? theme.focus : selected ? theme.action : theme.border,
+              backgroundColor: selected ? theme.sand : theme.paper,
             }}
           >
-            <Text style={{ color: theme.colors.text, fontWeight: selected ? '700' : '400' }}>
-              {selected ? '✓ ' : ''}
+            <Text style={{ flex: 1, color: theme.ink, fontSize: 16, fontWeight: selected ? '700' : '400' }}>
               {item.label}
             </Text>
+            {selected ? <VisitorIcon name="checkmark" color={theme.action} size={20} /> : null}
           </Pressable>
         );
       })}

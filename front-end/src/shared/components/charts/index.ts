@@ -1,4 +1,11 @@
 export { ChartCard } from './ChartCard';
 export type { ChartCardProps } from './ChartCard';
-export { baseChartOptions } from './chart-theme';
+export { BarChart } from './BarChart';
+export type { BarChartProps, BarDatum } from './BarChart';
+export { ComboChart } from './ComboChart';
+export type { ComboChartProps, ComboSeries } from './ComboChart';
+export { DonutChart } from './DonutChart';
+export type { DonutSlice } from './DonutChart';
+export { Sparkline } from './Sparkline';
+export { chartInk, niceTicks } from './chart-theme';
 export { categorical, reportStatusColor, CATEGORICAL_LIGHT, CATEGORICAL_DARK } from './palette';

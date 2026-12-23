@@ -154,6 +154,19 @@ describe('museumCollision — chống xuyên tường/hiện vật & tìm đư�
     }
   });
 
+  it('cả Đến gần và hotspot rời bục ở cùng một điểm trước khi hạ độ cao', () => {
+    const displays = [centerDisplay];
+    const colliders = getGalleryColliders(displays);
+    const above: Vec3Tuple = [0, 4.2, 0];
+    const view: MuseumCameraView = { position: [4, 2.25, 0], target: [0, 2, 0] };
+    const exhibit = planExhibitFocusRoute(above, centerDisplay, displays);
+    const hotspot = planHotspotFocusRoute(above, view, colliders);
+    const exit = exhibit!.path[0]!;
+    expect(hotspot!.path[0]).toEqual(exit);
+    expect(isNavigationPositionSafe(exit.x, exit.y, ROOM, colliders)).toBe(true);
+    expect(planExhibitFocusRoute([0, 2, 0], centerDisplay, displays)).toBeNull();
+  });
+
   it('giữ nguyên đích ngắm hiện vật của nút Đến gần cho quỹ đạo không bị chắn', () => {
     const route = planExhibitFocusRoute(INITIAL_CAMERA_POSITION, centerDisplay, [centerDisplay])!;
     expect(route.target).toEqual([0, 2.16, 0]);

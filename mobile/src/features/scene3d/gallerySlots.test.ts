@@ -146,6 +146,7 @@ describe('gallerySlots — đồng bộ 1:1 với Gallery Template V1 của web 
 
     const mappedEn = mapRoomDisplays(payload, 'en');
     expect(mappedEn.map((d) => d.id)).toEqual(['ex-1', 'ex-2']);
+    expect(mappedEn.map((d) => d.displayOrder)).toEqual([1, 2]);
     expect(mappedEn[0]?.title).toBe('Ngoc Lu Bronze Drum');
     expect(mappedEn[0]?.position).toEqual([0, 0, -2]);
     expect(mappedEn[0]?.hotspots?.map((h) => h.id)).toEqual(['h1', 'h2']);
@@ -153,5 +154,50 @@ describe('gallerySlots — đồng bộ 1:1 với Gallery Template V1 của web 
     expect(mappedEn[1]?.title).toBe('Bình gốm cổ');
     expect(mappedEn[1]?.shape).toBe('cube');
     expect(mappedEn[1]?.position).toEqual([-4.3, 0, -4.2]);
+  });
+
+  it('mapRoomDisplays bảo toàn displayOrder không tuần tự và tie-break theo id khi trùng thứ tự (MOB-E8-02)', () => {
+    const payload: PublicRoomPayload = {
+      id: 'room-cms-order',
+      slug: 'cms-order',
+      name: 'Phòng Thứ Tự CMS',
+      description: null,
+      exhibits: [
+        {
+          id: 'ex-c',
+          roomId: 'room-cms-order',
+          displayOrder: 10,
+          name: 'C',
+          description: '',
+          placeholderShape: 'box',
+          placeholderColor: '#111111',
+        },
+        {
+          id: 'ex-a',
+          roomId: 'room-cms-order',
+          displayOrder: 10,
+          name: 'A',
+          description: '',
+          placeholderShape: 'sphere',
+          placeholderColor: '#222222',
+        },
+        {
+          id: 'ex-first',
+          roomId: 'room-cms-order',
+          displayOrder: 3,
+          name: 'First',
+          description: '',
+          placeholderShape: 'cone',
+          placeholderColor: '#333333',
+        },
+      ],
+    };
+
+    const displays = mapRoomDisplays(payload, 'vi');
+    expect(displays.map((d) => ({ id: d.id, displayOrder: d.displayOrder }))).toEqual([
+      { id: 'ex-first', displayOrder: 3 },
+      { id: 'ex-a', displayOrder: 10 },
+      { id: 'ex-c', displayOrder: 10 },
+    ]);
   });
 });

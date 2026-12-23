@@ -2,6 +2,13 @@
  * Chuỗi giao diện trang Client, nạp vào bảng `translations` (loại `ui`). `vi` phải trùng chữ dự phòng trong `t()` ở
  * front-end; `public-ui-strings.spec.ts` kiểm tra điều này. Bản dịch là bản nháp, Admin sửa tiếp ở /admin/translations.
  */
+import { MOBILE_LUXURY_UI_STRINGS } from './public-ui-strings.mobile-luxury';
+import { NEWSLETTER_UI_STRINGS } from './public-ui-strings.newsletter';
+import { AI_UI_STRINGS } from './public-ui-strings.ai';
+import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
+import { HOME_GALLERY_UI_STRINGS } from './public-ui-strings.home';
+import { TOUR_UI_STRINGS } from './public-ui-strings.tour';
+
 export interface PublicUiString {
   namespace: string;
   context: string;
@@ -9,6 +16,1297 @@ export interface PublicUiString {
 }
 
 export const PUBLIC_UI_STRINGS: PublicUiString[] = [
+  {
+    namespace: "ui.mobile.links.target-invalid",
+    context: "Cảnh báo khi liên kết phòng trên ứng dụng chọn hiện vật hoặc điểm thông tin không công khai trong phòng này",
+    values: {
+      vi: "Không tìm thấy hiện vật hoặc điểm thông tin được liên kết trong phòng này.",
+      en: "The linked exhibit or point of interest was not found in this room.",
+      fr: "L’objet ou le point d’intérêt du lien est introuvable dans cette salle.",
+      zh: "在此展厅中找不到链接指向的展品或信息点。",
+      ko: "이 전시실에서 링크에 해당하는 전시품 또는 정보 지점을 찾을 수 없습니다.",
+      ja: "リンク先の展示品または解説ポイントがこの展示室に見つかりません。",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.invalid",
+    context: "Thông báo khi liên kết trong ứng dụng Mobile không hợp lệ",
+    values: {
+      vi: "Liên kết không hợp lệ",
+      en: "Invalid link",
+      fr: "Lien non valide",
+      zh: "链接无效",
+      ko: "잘못된 링크",
+      ja: "無効なリンク",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.location-loading",
+    context: "Thông báo khi đang tìm phòng trưng bày của hiện vật từ liên kết Mobile",
+    values: {
+      vi: "Đang tìm phòng trưng bày…",
+      en: "Finding the gallery…",
+      fr: "Recherche de la salle d’exposition…",
+      zh: "正在查找展厅…",
+      ko: "전시실을 찾는 중…",
+      ja: "展示室を検索中…",
+    },
+  },
+  {
+    namespace: "ui.mobile.links.location-error",
+    context: "Thông báo khi không xác định được phòng trưng bày từ liên kết Mobile",
+    values: {
+      vi: "Không xác định được phòng trưng bày",
+      en: "Could not find the gallery",
+      fr: "Impossible de trouver la salle d’exposition",
+      zh: "无法找到展厅",
+      ko: "전시실을 찾지 못했습니다",
+      ja: "展示室を見つけられませんでした",
+    },
+  },
+  {
+    namespace: "ui.page.loading",
+    context: "Nhãn trợ năng khi đang tải mã của trang Client (lazy load)",
+    values: {
+      vi: "Đang tải trang",
+      en: "Loading page",
+      fr: "Chargement de la page",
+      zh: "正在加载页面",
+      ko: "페이지를 불러오는 중",
+      ja: "ページを読み込み中",
+    },
+  },
+  {
+    "namespace": "ui.mobile.settings.about",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giới thiệu",
+      "en": "About",
+      "fr": "À propos",
+      "zh": "关于",
+      "ko": "앱 정보",
+      "ja": "アプリについて"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.unknown",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xác định",
+      "en": "Unknown",
+      "fr": "Inconnue",
+      "zh": "未知",
+      "ko": "알 수 없음",
+      "ja": "不明"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.version",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Phiên bản {version}",
+      "en": "Version {version}",
+      "fr": "Version {version}",
+      "zh": "版本 {version}",
+      "ko": "버전 {version}",
+      "ja": "バージョン {version}"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.development",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Môi trường phát triển",
+      "en": "Development environment",
+      "fr": "Environnement de développement",
+      "zh": "开发环境",
+      "ko": "개발 환경",
+      "ja": "開発環境"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.appearance",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giao diện",
+      "en": "Appearance",
+      "fr": "Apparence",
+      "zh": "外观",
+      "ko": "화면 모드",
+      "ja": "外観"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.accessibility",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Trợ năng",
+      "en": "Accessibility",
+      "fr": "Accessibilité",
+      "zh": "无障碍",
+      "ko": "접근성",
+      "ja": "アクセシビリティ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.system",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Theo hệ thống",
+      "en": "Follows system settings",
+      "fr": "Selon les réglages système",
+      "zh": "跟随系统",
+      "ko": "시스템 설정 따름",
+      "ja": "システム設定に従う"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.dark",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tối",
+      "en": "Dark",
+      "fr": "Sombre",
+      "zh": "深色",
+      "ko": "어둡게",
+      "ja": "ダーク"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.light",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Sáng",
+      "en": "Light",
+      "fr": "Clair",
+      "zh": "浅色",
+      "ko": "밝게",
+      "ja": "ライト"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Giảm chuyển động",
+      "en": "Reduce motion",
+      "fr": "Réduire les animations",
+      "zh": "减少动态效果",
+      "ko": "동작 줄이기",
+      "ja": "視差効果を減らす"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.on",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bật",
+      "en": "On",
+      "fr": "Activé",
+      "zh": "已开启",
+      "ko": "켜짐",
+      "ja": "オン"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.motion.off",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Tắt",
+      "en": "Off",
+      "fr": "Désactivé",
+      "zh": "已关闭",
+      "ko": "꺼짐",
+      "ja": "オフ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.models",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Mô hình 3D",
+      "en": "3D models",
+      "fr": "Modèles 3D",
+      "zh": "3D 模型",
+      "ko": "3D 모델",
+      "ja": "3Dモデル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.audio",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Thuyết minh âm thanh",
+      "en": "Audio guides",
+      "fr": "Audioguides",
+      "zh": "语音导览",
+      "ko": "오디오 가이드",
+      "ja": "音声ガイド"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.images",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hình ảnh",
+      "en": "Images",
+      "fr": "Images",
+      "zh": "图片",
+      "ko": "이미지",
+      "ja": "画像"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.catalogue",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Nội dung xem offline",
+      "en": "Offline content",
+      "fr": "Contenu hors ligne",
+      "zh": "离线内容",
+      "ko": "오프라인 콘텐츠",
+      "ja": "オフラインコンテンツ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.all",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "tất cả",
+      "en": "all cache entries",
+      "fr": "tout le cache",
+      "zh": "全部缓存",
+      "ko": "모든 캐시",
+      "ja": "すべてのキャッシュ"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.unmeasured",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không đo được",
+      "en": "Size unavailable",
+      "fr": "Taille indisponible",
+      "zh": "无法测量大小",
+      "ko": "용량 확인 불가",
+      "ja": "容量を計測できません"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.count",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "{count} mục",
+      "en": "Items: {count}",
+      "fr": "Éléments : {count}",
+      "zh": "{count} 项",
+      "ko": "{count}개 항목",
+      "ja": "{count}件"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.prompt",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bạn muốn xóa {target}?",
+      "en": "Clear {target}?",
+      "fr": "Effacer : {target} ?",
+      "zh": "要清除{target}吗？",
+      "ko": "{target} 항목을 지울까요?",
+      "ja": "{target}を削除しますか？"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.cancel-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Hủy xóa {target}",
+      "en": "Cancel clearing {target}",
+      "fr": "Annuler l’effacement de {target}",
+      "zh": "取消清除{target}",
+      "ko": "{target} 지우기 취소",
+      "ja": "{target}の削除をキャンセル"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận",
+      "en": "Confirm",
+      "fr": "Confirmer",
+      "zh": "确认",
+      "ko": "확인",
+      "ja": "確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.confirm-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xác nhận xóa {target}",
+      "en": "Confirm clearing {target}",
+      "fr": "Confirmer l’effacement de {target}",
+      "zh": "确认清除{target}",
+      "ko": "{target} 지우기 확인",
+      "ja": "{target}の削除を確定"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear-target",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa {target}",
+      "en": "Clear {target}",
+      "fr": "Effacer : {target}",
+      "zh": "清除{target}",
+      "ko": "{target} 지우기",
+      "ja": "{target}を削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clear",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Xóa",
+      "en": "Clear",
+      "fr": "Effacer",
+      "zh": "清除",
+      "ko": "지우기",
+      "ja": "削除"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.clearing",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đang xóa bộ nhớ đệm…",
+      "en": "Clearing cache…",
+      "fr": "Effacement du cache…",
+      "zh": "正在清除缓存…",
+      "ko": "캐시 지우는 중…",
+      "ja": "キャッシュを削除しています…"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.failure",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Không xóa được: {groups}.",
+      "en": "Could not clear: {groups}.",
+      "fr": "Impossible d’effacer : {groups}.",
+      "zh": "无法清除：{groups}。",
+      "ko": "지우지 못한 항목: {groups}.",
+      "ja": "削除できませんでした：{groups}。"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage.success",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Đã xóa {target}.",
+      "en": "Cleared {target}.",
+      "fr": "Effacement terminé : {target}.",
+      "zh": "已清除{target}。",
+      "ko": "{target} 지우기를 완료했습니다.",
+      "ja": "{target}を削除しました。"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.language",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Ngôn ngữ",
+      "en": "Language",
+      "fr": "Langue",
+      "zh": "语言",
+      "ko": "언어",
+      "ja": "言語"
+    }
+  },
+  {
+    "namespace": "ui.mobile.settings.storage",
+    "context": "Cài đặt ứng dụng Mobile",
+    "values": {
+      "vi": "Bộ nhớ đệm",
+      "en": "Cache",
+      "fr": "Cache",
+      "zh": "缓存",
+      "ko": "캐시",
+      "ja": "キャッシュ"
+    }
+  },
+  {
+    namespace: "ui.mobile.search.loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tìm hiện vật…", en: "Searching exhibits…", fr: "Recherche d’objets…", zh: "正在搜索展品…", ko: "전시품을 검색하는 중…", ja: "展示品を検索中…" },
+  },
+  {
+    namespace: "ui.mobile.search.offline",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Cần kết nối mạng để tìm hiện vật.", en: "Connect to the internet to search exhibits.", fr: "Connectez-vous à Internet pour rechercher des objets.", zh: "请连接网络以搜索展品。", ko: "전시품을 검색하려면 인터넷에 연결하세요.", ja: "展示品を検索するにはインターネットに接続してください。" },
+  },
+  {
+    namespace: "ui.mobile.search.empty",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không có kết quả cho “{query}”", en: "No results for “{query}”", fr: "Aucun résultat pour « {query} »", zh: "未找到“{query}”的结果", ko: "“{query}”에 대한 결과가 없습니다", ja: "「{query}」の検索結果はありません" },
+  },
+  {
+    namespace: "ui.mobile.search.offline-cached",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang xem kết quả đã tải trong phiên này.", en: "Showing results loaded during this session.", fr: "Résultats chargés pendant cette session.", zh: "正在显示本次会话已加载的结果。", ko: "이번 세션에 불러온 결과를 표시합니다.", ja: "このセッションで読み込んだ結果を表示しています。" },
+  },
+  {
+    namespace: "ui.mobile.search.refresh-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Chưa cập nhật được kết quả đã tải.", en: "Could not refresh the loaded results.", fr: "Impossible d’actualiser les résultats chargés.", zh: "无法刷新已加载的结果。", ko: "불러온 결과를 새로 고칠 수 없습니다.", ja: "読み込み済みの結果を更新できませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.page-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được thêm hiện vật.", en: "Could not load more exhibits.", fr: "Impossible de charger d’autres objets.", zh: "无法加载更多展品。", ko: "전시품을 더 불러올 수 없습니다.", ja: "展示品を追加で読み込めませんでした。" },
+  },
+  {
+    namespace: "ui.mobile.search.rate-limit",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm quá nhanh. Vui lòng thử lại sau.", en: "Too many searches. Please try again later.", fr: "Trop de recherches. Réessayez plus tard.", zh: "搜索过于频繁，请稍后重试。", ko: "검색 요청이 너무 많습니다. 잠시 후 다시 시도하세요.", ja: "検索回数が多すぎます。しばらくしてから再試行してください。" },
+  },
+  {
+    namespace: "ui.mobile.search.load-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải thêm hiện vật", en: "Load more exhibits", fr: "Charger plus d’objets", zh: "加载更多展品", ko: "전시품 더 보기", ja: "展示品をもっと見る" },
+  },
+  {
+    namespace: "ui.mobile.search.loading-more",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải thêm hiện vật…", en: "Loading more exhibits…", fr: "Chargement d’autres objets…", zh: "正在加载更多展品…", ko: "전시품을 더 불러오는 중…", ja: "展示品を追加で読み込み中…" },
+  },
+  {
+    namespace: "ui.mobile.search.all-rooms",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tất cả phòng", en: "All rooms", fr: "Toutes les salles", zh: "所有展厅", ko: "모든 전시실", ja: "すべての展示室" },
+  },
+  {
+    namespace: "ui.mobile.search.room-filter",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Lọc theo phòng", en: "Filter by room", fr: "Filtrer par salle", zh: "按展厅筛选", ko: "전시실별로 필터링", ja: "展示室で絞り込む" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-loading",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Đang tải danh sách phòng…", en: "Loading rooms…", fr: "Chargement des salles…", zh: "正在加载展厅…", ko: "전시실을 불러오는 중…", ja: "展示室を読み込み中…" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được danh sách phòng", en: "Could not load rooms", fr: "Impossible de charger les salles", zh: "无法加载展厅", ko: "전시실을 불러올 수 없습니다", ja: "展示室を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.rooms-retry",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tải lại danh sách phòng", en: "Reload rooms", fr: "Recharger les salles", zh: "重新加载展厅", ko: "전시실 다시 불러오기", ja: "展示室を再読み込み" },
+  },
+  {
+    namespace: "ui.mobile.search.title",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Explorez le patrimoine", zh: "探索文化遗产", ko: "문화유산 탐방", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.search.input",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Tìm kiếm hiện vật", en: "Search exhibits", fr: "Rechercher des objets", zh: "搜索展品", ko: "전시품 검색", ja: "展示品を検索" },
+  },
+  {
+    namespace: "ui.mobile.search.clear",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Xóa từ khóa", en: "Clear search", fr: "Effacer la recherche", zh: "清除搜索词", ko: "검색어 지우기", ja: "検索語を消去" },
+  },
+  {
+    namespace: "ui.mobile.search.hint",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Nhập tên hoặc mô tả để tìm hiện vật.", en: "Enter a name or description to find exhibits.", fr: "Saisissez un nom ou une description pour trouver des objets.", zh: "输入名称或描述以查找展品。", ko: "이름이나 설명을 입력해 전시품을 찾아보세요.", ja: "名前や説明を入力して展示品を探せます。" },
+  },
+  {
+    namespace: "ui.mobile.search.error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không tải được kết quả tìm kiếm", en: "Could not load search results", fr: "Impossible de charger les résultats", zh: "无法加载搜索结果", ko: "검색 결과를 불러올 수 없습니다", ja: "検索結果を読み込めませんでした" },
+  },
+  {
+    namespace: "ui.mobile.search.destination-error",
+    context: "Tìm kiếm hiện vật trên Mobile",
+    values: { vi: "Không mở được hiện vật này", en: "Could not open this exhibit", fr: "Impossible d’ouvrir cet objet", zh: "无法打开此展品", ko: "이 전시품을 열 수 없습니다", ja: "この展示品を開けませんでした" },
+  },
+  {
+    namespace: "ui.mobile.detail.audio-progress",
+    context: "Nhãn trợ năng của thanh tiến độ thuyết minh Mobile",
+    values: {
+      vi: "Tiến độ thuyết minh",
+      en: "Narration progress",
+      fr: "Progression du commentaire audio",
+      zh: "语音讲解播放进度",
+      ko: "오디오 해설 재생 진행률",
+      ja: "音声解説の再生進行状況",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.offline",
+    context: "Thông báo khi bản thuyết minh Mobile cần kết nối mạng",
+    values: {
+      vi: "Cần kết nối mạng để nghe thuyết minh.",
+      en: "Connect to the internet to listen to the narration.",
+      fr: "Connectez-vous à Internet pour écouter le commentaire audio.",
+      zh: "请连接网络以收听语音讲解。",
+      ko: "오디오 해설을 들으려면 인터넷에 연결하세요.",
+      ja: "音声解説を聞くにはインターネットに接続してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Tải bản thu ({size}) để nghe offline",
+      en: "Download recording ({size}) for offline",
+      fr: "Télécharger l’enregistrement ({size}) pour hors ligne",
+      zh: "下载录音（{size}）以便离线收听",
+      ko: "오프라인 청취용 녹음 다운로드({size})",
+      ja: "録音（{size}）をオフライン用にダウンロード",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.downloading",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Đang tải bản thu {percent}% — Hủy",
+      en: "Downloading recording {percent}% — Cancel",
+      fr: "Téléchargement de l’enregistrement {percent} % — Annuler",
+      zh: "正在下载录音 {percent}% — 取消",
+      ko: "녹음 다운로드 중 {percent}% — 취소",
+      ja: "録音をダウンロード中 {percent}% — キャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-cancel-a11y",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Hủy tải bản thu",
+      en: "Cancel recording download",
+      fr: "Annuler le téléchargement de l’enregistrement",
+      zh: "取消下载录音",
+      ko: "녹음 다운로드 취소",
+      ja: "録音のダウンロードをキャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.downloaded",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Đã tải bản thu về máy, nghe được khi offline.",
+      en: "Recording downloaded — available offline.",
+      fr: "Enregistrement téléchargé — disponible hors ligne.",
+      zh: "录音已下载，可离线收听。",
+      ko: "녹음을 다운로드했습니다. 오프라인에서도 들을 수 있습니다.",
+      ja: "録音をダウンロードしました。オフラインでも聞けます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.not-downloaded",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Bản thu này chưa được tải về máy. Kết nối mạng để nghe hoặc tải về.",
+      en: "This recording isn’t downloaded. Connect to the internet to listen or download it.",
+      fr: "Cet enregistrement n’est pas téléchargé. Connectez-vous pour l’écouter ou le télécharger.",
+      zh: "此录音尚未下载。请联网后收听或下载。",
+      ko: "이 녹음은 아직 다운로드되지 않았습니다. 인터넷에 연결해 듣거나 다운로드하세요.",
+      ja: "この録音はまだダウンロードされていません。接続して再生またはダウンロードしてください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.network",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Mất kết nối khi tải bản thu. Thử lại khi có mạng.",
+      en: "The connection dropped while downloading. Try again when you’re online.",
+      fr: "La connexion a été perdue pendant le téléchargement. Réessayez une fois en ligne.",
+      zh: "下载录音时网络中断。请在联网后重试。",
+      ko: "다운로드 중 연결이 끊겼습니다. 온라인 상태에서 다시 시도하세요.",
+      ja: "ダウンロード中に接続が切れました。オンラインになってから再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.too-large",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Bản thu lớn hơn bộ nhớ đệm audio của ứng dụng.",
+      en: "This recording is larger than the app’s audio cache.",
+      fr: "Cet enregistrement dépasse la taille du cache audio de l’application.",
+      zh: "此录音超过应用的音频缓存容量。",
+      ko: "이 녹음은 앱의 오디오 캐시보다 큽니다.",
+      ja: "この録音はアプリの音声キャッシュより大きいです。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.server",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Máy chủ không trả được bản thu. Vui lòng thử lại sau.",
+      en: "The server couldn’t provide the recording. Please try again later.",
+      fr: "Le serveur n’a pas pu fournir l’enregistrement. Réessayez plus tard.",
+      zh: "服务器无法提供录音。请稍后重试。",
+      ko: "서버에서 녹음을 제공하지 못했습니다. 나중에 다시 시도하세요.",
+      ja: "サーバーが録音を提供できませんでした。後でもう一度お試しください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.invalid",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Tệp bản thu tải về không đúng. Vui lòng tải lại.",
+      en: "The downloaded recording file is incorrect. Please download it again.",
+      fr: "Le fichier téléchargé est incorrect. Veuillez le télécharger à nouveau.",
+      zh: "下载的录音文件不正确。请重新下载。",
+      ko: "다운로드한 녹음 파일이 올바르지 않습니다. 다시 다운로드하세요.",
+      ja: "ダウンロードした録音ファイルが正しくありません。もう一度ダウンロードしてください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.download-error.storage",
+    context: "Tải bản thu thuyết minh về máy để nghe offline trên Mobile",
+    values: {
+      vi: "Không lưu được bản thu xuống máy. Kiểm tra dung lượng trống rồi thử lại.",
+      en: "Couldn’t save the recording on this device. Check free storage and try again.",
+      fr: "Impossible d’enregistrer l’audio sur l’appareil. Vérifiez l’espace libre puis réessayez.",
+      zh: "无法将录音保存到设备。请检查可用空间后重试。",
+      ko: "녹음을 기기에 저장할 수 없습니다. 여유 공간을 확인한 후 다시 시도하세요.",
+      ja: "録音を端末に保存できませんでした。空き容量を確認して再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.badge",
+    context: "Nhãn bộ sưu tập trên Trang chủ Mobile",
+    values: {
+      vi: "Bộ sưu tập di sản số",
+      en: "Digital heritage collection",
+      fr: "Collection du patrimoine numérique",
+      zh: "数字文化遗产馆藏",
+      ko: "디지털 문화유산 소장품",
+      ja: "デジタル文化遺産コレクション",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.intro",
+    context: "Lời giới thiệu dành riêng cho Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.",
+      en: "Explore published exhibits and choose how you want to experience them.",
+      fr: "Découvrez les objets présentés et choisissez votre façon de les explorer.",
+      zh: "探索已公开的展品，选择适合您的参观方式。",
+      ko: "공개된 전시품을 둘러보고 나에게 맞는 관람 방식을 선택하세요.",
+      ja: "公開された展示品を見ながら、自分に合った見学方法を選べます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.story-title",
+    context: "Tiêu đề trải nghiệm Trang chủ Mobile khi tắt tham quan 3D",
+    values: { vi: "Khám phá di sản", en: "Explore heritage", fr: "Découvrir le patrimoine", zh: "探索文化遗产", ko: "문화유산 둘러보기", ja: "文化遺産を探る" },
+  },
+  {
+    namespace: "ui.mobile.home.story-3d",
+    context: "Lời giới thiệu không gian trưng bày 3D trên Trang chủ Mobile",
+    values: {
+      vi: "Khám phá các phòng trưng bày trong không gian 3D.",
+      en: "Explore the exhibition rooms in 3D.",
+      fr: "Découvrez les salles d’exposition en 3D.",
+      zh: "以 3D 方式探索各个展厅。",
+      ko: "전시실을 3D로 둘러보세요.",
+      ja: "展示室を3Dで見学できます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.audio-cta",
+    context: "Nút mở trang hiện vật có thuyết minh trên Trang chủ Mobile",
+    values: {
+      vi: "Xem hiện vật có thuyết minh",
+      en: "View the exhibit with narration",
+      fr: "Voir l’objet avec commentaire audio",
+      zh: "查看带语音讲解的展品",
+      ko: "오디오 해설이 있는 전시품 보기",
+      ja: "音声解説付きの展示品を見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.featured-room",
+    context: "Mở bộ sưu tập của phòng được giới thiệu trên Trang chủ Mobile",
+    values: {
+      vi: "Xem bộ sưu tập của phòng",
+      en: "View the room’s collection",
+      fr: "Voir la collection de cette salle",
+      zh: "查看该展厅的藏品",
+      ko: "전시실 소장품 보기",
+      ja: "この展示室のコレクションを見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.home.rooms-title",
+    context: "Tiêu đề xem trước phòng trên Trang chủ Mobile",
+    values: { vi: "Phòng trưng bày", en: "Exhibition rooms", fr: "Salles d’exposition", zh: "展厅", ko: "전시실", ja: "展示室" },
+  },
+  {
+    namespace: "ui.mobile.home.all-rooms",
+    context: "Liên kết mở toàn bộ danh sách phòng trên Trang chủ Mobile",
+    values: { vi: "Xem tất cả phòng", en: "View all rooms", fr: "Voir toutes les salles", zh: "查看所有展厅", ko: "모든 전시실 보기", ja: "すべての展示室を見る" },
+  },
+  {
+    namespace: "ui.mobile.home.explore",
+    context: "Nút chính mở danh sách phòng từ Trang chủ Mobile",
+    values: {
+      vi: "Khám phá bộ sưu tập",
+      en: "Explore the collection",
+      fr: "Explorer la collection",
+      zh: "探索馆藏",
+      ko: "소장품 둘러보기",
+      ja: "コレクションを見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.rooms.intro",
+    context: "Lời dẫn danh sách phòng trên Mobile",
+    values: {
+      vi: "Chọn một phòng để bắt đầu hành trình khám phá.",
+      en: "Choose a room to start exploring.",
+      fr: "Choisissez une salle pour commencer votre visite.",
+      zh: "选择一个展厅，开启探索之旅。",
+      ko: "전시실을 선택해 관람을 시작하세요.",
+      ja: "展示室を選んで見学を始めましょう。",
+    },
+  },
+  {
+    namespace: "ui.mobile.catalogue.open-3d",
+    context: "Nút mở phòng 3D trên Mobile",
+    values: { vi: "Tham quan 3D", en: "Visit in 3D", fr: "Visiter en 3D", zh: "3D 参观", ko: "3D로 관람", ja: "3Dで見学" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.count",
+    context: "Số hiện vật đã công bố trong một phòng trên Mobile",
+    values: { vi: "{count} hiện vật", en: "Exhibits: {count}", fr: "Objets : {count}", zh: "{count} 件展品", ko: "전시품 {count}점", ja: "展示品 {count} 件" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.open-detail",
+    context: "Nút và mô tả trợ năng để mở chi tiết hiện vật trên Mobile",
+    values: { vi: "Xem chi tiết", en: "View details", fr: "Voir les détails", zh: "查看详情", ko: "자세히 보기", ja: "詳細を見る" },
+  },
+  {
+    namespace: "ui.mobile.catalogue.image-missing",
+    context: "Thông báo khi thiếu ảnh hoặc khi ảnh hiện vật không tải được trên Mobile",
+    values: {
+      vi: "Chưa có ảnh hiện vật",
+      en: "Exhibit image unavailable",
+      fr: "Image de l’objet indisponible",
+      zh: "暂无展品图片",
+      ko: "전시품 이미지 없음",
+      ja: "展示品の画像はありません",
+    },
+  },
+  {
+    namespace: "ui.guided2d.progress",
+    context: "Bước hiện tại và tổng số bước của tham quan 2D trên web",
+    values: {
+      vi: "Bước {current}/{total}",
+      en: "Step {current}/{total}",
+      fr: "Étape {current}/{total}",
+      zh: "步骤 {current}/{total}",
+      ko: "단계 {current}/{total}",
+      ja: "ステップ {current}/{total}",
+    },
+  },
+  {
+    namespace: "ui.mobile.guided.progress",
+    context: "Tiến độ Guided Tour trên Mobile",
+    values: {
+      vi: "{current}/{total} {exhibits} · {phase}",
+      en: "{current} of {total} {exhibits} · {phase}",
+      fr: "{current} sur {total} {exhibits} · {phase}",
+      zh: "{exhibits} {current}/{total} · {phase}",
+      ko: "{exhibits} {total}개 중 {current}개 · {phase}",
+      ja: "{exhibits}{total}件中{current}件 · {phase}",
+    },
+  },
+  {
+    namespace: "ui.mobile.report.details-aria",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Nội dung báo cáo", en: "Report details", fr: "Détails du signalement", zh: "举报详情", ko: "신고 내용", ja: "報告内容" },
+  },
+  {
+    namespace: "ui.mobile.report.placeholder",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Mô tả nội dung cần báo cáo…", en: "Describe the issue…", fr: "Décrivez le problème…", zh: "请描述问题…", ko: "문제를 설명해 주세요…", ja: "問題の内容を入力してください…" },
+  },
+  {
+    namespace: "ui.mobile.report.sending",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: { vi: "Đang gửi…", en: "Sending…", fr: "Envoi…", zh: "正在发送…", ko: "보내는 중…", ja: "送信中…" },
+  },
+  {
+    namespace: "ui.mobile.report.network-error",
+    context: "Biểu mẫu báo cáo Mobile Visitor",
+    values: {
+      vi: "Không có kết nối mạng. Thử lại sau.",
+      en: "No network connection. Try again later.",
+      fr: "Aucune connexion réseau. Réessayez plus tard.",
+      zh: "网络连接不可用，请稍后重试。",
+      ko: "네트워크에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+      ja: "ネットワークに接続できません。後でもう一度お試しください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.image.label",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Ảnh: {alt}", en: "Image: {alt}", fr: "Image : {alt}", zh: "图片：{alt}", ko: "이미지: {alt}", ja: "画像: {alt}" },
+  },
+  {
+    namespace: "ui.mobile.image.fallback-label",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Ảnh hiện vật", en: "Exhibit image", fr: "Image de l’objet", zh: "展品图片", ko: "전시품 이미지", ja: "展示品画像" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-in",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Phóng to ảnh", en: "Zoom in", fr: "Agrandir l’image", zh: "放大图片", ko: "이미지 확대", ja: "画像を拡大" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-out",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Thu nhỏ ảnh", en: "Zoom out", fr: "Réduire l’image", zh: "缩小图片", ko: "이미지 축소", ja: "画像を縮小" },
+  },
+  {
+    namespace: "ui.mobile.image.close",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Đóng", en: "Close", fr: "Fermer", zh: "关闭", ko: "닫기", ja: "閉じる" },
+  },
+  {
+    namespace: "ui.mobile.image.close-aria",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: { vi: "Đóng ảnh phóng to", en: "Close enlarged image", fr: "Fermer l’image agrandie", zh: "关闭放大图片", ko: "확대 이미지 닫기", ja: "拡大画像を閉じる" },
+  },
+  {
+    namespace: "ui.mobile.image.zoom-hint",
+    context: "Điều khiển và trợ năng Mobile Image Viewer",
+    values: {
+      vi: "Vuốt lên để phóng to, vuốt xuống để thu nhỏ. Chạm đúp hai lần để phóng nhanh.",
+      en: "Swipe up to zoom in and down to zoom out. Double-tap to zoom quickly.",
+      fr: "Balayez vers le haut pour agrandir et vers le bas pour réduire. Touchez deux fois pour zoomer rapidement.",
+      zh: "向上滑动可放大，向下滑动可缩小。双击可快速缩放。",
+      ko: "위로 밀어 확대하고 아래로 밀어 축소하세요. 두 번 탭하면 빠르게 확대합니다.",
+      ja: "上にスワイプして拡大、下にスワイプして縮小します。ダブルタップで素早く拡大します。",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.play-a11y",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Phát audio",
+      en: "Play audio",
+      fr: "Lire l’audio",
+      zh: "播放音频",
+      ko: "오디오 재생",
+      ja: "音声を再生",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.pause-a11y",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Tạm dừng audio",
+      en: "Pause audio",
+      fr: "Mettre l’audio en pause",
+      zh: "暂停音频",
+      ko: "오디오 일시 정지",
+      ja: "音声を一時停止",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.seek-back",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Lùi 10 giây",
+      en: "Go back 10 seconds",
+      fr: "Reculer de 10 secondes",
+      zh: "后退 10 秒",
+      ko: "10초 뒤로",
+      ja: "10秒戻る",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.seek-forward",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Tiến 10 giây",
+      en: "Go forward 10 seconds",
+      fr: "Avancer de 10 secondes",
+      zh: "前进 10 秒",
+      ko: "10초 앞으로",
+      ja: "10秒進む",
+    },
+  },
+  {
+    namespace: "ui.mobile.audio.language-fallback",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Ngôn ngữ bản thu: {language}",
+      en: "Audio language: {language}",
+      fr: "Langue de l’enregistrement : {language}",
+      zh: "音频语言：{language}",
+      ko: "오디오 언어: {language}",
+      ja: "音声の言語：{language}",
+    },
+  },
+  {
+    namespace: "ui.mobile.rooms.heading",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Danh sách phòng",
+      en: "Room list",
+      fr: "Liste des salles",
+      zh: "展厅列表",
+      ko: "전시실 목록",
+      ja: "展示室一覧",
+    },
+  },
+  {
+    namespace: "ui.mobile.rooms.open-catalogue",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Xem danh sách hiện vật",
+      en: "Browse exhibits",
+      fr: "Voir la liste des objets",
+      zh: "查看展品列表",
+      ko: "전시품 목록 보기",
+      ja: "展示品一覧を見る",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.banner",
+    context: "Banner toàn app khi Mobile mất mạng",
+    values: {
+      vi: "Không có mạng — đang hiển thị nội dung đã tải trước đó.",
+      en: "No connection — showing previously downloaded content.",
+      fr: "Pas de connexion — affichage du contenu téléchargé précédemment.",
+      zh: "无网络连接 — 正在显示之前已下载的内容。",
+      ko: "연결 없음 — 이전에 다운로드한 콘텐츠를 표시합니다.",
+      ja: "接続なし — 以前にダウンロードしたコンテンツを表示しています。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.download",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Tải để xem offline",
+      en: "Download for offline",
+      fr: "Télécharger pour hors ligne",
+      zh: "下载以离线查看",
+      ko: "오프라인용 다운로드",
+      ja: "オフライン用にダウンロード",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.download-a11y",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Tải {name} để xem offline",
+      en: "Download {name} for offline viewing",
+      fr: "Télécharger {name} pour une consultation hors ligne",
+      zh: "下载 {name} 以离线查看",
+      ko: "{name}을(를) 오프라인으로 보기 위해 다운로드",
+      ja: "{name} をオフライン表示用にダウンロード",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.scope",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Gồm thông tin phòng và mô hình 3D; ảnh và audio vẫn cần mạng.",
+      en: "Includes room details and 3D models; images and audio still need a connection.",
+      fr: "Comprend les informations de la salle et les modèles 3D ; les images et l’audio nécessitent toujours une connexion.",
+      zh: "包含展厅信息和 3D 模型；图片和音频仍需联网。",
+      ko: "전시실 정보와 3D 모델이 포함되며, 이미지와 오디오는 여전히 인터넷 연결이 필요합니다.",
+      ja: "展示室の情報と 3D モデルを含みます。画像と音声には引き続き接続が必要です。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.downloaded",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Đã tải phòng và mô hình 3D để xem offline",
+      en: "Room and 3D models downloaded for offline",
+      fr: "Salle et modèles 3D téléchargés pour hors ligne",
+      zh: "展厅和 3D 模型已下载，可离线查看",
+      ko: "전시실과 3D 모델을 오프라인용으로 다운로드함",
+      ja: "展示室と 3D モデルをオフライン用にダウンロード済み",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.progress",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Đang tải {done}/{total} mô hình — Hủy",
+      en: "Downloading {done}/{total} models — Cancel",
+      fr: "Téléchargement de {done}/{total} modèles — Annuler",
+      zh: "正在下载 {done}/{total} 个模型 — 取消",
+      ko: "모델 {done}/{total}개 다운로드 중 — 취소",
+      ja: "モデルをダウンロード中 {done}/{total} — キャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.preparing",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Đang chuẩn bị tải… — Hủy",
+      en: "Preparing download… — Cancel",
+      fr: "Préparation du téléchargement… — Annuler",
+      zh: "正在准备下载… — 取消",
+      ko: "다운로드 준비 중… — 취소",
+      ja: "ダウンロードを準備中… — キャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.cancel-a11y",
+    context: "Nút và trạng thái tải phòng để xem offline trên Mobile (chỉ thông tin phòng + mô hình 3D)",
+    values: {
+      vi: "Hủy tải {name}",
+      en: "Cancel downloading {name}",
+      fr: "Annuler le téléchargement de {name}",
+      zh: "取消下载 {name}",
+      ko: "{name} 다운로드 취소",
+      ja: "{name} のダウンロードをキャンセル",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.too-large",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Phòng cần {required}, vượt bộ nhớ đệm mô hình 3D ({max}).",
+      en: "This room needs {required}, more than the 3D model cache ({max}).",
+      fr: "Cette salle nécessite {required}, plus que le cache des modèles 3D ({max}).",
+      zh: "该展厅需要 {required}，超出 3D 模型缓存容量（{max}）。",
+      ko: "이 전시실에는 {required}이(가) 필요하며 3D 모델 캐시({max})를 초과합니다.",
+      ja: "この展示室には {required} が必要で、3D モデルのキャッシュ（{max}）を超えています。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.room-unavailable",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Không tải được thông tin phòng. Kiểm tra kết nối rồi thử lại.",
+      en: "Couldn’t download the room details. Check your connection and try again.",
+      fr: "Impossible de télécharger les informations de la salle. Vérifiez la connexion puis réessayez.",
+      zh: "无法下载展厅信息。请检查网络后重试。",
+      ko: "전시실 정보를 다운로드할 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
+      ja: "展示室の情報をダウンロードできませんでした。接続を確認して再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.partial",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Thiếu {failed}/{total} mô hình. {reason}",
+      en: "{failed}/{total} models missing. {reason}",
+      fr: "{failed}/{total} modèles manquants. {reason}",
+      zh: "缺少 {failed}/{total} 个模型。{reason}",
+      ko: "모델 {failed}/{total}개가 누락되었습니다. {reason}",
+      ja: "モデルが {failed}/{total} 件不足しています。{reason}",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.reason.network",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Mất kết nối khi tải mô hình 3D.",
+      en: "The connection dropped while downloading 3D models.",
+      fr: "La connexion a été perdue pendant le téléchargement des modèles 3D.",
+      zh: "下载 3D 模型时网络中断。",
+      ko: "3D 모델을 다운로드하는 중 연결이 끊겼습니다.",
+      ja: "3D モデルのダウンロード中に接続が切れました。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.reason.storage",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Không lưu được mô hình xuống máy. Kiểm tra dung lượng trống rồi thử lại.",
+      en: "Couldn’t save the models on this device. Check free storage and try again.",
+      fr: "Impossible d’enregistrer les modèles sur l’appareil. Vérifiez l’espace libre puis réessayez.",
+      zh: "无法将模型保存到设备。请检查可用空间后重试。",
+      ko: "모델을 기기에 저장할 수 없습니다. 여유 공간을 확인한 후 다시 시도하세요.",
+      ja: "モデルを端末に保存できませんでした。空き容量を確認して再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.reason.server",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Máy chủ không trả được mô hình 3D.",
+      en: "The server couldn’t provide the 3D models.",
+      fr: "Le serveur n’a pas pu fournir les modèles 3D.",
+      zh: "服务器无法提供 3D 模型。",
+      ko: "서버에서 3D 모델을 제공하지 못했습니다.",
+      ja: "サーバーが 3D モデルを提供できませんでした。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.reason.invalid",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Tệp mô hình 3D không hợp lệ.",
+      en: "A 3D model file is invalid.",
+      fr: "Un fichier de modèle 3D n’est pas valide.",
+      zh: "3D 模型文件无效。",
+      ko: "3D 모델 파일이 올바르지 않습니다.",
+      ja: "3D モデルファイルが無効です。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.reason.unknown",
+    context: "Lỗi khi tải phòng để xem offline trên Mobile",
+    values: {
+      vi: "Không tải được mô hình 3D.",
+      en: "Couldn’t download the 3D models.",
+      fr: "Impossible de télécharger les modèles 3D.",
+      zh: "无法下载 3D 模型。",
+      ko: "3D 모델을 다운로드할 수 없습니다.",
+      ja: "3D モデルをダウンロードできませんでした。",
+    },
+  },
+  {
+    namespace: "ui.mobile.offline.not-cached",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.",
+      en: "You’re offline and this content hasn’t been downloaded. Reconnect and try again.",
+      fr: "Vous êtes hors ligne et ce contenu n’a pas été téléchargé. Reconnectez-vous puis réessayez.",
+      zh: "当前离线，且此内容尚未下载。请连接网络后重试。",
+      ko: "오프라인 상태이며 이 콘텐츠는 아직 다운로드되지 않았습니다. 연결 후 다시 시도하세요.",
+      ja: "オフラインで、このコンテンツは未ダウンロードです。ネットに接続して再試行してください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.exhibit.load-error",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Không tải được hiện vật",
+      en: "Could not load exhibits",
+      fr: "Impossible de charger les objets",
+      zh: "无法加载展品",
+      ko: "전시품을 불러올 수 없습니다",
+      ja: "展示品を読み込めませんでした",
+    },
+  },
+  {
+    namespace: "ui.mobile.exhibit.source-copy",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.",
+      en: "Some content is shown in its original language.",
+      fr: "Une partie du contenu est affichée dans sa langue d’origine.",
+      zh: "部分内容以原语言显示。",
+      ko: "일부 콘텐츠는 원래 언어로 표시됩니다.",
+      ja: "一部の内容は原文で表示されます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.exhibit.image-hint",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Mở ảnh toàn màn hình để phóng to",
+      en: "Open full-screen image",
+      fr: "Ouvrir l’image en plein écran",
+      zh: "打开全屏图片",
+      ko: "이미지를 전체 화면으로 열기",
+      ja: "画像を全画面で開く",
+    },
+  },
+  {
+    namespace: "ui.mobile.exhibit.report",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Báo cáo nội dung sai",
+      en: "Report incorrect content",
+      fr: "Signaler une erreur",
+      zh: "举报错误内容",
+      ko: "잘못된 내용 신고",
+      ja: "誤った内容を報告",
+    },
+  },
+  {
+    namespace: "ui.mobile.exhibit.transcript-original",
+    context: "Giao diện phòng, chi tiết và audio Mobile Visitor",
+    values: {
+      vi: "Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.",
+      en: "The transcript is shown in the original Vietnamese.",
+      fr: "La transcription est affichée en vietnamien, sa langue d’origine.",
+      zh: "解说稿以越南语原文显示。",
+      ko: "해설 대본은 베트남어 원문으로 표시됩니다.",
+      ja: "解説台本はベトナム語の原文で表示されます。",
+    },
+  },
+  {
+    namespace: "ui.mobile.catalogue.title",
+    context: "Tiêu đề màn danh sách hiện vật Mobile",
+    values: {
+      vi: "Danh sách hiện vật",
+      en: "Exhibit list",
+      fr: "Liste des objets",
+      zh: "展品列表",
+      ko: "전시품 목록",
+      ja: "展示品一覧",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.home",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Trang chủ",
+      en: "Home",
+      fr: "Accueil",
+      zh: "首页",
+      ko: "홈",
+      ja: "ホーム",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.rooms",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Phòng",
+      en: "Rooms",
+      fr: "Salles",
+      zh: "展厅",
+      ko: "전시실",
+      ja: "展示室",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.search",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Tìm kiếm",
+      en: "Search",
+      fr: "Recherche",
+      zh: "搜索",
+      ko: "검색",
+      ja: "検索",
+    },
+  },
+  {
+    namespace: "ui.mobile.tabs.settings",
+    context: "Thanh tab Mobile Visitor",
+    values: {
+      vi: "Cài đặt",
+      en: "Settings",
+      fr: "Paramètres",
+      zh: "设置",
+      ko: "설정",
+      ja: "設定",
+    },
+  },
   {
     namespace: "ui.skip-link",
     context: "Liên kết bỏ qua điều hướng",
@@ -214,6 +1512,18 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.footer.back-to-top",
+    context: "Nút cuối chân trang, cuộn về đầu trang",
+    values: {
+      vi: "Lên đầu trang",
+      en: "Back to top",
+      fr: "Haut de page",
+      zh: "返回顶部",
+      ko: "맨 위로",
+      ja: "ページの先頭へ",
+    },
+  },
+  {
     namespace: "ui.footer.copyright",
     context: "Chân trang",
     values: {
@@ -265,12 +1575,12 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.collection.search",
     context: "Gợi ý ô tìm kiếm",
     values: {
-      vi: "Tìm hiện vật theo tên hoặc từ khóa…",
-      en: "Search exhibits by name or keyword…",
-      fr: "Rechercher un objet par nom ou mot-clé…",
-      zh: "按名称或关键词搜索展品…",
-      ko: "이름이나 키워드로 전시품 검색…",
-      ja: "名前やキーワードで展示品を検索…",
+      vi: "Tìm hiện vật…",
+      en: "Search exhibits…",
+      fr: "Rechercher un objet…",
+      zh: "搜索展品…",
+      ko: "전시품 검색…",
+      ja: "展示品を検索…",
     },
   },
   {
@@ -421,8 +1731,8 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.home.title.first",
     context: "Trang chủ, dòng tiêu đề 1",
     values: {
-      vi: "Chạm vào Di sản.",
-      en: "Touch Heritage.",
+      vi: "Chạm vào di sản.",
+      en: "Touch heritage.",
       fr: "Touchez le patrimoine.",
       zh: "触碰文化遗产。",
       ko: "유산을 만나다.",
@@ -433,12 +1743,12 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     namespace: "ui.home.title.second",
     context: "Trang chủ, dòng tiêu đề 2",
     values: {
-      vi: "Khám phá Không giới hạn.",
-      en: "Explore Without Limits.",
-      fr: "Explorez sans limites.",
-      zh: "探索无界。",
-      ko: "한계 없이 탐험하다.",
-      ja: "限りなく探索する。",
+      vi: "Khám phá theo cách của bạn.",
+      en: "Explore your way.",
+      fr: "Explorez à votre façon.",
+      zh: "以自己的方式探索。",
+      ko: "나만의 방식으로 탐험하세요.",
+      ja: "自分のスタイルで探索しよう。",
     },
   },
   {
@@ -858,6 +2168,102 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.audio.language-switch",
+    context: "Trình phát thuyết minh, nhóm nút chuyển ngôn ngữ bản thu",
+    values: {
+      vi: "Ngôn ngữ bản thu",
+      en: "Recording language",
+      fr: "Langue de l’enregistrement",
+      zh: "录音语言",
+      ko: "녹음 언어",
+      ja: "録音の言語",
+    },
+  },
+  {
+    namespace: "ui.home.hero.eyebrow",
+    context: "Trang chủ, dòng nhãn phía trên tiêu đề hero",
+    values: {
+      vi: "Bảo tàng số · Mở cửa mọi lúc",
+      en: "Digital museum · Always open",
+      fr: "Musée numérique · Ouvert en permanence",
+      zh: "数字博物馆 · 全天开放",
+      ko: "디지털 박물관 · 언제나 개관",
+      ja: "デジタル博物館 · いつでも開館",
+    },
+  },
+  {
+    namespace: "ui.home.stats.rooms",
+    context: "Trang chủ, nhãn số phòng trưng bày trong hero",
+    values: {
+      vi: "Phòng trưng bày ảo",
+      en: "Virtual galleries",
+      fr: "Salles virtuelles",
+      zh: "虚拟展厅",
+      ko: "가상 전시실",
+      ja: "バーチャル展示室",
+    },
+  },
+  {
+    namespace: "ui.home.stats.languages",
+    context: "Trang chủ, nhãn số ngôn ngữ hỗ trợ trong hero",
+    values: {
+      vi: "Ngôn ngữ",
+      en: "Languages",
+      fr: "Langues",
+      zh: "语言",
+      ko: "언어",
+      ja: "言語",
+    },
+  },
+  {
+    namespace: "ui.home.stats.modes",
+    context: "Trang chủ, nhãn các cách tham quan (3D · 2D) trong hero",
+    values: {
+      vi: "Cách tham quan",
+      en: "Ways to visit",
+      fr: "Façons de visiter",
+      zh: "参观方式",
+      ko: "관람 방식",
+      ja: "見学方法",
+    },
+  },
+  {
+    namespace: "ui.home.scroll",
+    context: "Trang chủ, gợi ý cuộn xuống ở cuối hero",
+    values: {
+      vi: "Cuộn để khám phá",
+      en: "Scroll to explore",
+      fr: "Faites défiler pour explorer",
+      zh: "向下滚动探索",
+      ko: "스크롤하여 둘러보기",
+      ja: "スクロールして探索",
+    },
+  },
+  {
+    namespace: "ui.home.rooms.eyebrow",
+    context: "Trang chủ, nhãn phía trên danh sách phòng",
+    values: {
+      vi: "Chỉ mục triển lãm",
+      en: "Exhibition index",
+      fr: "Index des expositions",
+      zh: "展览索引",
+      ko: "전시 색인",
+      ja: "展示インデックス",
+    },
+  },
+  {
+    namespace: "ui.home.rooms.title",
+    context: "Trang chủ, tiêu đề danh sách phòng trưng bày",
+    values: {
+      vi: "Các phòng trưng bày",
+      en: "Galleries",
+      fr: "Les salles",
+      zh: "展厅",
+      ko: "전시실",
+      ja: "展示室",
+    },
+  },
+  {
     namespace: "ui.home.featured.eyebrow",
     context: "Trang chủ, mục nổi bật",
     values: {
@@ -927,6 +2333,66 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "查看此展厅的馆藏",
       ko: "이 전시실의 컬렉션 보기",
       ja: "この展示室のコレクションを見る",
+    },
+  },
+  {
+    namespace: "ui.home.gallery.controls",
+    context: "Nhãn nhóm nút điều khiển trình chiếu ảnh trang chủ",
+    values: {
+      vi: "Điều khiển trình chiếu hiện vật",
+      en: "Exhibit slideshow controls",
+      fr: "Commandes du diaporama",
+      zh: "展品轮播控制",
+      ko: "전시품 슬라이드쇼 제어",
+      ja: "展示品スライドショーの操作",
+    },
+  },
+  {
+    namespace: "ui.home.gallery.previous",
+    context: "Nút xem ảnh trước trong trình chiếu",
+    values: {
+      vi: "Ảnh trước",
+      en: "Previous image",
+      fr: "Image précédente",
+      zh: "上一张",
+      ko: "이전 이미지",
+      ja: "前の画像",
+    },
+  },
+  {
+    namespace: "ui.home.gallery.next",
+    context: "Nút xem ảnh tiếp theo trong trình chiếu",
+    values: {
+      vi: "Ảnh tiếp theo",
+      en: "Next image",
+      fr: "Image suivante",
+      zh: "下一张",
+      ko: "다음 이미지",
+      ja: "次の画像",
+    },
+  },
+  {
+    namespace: "ui.home.gallery.pause",
+    context: "Nút tạm dừng trình chiếu tự động",
+    values: {
+      vi: "Tạm dừng trình chiếu",
+      en: "Pause slideshow",
+      fr: "Mettre le diaporama en pause",
+      zh: "暂停轮播",
+      ko: "슬라이드쇼 일시정지",
+      ja: "スライドショーを一時停止",
+    },
+  },
+  {
+    namespace: "ui.home.gallery.play",
+    context: "Nút tiếp tục trình chiếu tự động",
+    values: {
+      vi: "Tiếp tục trình chiếu",
+      en: "Resume slideshow",
+      fr: "Reprendre le diaporama",
+      zh: "继续轮播",
+      ko: "슬라이드쇼 재개",
+      ja: "スライドショーを再開",
     },
   },
   {
@@ -1503,6 +2969,30 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "讲解文稿",
       ko: "해설 원고",
       ja: "解説テキスト",
+    },
+  },
+  {
+    namespace: "ui.exhibit.audioLanguage",
+    context: "Thông báo ngôn ngữ thuyết minh và phụ đề ở trang chi tiết hiện vật",
+    values: {
+      vi: "Thuyết minh và phụ đề hiện có bằng {language}.",
+      en: "Narration and subtitles are available in {language}.",
+      fr: "La narration et les sous-titres sont disponibles en {language}.",
+      zh: "讲解和字幕目前提供{language}版本。",
+      ko: "해설과 자막은 {language}로 제공됩니다.",
+      ja: "解説と字幕は{language}で利用できます。",
+    },
+  },
+  {
+    namespace: "ui.exhibit.transcriptOriginal",
+    context: "Thông báo hiển thị bản thuyết minh tiếng Việt gốc ở trang chi tiết hiện vật",
+    values: {
+      vi: "Chưa có bản dịch thuyết minh, đang hiển thị bản tiếng Việt gốc.",
+      en: "The transcript is shown in the original Vietnamese.",
+      fr: "La transcription est affichée en vietnamien, sa langue d’origine.",
+      zh: "解说稿以越南语原文显示。",
+      ko: "해설 대본은 베트남어 원문으로 표시됩니다.",
+      ja: "解説台本はベトナム語の原文で表示されます。",
     },
   },
   {
@@ -2634,6 +4124,42 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
     },
   },
   {
+    namespace: "ui.audio.mute",
+    context: "Nút loa: tắt tiếng",
+    values: {
+      vi: "Tắt tiếng",
+      en: "Mute",
+      fr: "Couper le son",
+      zh: "静音",
+      ko: "음소거",
+      ja: "ミュート",
+    },
+  },
+  {
+    namespace: "ui.audio.unmute",
+    context: "Nút loa: bật lại tiếng",
+    values: {
+      vi: "Bật tiếng",
+      en: "Unmute",
+      fr: "Réactiver le son",
+      zh: "取消静音",
+      ko: "음소거 해제",
+      ja: "ミュート解除",
+    },
+  },
+  {
+    namespace: "ui.audio.muted",
+    context: "Giá trị đọc của thanh âm lượng khi tắt tiếng",
+    values: {
+      vi: "Đã tắt tiếng",
+      en: "Muted",
+      fr: "Son coupé",
+      zh: "已静音",
+      ko: "음소거됨",
+      ja: "ミュート中",
+    },
+  },
+  {
     namespace: "ui.audio.subtitles",
     context: "Tiêu đề phụ đề",
     values: {
@@ -2763,6 +4289,66 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "已发布的博物馆内容",
       ko: "공개된 박물관 콘텐츠",
       ja: "公開中の博物館コンテンツ",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-title",
+    context: "Tiêu đề trang Tham quan 3D (khu chọn phòng)",
+    values: {
+      vi: "Chọn phòng để khám phá",
+      en: "Choose a room to explore",
+      fr: "Choisissez une salle à explorer",
+      zh: "选择要探索的展厅",
+      ko: "둘러볼 전시실을 선택하세요",
+      ja: "探索する展示室を選ぶ",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-subtitle",
+    context: "Mô tả dưới tiêu đề khu chọn phòng",
+    values: {
+      vi: "Bước thẳng vào không gian trưng bày 3D",
+      en: "Step straight into the 3D exhibition spaces",
+      fr: "Entrez directement dans les espaces d’exposition 3D",
+      zh: "直接进入 3D 展览空间",
+      ko: "3D 전시 공간으로 바로 들어가 보세요",
+      ja: "3D展示空間へそのまま入りましょう",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-list",
+    context: "Nhãn danh sách thẻ phòng",
+    values: {
+      vi: "Danh sách phòng trưng bày",
+      en: "Exhibition rooms",
+      fr: "Salles d’exposition",
+      zh: "展厅列表",
+      ko: "전시실 목록",
+      ja: "展示室一覧",
+    },
+  },
+  {
+    namespace: "ui.tour.picker-current",
+    context: "Nhãn thẻ phòng đang chọn",
+    values: {
+      vi: "Đang chọn",
+      en: "Selected",
+      fr: "Sélectionnée",
+      zh: "已选择",
+      ko: "선택됨",
+      ja: "選択中",
+    },
+  },
+  {
+    namespace: "ui.tour.tools-toggle",
+    context: "Nút thu gọn/mở bảng công cụ tham quan 3D trên mobile",
+    values: {
+      vi: "Công cụ tham quan",
+      en: "Tour tools",
+      fr: "Outils de visite",
+      zh: "参观工具",
+      ko: "관람 도구",
+      ja: "見学ツール",
     },
   },
   {
@@ -3159,6 +4745,18 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "后退",
       ko: "멀리",
       ja: "離れる",
+    },
+  },
+  {
+    namespace: "ui.tour.eye-level",
+    context: "Tour, nút",
+    values: {
+      vi: "Về tầm mắt",
+      en: "Back to eye level",
+      fr: "Revenir à hauteur des yeux",
+      zh: "回到视线高度",
+      ko: "눈높이로 돌아가기",
+      ja: "目の高さに戻す",
     },
   },
   {
@@ -3615,6 +5213,42 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       zh: "选择 3D 画面开始移动",
       ko: "3D 화면을 선택해 이동을 시작하세요",
       ja: "3D画面を選択して移動を始めましょう",
+    },
+  },
+  {
+    namespace: "ui.hud.raise",
+    context: "Nút điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Nâng góc nhìn",
+      en: "Raise viewpoint",
+      fr: "Monter le point de vue",
+      zh: "升高视角",
+      ko: "시점 높이기",
+      ja: "視点を上げる",
+    },
+  },
+  {
+    namespace: "ui.hud.lower",
+    context: "Nút điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Hạ góc nhìn",
+      en: "Lower viewpoint",
+      fr: "Abaisser le point de vue",
+      zh: "降低视角",
+      ko: "시점 낮추기",
+      ja: "視点を下げる",
+    },
+  },
+  {
+    namespace: "ui.hud.height-help",
+    context: "Hướng dẫn điều chỉnh độ cao trong phòng 3D",
+    values: {
+      vi: "Giữ E hoặc Space để lên, Q để xuống. Bạn cũng có thể giữ nút nâng hoặc hạ góc nhìn.",
+      en: "Hold E or Space to rise and Q to descend. You can also hold the raise or lower viewpoint buttons.",
+      fr: "Maintenez E ou Espace pour monter, Q pour descendre. Vous pouvez aussi maintenir les boutons de hauteur.",
+      zh: "按住 E 或空格键上升，按住 Q 下降。也可以长按升高或降低视角按钮。",
+      ko: "E 또는 스페이스바를 길게 눌러 올라가고 Q를 길게 눌러 내려가세요. 시점 높이기 또는 낮추기 버튼을 길게 눌러도 됩니다.",
+      ja: "E またはスペースキーを長押しすると上昇し、Q を長押しすると下降します。視点を上げる・下げるボタンも長押しできます。",
     },
   },
   {
@@ -4217,4 +5851,10 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
       ja: "この展示品はまだ公開されていないか、コレクションから外されました。",
     },
   },
+  ...MOBILE_LUXURY_UI_STRINGS,
+  ...POSTS_UI_STRINGS,
+  ...NEWSLETTER_UI_STRINGS,
+  ...AI_UI_STRINGS,
+  ...HOME_GALLERY_UI_STRINGS,
+  ...TOUR_UI_STRINGS,
 ];

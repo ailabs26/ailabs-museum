@@ -28,7 +28,7 @@ it('gọi endpoint public theo locale và trả map chuỗi', async () => {
 });
 
 it('bỏ giá trị rỗng/không phải chuỗi nhưng giữ phần hợp lệ', async () => {
-  respond({ ok: 'Fine', empty: '', bad: 42, nested: { a: 'b' } });
+  respond({ ok: 'Fine', empty: '', blank: ' \t\n ', bad: 42, nested: { a: 'b' } });
   await expect(fetchUiStrings('fr')).resolves.toEqual({ ok: 'Fine' });
 });
 

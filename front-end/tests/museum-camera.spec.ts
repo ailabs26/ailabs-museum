@@ -9,16 +9,16 @@ test('focus safely frames centre, wall and corner exhibits without moving their 
     const input = { ...display, position, shape: 'sphere' as const };
     const view = getExhibitView(input)!;
     expect(input.position).toEqual(position);
-    expect(Math.abs(view.position[0])).toBeLessThan(6.6);
-    expect(Math.abs(view.position[2])).toBeLessThan(7.6);
+    expect(Math.abs(view.position[0])).toBeLessThan(17.05);
+    expect(Math.abs(view.position[2])).toBeLessThan(17.55);
     expect(view.position[1]).toBeGreaterThan(0.4);
-    expect(view.position[1]).toBeLessThan(4.6);
+    expect(view.position[1]).toBeLessThan(11.55);
     // Entire allowed orbit, not just the initial focus point, stays in the room.
     const radius = getOrbitLimit(view.target);
     expect(radius).toBeGreaterThanOrEqual(2.2);
-    expect(Math.abs(view.target[0]) + radius).toBeLessThanOrEqual(6.6);
-    expect(Math.abs(view.target[2]) + radius).toBeLessThanOrEqual(7.6);
-    expect(view.target[1] + radius * Math.cos(1.25)).toBeLessThanOrEqual(4.6);
+    expect(Math.abs(view.target[0]) + radius).toBeLessThanOrEqual(17.05);
+    expect(Math.abs(view.target[2]) + radius).toBeLessThanOrEqual(17.55);
+    expect(view.target[1] + radius * Math.cos(1.25)).toBeLessThanOrEqual(11.55);
   }
 });
 

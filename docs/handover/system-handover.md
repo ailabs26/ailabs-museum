@@ -82,6 +82,7 @@ Các biến quan trọng (xem `back-end/.env.example` để biết đầy đủ 
 | `VITE_API_BASE_URL` | Gốc API, vd `http://localhost:3001/api` |
 | `VITE_MEDIA_BASE_URL` | Gốc media, vd `http://localhost:3001/media` |
 | `VITE_PUBLIC_SITE_URL` | Địa chỉ trang khách in trên QR hiện vật; trống thì dùng origin đang mở CMS |
+| `VITE_HOME_GALLERY_INTERVAL_SECONDS` | Số giây mỗi ảnh hiển thị trước khi slide trang chủ tự trượt (2–60, mặc định 4); đổi xong cần build lại |
 
 ---
 

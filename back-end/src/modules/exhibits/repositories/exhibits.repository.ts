@@ -1,4 +1,4 @@
-import { SUPPORTED_LOCALES, SupportedLocale } from '../../translations/constants/locales';
+import { SUPPORTED_LOCALES } from '../../translations/constants/locales';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, EntityManager, In, IsNull, Not, Repository, SelectQueryBuilder } from 'typeorm';
@@ -12,23 +12,16 @@ import { REVISION_MEDIA_RELATIONS } from '../constants/revision-media-slots';
 import { ExhibitRevision, RevisionState } from '../entities/exhibit-revision.entity';
 import { Hotspot } from '../entities/hotspot.entity';
 import { ContentReport } from '../../content-reports/entities/content-report.entity';
+import { MediaKind, MediaProcessingState } from '../../media/entities/media.entity';
+
+/** Thống kê công khai của một phòng cho thẻ phòng: số hiện vật công khai + ảnh bìa (storage key). */
+export interface PublicRoomStats {
+  exhibitCount: number;
+  coverStorageKey: string | null;
+}
 
 /** Dùng `\` làm ký tự escape cho ILIKE (khớp với việc escape %/_ ở `q`). */
 const LIKE_ESCAPE = "ESCAPE '\\'";
-
-// Alias phải để NGUYÊN chữ hoa và trong nháy kép: TypeORM không tự dịch `publishedRevision.content`
-// khi theo sau là toán tử JSON `->`, mà Postgres sẽ fold `publishedRevision` (không nháy) thành
-// chữ thường → không khớp alias `"publishedRevision"`. Viết tường minh để resolve đúng cột JSONB.
-const REV_CONTENT = `"publishedRevision"."content"`;
-
-/** Giá trị văn bản của một ngôn ngữ khi `content.<field>` là object đa ngôn ngữ. */
-const jsonText = (field: 'name' | 'description', lang: SupportedLocale): string =>
-  `${REV_CONTENT}->'${field}'->>'${lang}'`;
-
-/** Giá trị văn bản khi `content.<field>` là chuỗi thường (seed/dữ liệu cũ) — bỏ qua nếu là object. */
-const jsonPlain = (field: 'name' | 'description'): string =>
-  `(CASE WHEN jsonb_typeof(${REV_CONTENT}->'${field}') = 'string' ` +
-  `THEN ${REV_CONTENT}->>'${field}' END)`;
 
 @Injectable()
 export class ExhibitsRepository extends BaseRepository<Exhibit> {
@@ -87,7 +80,11 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
    * `MediaRepository.isPubliclyReferenced` (phân phối file media).
    */
   async findByRoom(roomId: string): Promise<Exhibit[]> {
-    return this.repo.find({
+    // Media (many-to-one) join chung không nhân dòng; hotspots (one-to-many) nạp bằng MỘT truy vấn riêng.
+    // Join luôn hotspots sẽ lặp cả content JSONB + 6 bản ghi media cho từng hotspot (300 hiện vật × 6 hotspot
+    // ≈ 1 800 dòng ~10 MB), làm phần truyền + dựng entity chậm hơn chính truy vấn nhiều lần.
+    // `relationLoadStrategy: 'query'` của TypeORM còn chậm hơn (ghép kết quả các truy vấn ở JS rất tốn).
+    const exhibits = await this.repo.find({
       where: {
         roomId,
         visibility: ExhibitVisibility.VISIBLE,
@@ -96,14 +93,24 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
         publishedRevisionId: Not(IsNull()),
         publishedRevision: { state: RevisionState.APPROVED },
       },
-      relations: {
-        publishedRevision: {
-          ...REVISION_MEDIA_RELATIONS,
-          hotspots: true,
-        },
-      },
+      relations: { publishedRevision: REVISION_MEDIA_RELATIONS },
       order: { displayOrder: 'ASC', id: 'ASC' },
     });
+    await this.attachHotspots(exhibits.flatMap((exhibit) => exhibit.publishedRevision ?? []));
+    return exhibits;
+  }
+
+  /** Gắn `hotspots` cho các revision bằng một truy vấn `IN`; revision không có hotspot nhận mảng rỗng. */
+  private async attachHotspots(revisions: ExhibitRevision[]): Promise<void> {
+    if (!revisions.length) return;
+    const hotspots = await this.hotspotRepo.find({ where: { revisionId: In(revisions.map((revision) => revision.id)) } });
+    const byRevision = new Map<string, Hotspot[]>();
+    for (const hotspot of hotspots) {
+      const list = byRevision.get(hotspot.revisionId);
+      if (list) list.push(hotspot);
+      else byRevision.set(hotspot.revisionId, [hotspot]);
+    }
+    for (const revision of revisions) revision.hotspots = byRevision.get(revision.id) ?? [];
   }
 
   /**
@@ -315,25 +322,25 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
 
     if (query.q && query.q.trim()) {
       // Escape ký tự wildcard của LIKE để `q` là chuỗi con theo nghĩa đen (q='%' không trả về tất cả).
-      const escaped = query.q.trim().replace(/[\\%_]/g, (ch) => `\\${ch}`);
+      // Bỏ U+001F (dấu ngăn trường trong `public_search_text`) để kết quả không khớp vắt qua hai trường.
+      const escaped = query.q.trim().replaceAll('\u001f', '').replace(/[\\%_]/g, (ch) => `\\${ch}`);
       const search = `%${escaped}%`;
+      // Chỉ tìm trong các trường HIỂN THỊ công khai (tên phòng + tên/mô tả đa ngôn ngữ của hiện vật), KHÔNG cast cả
+      // JSONB `content` sang text (tránh khớp khóa JSON/trường nội bộ). Văn bản hiện vật nằm sẵn ở cột generated
+      // `public_search_text` (chữ thường, chỉ revision đã duyệt) có GIN trigram: viết thành hai điều kiện
+      // `IN (subquery)` trên chính bảng exhibits thay vì OR trải trên các bảng đã join, để subquery revision dùng được
+      // index (`state` để literal cho planner khớp vế WHERE của partial index). Bảng phòng nhỏ nên quét thẳng.
+      const roomNames = ['"rm"."name"', ...SUPPORTED_LOCALES.map((lang) => `"rm"."translations"->'name'->>'${lang}'`)]
+        .map((expr) => `${expr} ILIKE :search ${LIKE_ESCAPE}`)
+        .join(' OR ');
       qb.andWhere(
         new Brackets((sub) => {
-          // Chỉ tìm trong các trường HIỂN THỊ công khai (tên phòng + tên/mô tả đa ngôn ngữ của hiện vật).
-          // KHÔNG cast cả JSONB `content` sang text: tránh khớp nhầm khóa JSON ("name", "position", "en")
-          // và các trường nội bộ (màu, tọa độ...). Hỗ trợ cả hai dạng dữ liệu: object {vi,en} và chuỗi thường.
-          sub.where(`room.name ILIKE :search ${LIKE_ESCAPE}`);
-          for (const lang of SUPPORTED_LOCALES) {
-            sub.orWhere(`"room"."translations"->'name'->>'${lang}' ILIKE :search ${LIKE_ESCAPE}`);
-          }
-          for (const field of ['name', 'description'] as const) {
-            for (const lang of SUPPORTED_LOCALES) {
-              sub.orWhere(`${jsonText(field, lang)} ILIKE :search ${LIKE_ESCAPE}`);
-            }
-          }
           sub
-            .orWhere(`${jsonPlain('name')} ILIKE :search ${LIKE_ESCAPE}`)
-            .orWhere(`${jsonPlain('description')} ILIKE :search ${LIKE_ESCAPE}`);
+            .where(
+              `exhibit.publishedRevisionId IN (SELECT "r"."id" FROM "exhibit_revisions" "r" ` +
+                `WHERE "r"."state" = '${RevisionState.APPROVED}' AND "r"."public_search_text" LIKE lower(:search) ${LIKE_ESCAPE})`,
+            )
+            .orWhere(`exhibit.roomId IN (SELECT "rm"."id" FROM "rooms" "rm" WHERE ${roomNames})`);
         }),
         { search },
       );
@@ -358,6 +365,47 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
       .andWhere('exhibit.id = :id', { id })
       .getOne();
     return exhibit?.room ? { exhibitId: exhibit.id, roomSlug: exhibit.room.slug } : null;
+  }
+
+  /** Đếm hiện vật CÔNG KHAI theo phòng — cùng điều kiện với tìm kiếm công khai (bản nháp/ẩn/xóa không tính). */
+  buildPublicRoomCountQuery(): SelectQueryBuilder<Exhibit> {
+    return this.buildPublicSearchIdQuery()
+      .select('exhibit.roomId', 'roomId')
+      .addSelect('COUNT(exhibit.id)::int', 'count')
+      .orderBy()
+      .groupBy('exhibit.roomId');
+  }
+
+  /**
+   * Ảnh bìa của từng phòng: ảnh của hiện vật công khai ĐẦU TIÊN theo thứ tự trưng bày (`DISTINCT ON roomId`,
+   * thứ tự ổn định `roomId, displayOrder, id`). Chỉ ảnh còn sống, đã xử lý xong và đúng loại ảnh.
+   */
+  buildPublicRoomCoverQuery(): SelectQueryBuilder<Exhibit> {
+    return this.buildPublicSearchIdQuery()
+      .innerJoin('publishedRevision.imageMedia', 'image')
+      .andWhere('image.isDeleted = :imageDeleted', { imageDeleted: false })
+      .andWhere('image.processingState = :imageReady', { imageReady: MediaProcessingState.READY })
+      .andWhere('image.kind = :imageKind', { imageKind: MediaKind.IMAGE })
+      .select('exhibit.roomId', 'roomId')
+      .addSelect('image.storageKey', 'storageKey')
+      .distinctOn(['exhibit.roomId']);
+  }
+
+  /** Số hiện vật công khai + storage key ảnh bìa theo phòng (hai truy vấn gộp, không N+1). */
+  async findPublicRoomStats(): Promise<Map<string, PublicRoomStats>> {
+    const [counts, covers] = await Promise.all([
+      this.buildPublicRoomCountQuery().getRawMany<{ roomId: string; count: number | string }>(),
+      this.buildPublicRoomCoverQuery().getRawMany<{ roomId: string; storageKey: string }>(),
+    ]);
+    const stats = new Map<string, PublicRoomStats>();
+    for (const row of counts) {
+      stats.set(row.roomId, { exhibitCount: Number(row.count), coverStorageKey: null });
+    }
+    for (const row of covers) {
+      const entry = stats.get(row.roomId);
+      if (entry) entry.coverStorageKey = row.storageKey;
+    }
+    return stats;
   }
 
   /** Hiện vật công khai cho sitemap: phòng chứa và thời điểm bản đang xuất bản được duyệt. */

@@ -13,7 +13,7 @@ test('tour initial JavaScript stays below 1 MB before loading any WebGL scene', 
   expect(scripts.length).toBeGreaterThan(0);
   expect(scripts.every((script) => script.bytes > 0)).toBe(true);
   expect(scripts.reduce((bytes, script) => bytes + script.bytes, 0)).toBeLessThan(1_000_000);
-  expect(scripts.some((script) => /MuseumScene|apexcharts/i.test(script.url))).toBe(false);
+  expect(scripts.some((script) => /MuseumScene/i.test(script.url))).toBe(false);
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
@@ -38,18 +38,10 @@ async function openDashboard(page: Page) {
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 }
 
-test('deferred chart code still renders dashboard charts on demand', async ({ page }) => {
+test('dashboard renders SVG charts without a separate chart chunk', async ({ page }) => {
   await openDashboard(page);
   // Four primary charts and the two nonempty statistic sparklines.
-  await expect(page.locator('.apexcharts-canvas')).toHaveCount(6, { timeout: 15_000 });
-});
-
-test('failed chart chunk leaves the dashboard usable with local error feedback', async ({ page }) => {
-  test.skip(process.env.PLAYWRIGHT_PREVIEW !== '1', 'Requires production chunk URL');
-  await page.route('**/assets/react-apexcharts*', (route) => route.abort());
-  await openDashboard(page);
-  await expect(page.getByText('Không tải được biểu đồ. Hãy tải lại trang để thử lại.')).toHaveCount(4);
-  await expect(page.getByRole('img', { name: 'Không tải được xu hướng', exact: true })).toHaveCount(2);
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled();
+  await expect(page.locator('[data-chart]')).toHaveCount(6);
+  await expect(page.getByRole('img', { name: /^Báo cáo theo trạng thái: Đang mở 1 \(100%\)/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Hiện vật theo phòng: Gallery 5/ })).toBeVisible();
 });

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Pressable, Text } from 'react-native';
 import { LOCALE_STORAGE_KEY } from './locale-storage';
 import { I18nProvider, useI18n, useT } from './I18nProvider';
-import { fetchUiStrings } from './translations-api';
+import { fetchUiStrings, translationsQueryKey } from './translations-api';
 
 jest.mock('./translations-api', () => ({
   ...jest.requireActual('./translations-api'),
@@ -29,14 +29,16 @@ function Probe() {
         accessibilityLabel="to-ja"
         onPress={() => setLocale('ja')}
       />
+      <Pressable accessibilityLabel="to-fr" onPress={() => setLocale('fr')} />
+      <Pressable accessibilityLabel="to-vi" onPress={() => setLocale('vi')} />
+      <Pressable accessibilityLabel="to-en" onPress={() => setLocale('en')} />
     </>
   );
 }
 
-async function renderProvider(props: { initialLocale?: 'vi' | 'en' } = {}) {
-  const client = new QueryClient({
+async function renderProvider(props: { initialLocale?: 'vi' | 'en' } = {}, client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+  })) {
   render(
     <QueryClientProvider client={client}>
       <I18nProvider {...props}>
@@ -82,4 +84,34 @@ it('useT ngoài provider vẫn trả chữ dự phòng', () => {
   }
   render(<Bare />);
   expect(screen.getByTestId('bare')).toHaveTextContent('Điểm 2');
+});
+
+it('keeps cached offline copy for its own locale and falls back for an uncached locale', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  client.setQueryData(translationsQueryKey('en'), { 'ui.greeting': 'Hello {name}' });
+  client.setQueryData(translationsQueryKey('vi'), { 'ui.greeting': '  ' });
+  fetchMock.mockRejectedValue(new Error('offline'));
+  await renderProvider({ initialLocale: 'en' }, client);
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Hello Lan');
+  fireEvent.press(screen.getByLabelText('to-fr'));
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Xin chào Lan');
+  fireEvent.press(screen.getByLabelText('to-vi'));
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Xin chào Lan');
+  fireEvent.press(screen.getByLabelText('to-en'));
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Hello Lan');
+});
+
+it('ignores a late EN response after switching through FR and stores the last locale', async () => {
+  let finishEnglish!: (strings: Record<string, string>) => void;
+  fetchMock.mockImplementation((locale: string) => locale === 'en'
+    ? new Promise((resolve) => { finishEnglish = resolve; })
+    : Promise.resolve(locale === 'fr' ? { 'ui.greeting': 'Bonjour {name}' } : {}));
+  await renderProvider({ initialLocale: 'en' });
+  fireEvent.press(screen.getByLabelText('to-fr'));
+  await waitFor(() => expect(screen.getByTestId('greeting')).toHaveTextContent('Bonjour Lan'));
+  await act(async () => { finishEnglish({ 'ui.greeting': 'Hello {name}' }); });
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Bonjour Lan');
+  fireEvent.press(screen.getByLabelText('to-vi'));
+  expect(screen.getByTestId('greeting')).toHaveTextContent('Xin chào Lan');
+  await expect(AsyncStorage.getItem(LOCALE_STORAGE_KEY)).resolves.toBe('vi');
 });

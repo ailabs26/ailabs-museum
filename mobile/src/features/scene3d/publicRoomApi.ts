@@ -1,18 +1,29 @@
 import { z } from 'zod';
+import { ApiException, parseRetryAfter } from '@/core/api/api-error';
 import { appConfig } from '@/config/env';
-import { publicModelSchema } from './glbSchema';
+import { mediaRightsSchema, publicModelSchema } from './glbSchema';
 import type { PublicRoomPayload } from './museumTypes';
 
+const roomCopySchema = z.object({ name: z.string().nullable(), description: z.string().nullable() });
+const exhibitCopySchema = roomCopySchema.extend({ transcript: z.string().nullable().optional() });
 const roomSummarySchema = z.object({
   id: z.string().uuid(), slug: z.string().min(1), name: z.string().min(1),
   description: z.string().nullable(),
+  i18n: z.record(roomCopySchema).optional(),
+  // Trường additive của `GET /rooms` cho thẻ phòng; API cũ không có, giá trị hỏng bị bỏ qua thay vì làm hỏng cả danh sách.
+  exhibitCount: z.number().int().nonnegative().optional().catch(undefined),
+  coverImageUrl: z.string().min(1).nullable().optional().catch(undefined),
 });
 const vec3Schema = z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() });
-const mediaRefSchema = z.object({ url: z.string().min(1), mimeType: z.string().min(1) }).passthrough();
+const optionalMediaRights = mediaRightsSchema.partial().nullable().optional().catch(undefined);
+const mediaRefSchema = z.object({
+  url: z.string().min(1), mimeType: z.string().min(1), rights: optionalMediaRights,
+}).passthrough();
 const imageSchema = z.object({
   id: z.string().min(1), url: z.string().min(1), mimeType: z.string().min(1),
   altText: z.object({ vi: z.string().nullable(), en: z.string().nullable() }).partial().optional(),
   localizedAltText: z.string().nullable().optional(),
+  rights: optionalMediaRights,
 }).passthrough();
 const audioTrackSchema = z.object({
   audio: mediaRefSchema, subtitle: mediaRefSchema.nullable(), transcript: z.string().nullable(),
@@ -34,7 +45,7 @@ const exhibitSchema = z.object({
     positionX: z.number().finite(), positionY: z.number().finite(), positionZ: z.number().finite(),
     displayOrder: z.number().int().nonnegative(),
   })).optional(),
-  i18n: z.record(z.object({ name: z.string().nullable(), description: z.string().nullable() })).optional(),
+  i18n: z.record(exhibitCopySchema).optional(),
 }).refine((item) => {
   const coords = [item.positionX, item.positionY, item.positionZ];
   return coords.every((v) => v === undefined) || coords.every((v) => v !== undefined);
@@ -50,9 +61,20 @@ async function readPublicContent<T extends z.ZodTypeAny>(path: string, schema: T
   const response = await fetch(`${appConfig.apiUrl.replace(/\/+$/, '')}${path}`, {
     headers: { Accept: 'application/json' }, signal,
   });
-  if (!response.ok) throw new Error(response.status === 404 ? 'Không tìm thấy phòng trưng bày.' : `API trả lỗi ${response.status}.`);
-  const parsed = responseSchema(schema).safeParse(await response.json());
-  if (!parsed.success) throw new Error('Dữ liệu phòng từ API không hợp lệ.');
+  if (!response.ok) {
+    const message = response.status === 404 ? 'Không tìm thấy phòng trưng bày.' : `API trả lỗi ${response.status}.`;
+    throw new ApiException(message, response.status, [], parseRetryAfter(response.headers?.get('Retry-After')));
+  }
+  const invalidResponse = 'Dữ liệu phòng từ API không hợp lệ.';
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof SyntaxError)) throw error;
+    throw new ApiException(invalidResponse, 502);
+  }
+  const parsed = responseSchema(schema).safeParse(data);
+  if (!parsed.success) throw new ApiException(invalidResponse, 502);
   return parsed.data.data;
 }
 
@@ -64,7 +86,7 @@ export const publicRoomApi = {
   },
   async detail(slug: string, signal?: AbortSignal): Promise<PublicRoomPayload> {
     const room = await readPublicContent(`/rooms/${encodeURIComponent(slug)}`, roomDetailSchema, signal);
-    if (room.slug !== slug) throw new Error('API trả sai phòng trưng bày.');
+    if (room.slug !== slug) throw new ApiException('API trả sai phòng trưng bày.', 502);
     return room as PublicRoomPayload;
   },
 };

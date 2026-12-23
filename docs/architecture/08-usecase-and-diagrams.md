@@ -72,7 +72,7 @@ sequenceDiagram
     participant ST as Media Storage
 
     V->>FE: mở /tour/:slug
-    FE->>API: GET /public/rooms/:slug
+    FE->>API: GET /rooms/:slug
     API-->>FE: room + exhibits (published)
     FE->>FE: render 2D (Mantine) — luôn có nội dung
     FE->>FE: kiểm WebGL

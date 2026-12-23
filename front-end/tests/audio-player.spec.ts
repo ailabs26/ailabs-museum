@@ -60,7 +60,10 @@ test('reports media errors and allows a deliberate retry', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Không phát được audio. Vui lòng thử lại.');
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   await page.getByRole('button', { name: 'Thử lại' }).click();
-  await expect.poll(() => page.locator('audio').evaluate((element: HTMLAudioElement) => !element.paused)).toBe(true);
+  // `paused` thành false ngay khi gọi play(), trước cả lúc request thử lại tới route: chờ request thứ hai
+  // và chờ audio phát thật (currentTime tăng) rồi mới kết luận.
+  await expect.poll(() => attempts).toBe(2);
+  await expect.poll(() => page.locator('audio').evaluate((element: HTMLAudioElement) => !element.paused && element.currentTime > 0)).toBe(true);
   expect(attempts).toBe(2);
 });
 
@@ -303,4 +306,25 @@ test('invalid durations and playback errors disable seeking without showing inva
   await page.getByRole('button', { name: 'Phát', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử lại', exact: true })).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Tua âm thanh' })).toBeDisabled();
+});
+
+test('volume at zero shows the muted speaker and the speaker button toggles sound back to the last level', async ({ page }) => {
+  await page.goto('/tests/fixtures/audio-player.html');
+  await page.getByTestId('load-source').click();
+  const audio = page.locator('audio');
+  const slider = page.getByRole('slider', { name: 'Âm lượng' });
+  await slider.fill('0.4');
+  await slider.fill('0');
+  await expect(audio).toHaveJSProperty('muted', true);
+  const unmute = page.getByRole('button', { name: 'Bật tiếng' });
+  await expect(unmute).toHaveAttribute('aria-pressed', 'true');
+  await unmute.click();
+  await expect(audio).toHaveJSProperty('muted', false);
+  await expect(audio).toHaveJSProperty('volume', 0.4);
+  await expect(slider).toHaveValue('0.4');
+  await page.getByRole('button', { name: 'Tắt tiếng' }).click();
+  await expect(audio).toHaveJSProperty('muted', true);
+  await expect(slider).toHaveValue('0');
+  await page.getByRole('button', { name: 'Bật tiếng' }).click();
+  await expect(slider).toHaveValue('0.4');
 });

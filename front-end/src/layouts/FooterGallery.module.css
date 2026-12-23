@@ -1,0 +1,28 @@
+/* Phải đăng ký kiểu thì trình duyệt mới nội suy được góc xoay. */
+@property --turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+
+.gallery {
+  --u: 1vw;
+  position: relative;
+  height: calc(46 * var(--u));
+  overflow: hidden;
+  perspective: calc(46 * var(--u));
+  perspective-origin: 50% 54%;
+}
+/* Mép trên và mép dưới chìm dần vào nền tối của chân trang. */
+.gallery::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0907, transparent 16%, transparent 66%, #0b0907 97%); }
+.ring { position: absolute; top: 50%; left: 50%; transform-style: preserve-3d; transform: translateZ(calc(34 * var(--u))) rotateY(var(--turn)); animation: gallery-in 1.2s ease backwards; }
+@keyframes gallery-in { from { opacity: 0; } }
+/* Các tranh nằm trên mặt trụ bán kính 56u, mỗi cột lệch 20 độ, đều quay mặt vào giữa. */
+.tile {
+  position: absolute;
+  width: calc(19 * var(--u));
+  height: calc(14.2 * var(--u));
+  margin: calc(-7.1 * var(--u)) calc(-9.5 * var(--u));
+  backface-visibility: hidden;
+  transform: rotateY(calc(var(--column) * 20deg)) translateY(calc(var(--row) * 15 * var(--u))) translateZ(calc(-56 * var(--u)));
+}
+.tile img { display: block; width: 100%; height: 100%; border-radius: 3px; object-fit: cover; filter: brightness(.78); transition: filter .5s ease, scale .7s var(--aura-motion-out); }
+.tile:hover img { filter: brightness(1.06); scale: 1.06; }
+@media (max-width: 48em) { .gallery { --u: 2.1vw; } }
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; } .tile img { transition: none; } }

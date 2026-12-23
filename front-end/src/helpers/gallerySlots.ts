@@ -1,5 +1,7 @@
-import { EXHIBIT_PLINTH_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
-import { getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
+import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from '@/interfaces/museumScene';
+import { curateDisplay } from './galleryCollection';
+import { getPlinthRadius, getDisplayColliders, NAVIGATION, type NavigationCollider } from './museumNavigation';
+import { getDisplayPhysicalBounds } from './rotundaClearance';
 
 export type GallerySlotId = 'S01' | 'S02' | 'S03' | 'S04' | 'S05';
 
@@ -37,6 +39,55 @@ export const GALLERY_SLOTS: readonly GallerySlotDefinition[] = [
   { id: 'S05', labelKey: 'ui.slot.front-right', label: 'Bục 05 – Phải trước', position: [4.3, 0, 2.1], plinthKind: 'standard', footprintRadius: EXHIBIT_PLINTH_SIZE.roundRadius },
 ];
 
+/** Presentation only. S01 has a low dais, the four satellite plinths are higher. */
+const CENTRES: Record<GallerySlotId, GallerySlotDefinition['position']> = {
+  S01: [0, 0, -1.6], S02: [-7.8, 0, -9.4], S03: [8.4, 0, -7.2],
+  S04: [-9.1, 0, 2.5], S05: [7.6, 0, 4.4],
+};
+export const GALLERY_PLINTHS: readonly GallerySlotDefinition[] = GALLERY_SLOTS.map(slot => ({
+  ...slot, position: CENTRES[slot.id], footprintRadius: slot.plinthKind === 'hero' ? 2.72 : 2.2,
+}));
+
+export function getSlotPresentation(slot: GallerySlotDefinition, exhibit?: MuseumDisplay | null): ExhibitPresentation {
+  const hero = slot.plinthKind === 'hero';
+  return {
+    slotId: slot.id, scale: exhibit?.model ? (hero ? 2.1 : 1.7) : 1,
+    baseY: exhibit && !exhibit.model ? ARTIFACT_BASE_Y : hero ? .48 : .72,
+    footprintRadius: slot.footprintRadius,
+  };
+}
+
+/** Resolve once in API space, then project in displayOrder. No inverse matching of world coordinates. */
+export function presentGallery(source: readonly MuseumDisplay[], slug = '') {
+  const layout = resolveGalleryLayout(source);
+  if (layout.mode === 'legacy') {
+    // Keep unreviewed assets on the existing legacy supports in authored space.
+    const legacy = (item: MuseumDisplay): MuseumDisplay => ({ ...item, presentation: {
+      footprintRadius: getPlinthRadius(item), baseY: item.model ? .72 : ARTIFACT_BASE_Y, scale: item.model ? 1.32 : 1,
+    } });
+    const displays = source.map(item => curateDisplay(item, slug) ?? legacy(item));
+    // A changed asset returns to its authored position. Never place a reviewed mount on top of it.
+    const reviewed = displays.filter(d => d.presentation?.mode);
+    if (reviewed.length && reviewed.length < displays.length) {
+      const mounts = getDisplayColliders(reviewed);
+      const fallback = getDisplayColliders(displays.filter(d => !d.presentation?.mode));
+      if (mounts.some(a => fallback.some(b => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ))) {
+        return { ...layout, displays: source.map(legacy) };
+      }
+    }
+    return { ...layout, displays };
+  }
+  const byId = new Map<string, MuseumDisplay>();
+  const slots = layout.slots.map(({ exhibit }, index) => {
+    const slot = GALLERY_PLINTHS[index];
+    if (!exhibit) return { slot, exhibit: null };
+    const projected: MuseumDisplay = { ...exhibit, position: [...slot.position], presentation: getSlotPresentation(slot, exhibit) };
+    byId.set(exhibit.id, projected);
+    return { slot, exhibit: projected };
+  });
+  return { mode: layout.mode, slots, displays: source.map(item => byId.get(item.id)!) };
+}
+
 /** Sai số khi khớp tọa độ đã lưu với bục (mét). Không làm tròn rộng hơn để tránh nhận nhầm tọa độ tự do. */
 export const GALLERY_SLOT_TOLERANCE = 0.05;
 
@@ -50,7 +101,7 @@ export function matchGallerySlot(position: readonly [number, number, number]): G
 
 /**
  * Phòng rỗng hoặc mọi hiện vật khớp duy nhất một bục → `slotted` (luôn đủ 5 bục).
- * Còn lại → `legacy`: giữ nguyên vị trí, kiến trúc và collider cũ; không ẩn, không cắt, không tự di dời.
+ * Còn lại → `legacy`: phân loại trước khi áp dụng bố cục riêng theo ID.
  */
 export function resolveGalleryLayout(displays: readonly MuseumDisplay[]): GalleryLayoutResolution {
   if (displays.length > GALLERY_SLOTS.length) return { mode: 'legacy', displays, reason: 'too-many-exhibits' };
@@ -75,7 +126,7 @@ export function snapDisplaysToSlots(displays: readonly MuseumDisplay[]): MuseumD
 }
 
 /** Vật cản của bục vật lý — bục trống vẫn chắn đường. */
-export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] = GALLERY_SLOTS): NavigationCollider[] {
+export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] = GALLERY_PLINTHS): NavigationCollider[] {
   return slots.map(({ position, footprintRadius }) => {
     const radius = footprintRadius + NAVIGATION.bodyRadius;
     return { minX: position[0] - radius, maxX: position[0] + radius, minZ: position[2] - radius, maxZ: position[2] + radius };
@@ -87,9 +138,36 @@ export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] 
  * `exceptId` bỏ vật cản của chính hiện vật đang được ngắm (kiểm tra tầm nhìn của tour).
  */
 export function getGalleryColliders(displays: readonly MuseumDisplay[], exceptId?: string): NavigationCollider[] {
-  const layout = resolveGalleryLayout(displays);
-  if (layout.mode === 'legacy') return getDisplayColliders(exceptId ? displays.filter(display => display.id !== exceptId) : displays);
-  return getGallerySlotColliders(layout.slots.filter(({ exhibit }) => !exceptId || exhibit?.id !== exceptId).map(({ slot }) => slot));
+  const first = displays[0]?.presentation;
+  if (first ? !first.slotId : resolveGalleryLayout(displays).mode === 'legacy') {
+    return getDisplayColliders(exceptId ? displays.filter(display => display.id !== exceptId) : displays);
+  }
+  const except = exceptId && displays.find(display => display.id === exceptId);
+  const excluded = except && (except.presentation?.slotId ?? matchGallerySlot(except.position)?.id);
+  return getGallerySlotColliders(GALLERY_PLINTHS.filter(slot => slot.id !== excluded));
+}
+
+/** Manual flight uses world-space mounts. Keep the floor plan for walking routes and XR. */
+export function getFlightColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
+  const radius = NAVIGATION.bodyRadius;
+  const boxes = displays.filter(display => !display.isOutsideRoom).map((display): NavigationCollider => {
+    const bounds = getDisplayPhysicalBounds(display);
+    const suspended = display.presentation?.mode === 'suspended';
+    return {
+      minX: bounds.minX - radius, maxX: bounds.maxX + radius,
+      minZ: bounds.minZ - radius, maxZ: bounds.maxZ + radius,
+      // The suspension cables continue all the way to the rail.
+      minY: suspended ? bounds.minY - radius : 0,
+      maxY: suspended ? Infinity : Math.max(NAVIGATION.eyeHeight, bounds.maxY) + radius,
+    };
+  });
+  if (!displays.length || displays[0].presentation?.slotId) {
+    const empty = GALLERY_PLINTHS.filter(slot => !displays.some(display => display.presentation?.slotId === slot.id));
+    for (const box of getGallerySlotColliders(empty)) {
+      boxes.push({ ...box, maxY: NAVIGATION.eyeHeight + radius });
+    }
+  }
+  return boxes;
 }
 
 /** Vị trí theo dạng payload của CMS/API. */

@@ -43,8 +43,17 @@ class Environment {
   @IsUrl({ require_tld: false })
   FRONTEND_ORIGIN: string = 'http://localhost:5173';
 
+  @ValidateIf((env: Environment) => Boolean(env.MOBILE_WEB_ORIGIN?.trim()))
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  MOBILE_WEB_ORIGIN?: string;
+
   @IsString()
   DATABASE_URL: string = '';
+
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  DATABASE_POOL_MAX: number = 10;
 
   /** Bật TLS khi kết nối DB (bắt buộc với Supabase). Chuỗi 'true'/'false'. */
   @IsIn(['true', 'false'])
@@ -59,7 +68,7 @@ class Environment {
   @IsString()
   TRUST_PROXY?: string;
 
-  /** Đường dẫn file CA để xác thực chứng chỉ DB; bỏ trống thì không xác thực chứng chỉ. */
+  /** Đường dẫn file CA để xác thực chứng chỉ DB; bỏ trống ở production dùng CA của Node. */
   @IsOptional()
   @IsString()
   DATABASE_SSL_CA?: string;
@@ -128,6 +137,64 @@ class Environment {
   @Min(1)
   @Max(100000)
   PUBLIC_MEDIA_RATE_LIMIT: number = 3000;
+
+  /** Lượt đăng ký nhận tin mỗi phút cho một IP (mỗi lượt có thể gửi một mail xác nhận). */
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  PUBLIC_NEWSLETTER_RATE_LIMIT: number = 5;
+
+  /** Câu hỏi gửi trợ lý AI mỗi phút cho một IP (mỗi câu tốn một lượt gọi LLM). */
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  PUBLIC_AI_RATE_LIMIT: number = 10;
+
+  /** Khóa Gemini (Google AI Studio) để tạo embedding; để trống → trợ lý AI tắt. */
+  @IsOptional()
+  @IsString()
+  AI_EMBEDDING_API_KEY?: string;
+
+  /** Model embedding Gemini. */
+  @IsOptional()
+  @IsString()
+  AI_EMBEDDING_MODEL?: string;
+
+  /** Khóa mã hóa API key nhà cung cấp LLM lưu trong DB; để trống → dùng TOTP_ENCRYPTION_KEY. */
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  AI_SECRET_KEY?: string;
+
+  /** Người gửi email, vd `Aura Museum <no-reply@example.com>`. */
+  @IsOptional()
+  @IsString()
+  MAIL_FROM?: string;
+
+  /** `true` → in mail ra log khi chưa có SMTP (chỉ dev; production bỏ qua biến này). */
+  @IsIn(['true', 'false'])
+  MAIL_LOG_PREVIEW: string = 'false';
+
+  /** Máy chủ SMTP; để trống → không gửi được mail. */
+  @IsOptional()
+  @IsString()
+  SMTP_HOST?: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  SMTP_PORT: number = 587;
+
+  @IsIn(['true', 'false'])
+  SMTP_SECURE: string = 'false';
+
+  @IsOptional()
+  @IsString()
+  SMTP_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  SMTP_PASS?: string;
 
   /** Cost factor hash bcrypt. */
   @IsInt()
@@ -228,12 +295,31 @@ export function validateEnvironment(
     invalidFields.push('TRUST_PROXY');
   }
   if (env.NODE_ENV === 'production') {
+    try {
+      const url = new URL(env.DATABASE_URL);
+      if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || url.search) {
+        invalidFields.push('DATABASE_URL');
+      }
+    } catch {
+      invalidFields.push('DATABASE_URL');
+    }
+    if (env.TRUST_PROXY?.trim() === 'true') invalidFields.push('TRUST_PROXY');
+    if (env.MEDIA_STORAGE_DRIVER === 'supabase') {
+      if (env.DATABASE_SSL !== 'true') invalidFields.push('DATABASE_SSL');
+      for (const key of ['SUPABASE_URL', 'FRONTEND_ORIGIN', 'MEDIA_PUBLIC_BASE_URL'] as const) {
+        const value = env[key];
+        if (!value?.startsWith('https://') || !URL.canParse(value) || new URL(value).origin !== value) {
+          invalidFields.push(key);
+        }
+      }
+      if (!/^[a-zA-Z0-9_-]+$/.test(env.SUPABASE_STORAGE_BUCKET)) invalidFields.push('SUPABASE_STORAGE_BUCKET');
+    }
     invalidFields.push(...weakProductionSecrets(input).filter((key) => !invalidFields.includes(key)));
   }
 
   // Chỉ nêu tên biến, không bao giờ in giá trị (có thể là khóa bí mật).
   if (invalidFields.length) {
-    throw new Error(`Invalid environment: ${invalidFields.join(', ')}`);
+    throw new Error(`Invalid environment: ${[...new Set(invalidFields)].join(', ')}`);
   }
 
   return env;
@@ -248,7 +334,7 @@ function weakProductionSecrets(input: Record<string, unknown>): string[] {
     const value = input[key];
     return (
       typeof value !== 'string' ||
-      value.length < PRODUCTION_SECRET_MIN_LENGTH ||
+      value.trim().length < PRODUCTION_SECRET_MIN_LENGTH ||
       PLACEHOLDER_SECRETS.has(value)
     );
   });

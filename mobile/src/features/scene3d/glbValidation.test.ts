@@ -63,23 +63,16 @@ describe('glbSchema & resolvePublicModelUrl (MOB-E6-02)', () => {
   });
 });
 
-// File GLB thật bị gitignore: có trên máy thì kiểm, không có (CI, checkout mới) thì bỏ qua thay vì lỗi.
-const modelsDir = path.resolve(__dirname, '../../../../back-end/public/media/uploads/models');
-const itWithRealGlb =
-  fs.existsSync(modelsDir) && fs.readdirSync(modelsDir).some((file) => file.endsWith('.glb')) ? it : it.skip;
-
-describe('validateGlb trên tệp thật từ back-end/public/media/uploads/models và payload tấn công', () => {
-  itWithRealGlb('xác thực thành công toàn bộ tệp GLB thật đang lưu trong back-end', () => {
-    const glbFiles = fs.readdirSync(modelsDir).filter((file) => file.endsWith('.glb'));
-    expect(glbFiles.length).toBeGreaterThan(0);
-
-    for (const file of glbFiles) {
-      const nodeBuf = fs.readFileSync(path.join(modelsDir, file));
-      const arrayBuf = nodeBuf.buffer.slice(
-        nodeBuf.byteOffset,
-        nodeBuf.byteOffset + nodeBuf.byteLength,
-      );
-      expect(validateGlb(arrayBuf)).toEqual({ usesDraco: false });
+describe('validateGlb trên tệp thật và payload không hợp lệ', () => {
+  it('xác thực fixture và các tệp GLB của back-end nếu có', () => {
+    const uploads = path.resolve(__dirname, '../../../../back-end/public/media/uploads/models');
+    const files = [path.resolve(__dirname, '../../../test-fixtures/triangle.glb')];
+    if (fs.existsSync(uploads)) {
+      files.push(...fs.readdirSync(uploads).filter((name) => name.endsWith('.glb')).map((name) => path.join(uploads, name)));
+    }
+    for (const file of files) {
+      const bytes = Uint8Array.from(fs.readFileSync(file));
+      expect(validateGlb(bytes.buffer)).toEqual({ usesDraco: false });
     }
   });
 
@@ -164,5 +157,48 @@ describe('sanitizeModel, normalizeModel và disposeModel', () => {
     const wrap = new Group();
     wrap.add(badAttr);
     expect(() => sanitizeModel(wrap)).toThrow();
+  });
+
+  it('chuẩn hóa bounds lồng nhau không làm biến đổi geometry gốc và tôn trọng verifiedScale (MOB-E6-03)', () => {
+    const root = new Group();
+    const nested = new Group();
+    nested.position.set(12, -8, 7);
+    nested.rotation.z = Math.PI / 2;
+    nested.scale.setScalar(4);
+    const mesh = new Mesh(new BoxGeometry(2, 4, 1), new MeshStandardMaterial());
+    mesh.position.set(3, 5, -9);
+    nested.add(mesh);
+    root.add(nested);
+    root.updateMatrixWorld(true);
+    const before = root.toJSON();
+
+    const result = normalizeModel(root);
+    const pivot = new Group();
+    pivot.scale.setScalar(result.scale);
+    const offset = new Group();
+    offset.position.fromArray(result.offset);
+    offset.add(root);
+    pivot.add(offset);
+    pivot.updateMatrixWorld(true);
+
+    const bounds = new Box3().setFromObject(pivot, true);
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(bounds.getCenter(new Vector3()).x).toBeCloseTo(0);
+    expect(bounds.getCenter(new Vector3()).z).toBeCloseTo(0);
+    const size = bounds.getSize(new Vector3());
+    expect(size.x).toBeCloseTo(1.8);
+    expect(size.y / size.x).toBeCloseTo(0.5);
+    expect(size.z / size.x).toBeCloseTo(0.25);
+    expect(root.toJSON()).toEqual(before);
+
+    for (const badSize of [0, 1e-12, 1e12]) {
+      expect(() => normalizeModel(new Mesh(new BoxGeometry(badSize, badSize, badSize)))).toThrow();
+    }
+
+    const smallModel = new Mesh(new BoxGeometry(0.2, 0.4, 0.2));
+    expect(normalizeModel(smallModel, 2).size[0]).toBeCloseTo(0.4);
+    expect(normalizeModel(smallModel, 2).size[1]).toBeCloseTo(0.8);
+    expect(normalizeModel(smallModel, 2).size[2]).toBeCloseTo(0.4);
+    expect(() => normalizeModel(smallModel, 100)).toThrow();
   });
 });

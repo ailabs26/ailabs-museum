@@ -1,4 +1,4 @@
-import { museumExhibitButton, openMuseumCatalogue, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, museumExhibitButton, openMuseumCatalogue, openMuseumScene, openMuseumTools, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -20,12 +20,12 @@ test('decorative floor joints do not block teleport along the central aisle', as
   // Wait for both native-manager and scene input ownership before firing a
   // synchronous simulated trigger. React's input effect commits separately.
   await expect.poll(() => page.evaluate(() => window.museumXrFixture.listeners.at(-1)?.select)).toBe(2);
-  await aimXr(page, [0, 0, 4]);
-  await page.evaluate(() => window.museumXrFixture.select());
-  await expect.poll(() => page.evaluate(() => {
-    const camera = window.museumProbe.at(-1)!.camera!.deref()!;
-    return camera.parent!.position.z;
-  })).toBeCloseTo(4, 1);
+  // The expanded entrance is 10.4 m from the target. Keep each hop within the 8 m XR limit.
+  for (const z of [8, 4]) {
+    await aimXr(page, [0, 0, z]);
+    await page.evaluate(() => window.museumXrFixture.select());
+    await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(z, 1);
+  }
 });
 test('2D catalogue renders published images and permits deliberate 3D retry without refetch or selection loss', async ({ page }) => {
   let requests = 0;
@@ -46,9 +46,9 @@ test('2D catalogue renders published images and permits deliberate 3D retry with
     } as typeof getContext;
   });
   await page.goto('/tour.html?room=sculpture');
-  await expect(page.getByRole('img', { name: 'Ảnh hiện vật xuất bản' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Ảnh hiện vật xuất bản' })).toBeVisible(sceneReady);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 1');
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   await page.evaluate(() => Reflect.set(window, 'block3d', false));
   await page.getByRole('button', { name: 'Thử lại 3D', exact: true }).click();
@@ -121,6 +121,7 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/tour.html?room=sculpture'); await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)?.camera?.deref())).toBe(true);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   await waitForRendererIdle(page);
@@ -135,16 +136,21 @@ test('simulated native XR renders stereo, selects once, teleports, snap-turns an
   await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.renderer.deref()!.xr.getCamera().cameras.length)).toBe(2);
   // The in-world panel has native ray targets and real texture data.
   await expect.poll(() => page.evaluate(() => !!window.museumProbe.at(-1)!.scene!.deref()!.getObjectByName('xr-details'))).toBe(true);
-  await aimXr(page, [1.8, 3.16, 2]);
+  // Published fixture is legacy. Aim at the default marker above the scaled GLB.
+  await aimXr(page, [1.8, .72 + 1.8 * 1.32 + .22, 2]);
   await page.evaluate(() => window.museumXrFixture.select());
   await expect(museumExhibitButton(page, 'Xem chi tiết Hiện vật 5')).toHaveAttribute('aria-pressed', 'true');
   // Move the target clear of the detail panel and away from exhibit proxies.
+  await aimXr(page, [4, 0, 8.5]);
+  await page.evaluate(() => window.museumXrFixture.select());
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(8.5, 1);
   await aimXr(page, [4, 0, 3.7]);
   await page.evaluate(() => window.museumXrFixture.select());
   await expect.poll(() => page.evaluate(() => {
     const camera = window.museumProbe.at(-1)!.camera!.deref()!;
     return camera.parent!.position.x;
   })).toBeCloseTo(4, 1);
+  await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.position.z)).toBeCloseTo(3.7, 1);
   const before = await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.rotation.y);
   await page.evaluate(() => { window.museumXrFixture.axes[2] = 0.9; });
   await expect.poll(() => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.parent!.rotation.y)).toBeCloseTo(before - Math.PI / 6, 3);
@@ -193,7 +199,7 @@ test('repeated actual context losses exhaust recovery into stable readable 2D', 
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(museumExhibitButton(page, 'Xem chi tiết Hiện vật 2')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await chooseTourRoom(page, 'ceramics');
   await openMuseumCatalogue(page);
   await expect(museumExhibitButton(page, 'Xem chi tiết Bình gốm')).toBeVisible();
 });
@@ -282,7 +288,7 @@ test('persistent WebGL failure exhausts only two deliberate retries and leaves r
   });
   await page.goto('/tour.html?room=sculpture');
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   for (let retry = 0; retry < 2; retry++) {
     await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible(sceneReady);
     await page.getByRole('button', { name: 'Thử lại 3D', exact: true }).click();

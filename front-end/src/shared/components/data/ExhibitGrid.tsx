@@ -14,8 +14,8 @@ export function ExhibitGrid({ exhibits, roomSlug, onReport, renderActions }: {
   return (
     <div className={classes.container}>
       <ul className={classes.grid} aria-label={t('ui.collection.grid-aria', 'Hiện vật trong bộ sưu tập')}>
-        {exhibits.map((exhibit, index) => (
-          <ExhibitCard key={exhibit.id} exhibit={exhibit} roomSlug={roomSlug} index={index}
+        {exhibits.map((exhibit) => (
+          <ExhibitCard key={exhibit.id} exhibit={exhibit} roomSlug={roomSlug}
             onReport={onReport} renderActions={renderActions} />
         ))}
       </ul>

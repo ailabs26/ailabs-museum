@@ -12,6 +12,7 @@ import type { RevisionState, Vector3 } from '@/services/exhibits.service';
 import { exhibitsService } from '@/services/exhibits.service';
 import { mediaService } from '@/services/media.service';
 import { museumService } from '@/services/museum.service';
+import { LOCALES } from '@/services/translations.service';
 import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import classes from './ExhibitPreviewPage.module.css';
@@ -76,7 +77,7 @@ export function ExhibitPreviewPage() {
 
   const displays = useMemo(() => {
     if (!detail || !modelReady || !roomSettled) return [];
-    const neighbours = roomQuery.data ? mapRoomDisplays(roomQuery.data) : [];
+    const neighbours = roomQuery.data ? mapRoomDisplays(roomQuery.data, locale) : [];
     return mergeDraftIntoRoom(neighbours, toDraftDisplay(detail, draftModel, locale));
   }, [detail, draftModel, locale, modelReady, roomQuery.data, roomSettled]);
   const selected = displays.find((display) => display.id === selectedId);
@@ -120,10 +121,7 @@ export function ExhibitPreviewPage() {
         <SegmentedControl
           value={locale}
           onChange={(value) => setLocale(value as PreviewLocale)}
-          data={[
-            { value: 'vi', label: 'Tiếng Việt' },
-            { value: 'en', label: 'English' },
-          ]}
+          data={LOCALES.map((item) => ({ value: item.code, label: item.label }))}
           aria-label="Ngôn ngữ nội dung xem trước"
         />
       </Group>

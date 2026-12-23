@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PUBLIC_UI_STRINGS } from '../../back-end/src/database/seeds/public-ui-strings';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
+import { uiText } from './fixtures/uiText';
 
 type Locale = keyof (typeof PUBLIC_UI_STRINGS)[number]['values'];
 
@@ -85,14 +86,14 @@ test.describe('Giao diện Client theo ngôn ngữ', () => {
       await expect(story.getByRole('link', { name: value('ui.home.story.cta.collection') })).toHaveAttribute('href', '/collection');
       const hero = page.locator('section[aria-labelledby="home-title"]');
       await expectNoVietnamese(hero);
-      await expect(hero).toContainText(value('ui.home.badge'));
+      await expect(hero.getByRole('link', { name: value('ui.nav.tour'), exact: true })).toHaveAttribute('href', '/tour');
       await expect(hero).toContainText(value('ui.home.intro'));
       await expect(page.getByRole('heading', { name: value('ui.home.featured.title') })).toBeVisible();
     });
   }
 
   for (const locale of ['vi', 'en', 'fr', 'zh', 'ko', 'ja'] as const) {
-    test(`${locale}: carousel region, controls and manual announcement are accessible`, async ({ page }) => {
+    test(`${locale}: gallery detail link and CTA labels use the selected language`, async ({ page }) => {
       await installStrings(page);
       await page.route('https://media.example/**', (route) => route.fulfill({
         contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
@@ -114,28 +115,20 @@ test.describe('Giao diện Client theo ngôn ngữ', () => {
       await page.goto('/');
       const value = (key: string) => PUBLIC_UI_STRINGS.find((item) => item.namespace === key)!.values[locale];
       const hero = page.locator('section[aria-labelledby="home-title"]');
-      const carousel = hero.getByRole('region', { name: value('ui.home.hero.carousel.name') });
-      const controls = carousel.getByRole('group', { name: value('ui.home.hero.carousel.controls') });
-      const firstDot = controls.getByRole('button', { name: value('ui.home.hero.carousel.go-to-slide').replace('{index}', '1') });
-      const secondDot = controls.getByRole('button', { name: value('ui.home.hero.carousel.go-to-slide').replace('{index}', '2') });
-      await expect(firstDot).toBeVisible();
-      await expect(secondDot).toBeVisible();
-      await expect(controls.getByRole('button')).toHaveCount(3);
-      await expect(carousel.getByRole('img')).toHaveCount(1);
-      await secondDot.click();
-      await expect(secondDot).toHaveAttribute('aria-pressed', 'true');
-      await expect(hero.locator('[aria-live="polite"]')).toContainText('Announced exhibit 2');
-      await expect(hero.locator('[aria-live="polite"]')).toContainText('Announcement description 2');
-      await expect(carousel.getByRole('img')).toHaveCount(1);
-      await expect(carousel).toBeVisible();
+      const gallery = hero.locator('[data-gallery-stage]');
+      await expect(gallery.getByRole('img')).toHaveCount(3);
+      await expect(gallery.getByRole('link', {
+        name: value('ui.collection.details-aria').replace('{name}', exhibits[0].name),
+      })).toHaveAttribute('href', `/collection/${roomA.slug}/exhibits/${exhibits[0].id}`);
+      await expect(hero.getByRole('link', { name: value('ui.home.cta.view-collection'), exact: true })).toHaveAttribute('href', '/collection');
     });
   }
-  test('chuỗi chưa dịch hoặc API lỗi thì hiện chữ dự phòng', async ({ page }) => {
+  test('API bản dịch lỗi: tiếng Việt dùng câu dự phòng, ngôn ngữ khác dùng từ điển dựng sẵn', async ({ page }) => {
     await page.route('**/api/public/translations**', (route) => route.abort());
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Chạm vào di sản.');
     await chooseLanguage(page, 'ko');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Chạm vào di sản.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(uiText('ko', 'ui.home.title.first', 'Chạm vào di sản.'));
   });
 
   test('sửa bản tiếng Việt trên CMS thì trang đổi theo', async ({ page }) => {
@@ -170,12 +163,12 @@ test.describe('Bộ sưu tập và chi tiết theo ngôn ngữ', () => {
     }
   });
 
-  test('collection search clear uses its fallback and then a CMS override', async ({ page }) => {
+  test('collection search clear uses the bundled dictionary when CMS is empty, then a CMS override', async ({ page }) => {
     await installStrings(page, { 'ui.collection.search-clear': '' });
     await page.goto('/collection');
     const input = page.getByRole('textbox', { name: value('ui.collection.search-aria'), exact: true });
     await input.fill('zzz');
-    await expect(page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: uiText('ko', 'ui.collection.search-clear', 'Xóa tìm kiếm'), exact: true })).toBeVisible();
 
     await installStrings(page, { 'ui.collection.search-clear': '입력한 검색어 지우기' });
     await page.reload();
@@ -195,7 +188,7 @@ test.describe('Bộ sưu tập và chi tiết theo ngôn ngữ', () => {
     await expect(page.getByPlaceholder(value('ui.collection.search'))).toBeVisible();
     await expect(page.getByText(value('ui.collection.count').replace('{total}', '5'))).toBeVisible();
     await expect(page.getByRole('link', { name: value('ui.collection.tour-link') })).toBeVisible();
-    await expect(page.getByRole('button', { name: value('ui.collection.compare-aria').replace('{name}', 'Hiện vật 1') })).toHaveText(value('ui.collection.compare'));
+    await expect(page.getByRole('button', { name: value('ui.collection.compare-aria').replace('{name}', 'Hiện vật 1') })).toHaveAttribute('title', value('ui.collection.compare'));
     await expect(page.getByText('Xem chi tiết')).toHaveCount(0);
 
     await page.getByPlaceholder(value('ui.collection.search')).fill('zzz');
@@ -224,8 +217,7 @@ test('ko: trang tour dịch phần giới thiệu, nút mở 3D và danh mục',
   await installStrings(page);
   await page.addInitScript(() => localStorage.setItem('aura:visitor:locale:v1', '{"version":1,"value":"ko"}'));
   await page.goto('/tour?room=sculpture');
-  await expect(page.getByText(value('ui.tour.eyebrow'))).toBeVisible();
-  await expect(page.getByText(value('ui.tour.lead'))).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: value('ui.tour.picker-title') })).toBeVisible();
   await expect(page.getByRole('button', { name: value('ui.tour.open') })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: value('ui.catalogue.title') })).toBeVisible();
   await expect(page.getByText(value('ui.tour.summary-shapes').replace('{count}', '5'))).toBeVisible();

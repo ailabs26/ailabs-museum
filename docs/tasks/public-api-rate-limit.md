@@ -10,7 +10,7 @@ Người phụ trách: Nguyễn Văn Thắng. Nhánh `feat/public-rate-limit`.
 
 - `PublicRateLimiter` (`back-end/src/common/rate-limit/`), đăng ký trong `CommonModule`: đếm theo IP (`req.ip`, phụ thuộc `TRUST_PROXY`) trong cửa sổ cố định 1 phút.
 - `PublicRateLimitGuard` gắn vào các controller công khai, với 2 nhóm:
-  - **api**: `/rooms`, `/rooms/search`, `/rooms/:slug`, `/public/rooms*`, `/public/exhibits/:id/location`, `/public/translations`, `/public/sitemap.xml`. Mặc định 600 request/phút/IP.
+  - **api**: `/rooms`, `/rooms/search`, `/rooms/:slug`, `/public/exhibits/:id/location`, `/public/translations`, `/public/sitemap.xml`. Mặc định 600 request/phút/IP.
   - **media**: tệp media công khai và GLB `/rooms/:slug/exhibits/:id/model`. Mặc định 3000 request/phút/IP, vì một trang phòng tải nhiều ảnh, audio (mỗi lần tua là một request Range) và mô hình.
 - Vượt ngưỡng → 429 kèm `Retry-After`; mọi response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`.
 - Không đổi: `/health`, `/auth/*` (đã có `AuthRateLimiter`), `/public/reports` (vẫn 5/phút), cổng đối tác.

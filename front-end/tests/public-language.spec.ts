@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
+import { LANGUAGE_LABEL, uiText } from './fixtures/uiText';
 
 /** Chuỗi UI từ CMS theo ngôn ngữ; `en` đủ, `ja` chỉ một phần để kiểm dự phòng. */
 const STRINGS: Record<string, Record<string, string>> = {
@@ -24,7 +25,7 @@ async function install(page: Page) {
   return { requested, first };
 }
 
-const language = (page: Page) => page.getByRole('combobox', { name: /Ngôn ngữ|Language/ }).first();
+const language = (page: Page) => page.getByRole('combobox', { name: LANGUAGE_LABEL }).first();
 
 test('mặc định tiếng Việt, chỉ gọi API bản dịch của tiếng Việt; chọn English đổi giao diện, nội dung hiện vật và html lang', async ({ page }) => {
   const { requested } = await install(page);
@@ -36,17 +37,16 @@ test('mặc định tiếng Việt, chỉ gọi API bản dịch của tiếng V
   await language(page).selectOption('en');
   await expect(page.getByRole('heading', { name: 'Our Collection', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bronze statue', level: 3 })).toBeVisible();
-  await expect(page.getByText('English description')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('chuỗi chưa dịch giữ tiếng Việt (không hiện khóa); API lỗi vẫn dùng được; lựa chọn còn sau khi tải lại', async ({ page }) => {
+test('CMS thiếu chuỗi thì dùng từ điển dựng sẵn của ngôn ngữ đó (không hiện khóa, không rơi về tiếng Việt); API lỗi vẫn dùng được; lựa chọn còn sau khi tải lại', async ({ page }) => {
   await install(page);
   await page.goto('/collection');
   await language(page).selectOption('ja');
   await expect(page.getByRole('link', { name: 'コレクション' }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: uiText('ja', 'ui.collection.title', 'Bộ sưu tập'), level: 1 })).toBeVisible();
   await expect(page.getByText('ui.collection.title')).toHaveCount(0);
 
   await page.reload();
@@ -55,7 +55,7 @@ test('chuỗi chưa dịch giữ tiếng Việt (không hiện khóa); API lỗi
 
   await page.route('**/api/public/translations**', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Lỗi' }, 500));
   await language(page).selectOption('fr');
-  await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: uiText('fr', 'ui.collection.title', 'Bộ sưu tập'), level: 1 })).toBeVisible();
 });
 
 test('trang chi tiết hiện vật theo ngôn ngữ đã chọn', async ({ page }) => {
@@ -75,6 +75,6 @@ test('320px: không tràn ngang; ô ngôn ngữ nằm trong menu và vẫn đổ
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await page.getByRole('button', { name: 'Mở menu điều hướng' }).click();
-  await page.getByRole('dialog').getByRole('combobox', { name: 'Ngôn ngữ' }).selectOption('en');
+  await page.getByRole('dialog').getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

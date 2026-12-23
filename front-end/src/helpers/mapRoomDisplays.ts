@@ -1,7 +1,8 @@
+import { responsiveFields } from '@/shared/components/media/responsive-image';
 import type { RoomDetail } from '@/validations/roomSchema';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
-import { localizedAltText, localizedTranscript, localizeExhibit } from './localizeExhibit';
+import { localizedAltText, localizeExhibit, resolveLocalizedTranscript, selectAudioTrack } from './localizeExhibit';
 import { collectMediaCredits } from './mediaCredits';
 import { snapDisplaysToSlots } from './gallerySlots';
 
@@ -15,16 +16,25 @@ export function mapRoomDisplays<Room extends Pick<RoomDetail, 'id' | 'exhibits'>
   // Tọa độ khớp bục (lệch ≤ 5 cm) được đưa về đúng tâm bục; phòng legacy giữ nguyên.
   return snapDisplaysToSlots(exhibits.map((source, index) => {
     const exhibit = localizeExhibit(source, locale);
+    const { track: audio, trackLocale: audioLocale } = selectAudioTrack(exhibit.audio, locale);
+    const transcriptInfo = resolveLocalizedTranscript(exhibit, locale);
     const display: MuseumDisplay = {
       id: exhibit.id,
       revisionId: exhibit.revisionId,
       roomId: room.id,
+      rotation: exhibit.rotation && [exhibit.rotation.x, exhibit.rotation.y, exhibit.rotation.z],
       title: exhibit.name,
       description: exhibit.description,
-      transcript: localizedTranscript(exhibit, locale),
-      audio: exhibit.audio?.vi ?? null,
-      audioLocale: 'vi',
-      ...(exhibit.image ? { image: { url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name) } } : {}),
+      transcript: transcriptInfo.text,
+      transcriptIsOriginal: transcriptInfo.isFallback,
+      transcriptLocale: transcriptInfo.locale,
+      audioTracks: exhibit.audio,
+      audio,
+      audioLocale,
+      displayLocale: locale,
+      ...(exhibit.image ? { imageId: exhibit.image.id, image: {
+        url: exhibit.image.url, alt: localizedAltText(exhibit.image.altText, locale, exhibit.name), ...responsiveFields(exhibit.image),
+      } } : {}),
       hotspots: [...exhibit.hotspots].sort((left, right) => left.displayOrder - right.displayOrder
         || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
         .map(({ id, label, body, positionX, positionY, positionZ }) => ({ id, label, body, position: [positionX, positionY, positionZ] })),

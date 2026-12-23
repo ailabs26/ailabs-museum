@@ -79,4 +79,48 @@ describe('ExhibitDetailView', () => {
     render(wrap(<ExhibitDetailView exhibit={undefined} loading={false} />));
     expect(screen.getByRole('header', { name: 'Không tìm thấy hiện vật' })).toBeOnTheScreen();
   });
+
+  describe('bố cục editorial', () => {
+    const rich = {
+      ...baseExhibit,
+      model: { url: 'https://cdn/m.glb' },
+      hotspots: [{ id: 'h1', label: 'Mặt trống', body: 'Hoa văn', positionX: 0, positionY: 0, positionZ: 0, displayOrder: 0 }],
+    } as unknown as PublicRoomExhibitPayload;
+    const sibling: PublicRoomExhibitPayload = { ...baseExhibit, id: 'e2', displayOrder: 1, name: 'Chuông đồng' };
+    const room = { id: 'r1', slug: 'dong', name: 'Phòng đồng', description: null, exhibits: [rich, sibling] };
+
+    it('hiện breadcrumb phòng, badge năng lực và hành động 3D/AR', () => {
+      const onOpenAr = jest.fn();
+      render(wrap(<ExhibitDetailView exhibit={rich} room={room} canVisit3d onOpenAr={onOpenAr} />));
+      expect(screen.getByRole('link', { name: 'Phòng đồng' })).toBeOnTheScreen();
+      expect(screen.getByTestId('media-badge-3d')).toBeOnTheScreen();
+      expect(screen.getByLabelText('1 điểm khám phá')).toBeOnTheScreen();
+      expect(screen.getByRole('link', { name: 'Tham quan 3D' })).toBeOnTheScreen();
+      fireEvent.press(screen.getByTestId('exhibit-open-ar'));
+      expect(onOpenAr).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('exhibit-share')).toBeOnTheScreen();
+    });
+
+    it('ẩn nút AR khi hiện vật không có mô hình hoặc route không cho mở AR', () => {
+      const { rerender } = render(wrap(<ExhibitDetailView exhibit={baseExhibit} room={room} onOpenAr={jest.fn()} />));
+      expect(screen.queryByTestId('exhibit-open-ar')).toBeNull();
+      rerender(wrap(<ExhibitDetailView exhibit={rich} room={room} />));
+      expect(screen.queryByTestId('exhibit-open-ar')).toBeNull();
+    });
+
+    it('gợi ý hiện vật cùng phòng và báo hiện vật được chọn', () => {
+      const onSelectRelated = jest.fn();
+      render(wrap(<ExhibitDetailView exhibit={rich} room={room} onSelectRelated={onSelectRelated} />));
+      expect(screen.getByText('Hiện vật khác trong phòng này')).toBeOnTheScreen();
+      fireEvent.press(screen.getByText('Chuông đồng'));
+      expect(onSelectRelated).toHaveBeenCalledWith('e2');
+    });
+
+    it('hiện nút lưu khi có onToggleSave', () => {
+      const onToggleSave = jest.fn();
+      render(wrap(<ExhibitDetailView exhibit={baseExhibit} onToggleSave={onToggleSave} />));
+      fireEvent.press(screen.getByTestId('exhibit-save'));
+      expect(onToggleSave).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -219,6 +219,10 @@ class MockRoomsRepository {
 }
 
 class MockExhibitsRepository {
+  publicRoomStats = new Map<string, { exhibitCount: number; coverStorageKey: string | null }>();
+  async findPublicRoomStats() {
+    return this.publicRoomStats;
+  }
   findByRoomResult: Exhibit[] = [];
   findAdminDetailResult: Exhibit | null = null;
   findRevisionsResult: ExhibitRevision[] = [];
@@ -394,6 +398,24 @@ describe('Task 7.3 — ExhibitsService Comprehensive Test Suite (120 Test Cases)
       const res = await service.roomsList();
       assert.equal(res.length, 1);
       assert.equal(res[0].slug, 'phong-kham-pha');
+      assert.equal(res[0].exhibitCount, 0);
+      assert.equal(res[0].coverImageUrl, null);
+    });
+
+    it('TC-S002b: roomsList adds public exhibit count and cover image URL per room', async () => {
+      setup();
+      mockRooms.publicRooms = [createSampleRoom(), createSampleRoom({ id: ROOM_ID_2, slug: 'phong-gom' })];
+      mockExhibits.publicRoomStats = new Map([
+        [ROOM_ID_1, { exhibitCount: 3, coverStorageKey: 'uploads/images/cover.webp' }],
+        [ROOM_ID_2, { exhibitCount: 2, coverStorageKey: 'private/not-deliverable.webp' }],
+      ]);
+      const res = await service.roomsList();
+      assert.equal(res[0].exhibitCount, 3);
+      assert.match(String(res[0].coverImageUrl), /^https?:\/\/.+\/uploads\/images\/cover\.webp$/);
+      // Key không phân phối công khai được thì không lộ đường dẫn nội bộ: coverImageUrl = null.
+      assert.equal(res[1].exhibitCount, 2);
+      assert.equal(res[1].coverImageUrl, null);
+      assert.equal(JSON.stringify(res).includes('storageKey'), false);
     });
 
     it('TC-S003: roomWithExhibits throws NotFoundException when room does not exist', async () => {

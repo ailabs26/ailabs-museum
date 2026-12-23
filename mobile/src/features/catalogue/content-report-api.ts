@@ -2,10 +2,10 @@ import { http } from '@/core/api/http-client';
 
 /** Danh mục báo cáo cố định — khớp enum `PublicReportCategory` của backend. */
 export const REPORT_CATEGORIES = [
-  { value: 'wrong_info', label: 'Thông tin sai' },
-  { value: 'typo', label: 'Lỗi chính tả' },
-  { value: 'inappropriate_content', label: 'Nội dung không phù hợp' },
-  { value: 'other', label: 'Khác' },
+  { value: 'wrong_info' },
+  { value: 'typo' },
+  { value: 'inappropriate_content' },
+  { value: 'other' },
 ] as const;
 
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number]['value'];

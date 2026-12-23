@@ -24,11 +24,9 @@ function targetFor(hit: Intersection): XrTarget | null {
   return null;
 }
 export function resolveXrIntersection(ray: Raycaster, scene: Object3D): XrTarget | null {
-  // Match the existing label visual/picking priority, keeping all other solid
-  // geometry as an occluder; never raycast through a wall to the floor.
-  const hits = ray.intersectObject(scene, true).filter(hit => isVisible(hit.object));
-  hits.sort((a, b) => Number(b.object.userData.museumLabel === true) - Number(a.object.userData.museumLabel === true) || a.distance - b.distance);
-  return hits.length ? targetFor(hits[0]) : null;
+  // Plaques are depth tested. The first solid surface occludes anything behind it.
+  const hit = ray.intersectObject(scene, true).find(item => isVisible(item.object));
+  return hit ? targetFor(hit) : null;
 }
 export function canTeleport(head: Vector3, target: Vector3, room: NavigationRoom, colliders: readonly NavigationCollider[]): boolean {
   if (![head.x, head.z, target.x, target.y, target.z].every(Number.isFinite) || Math.abs(target.y) > 0.02
@@ -48,6 +46,8 @@ export function placeXrPanel(panel: Group, referencePose: Matrix4) {
   const head = new Vector3().setFromMatrixPosition(referencePose);
   const forward = new Vector3(0, 0, -1).transformDirection(referencePose); forward.y = 0;
   if (forward.lengthSq() < 0.01) forward.set(0, 0, -1); forward.normalize();
+  // Keep the 1.6 m wide panel to the left of the entrance sightline and controller rays.
+  forward.applyAxisAngle(new Vector3(0, 1, 0), Math.PI / 4);
   panel.position.copy(head).addScaledVector(forward, 1.6); panel.position.y = head.y - 0.05;
   // Both pose and panel are origin-local; Object3D.lookAt takes world space.
   panel.rotation.set(0, Math.atan2(-forward.x, -forward.z), 0);

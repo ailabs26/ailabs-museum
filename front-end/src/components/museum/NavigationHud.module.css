@@ -7,16 +7,52 @@
 .joystick[aria-pressed='true'] { cursor: grabbing; background: rgb(247 243 234 / 75%); }
 .thumb { position: absolute; width: 44px; height: 44px; top: 34px; left: 34px; border-radius: 50%; border: 2px solid #aa9169; background: rgb(49 79 69 / 80%); pointer-events: none; }
 .cross { opacity: 0.6; font-size: 22px; line-height: 36px; pointer-events: none; }
-.joystick:focus-visible, .help button:focus-visible { outline: 3px solid var(--aura-emerald-bright, #25645c); outline-offset: 3px; }
-@media (max-height: 500px) { .help p { max-width: 300px; } }
-.immersive .help { top: auto; left: 24px; bottom: 20px; max-width: 210px; background: #f7f3eaf2; border-color: #bdab8d70; border-radius: 8px; color: #30392f; padding: 0 8px; box-shadow: none; }
-.immersive .help > span { display: none; }
-.immersive .help p { padding: 0 4px 12px; }
-.immersive .joystick { bottom: 110px; width: 108px; height: 108px; background: #f7f3eaa8; border-color: #a4977d; }
-.immersive .thumb { top: 30px; left: 30px; }
-@media (max-width: 1100px) { .immersive .help { bottom: 94px; left: auto; right: 12px; max-width: 190px; } }
-@media (max-width: 600px) { .immersive .help { bottom: 176px; font-size: 11px; max-width: 164px; } }
-@media (max-width: 600px) and (min-height: 501px) {
-  :global([data-guided-session='true']) .immersive .help { top: 188px; bottom: auto; }
+.height {
+  position: absolute; display: flex; gap: 6px; left: 16px; bottom: 16px;
+  pointer-events: auto; touch-action: none; user-select: none; -webkit-touch-callout: none;
 }
-@media (max-height: 500px) { .immersive .help { bottom: 20px; left: 12px; right: auto; max-width: 180px; } .immersive .help p { max-height: 100px; overflow: auto; } }
+.height button {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 46px; height: 46px; padding: 0 6px;
+  color: var(--hud-ink, #fff7e8); background: var(--hud-glass, #211e1ddd);
+  border: 1px solid var(--hud-stroke, #efcf9e75); border-radius: 8px;
+  cursor: pointer; touch-action: none;
+}
+.height kbd { font-family: inherit; font-size: 12px; font-weight: 600; color: #ffe9be; }
+.height button:active { background: #306650; border-color: #e4c995; }
+.hud:has(.joystick) .height { left: 25px; bottom: 138px; }
+.joystick:focus-visible, .help button:focus-visible, .height button:focus-visible { outline: 3px solid var(--aura-emerald-bright, #25645c); outline-offset: 3px; }
+@media (max-height: 500px) { .help p { max-width: 300px; } }
+.immersive .help { top: auto; bottom: 158px; left: var(--hud-gap); max-width: min(270px, 64vw); border: 1px solid var(--hud-stroke); border-radius: 8px; color: var(--hud-ink); padding: 0; background: var(--hud-glass); }
+.immersive .help button { display: grid; place-items: center; color: inherit; width: 44px; font-size: 0; }
+.immersive .help > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.immersive .help p { margin: 0; padding: 0 12px 12px; pointer-events: auto; }
+.immersive { --stick-left: max(16px, env(safe-area-inset-left)); --stick-bottom: max(104px, calc(env(safe-area-inset-bottom) + 82px)); }
+.immersive .joystick { bottom: var(--stick-bottom); left: var(--stick-left); width: 108px; height: 108px; background: var(--hud-glass); color: #ffe9be; border-color: var(--hud-stroke); }
+.immersive .thumb { top: 30px; left: 30px; }
+.immersive .height { bottom: 158px; left: calc(var(--hud-gap) + 52px); }
+.immersive:has(.joystick) .height { bottom: calc(var(--stick-bottom) + 116px); left: calc(var(--stick-left) + 5px); }
+.immersive:has(.joystick) .help { bottom: calc(var(--stick-bottom) + 170px); left: var(--stick-left); }
+.immersive .help:has(p) { z-index: 1; }
+@media (max-width: 1020px) {
+  .immersive:not(:has(.joystick)) :is(.help, .height) { bottom: 104px; }
+}
+@media (max-height: 610px) {
+  .immersive .help p { max-height: 100px; overflow: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 500px) {
+  .immersive { --stick-bottom: max(12px, env(safe-area-inset-bottom)); --stick-left: max(10px, env(safe-area-inset-left)); }
+  .immersive .joystick { width: 98px; height: 98px; }
+  .immersive .thumb { top: 25px; left: 25px; }
+  .immersive:has(.joystick) .height { bottom: calc(var(--stick-bottom) + 104px); left: var(--stick-left); }
+  .immersive:has(.joystick) .help { bottom: calc(var(--stick-bottom) + 104px); left: calc(var(--stick-left) + 106px); }
+}
+
+/* Điện thoại nằm ngang: nút nâng/hạ xếp dọc sát cần điều khiển; hướng dẫn lên góc trên trái. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .immersive .joystick { border-width: 1px; }
+  .height button { width: 44px; min-width: 44px; height: 44px; border-radius: 50%; }
+  .immersive:has(.joystick) .height { flex-direction: column; gap: 8px; bottom: calc(var(--stick-bottom) + 1px); left: calc(var(--stick-left) + 108px); }
+  .immersive:has(.joystick) .help { top: calc(var(--hud-top) + 52px); bottom: auto; left: var(--hud-gap); }
+  .immersive .help { border-radius: 22px; }
+}

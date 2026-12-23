@@ -1,17 +1,21 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
+import { aiConfig } from '../ai.config';
 import { appConfig, parseTrustProxy } from '../app.config';
 import { databaseConfig } from '../database.config';
 import { DEV_JWT_ACCESS_SECRET, DEV_MEDIA_URL_SIGNING_SECRET, DEV_TOTP_ENCRYPTION_KEY, validateEnvironment } from '../env.validation';
 import { jwtConfig } from '../jwt.config';
+import { mailConfig } from '../mail.config';
 import { reportsConfig } from '../reports.config';
 
 const BASE = { DATABASE_URL: 'postgres://u:p@localhost:5432/db' };
 const ENV_KEYS = ['PORT', 'FRONTEND_ORIGIN', 'DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_ACCESS_TTL',
   'JWT_REFRESH_TTL_DAYS', 'REFRESH_COOKIE_NAME', 'BCRYPT_ROUNDS', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'TRUST_PROXY',
   'REFRESH_RATE_LIMIT_PER_SESSION', 'REFRESH_RATE_LIMIT_PER_IP', 'REFRESH_RATE_LIMIT_INVALID_PER_IP', 'PUBLIC_REPORT_RATE_LIMIT', 'TOTP_ENCRYPTION_KEY',
-  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT'];
+  'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT', 'PUBLIC_AI_RATE_LIMIT',
+  'AI_EMBEDDING_API_KEY', 'AI_EMBEDDING_MODEL', 'AI_SECRET_KEY',
+  'NODE_ENV', 'MAIL_LOG_PREVIEW', 'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
 const saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 function invalidFields(input: Record<string, unknown>): string {
@@ -66,6 +70,8 @@ describe('validateEnvironment', () => {
     ['BCRYPT_ROUNDS', '16'],
     ['JWT_REFRESH_TTL_DAYS', '0'],
     ['JWT_REFRESH_TTL_DAYS', '91'],
+    ['DATABASE_POOL_MAX', '0'],
+    ['DATABASE_POOL_MAX', '101'],
     ['DATABASE_SSL', 'yes'],
     ['PORT', '70000'],
     ['FRONTEND_ORIGIN', 'not a url'],
@@ -93,7 +99,7 @@ describe('validateEnvironment', () => {
       ...BASE,
       MEDIA_STORAGE_DRIVER: 'supabase',
       SUPABASE_URL: 'https://ref.supabase.co',
-      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef',
+      SUPABASE_SECRET_KEY: 'sb_secret_0123456789abcdef', // gitleaks:allow (dữ liệu giả cho test)
     });
   });
 });
@@ -103,6 +109,17 @@ describe('validateEnvironment — production', () => {
   const STRONG_MEDIA = 'm'.repeat(40);
   const STRONG_TOTP = 't'.repeat(32);
   const PROD = { ...BASE, NODE_ENV: 'production' };
+
+  it('từ chối proxy mở, ghi đè TLS qua URL và Supabase không dùng HTTPS', () => {
+    const fields = invalidFields({
+      ...PROD, DATABASE_URL: BASE.DATABASE_URL + '?sslmode=disable', TRUST_PROXY: 'true',
+      MEDIA_STORAGE_DRIVER: 'supabase', SUPABASE_URL: 'http://example.test',
+    });
+    for (const key of ['TRUST_PROXY', 'DATABASE_URL', 'DATABASE_SSL', 'SUPABASE_URL', 'FRONTEND_ORIGIN', 'MEDIA_PUBLIC_BASE_URL']) {
+      assert.match(fields, new RegExp(key));
+    }
+    assert.doesNotMatch(fields, /sslmode|example.test/);
+  });
 
   it('đủ khóa riêng, đủ dài → chạy được', () => {
     const env = validateEnvironment({
@@ -190,12 +207,12 @@ describe('registerAs config', () => {
       JWT_ACCESS_SECRET: 's'.repeat(20), JWT_ACCESS_TTL: '5m', JWT_REFRESH_TTL_DAYS: '3', TOTP_ENCRYPTION_KEY: 'k'.repeat(32),
       REFRESH_COOKIE_NAME: 'rt', BCRYPT_ROUNDS: '11', SEED_ADMIN_EMAIL: 'a@b.c', TRUST_PROXY: '1',
       REFRESH_RATE_LIMIT_PER_SESSION: '12', REFRESH_RATE_LIMIT_PER_IP: '500', REFRESH_RATE_LIMIT_INVALID_PER_IP: '7',
-      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000',
+      PUBLIC_API_RATE_LIMIT: '900', PUBLIC_MEDIA_RATE_LIMIT: '5000', PUBLIC_NEWSLETTER_RATE_LIMIT: '3', PUBLIC_AI_RATE_LIMIT: '4',
     });
     assert.deepEqual(appConfig(), {
       port: 4000, frontendOrigin: 'https://museum.example', apiPrefix: 'api', trustProxy: 1,
       seedAdminEmail: 'a@b.c', seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
-      publicRateLimit: { api: 900, media: 5000 },
+      publicRateLimit: { api: 900, media: 5000, newsletter: 3, ai: 4 },
     });
     assert.deepEqual(databaseConfig(), { url: 'postgres://x' });
     assert.deepEqual(jwtConfig(), {
@@ -221,5 +238,48 @@ describe('registerAs config', () => {
   it('đọc giới hạn báo cáo từ biến môi trường dưới dạng số', () => {
     process.env.PUBLIC_REPORT_RATE_LIMIT = '23';
     assert.deepEqual(reportsConfig(), { publicRateLimit: 23 });
+  });
+
+  it('mail: không đặt SMTP_HOST → host null, không in mail ra log, có mặc định cổng 587', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    assert.deepEqual(mailConfig().smtp, { host: null, port: 587, secure: false, user: null, pass: null });
+    assert.equal(mailConfig().logPreview, false);
+    assert.match(mailConfig().from, /Aura Museum/);
+    assert.equal(appConfig().publicRateLimit.newsletter, 5);
+  });
+
+  it('mail: MAIL_LOG_PREVIEW chỉ có tác dụng ngoài production; giá trị lạ → lỗi env', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    process.env.MAIL_LOG_PREVIEW = 'true';
+    assert.equal(mailConfig().logPreview, true);
+    process.env.NODE_ENV = 'production';
+    assert.equal(mailConfig().logPreview, false);
+    assert.match(invalidFields({ ...BASE, MAIL_LOG_PREVIEW: 'yes' }), /MAIL_LOG_PREVIEW/);
+  });
+
+  it('mail: đọc cấu hình SMTP; SMTP_SECURE/SMTP_PORT/giới hạn nhận tin sai → lỗi env', () => {
+    Object.assign(process.env, { SMTP_HOST: ' smtp.example.com ', SMTP_PORT: '465', SMTP_SECURE: 'true', SMTP_USER: 'u', SMTP_PASS: 'p', MAIL_FROM: 'A <a@b.c>' });
+    assert.deepEqual(mailConfig(), { from: 'A <a@b.c>', logPreview: false, smtp: { host: 'smtp.example.com', port: 465, secure: true, user: 'u', pass: 'p' } });
+    assert.match(invalidFields({ ...BASE, SMTP_SECURE: 'yes' }), /SMTP_SECURE/);
+    assert.match(invalidFields({ ...BASE, SMTP_PORT: '70000' }), /SMTP_PORT/);
+    assert.match(invalidFields({ ...BASE, PUBLIC_NEWSLETTER_RATE_LIMIT: '0' }), /PUBLIC_NEWSLETTER_RATE_LIMIT/);
+  });
+
+  it('ai: không có khóa embedding → null; khóa mã hóa rơi về TOTP_ENCRYPTION_KEY; giới hạn hỏi mặc định 10', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    process.env.TOTP_ENCRYPTION_KEY = 't'.repeat(32);
+    assert.equal(aiConfig().embedding.apiKey, null);
+    assert.equal(aiConfig().embedding.model, 'gemini-embedding-001');
+    assert.equal(aiConfig().secretKey, 't'.repeat(32));
+    assert.equal(appConfig().publicRateLimit.ai, 10);
+  });
+
+  it('ai: đọc khóa embedding/model/khóa mã hóa; AI_SECRET_KEY ngắn hoặc giới hạn hỏi 0 → lỗi env', () => {
+    Object.assign(process.env, { AI_EMBEDDING_API_KEY: ' key ', AI_EMBEDDING_MODEL: 'gemini-embedding-2', AI_SECRET_KEY: 's'.repeat(40) });
+    assert.equal(aiConfig().embedding.apiKey, 'key');
+    assert.equal(aiConfig().embedding.model, 'gemini-embedding-2');
+    assert.equal(aiConfig().secretKey, 's'.repeat(40));
+    assert.match(invalidFields({ ...BASE, AI_SECRET_KEY: 'short' }), /AI_SECRET_KEY/);
+    assert.match(invalidFields({ ...BASE, PUBLIC_AI_RATE_LIMIT: '0' }), /PUBLIC_AI_RATE_LIMIT/);
   });
 });

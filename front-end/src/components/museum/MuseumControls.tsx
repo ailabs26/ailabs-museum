@@ -4,9 +4,10 @@ import { Euler, Matrix4, Quaternion, PerspectiveCamera, Vector3 } from 'three';
 import { useReducedMotion } from '@mantine/hooks';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
-import { getExhibitView, getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
-import { applyLook, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
-import { getGalleryColliders } from '@/helpers/gallerySlots';
+import { getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
+import { applyLook, blocksHeight, findNavigationPath, findSafeNavigationPoint, isNavigationSegmentSafe, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
+import { getFlightColliders, getGalleryColliders } from '@/helpers/gallerySlots';
+import { ROTUNDA_CLEARANCE } from '@/helpers/rotundaClearance';
 import { attachNavigationInput, type NavigationAction } from '@/helpers/attachNavigationInput';
 import type { NavigationGestures } from '@/helpers/navigationGestures';
 import type { NavigationMode } from './NavigationHud';
@@ -18,22 +19,48 @@ import type { ExhibitSearchBinding, ExhibitSearchRequest } from '@/hooks/useExhi
 import { advanceGuidedTime, buildGuidedPath, getGuidedView, getGuidedDuration, GUIDED_MOTION, sampleGuidedDistance, sampleGuidedPath, type GuidedPath } from '@/helpers/guidedCameraPath';
 
 export type CameraAction = NavigationAction;
+const FLIGHT_ROOM = { ...MUSEUM_ROOM_SIZE, height: ROTUNDA_CLEARANCE.wallTrimTopY };
+
+interface RouteEntry {
+  start: NavigationVector;
+  height: number;
+  approach: Vector3 | null;
+}
+
+/** Leave a plinth at cruising height, then get below any overhead mounts before following a floor route. */
+function planEntry(position: Vector3, ground: readonly NavigationCollider[], flight: readonly NavigationCollider[]): RouteEntry | null {
+  const current = { x: position.x, y: position.z };
+  const start = findSafeNavigationPoint(current, MUSEUM_ROOM_SIZE, ground);
+  if (!start) return null;
+  const mustMove = start.x !== current.x || start.y !== current.y;
+  if (mustMove && !isNavigationSegmentSafe(current, start, MUSEUM_ROOM_SIZE, flight.filter(box => blocksHeight(box, position.y)))) return null;
+  let height = position.y;
+  for (const box of flight) {
+    if (box.minY && box.minY > NAVIGATION.eyeHeight) height = Math.min(height, box.minY);
+  }
+  return { start, height, approach: mustMove || height !== position.y ? new Vector3(start.x, height, start.y) : null };
+}
+
 interface FocusTransition {
+  approach: Vector3 | null;
   fromPosition: Vector3; fromTarget: Vector3; toPosition: Vector3; toTarget: Vector3; startedAt: number;
   path: NavigationVector[]; lengths: number[]; totalLength: number;
 }
 type RoutedMotion = {
+  approach: Vector3 | null;
   path: GuidedPath; elapsed: number; duration: number; fromY: number; toY: number; target: Vector3;
 } & ({ request: GuidedCameraRequest; hotspotRequest?: never; searchRequest?: never }
   | { request?: never; hotspotRequest: HotspotStorySelection; searchRequest?: never }
   | { request?: never; hotspotRequest?: never; searchRequest: ExhibitSearchRequest });
 
-function planRoutedMotion(position: Vector3, view: MuseumCameraView, colliders: readonly NavigationCollider[]) {
-  const path = buildGuidedPath({ x: position.x, y: position.z }, { x: view.position[0], y: view.position[2] }, MUSEUM_ROOM_SIZE, colliders);
+function planRoutedMotion(position: Vector3, view: MuseumCameraView, colliders: readonly NavigationCollider[], flight: readonly NavigationCollider[]) {
+  const entry = planEntry(position, colliders, flight);
+  if (!entry) return null;
+  const path = buildGuidedPath(entry.start, { x: view.position[0], y: view.position[2] }, MUSEUM_ROOM_SIZE, colliders);
   if (!path) return null;
   const [, toY] = view.position;
-  return { path, elapsed: 0, duration: getGuidedDuration(path.duration, toY - position.y),
-    fromY: position.y, toY, target: new Vector3(...view.target) };
+  return { path, elapsed: 0, duration: getGuidedDuration(path.duration, toY - entry.height),
+    approach: entry.approach, fromY: entry.height, toY, target: new Vector3(...view.target) };
 }
 
 /** Sole transform owner: exploration and focus share one demand-frame pipeline. */
@@ -57,6 +84,9 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
   const prefersReducedMotion = useReducedMotion(false, { getInitialValueInEffect: false });
   const reducedRef = useRef(prefersReducedMotion); reducedRef.current = prefersReducedMotion;
   const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
+  const flight = useMemo(() => getFlightColliders(displays), [displays]);
+  const flightRef = useRef(flight); flightRef.current = flight;
+  const displaysRef = useRef(displays); displaysRef.current = displays;
   const collidersRef = useRef(colliders); collidersRef.current = colliders;
   const selectedRef = useRef(selectedDisplay); selectedRef.current = selectedDisplay;
   const boundsRef = useRef(focusBounds); boundsRef.current = focusBounds;
@@ -73,8 +103,8 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
   const routedMotion = useRef<RoutedMotion | null>(null);
   const runtime = useMemo(() => ({
     velocity: new Vector3(), euler: new Euler(0, 0, 0, 'YXZ'),
-    look: { yaw: 0, pitch: 0 }, goal: { yaw: 0, pitch: 0 }, movement: { x: 0, y: 0 },
-    desired: new Vector3(), target: new Vector3(), direction: new Vector3(), isWalking: false,
+    look: { yaw: 0, pitch: 0 }, goal: { yaw: 0, pitch: 0 }, movement: { x: 0, y: 0, lift: 0 },
+    desired: new Vector3(), target: new Vector3(), direction: new Vector3(),
     matrix: new Matrix4(), rotation: new Quaternion(), desiredEuler: new Euler(0, 0, 0, 'YXZ'),
   }), []);
   const callbacks = useRef({ onModeChange, onActiveChange, onReady }); callbacks.current = { onModeChange, onActiveChange, onReady };
@@ -100,7 +130,8 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     };
     const stop = () => {
       input.keys.clear(); input.joystick.x = input.joystick.y = input.look.x = input.look.y = 0;
-      runtime.velocity.set(0, 0, 0); runtime.isWalking = false; syncLook();
+      input.lift = input.liftTap = 0;
+      runtime.velocity.set(0, 0, 0); syncLook();
     };
     const explore = () => {
       manualInputAt.current = performance.now();
@@ -115,28 +146,18 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     input.wake = () => { explore(); callbacks.current.onActiveChange(true); invalidate(); };
     syncLook();
     const action = (action: CameraAction) => {
-      searchRef.current?.onCancel();
-      routedMotion.current = null;
-      if (guidedRef.current?.hasSession) guidedRef.current.onManual();
-      introRef.current = null;
-      stop(); transitionRef.current = null; autoFocusRef.current.allowed = action === 'focus';
+      // Turning or using the wheel must not release a held movement key.
+      explore();
+      if (action === 'reset' || action === 'focus') stop();
+      autoFocusRef.current.allowed = action === 'focus';
       if (action === 'focus') {
-        const view = selectedRef.current && getExhibitView(selectedRef.current, boundsRef.current, aspectRef.current,
+        const view = selectedRef.current && getGuidedView(selectedRef.current, displaysRef.current, boundsRef.current, aspectRef.current,
           camera instanceof PerspectiveCamera ? camera.fov : 60);
-        if (!view) return;
+        if (!view) { setMode('explore'); return; }
         const destination = new Vector3(...view.position), target = new Vector3(...view.target);
-        // A neighbouring exhibit can occupy the nominal focus point.
-        if (!isNavigationPositionSafe(destination.x, destination.z, MUSEUM_ROOM_SIZE, collidersRef.current)) {
-          const distance = Math.max(1.8, Math.hypot(destination.x - target.x, destination.z - target.z));
-          let found = false;
-          for (let ring = 0; ring < 3 && !found; ring++) for (let i = 0; i < 24; i++) {
-            const angle = i * Math.PI / 12, radius = distance + ring * 0.6;
-            const x = target.x + Math.sin(angle) * radius, z = target.z + Math.cos(angle) * radius;
-            if (isNavigationPositionSafe(x, z, MUSEUM_ROOM_SIZE, collidersRef.current)) { destination.x = x; destination.z = z; found = true; break; }
-          }
-          if (!found) { setMode('explore'); return; }
-        }
-        const path = findNavigationPath({ x: camera.position.x, y: camera.position.z }, { x: destination.x, y: destination.z }, MUSEUM_ROOM_SIZE, collidersRef.current);
+        const entry = planEntry(camera.position, collidersRef.current, flightRef.current);
+        if (!entry) { setMode('explore'); return; }
+        const path = findNavigationPath(entry.start, { x: destination.x, y: destination.z }, MUSEUM_ROOM_SIZE, collidersRef.current);
         if (!path) { setMode('explore'); return; }
         // Reduced-motion focus is synchronous, as in the previous controller.
         // Closing details immediately must not cancel a not-yet-rendered jump.
@@ -147,8 +168,10 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         const lengths = [0];
         for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
         camera.getWorldDirection(runtime.direction);
+        const fromPosition = entry.approach ?? camera.position.clone();
         transitionRef.current = {
-          fromPosition: camera.position.clone(), fromTarget: camera.position.clone().addScaledVector(runtime.direction, camera.position.distanceTo(target)),
+          approach: entry.approach, fromPosition,
+          fromTarget: fromPosition.clone().addScaledVector(runtime.direction, fromPosition.distanceTo(target)),
           toPosition: destination, toTarget: target, startedAt: performance.now(),
           path, lengths, totalLength: lengths.at(-1)!,
         };
@@ -159,10 +182,14 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         camera.position.y = INITIAL_CAMERA_POSITION[1]; camera.lookAt(...INITIAL_CAMERA_TARGET);
         setMode('explore'); syncLook();
       } else {
-        explore();
         if (action === 'in' || action === 'out') {
           const step = action === 'in' ? 0.55 : -0.55;
-          moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, MUSEUM_ROOM_SIZE, collidersRef.current);
+          moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, FLIGHT_ROOM, flightRef.current);
+        } else if (action === 'raise' || action === 'lower' || action === 'eyeLevel') {
+          // Swept like flight, so descending over an exhibit stops on top of it.
+          const step = action === 'eyeLevel' ? NAVIGATION.eyeHeight - camera.position.y : action === 'raise' ? NAVIGATION.liftStep : -NAVIGATION.liftStep;
+          runtime.velocity.y = 0;
+          moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flightRef.current, step);
         } else {
           applyLook(runtime.goal, action === 'left' ? -40 : action === 'right' ? 40 : 0, action === 'up' ? -20 : action === 'down' ? 20 : 0, NAVIGATION.mouseSensitivity);
           // Discrete accessible commands finish in this action. Only continuous
@@ -203,12 +230,13 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     if (!enabled) return;
     // New published placement can occupy a previous camera position. Recover to
     // the nearest free proxy boundary, never remain trapped inside new geometry.
-    const safe = findSafeNavigationPoint({ x: camera.position.x, y: camera.position.z }, MUSEUM_ROOM_SIZE, colliders);
+    const obstacles = flight.filter(box => blocksHeight(box, camera.position.y));
+    const safe = findSafeNavigationPoint({ x: camera.position.x, y: camera.position.z }, MUSEUM_ROOM_SIZE, obstacles);
     if (safe && (safe.x !== camera.position.x || safe.y !== camera.position.z)) {
       transitionRef.current = null; introRef.current = null; routedMotion.current = null;
       camera.position.x = safe.x; camera.position.z = safe.y; invalidate();
     }
-  }, [enabled, camera, colliders, invalidate]);
+  }, [enabled, camera, flight, invalidate]);
 
   useEffect(() => {
     if (guided?.hasSession || activeHotspotId || search?.request || (search?.targetId && search.targetId === selectedDisplay?.id)) { autoFocusRef.current = { id: selectedDisplay?.id, allowed: false }; return; }
@@ -232,12 +260,12 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     guidedRef.current?.onMoving(guidedRequest);
     const display = displays.find(item => item.id === guidedRequest.exhibitId);
     const view = display && getGuidedView(display, displays, guidedBounds, size.width / size.height, camera instanceof PerspectiveCamera ? camera.fov : 60);
-    const motion = view && !guidedModelFailed && planRoutedMotion(camera.position, view, colliders);
+    const motion = view && !guidedModelFailed && planRoutedMotion(camera.position, view, colliders, flight);
     if (!motion) { guidedRef.current?.onResult(guidedRequest, 'blocked'); return; }
     routedMotion.current = { ...motion, request: guidedRequest };
     modeRef.current = 'focusing'; callbacks.current.onModeChange('focusing'); invalidate();
     return () => { if (routedMotion.current?.request === guidedRequest) routedMotion.current = null; };
-  }, [guidedRequest, guided?.hasSession, enabled, displays, guidedBounds, guidedModelFailed, size.width, size.height, camera, gl, input, colliders, invalidate]);
+  }, [guidedRequest, guided?.hasSession, enabled, displays, guidedBounds, guidedModelFailed, size.width, size.height, camera, gl, input, colliders, flight, invalidate]);
 
   const searchRequest = search?.request;
   useEffect(() => {
@@ -248,7 +276,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     const display = displays.find(item => item.id === searchRequest.exhibitId);
     const view = display && getGuidedView(display, displays, searchBounds, size.width / size.height,
       camera instanceof PerspectiveCamera ? camera.fov : 60);
-    const motion = view && planRoutedMotion(camera.position, view, colliders);
+    const motion = view && planRoutedMotion(camera.position, view, colliders, flight);
     if (!motion) {
       modeRef.current = 'explore'; callbacks.current.onModeChange('explore');
       searchRef.current?.onResult(searchRequest, 'blocked'); return;
@@ -260,7 +288,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       routedMotion.current = null;
       modeRef.current = 'explore'; callbacks.current.onModeChange('explore');
     };
-  }, [enabled, searchRequest, displays, searchBounds, size.width, size.height, camera, gl, input, colliders, invalidate]);
+  }, [enabled, searchRequest, displays, searchBounds, size.width, size.height, camera, gl, input, colliders, flight, invalidate]);
 
   const [targetX, targetY, targetZ] = hotspotTarget ?? [];
   useEffect(() => {
@@ -277,7 +305,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     if (!selectedRef.current || targetX === undefined || targetY === undefined || targetZ === undefined) return;
     const view = getGuidedView(selectedRef.current, displays, boundsRef.current, aspectRef.current,
       camera instanceof PerspectiveCamera ? camera.fov : 60, [targetX, targetY, targetZ]);
-    const motion = view && planRoutedMotion(camera.position, view, colliders);
+    const motion = view && planRoutedMotion(camera.position, view, colliders, flight);
     if (!motion) { handledHotspotFocus.current = hotspotRequest; return; }
     input.stop();
     routedMotion.current = { ...motion, hotspotRequest };
@@ -287,7 +315,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       routedMotion.current = null;
       modeRef.current = 'explore'; callbacks.current.onModeChange('explore');
     };
-  }, [enabled, guidedRequest, hotspotRequest, targetX, targetY, targetZ, handledHotspotFocus, displays, colliders, camera, gl, input, invalidate]);
+  }, [enabled, guidedRequest, hotspotRequest, targetX, targetY, targetZ, handledHotspotFocus, displays, colliders, flight, camera, gl, input, invalidate]);
   useEffect(() => { if (routedMotion.current) invalidate(); }, [prefersReducedMotion, invalidate]);
 
   useFrame((_, rawDelta) => {
@@ -297,6 +325,22 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     if ((motion?.request && !guidedRef.current?.isCurrent(motion.request))
       || (motion?.searchRequest && !searchRef.current?.isCurrent(motion.searchRequest))) {
       routedMotion.current = null;
+      return;
+    }
+    const active = motion ?? transitionRef.current;
+    if (active?.approach && !reducedRef.current) {
+      const destination = active.approach;
+      const step = NAVIGATION.walkSpeed * Math.min(rawDelta, NAVIGATION.maxDelta);
+      const distance = Math.hypot(destination.x - camera.position.x, destination.z - camera.position.z);
+      if (distance > 0) {
+        runtime.desired.copy(destination).setY(camera.position.y);
+        camera.position.lerp(runtime.desired, Math.min(1, step / distance));
+      } else {
+        camera.position.y = Math.max(destination.y, camera.position.y - step);
+      }
+      if (camera.position.distanceToSquared(destination) < 1e-10) active.approach = null;
+      if (transitionRef.current) transitionRef.current.startedAt = performance.now();
+      invalidate();
       return;
     }
     if (motion) {
@@ -362,6 +406,11 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     const keys = input.keys;
     runtime.movement.x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + input.joystick.x;
     runtime.movement.y = Number(keys.has('KeyW')) - Number(keys.has('KeyS')) + input.joystick.y;
+    runtime.movement.lift = Number(keys.has('KeyE') || keys.has('Space') || input.lift > 0)
+      - Number(keys.has('KeyQ') || input.lift < 0);
+    // A tap or screen-reader activation may finish between two demand frames.
+    if (input.liftTap && !input.lift) moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flight, input.liftTap * NAVIGATION.liftStep);
+    input.liftTap = 0;
     applyLook(runtime.goal, input.look.x, input.look.y, 1); input.look.x = input.look.y = 0;
     const hasLook = Math.abs(runtime.goal.yaw - runtime.look.yaw) + Math.abs(runtime.goal.pitch - runtime.look.pitch) > 0.00001;
     if (hasLook) {
@@ -371,11 +420,8 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
       runtime.euler.set(runtime.look.pitch, runtime.look.yaw, 0, 'YXZ'); camera.quaternion.setFromEuler(runtime.euler);
     }
     const hasMovement = stepMovement(camera.position, runtime.velocity, runtime.movement, runtime.look.yaw,
-      keys.has('ShiftLeft') || keys.has('ShiftRight'), delta, MUSEUM_ROOM_SIZE, collidersRef.current);
-    if (runtime.movement.x || runtime.movement.y) runtime.isWalking = true;
-    const hasHeight = runtime.isWalking && Math.abs(camera.position.y - NAVIGATION.eyeHeight) > 0.0001;
-    if (hasHeight) camera.position.y += (NAVIGATION.eyeHeight - camera.position.y) * (1 - Math.exp(-12 * delta));
-    if (hasLook || hasMovement || hasHeight) invalidate();
+      keys.has('ShiftLeft') || keys.has('ShiftRight'), delta, FLIGHT_ROOM, flight);
+    if (hasLook || hasMovement) invalidate();
   });
   return null;
 }

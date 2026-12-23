@@ -33,9 +33,10 @@ export function RoomQrPrintPage() {
   const room = useQuery({ queryKey: ['rooms', 'qr', id], queryFn: () => roomsService.get(id) });
   const exhibits = useQuery({ queryKey: ['admin-exhibits', 'qr', id], queryFn: () => listRoomExhibits(id) });
 
+  const isRoomActive = room.data?.status === 'active';
   const shown = useMemo(() => [...(exhibits.data ?? [])]
-    .filter((exhibit) => !onlyPublic || isPublic(exhibit))
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id)), [exhibits.data, onlyPublic]);
+    .filter((exhibit) => !onlyPublic || (isRoomActive && isPublic(exhibit)))
+    .sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id)), [exhibits.data, onlyPublic, isRoomActive]);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +47,7 @@ export function RoomQrPrintPage() {
     return () => { cancelled = true; };
   }, [exhibits.data, codes]);
 
-  const hiddenCount = (exhibits.data?.length ?? 0) - (exhibits.data ?? []).filter(isPublic).length;
+  const hiddenCount = (exhibits.data?.length ?? 0) - (isRoomActive ? (exhibits.data ?? []).filter(isPublic).length : 0);
 
   return (
     <Stack>
@@ -56,14 +57,15 @@ export function RoomQrPrintPage() {
         <Anchor component={Link} to="/admin/rooms"><Group gap={4}><IconArrowLeft size={16} /> Về danh sách phòng</Group></Anchor>
         <Group>
           <Switch label="Chỉ hiện vật đã xuất bản" checked={onlyPublic} onChange={(event) => setOnlyPublic(event.currentTarget.checked)} />
-          <Button leftSection={<IconPrinter size={16} />} disabled={shown.length === 0} onClick={() => window.print()}>In</Button>
+          <Button leftSection={<IconPrinter size={16} />} disabled={!room.isSuccess || exhibits.isPending || exhibits.isError || shown.length === 0} onClick={() => window.print()}>In</Button>
         </Group>
       </Group>
 
+      {room.data?.status === 'archived' && <Alert color="yellow">Phòng đang lưu trữ: khách quét mã sẽ chưa mở được hiện vật trong phòng.</Alert>}
       {room.isError || exhibits.isError ? <Alert color="red" role="alert">Không tải được phòng hoặc danh sách hiện vật.</Alert>
-        : exhibits.isPending ? <Loader />
+        : room.isPending || exhibits.isPending ? <Loader />
         : shown.length === 0 ? <Text c="dimmed" role="status">{onlyPublic && hiddenCount > 0
-          ? `Phòng chưa có hiện vật đã xuất bản (${hiddenCount} hiện vật chưa công khai).`
+          ? `Phòng chưa có hiện vật công khai (${hiddenCount} hiện vật chưa công khai).`
           : 'Phòng này chưa có hiện vật.'}</Text>
         : (
           <div className={classes.printArea}>

@@ -2,9 +2,9 @@ import type { NavigationInput } from './museumNavigation';
 import { NAVIGATION } from './museumNavigation';
 import type { NavigationGestures } from './navigationGestures';
 
-const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
-const ACTION_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'reset', KeyF: 'focus', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' } as const;
-export type NavigationAction = typeof ACTION_KEYS[keyof typeof ACTION_KEYS];
+const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'Space', 'ShiftLeft', 'ShiftRight']);
+const ACTION_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'reset', KeyF: 'focus', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out', PageUp: 'raise', PageDown: 'lower' } as const;
+export type NavigationAction = typeof ACTION_KEYS[keyof typeof ACTION_KEYS] | 'eyeLevel';
 
 /** Only the focused canvas consumes keyboard input; global listeners only release it. */
 export function attachNavigationInput(canvas: HTMLCanvasElement, input: NavigationInput, gestures: NavigationGestures,
@@ -53,7 +53,7 @@ export function attachNavigationInput(canvas: HTMLCanvasElement, input: Navigati
   };
   const pointercancel = (event: PointerEvent) => {
     gestures.cancel();
-    if (pointer?.id === event.pointerId) { input.look.x = input.look.y = 0; releasePointer(); input.stop(); }
+    if (pointer?.id === event.pointerId) { input.look.x = input.look.y = 0; releasePointer(); }
   };
   const lostCapture = (event: PointerEvent) => { if (pointer?.id === event.pointerId) { pointer = null; input.look.x = input.look.y = 0; gestures.cancel(); } };
   const focus = () => onActive(true);

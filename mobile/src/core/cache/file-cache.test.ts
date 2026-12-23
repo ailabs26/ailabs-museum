@@ -120,4 +120,92 @@ describe('FileCache', () => {
     expect(web.enabled).toBe(false);
     expect(fs.__downloads).toEqual([]);
   });
+
+  describe('tải có tiến độ / hủy', () => {
+    const AUDIO_URL = 'https://cdn.example/audio/guide.mp3';
+
+    it('báo tiến độ theo byte rồi lưu như tải thường', async () => {
+      fs.__setDownload(() => ({ status: 200, body: 'audio-bytes' }));
+      const onProgress = jest.fn();
+      const file = await cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress });
+      expect(onProgress.mock.calls).toEqual([[5, 11], [11, 11]]);
+      expect(file).toMatchObject({ fromCache: false, sizeBytes: 11, uri: 'file:///cache/aura-file-cache/audio/media-1.mp3' });
+      // Đã có trong cache: không tải lại, không báo tiến độ.
+      onProgress.mockClear();
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress })).resolves.toMatchObject({ fromCache: true });
+      expect(onProgress).not.toHaveBeenCalled();
+    });
+
+    it('hủy giữa chừng -> AbortError, không để lại file hay mục index', async () => {
+      const controller = new AbortController();
+      const run = cache.getOrDownload(AUDIO_URL, {
+        kind: 'audio', key: 'media-1', signal: controller.signal, onProgress: () => controller.abort(),
+      });
+      await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+      expect([...fs.__files.keys()].filter((k) => k.includes('/audio/'))).toEqual([]);
+      expect(await cache.get('audio', 'media-1')).toBeNull();
+    });
+
+    it('đã hủy trước khi tải -> không gọi mạng', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+      expect(fs.__downloads).toEqual([]);
+    });
+
+    describe('tải lại ngay khi lượt vừa hủy chưa dừng hẳn', () => {
+      /** Bắt đầu tải, hủy giữa chừng rồi gọi `next` ngay lúc lượt cũ còn đang dừng. */
+      const cancelThen = <T>(next: () => T) => {
+        const controller = new AbortController();
+        return new Promise<{ cancelled: Promise<unknown>; next: T }>((resolve) => {
+          const cancelled: Promise<unknown> = cache.getOrDownload(AUDIO_URL, {
+            kind: 'audio', key: 'media-1', signal: controller.signal,
+            onProgress: () => {
+              if (controller.signal.aborted) return;
+              controller.abort();
+              const started = next();
+              // Lượt cũ còn chạy: `cancelled` chỉ có giá trị sau khi hàm gọi trả về.
+              void Promise.resolve().then(() => resolve({ cancelled, next: started }));
+            },
+          });
+          cancelled.catch(() => undefined);
+        });
+      };
+      const again = (signal?: AbortSignal) =>
+        cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', signal: signal ?? new AbortController().signal });
+
+      it('lượt mới tải riêng và lưu được, không nhận AbortError của lượt cũ', async () => {
+        const { cancelled, next } = await cancelThen(() => again());
+        await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+        await expect(next).resolves.toMatchObject({ fromCache: false, sizeBytes: 9 });
+        expect(fs.__downloads).toEqual([AUDIO_URL, AUDIO_URL]);
+        expect([...fs.__files.keys()].filter((k) => k.includes('/audio/'))).toEqual(['file:///cache/aura-file-cache/audio/media-1.mp3']);
+      });
+
+      it('các lời gọi sau đó dùng chung lượt mới, kể cả khi lượt cũ vừa dừng xong', async () => {
+        const { cancelled, next } = await cancelThen(() => Promise.all([again(), again()]));
+        await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+        await again();
+        await next;
+        expect(fs.__downloads).toHaveLength(2);
+      });
+
+      it('hủy tiếp lượt mới khi nó còn chờ -> AbortError, không gọi mạng thêm', async () => {
+        const second = new AbortController();
+        const { next } = await cancelThen(() => {
+          const run = again(second.signal);
+          second.abort();
+          return expect(run).rejects.toMatchObject({ name: 'AbortError' });
+        });
+        await next;
+        expect(fs.__downloads).toHaveLength(1);
+        expect(await cache.get('audio', 'media-1')).toBeNull();
+      });
+    });
+
+    it('mất mạng -> ApiException status 0', async () => {
+      fs.__setDownload(() => new Error('offline'));
+      await expect(cache.getOrDownload(AUDIO_URL, { kind: 'audio', key: 'media-1', onProgress: jest.fn() })).rejects.toMatchObject({ status: 0 });
+    });
+  });
 });

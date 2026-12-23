@@ -2,39 +2,134 @@
 .scene[data-guided-session='true'] .illustrationNote { display: none; }
 .canvasFrame { position: relative; height: clamp(300px, 52svh, 620px); flex-shrink: 0; }
 .recovering { position: absolute; z-index: 8; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; background: #f7f3eaf2; color: #253a36; }
-.toolbar { flex-shrink: 0; padding: 8px; background: #f7f3eaf0; border: 1px solid #b9aa8c80; backdrop-filter: blur(12px); }
+.toolbar { flex-shrink: 0; padding: 8px; background: #fff7ebf0; border: 1px solid #b9aa8c80; backdrop-filter: blur(12px); }
 .toolbar button { min-height: 44px; min-width: 44px; height: auto; padding: 10px 12px; }
 .toolbar :global(.mantine-Button-label) { white-space: normal; }
 .moreControls { position: relative; }
-.moreControls summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; list-style: none; color: #30392f; border-radius: 5px; }
+.moreControls summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; list-style: none; color: #33291f; border-radius: 5px; }
 .moreControls summary::-webkit-details-marker { display: none; }
-.moreControls[open] summary { background: #e8dfcd; }
-.moreControls > div { position: absolute; top: 52px; right: 0; padding: 12px; display: grid; gap: 8px; width: 250px; background: #faf7ef; border: 1px solid #c9baa1; border-radius: 8px; box-shadow: 0 12px 36px #0003; color: #30392f; }
-.hotspotMenu { color: #30392f; background: #f7f3eaf0; border: 1px solid #b9aa8c80; border-radius: 8px; }
+.moreControls[open] summary { background: #f3d8c4; }
+.moreControls > div { position: absolute; top: 52px; right: 0; padding: 12px; display: grid; gap: 8px; width: 250px; background: #faf7ef; border: 1px solid #c9baa1; border-radius: 8px; box-shadow: 0 12px 36px #0003; color: #33291f; }
+.hotspotMenu { color: #33291f; background: #fff7ebf0; border: 1px solid #b9aa8c80; border-radius: 8px; }
 .hotspotMenu summary { min-height: 44px; padding: 12px; font-size: 12px; cursor: pointer; }
 .hotspotMenu button { min-height: 44px; height: auto; }
 .hotspotMenu :global(.mantine-Button-label) { white-space: normal; }
-.modelStatus { color: #30392f; }
-.xrFeedback { position: absolute; z-index: 5; right: 24px; top: 160px; max-width: 280px; padding: 8px 12px; border-radius: 6px; background: #f7f3eaf2; color: #30392f; }
+.modelStatus { color: #33291f; }
+.xrFeedback { position: absolute; z-index: 5; right: 24px; top: 160px; max-width: 280px; padding: 8px 12px; border-radius: 6px; background: #f7f3eaf2; color: #33291f; }
 .illustrationNote { position: absolute; z-index: 1; left: 24px; top: 250px; max-width: 210px; font-size: 10px; color: #fff8e8; text-shadow: 0 1px 4px #000; pointer-events: none; }
 .immersive { position: absolute; inset: 0; }
 .immersive .canvasFrame { position: absolute; inset: 0; height: 100%; }
-.immersive .toolbar { position: absolute; z-index: 8; right: 24px; top: 96px; max-width: calc(100% - 300px); border-radius: 10px; gap: 4px; }
-.immersive .hotspotMenu { position: absolute; z-index: 5; top: 204px; left: 24px; max-width: min(320px, calc(100% - 48px)); max-height: calc(100% - 320px); overflow: auto; }
-.immersive .hotspotMenu[open] { z-index: 7; }
-.immersive .modelStatus { position: absolute; z-index: 4; left: 24px; bottom: 100px; max-width: min(380px, calc(100% - 48px)); max-height: 150px; overflow: auto; border-radius: 8px; background: #f7f3eaf0; padding-inline: 10px; }
+.immersive .toolbar {
+  position: absolute; z-index: 8; right: var(--hud-gap); top: max(72px, calc(env(safe-area-inset-top) + 58px));
+  gap: 6px; padding: 0; background: none; border: 0; backdrop-filter: none; max-width: calc(100% - 72px);
+  justify-content: flex-end;
+}
+.immersive .toolbar button, .immersive .moreControls summary, .wayfinding summary, .wayfinding > section > button:first-child {
+  display: grid; place-items: center; border: 1px solid var(--hud-stroke); border-radius: 8px; color: var(--hud-ink);
+  background: var(--hud-glass); padding: 0; min-width: 44px; height: 44px; box-shadow: 0 4px 14px #16090024;
+}
+.immersive .toolbar button { padding-inline: 11px; }
+.immersive .toolbar button:disabled, .wayfinding > section > button:disabled { color: #d3cec0; background: #211e1dbb; }
+.immersive .toolbar button:enabled:hover, .immersive .moreControls summary:hover, .wayfinding summary:hover,
+.wayfinding details[open] summary, .wayfinding > section > button:first-child:hover, .wayfinding > section > button[aria-expanded='true'] {
+  background: #306650; border-color: #e4c995;
+}
+.immersive .moreControls > div { background: var(--hud-panel); border-color: var(--hud-stroke); color: var(--hud-ink); max-height: calc(100dvh - 144px); overflow: auto; }
+.immersive .moreControls button { background: #534437; }
+.wayfinding {
+  position: absolute; z-index: 7; top: calc(var(--hud-top) + 50px); left: var(--hud-gap);
+  display: flex; flex-direction: column; gap: 6px; width: 44px; --mantine-color-dimmed: #d0c6b6;
+}
+.wayfinding > details { border: 0; background: none; }
+.wayfinding summary { font-size: 0; cursor: pointer; list-style: none; }
+.wayfinding summary::-webkit-details-marker { display: none; }
+.wayfinding > details > div, .wayfinding > [data-exhibit-search] > div {
+  position: absolute; z-index: 1; top: 0; left: 54px; width: min(328px, calc(100vw - 88px)); padding: 12px;
+  max-height: calc(100dvh - var(--hud-top) - 170px); overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #ac9166 transparent;
+  color: var(--hud-ink); background: var(--hud-panel); border: 1px solid var(--hud-stroke);
+  border-radius: 12px; box-shadow: 0 16px 44px #150e0855;
+}
+.wayfinding > details button { min-height: 44px; height: auto; white-space: normal; }
+.wayfinding .hotspotMenu > div button { width: 100%; color: #fff6e7; background: #ffffff12; }
+.wayfinding .hotspotMenu > div button:hover, .wayfinding .hotspotMenu > div button[aria-pressed='true'] { background: #286357; }
+.wayfinding :global(.mantine-Button-label) { white-space: normal; }
+.immersive .modelStatus, .immersive .illustrationNote {
+  position: absolute; left: auto; top: auto; right: var(--hud-gap); bottom: 24px; margin: 0;
+  color: var(--hud-ink); background: var(--hud-glass); border-radius: 8px; padding: 2px 10px;
+  max-width: 140px; font-size: 11px; line-height: 1.5;
+}
+.immersive .illustrationNote { padding-block: 6px; }
+.immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 92px; }
+.immersive .modelStatus { z-index: 5; --model-error: #ffca9f; }
 .immersive .modelStatus:empty { display: none; }
-@media (max-width: 600px) { .immersive .toolbar { top: 80px; right: 12px; max-width: 192px; padding: 4px; gap: 2px; } .immersive .toolbar button { padding: 8px; } .immersive .hotspotMenu { top: 188px; left: 12px; max-width: 160px; } .immersive .modelStatus { bottom: 96px; left: 144px; max-width: calc(100% - 156px); font-size: 11px; } }
-@media (max-height: 500px) { .immersive .hotspotMenu { top: 196px; max-height: calc(100% - 250px); } .immersive .modelStatus { left: 210px; bottom: 90px; } }
-@media (max-width: 600px) { .illustrationNote { left: 12px; top: 232px; max-width: 155px; } .xrFeedback { right: 12px; max-width: 180px; } }
-.wayfinding { position: absolute; z-index: 7; top: 152px; left: 24px; max-height: calc(100% - 412px); width: 280px; display: flex; flex-direction: column; gap: 8px; overflow: auto; overscroll-behavior: contain; scrollbar-color: #8c805f #eee8da; }
-.wayfinding > * { flex-shrink: 0; }
-.wayfinding > :global(section[data-status]), .wayfinding > :global(details[data-catalogue]), .immersive .wayfinding .hotspotMenu { position: static; width: 100%; max-width: 100%; max-height: none; }
-.wayfinding > :global(details[data-catalogue][open]) { max-height: 260px; overflow: auto; }
-.wayfinding > :global(details[data-catalogue]) :global(.mantine-SimpleGrid-root) { grid-template-columns: 1fr; }
-@media (max-width: 600px) { .wayfinding { top: 136px; left: 12px; max-height: calc(100% - 396px); width: min(240px, calc(100% - 24px)); } }
-@media (max-height: 500px) { .wayfinding { top: 152px; max-height: calc(100% - 252px); width: min(240px, calc(100% - 160px)); } }
-@media (min-width: 601px) and (max-height: 500px) { .wayfinding { width: 200px; } }
-@media (max-width: 600px) and (min-height: 501px) {
-  :global([data-immersive-tour]:has([data-exhibit-detail-title]):not(:has([data-search-open='true']))) .wayfinding { max-height: max(44px, calc(58dvh - 258px)); }
+.immersive .modelStatus [role='status'] { font-size: 11px; }
+.immersive .modelStatus:not(:has(button)) { pointer-events: none; }
+.modelStatus [data-ready='true'] { opacity: .85; }
+.immersive .modelStatus:has(button) {
+  bottom: 116px; width: min(340px, calc(100vw - 36px)); max-width: none; max-height: 150px; overflow: auto; background: var(--hud-panel);
+}
+.modelStatus button { background: #306650; color: white; min-height: 44px; height: auto; }
+.modelStatus :global(.mantine-Button-label) { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 1020px) {
+  .immersive .modelStatus, .immersive .illustrationNote { right: 122px; bottom: 98px; }
+  .immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 155px; }
+}
+@media (max-width: 700px) {
+  .immersive .toolbar { top: var(--hud-top); gap: 4px; }
+  .immersive .modelStatus { right: var(--hud-gap); bottom: 198px; }
+  .immersive .modelStatus:has(button) { max-width: calc(100vw - 160px); bottom: 102px; }
+  .immersive .illustrationNote { bottom: 202px; right: var(--hud-gap); }
+  .immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 268px; }
+  .wayfinding > .hotspotMenu > div { width: min(160px, calc(50vw - 76px)); }
+  .wayfinding .hotspotMenu > div button { padding: 4px; overflow-wrap: anywhere; }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { padding: 6px; }
+}
+@media (max-width: 600px) and (min-height: 501px) and (max-height: 735px) {
+  .wayfinding { flex-direction: row; width: auto; }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: 0; top: 50px; }
+}
+@media (max-height: 500px) {
+  .immersive .toolbar { top: var(--hud-top); }
+  .immersive .modelStatus:has(button) { left: auto; right: 12px; bottom: 96px; width: min(252px, 39vw); max-height: calc(100dvh - 215px); }
+  .wayfinding { top: var(--hud-top); left: calc(var(--hud-gap) + 50px); flex-direction: row; width: auto; }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: -50px; top: 50px; }
+  .immersive .modelStatus, .immersive .illustrationNote { bottom: 96px; right: 12px; max-width: 140px; }
+  .immersive .illustrationNote:has(~ .modelStatus:not(:empty)) { bottom: 135px; }
+}
+@media (max-width: 540px) and (max-height: 500px) {
+  .wayfinding { top: calc(var(--hud-top) + 48px); left: var(--hud-gap); }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: 0; max-height: calc(100dvh - 240px); }
+}
+
+/* Mobile: tool panels (search, guided tour, catalogue, hotspots) collapse behind one toggle so
+   they do not cover the scene. A running/paused guided tour and an open search stay visible. */
+.toolsToggle { display: none; }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .toolsToggle { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; color: var(--hud-ink); background: var(--hud-glass); border: 1px solid var(--hud-stroke); border-radius: 8px; cursor: pointer; }
+  .toolsToggle[aria-expanded='true'] { background: #306650; border-color: #e4c995; }
+  .toolsToggle:focus-visible { outline: 2px solid #9df6dd; outline-offset: 2px; }
+  .toolsChevron { transition: transform .18s ease; }
+  .wayfinding[data-tools-open='true'] .toolsChevron { transform: rotate(180deg); }
+  .wayfinding[data-tools-open='false'] { overflow: visible; }
+  .wayfinding[data-tools-open='false'] > :not(.toolsToggle):not(:global(section[data-status='running'])):not(:global(section[data-status='paused'])):not(:global([data-search-open='true'])) { display: none; }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) { .toolsChevron { transition: none; } }
+
+/* Điện thoại: nút tròn; ẩn nút "Tập trung" khi chưa chọn hiện vật và dòng trạng thái khi mọi mô hình đã tải xong. */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .immersive .toolbar > button, .immersive .moreControls summary, .wayfinding summary, .wayfinding > section > button:first-child, .toolsToggle { width: 44px; border-radius: 50%; box-shadow: none; }
+  .immersive .toolbar > button:not([aria-label]) { width: auto; border-radius: 999px; }
+  .immersive .toolbar > button[aria-label]:nth-of-type(2):disabled { display: none; }
+  .immersive .modelStatus:has([data-ready='true']):not(:has(button)) { opacity: 0; transition: opacity .6s ease 1.5s; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .immersive .toolbar { right: calc(max(var(--hud-gap), env(safe-area-inset-right)) + 50px); }
+  .wayfinding { left: max(var(--hud-gap), env(safe-area-inset-left)); }
+  .wayfinding > details > div, .wayfinding > [data-exhibit-search] > div { left: 0; max-height: calc(100dvh - var(--hud-top) - 64px); }
+}
+/* Khung chi tiết đang mở (nằm ngang): bỏ ghi chú và tiến độ tải ở cùng chỗ; lỗi tải mô hình dời sang trái khung. */
+@media (pointer: coarse) and (max-height: 500px) {
+  :global([data-immersive-tour]:has([data-exhibit-detail-title])) :is(.illustrationNote, .modelStatus:not(:has(button))) { display: none; }
+  :global([data-immersive-tour]:has([data-exhibit-detail-title])) .modelStatus:has(button) { right: calc(min(300px, 36vw) + 24px); bottom: 68px; }
 }

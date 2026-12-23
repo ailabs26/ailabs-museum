@@ -37,7 +37,7 @@ export default async function globalSetup(config: FullConfig) {
     });
   }
 
-  const server = await createServer({ server: { host, port: portNumber, strictPort: true } });
+  const server = await createServer({ server: { host, port: portNumber, strictPort: true, watch: process.env.CI ? null : undefined } });
   try {
     await server.listen();
   } catch (error) {

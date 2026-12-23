@@ -38,6 +38,16 @@ it('claims WASD only on focused canvas, preserves shortcuts and releases keys gl
   s.doc.activeElement = {}; send(s.canvas, 'keydown', { code: 'KeyD' }); expect(s.input.keys.size).toBe(0);
   s.detach();
 });
+it.each(['KeyQ', 'KeyE', 'Space'])('only takes %s for altitude on the focused canvas', code => {
+  const s = setup();
+  expect(send(s.canvas, 'keydown', { code }).defaultPrevented).toBe(true);
+  expect(s.input.keys.has(code)).toBe(true);
+  send(s.view, 'keyup', { code });
+  expect(s.input.keys.has(code)).toBe(false);
+  s.doc.activeElement = {};
+  expect(send(s.canvas, 'keydown', { code }).defaultPrevented).toBe(false);
+  s.detach();
+});
 it('resets held keys and touch vectors on window blur or page hiding', () => {
   const s = setup(); s.input.keys.add('KeyW'); s.input.joystick.y = 1;
   send(s.view, 'blur'); expect(s.input.keys.size).toBe(0); expect(s.input.joystick.y).toBe(0);
@@ -50,7 +60,13 @@ it('owns one look pointer independently from joystick and ignores taps, then can
   send(s.canvas, 'pointermove', { pointerId: 1, clientX: 100, clientY: 100, pointerType: 'touch' }); expect(s.input.look.x).toBe(0);
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 12, clientY: 10, pointerType: 'touch' }); expect(s.input.look.x).toBe(0);
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 32, clientY: 0, pointerType: 'touch' }); expect(s.input.look.x).toBeGreaterThan(0);
-  send(s.canvas, 'pointercancel', { pointerId: 2 }); expect(s.capture.size).toBe(0); expect(s.input.look.x).toBe(0); s.detach();
+  s.input.joystick.y = 1;
+  send(s.canvas, 'pointercancel', { pointerId: 2 });
+  expect(s.capture.size).toBe(0);
+  expect(s.input.look.x).toBe(0);
+  expect(s.input.stop).not.toHaveBeenCalled();
+  expect(s.input.joystick.y).toBe(1);
+  s.detach();
 });
 it('removes all installed listeners and releases pointer capture on unmount', () => {
   for (let cycle = 0; cycle < 3; cycle++) {
@@ -65,4 +81,10 @@ it('stops look when focus moves to overlay UI during a drag', () => {
   send(s.canvas, 'blur');
   send(s.canvas, 'pointermove', { pointerId: 2, clientX: 100, clientY: 100, pointerType: 'mouse' });
   expect(s.input.look.x).toBe(0); expect(s.capture.size).toBe(0); s.detach();
+});
+it('steps the camera height with PageUp and PageDown', () => {
+  const s = setup();
+  expect(send(s.canvas, 'keydown', { code: 'PageUp' }).defaultPrevented).toBe(true);
+  expect(send(s.canvas, 'keydown', { code: 'PageDown' }).defaultPrevented).toBe(true);
+  expect(s.action.mock.calls).toEqual([['raise'], ['lower']]); s.detach();
 });

@@ -1,0 +1,53 @@
+.page {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+}
+.formPane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: clamp(28px, 6vw, 88px);
+  width: 100%;
+  min-width: 0;
+  padding: clamp(22px, 5vw, 72px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cms-ink);
+  font: 540 clamp(1.55rem, 3vw, 2.5rem)/1 'Newsreader Variable', Georgia, serif;
+  letter-spacing: -.035em;
+  text-decoration: none;
+}
+.mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #f3e4cc; }
+.form { width: min(100%, 460px); justify-self: center; }
+.form :global(.mantine-Input-input) { min-height: 46px; }
+.form :global(.mantine-Button-root) { min-height: 46px; }
+.title {
+  color: var(--cms-ink);
+  font: 510 clamp(2.6rem, 6vw, 5rem)/.93 'Newsreader Variable', Georgia, serif;
+  letter-spacing: -.05em;
+}
+.photograph {
+  background: #3d2d20 url('@/assets/aura-gallery.webp') 84% center / cover no-repeat;
+  border-inline-start: 1px solid var(--cms-border);
+}
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--cms-accent);
+  font-size: .875rem;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+@media (max-width: 47.99em) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .photograph { display: none; }
+}

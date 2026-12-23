@@ -75,11 +75,25 @@ export class ExhibitsService {
   // =========================================================================
 
   /**
-   * Danh sách phòng trưng bày công khai đang hoạt động (active).
+   * Danh sách phòng trưng bày công khai đang hoạt động (active). Trường thêm (additive) cho thẻ phòng:
+   * `exhibitCount` (hiện vật công khai) và `coverImageUrl` (ảnh hiện vật công khai đầu tiên, `null` khi chưa có).
    */
   async roomsList(lang?: SupportedLocale) {
-    const rooms = await this.roomsRepo.findPublicRooms();
-    return rooms.map((room) => ({ id: room.id, slug: room.slug, ...toPublicRoomText(room, lang) }));
+    const [rooms, stats] = await Promise.all([
+      this.roomsRepo.findPublicRooms(),
+      this.exhibits.findPublicRoomStats(),
+    ]);
+    return rooms.map((room) => {
+      const roomStats = stats.get(room.id);
+      const coverKey = roomStats?.coverStorageKey;
+      return {
+        id: room.id,
+        slug: room.slug,
+        ...toPublicRoomText(room, lang),
+        exhibitCount: roomStats?.exhibitCount ?? 0,
+        coverImageUrl: coverKey ? this.mediaUrls.publicUrl(coverKey) : null,
+      };
+    });
   }
 
   /**

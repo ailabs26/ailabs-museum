@@ -8,12 +8,13 @@ import '@mantine/core/styles.css';
 import { ExhibitionDisplay } from '@/components/museum/ExhibitionDisplay';
 import { GallerySlots } from '@/components/museum/GallerySlots';
 import type { ExhibitRenderProps } from '@/components/museum/GallerySlotView';
-import { resolveGalleryLayout } from '@/helpers/gallerySlots';
+import { presentGallery } from '@/helpers/gallerySlots';
+import { getGalleryTheme } from '@/helpers/galleryTheme';
+import { getArtifactFocusBounds } from '@/helpers/artifactHotspots';
 import { GallerySurfaces } from '@/components/museum/GallerySurfaces';
 import { useRoomModels } from '@/hooks/useRoomModels';
 import { modelLodSetSchema } from '@/helpers/modelLod';
 import { publicModelSchema } from '@/validations/roomSchema';
-import type { MuseumDisplay } from '@/interfaces/museumScene';
 import ModelPreview from '@/shared/components/media/ModelPreview';
 import { parseSelfContainedGlb } from '@/helpers/parseSelfContainedGlb';
 import { disposeModel } from '@/helpers/glbAsset';
@@ -37,19 +38,21 @@ function CameraPose({ distance, center }: { distance: number; center: readonly n
 function AssetScene({ config, distance, selected, onSelect, slotted }: {
   config: FixtureData; distance: number; selected: boolean; onSelect: () => void; slotted: boolean;
 }) {
-  const displays = useMemo<readonly MuseumDisplay[]>(() => [{
+  const layout = useMemo(() => presentGallery([{
     id: config.source.id, roomId: '00000000-0000-4000-8000-000000000001',
     title: 'Synthetic ceramic', description: 'Generated curved mesh for pipeline verification',
     position: slotted ? [0, 0, -2] : [0, 0, 0], shape: 'sphere', color: '#a66a3c', model: config.source,
     hotspots: [{ id: 'pipeline-hotspot', label: 'Synthetic detail', body: 'Test annotation', position: [2, 1, -3] }],
-  }], [config.source, slotted]);
+  }]), [config.source, slotted]);
+  const { displays } = layout;
   const sets = useMemo(() => config.lodSet ? [config.lodSet] : [], [config.lodSet]);
   const { models, selectLod, retainModel } = useRoomModels(displays, sets);
   const state = models[config.source.checksumSha256];
   const [renderError, setRenderError] = useState(false);
-  const center = config.lodSet?.normalization.center ?? [0, 0.9, 0];
-  const target = [center[0] + displays[0].position[0], center[1] + 1.14 + displays[0].position[1], center[2] + displays[0].position[2]];
-  const layout = resolveGalleryLayout(displays);
+  const normalization = config.lodSet?.normalization ?? (state?.status === 'ready' ? state.asset.normalization : undefined);
+  const { center: target } = getArtifactFocusBounds(displays[0], normalization);
+  // Keep each test distance relative to the presented size for both V1 and legacy.
+  const cameraDistance = distance * displays[0].presentation!.scale;
   const exhibitProps: ExhibitRenderProps = { isSelected: selected, onSelect, modelState: state,
     lodSet: config.lodSet, isFocused: selected, onLodChange: selectLod, onRetainModel: retainModel,
     hasRenderError: renderError, onRenderError: () => setRenderError(true) };
@@ -65,8 +68,8 @@ function AssetScene({ config, distance, selected, onSelect, slotted }: {
         <color attach="background" args={['#eee9df']} />
         <ambientLight intensity={1.2} />
         <directionalLight position={[3, 5, 4]} intensity={2} />
-        <CameraPose distance={distance} center={target} />
-        <GallerySurfaces anisotropy={2}>
+        <CameraPose distance={cameraDistance} center={target} />
+        <GallerySurfaces theme={getGalleryTheme()} anisotropy={2}>
           {slotted && layout.mode === 'slotted'
             ? <GallerySlots slots={layout.slots} getExhibitProps={() => exhibitProps} />
             : <ExhibitionDisplay display={displays[0]} {...exhibitProps} />}

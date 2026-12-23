@@ -23,20 +23,40 @@ export const CAMERA_MAX_POLAR = 1.55;
 
 /** Khoảng cách để bao hình lọt vào cả chiều dọc lẫn chiều ngang của viewport. */
 export function getCameraFramingDistance(radius: number, aspect: number, fov: number): number {
+  if (
+    !Number.isFinite(radius) ||
+    radius <= 0 ||
+    !Number.isFinite(aspect) ||
+    aspect <= 0 ||
+    !Number.isFinite(fov) ||
+    fov <= 0 ||
+    fov >= 180
+  ) {
+    return NaN;
+  }
   const verticalHalfFov = (fov * Math.PI) / 360;
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);
-  return (radius * 1.15) / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov));
+  const effectiveHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);
+  if (effectiveHalfFov <= 0) return NaN;
+  return (radius * 1.15) / Math.sin(effectiveHalfFov);
 }
 
 /** Bán kính quỹ đạo lớn nhất để camera xoay trọn vòng mà không chạm tường/trần. */
 export function getOrbitLimit(target: Vec3Tuple): number {
-  return Math.min(
-    6,
-    MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN - Math.abs(target[0]),
-    MUSEUM_ROOM_SIZE.depth / 2 - WALL_FOCUS_MARGIN - Math.abs(target[2]),
-    (MUSEUM_ROOM_SIZE.height - WALL_FOCUS_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR),
+  if (!target.every(Number.isFinite)) return 0;
+  return Math.max(
+    0,
+    Math.min(
+      6,
+      MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN - Math.abs(target[0]),
+      MUSEUM_ROOM_SIZE.depth / 2 - WALL_FOCUS_MARGIN - Math.abs(target[2]),
+      (MUSEUM_ROOM_SIZE.height - WALL_FOCUS_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR),
+    ),
   );
 }
+
+/** Bí danh chuẩn theo contract MOB-E8-01 cho giới hạn quỹ đạo ngắm hiện vật. */
+export const getExhibitOrbitLimit = getOrbitLimit;
 
 /** Điểm nhìn mặc định theo hình học web, trước các kiểm tra va chạm và tầm nhìn. */
 export function getExhibitView(
@@ -59,11 +79,12 @@ export function getExhibitView(
   }
 
   if (bounds) {
-    const { center: target, radius } = bounds;
-    if (!target.every(Number.isFinite) || !Number.isFinite(radius) || radius <= 0) return null;
+    const { center, radius } = bounds;
+    if (!center.every(Number.isFinite) || !Number.isFinite(radius) || radius <= 0) return null;
     const distance = getCameraFramingDistance(radius, aspect, fov);
     if (!Number.isFinite(distance)) return null;
 
+    const target: Vec3Tuple = [center[0], center[1], center[2]];
     const length = Math.hypot(target[0], target[2]);
     const dx = length ? -target[0] / length : 0;
     const dz = length ? -target[2] / length : 1;

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
-import { envelope, exhibit, ROOM_C_ID, roomC } from './fixtures/museumContent';
+import { envelope, exhibit, ROOM_C_ID, roomA, roomC } from './fixtures/museumContent';
 import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
-import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
+import { museumExhibitButton, sceneReady, selectMuseumExhibit } from './fixtures/museumUi';
 import { installFiveModels } from './fixtures/museumGlb';
 import { ROTUNDA_CLEARANCE } from '../src/helpers/rotundaClearance';
 
@@ -10,6 +10,7 @@ test.setTimeout(60_000);
 
 // Gallery Template V1 — khớp `GALLERY_SLOTS` (S01…S05).
 const SLOTS: [number, number][] = [[0, -2], [-4.3, -4.2], [4.3, -4.2], [-4.3, 2.1], [4.3, 2.1]];
+const PRESENTED = [[0, -1.6], [-7.8, -9.4], [8.4, -7.2], [-9.1, 2.5], [7.6, 4.4]];
 function onSlots(count: number) {
   // Thứ tự trưng bày đảo ngược so với số bục: bục do tọa độ quyết định.
   return Array.from({ length: count }, (_, index) => ({
@@ -40,17 +41,32 @@ async function readSlots(page: Page) {
 const cameraZ = (page: Page) => page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.z);
 
 test('a room without exhibits still opens in 3D with exactly five empty plinths', async ({ page }, info) => {
+  // Walking up to the plinth is frame-bound; slow CI runners need extra time.
+  test.setTimeout(240_000);
+  // Same 16:9 aspect as the default viewport (the 50%/55% click below lands on the same plinth) but a quarter of
+  // the pixels: SwiftShader draws each frame about twice as fast, so the frame-bound walk arrives sooner.
+  await page.setViewportSize({ width: 640, height: 360 });
   const canvas = await openRoom(page, []);
   await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
-  await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
+  await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) => [`S0${index + 1}`, x, z, null]));
   await expect(page.getByText('Phòng này chưa có hiện vật được xuất bản.')).toBeAttached();
   await expect(page.locator('#museum-catalogue li')).toHaveCount(0);
   await expect(page.locator('audio')).toHaveCount(0);
-  // Bục trống vẫn là vật cản: đi thẳng từ lối vào không xuyên qua bục trung tâm (mép trước z = -0.53).
+  // Bục trống vẫn là vật cản: đi thẳng từ lối vào không xuyên qua bục trung tâm (mép trước z = 1.37).
   await canvas.focus();
-  await page.keyboard.down('w'); await page.waitForTimeout(4500); await page.keyboard.up('w');
-  expect(await cameraZ(page)).toBeGreaterThan(-0.54);
-  expect(await cameraZ(page)).toBeLessThan(5);
+  await page.keyboard.down('Shift'); await page.keyboard.down('w');
+  try {
+    await expect.poll(() => cameraZ(page), { timeout: 90_000 }).toBeLessThan(5);
+    let previous = await cameraZ(page);
+    await expect.poll(async () => {
+      await page.waitForTimeout(1000);
+      const current = await cameraZ(page), stopped = Math.abs(current - previous) < 0.01;
+      previous = current; return stopped && current < 1.46;
+    }, { timeout: 90_000 }).toBe(true);
+    expect(await cameraZ(page)).toBeGreaterThanOrEqual(1.37 - 1e-6);
+  } finally {
+    await page.keyboard.up('w'); await page.keyboard.up('Shift');
+  }
   // Bấm vào bục trống không mở chi tiết nào.
   await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
   const box = (await canvas.boundingBox())!;
@@ -63,7 +79,7 @@ for (const count of [1, 2, 5]) {
   test(`${count} assigned exhibit(s) sit on their own plinths and the others stay`, async ({ page }, info) => {
     await openRoom(page, onSlots(count));
     await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', 'slotted');
-    await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) =>
+    await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) =>
       [`S0${index + 1}`, x, z, index < count ? exhibit(index + 1).id : null]));
     await expect(page.locator('#museum-catalogue li')).toHaveCount(count);
     await selectMuseumExhibit(page, `Xem chi tiết Hiện vật ${count}`);
@@ -84,7 +100,7 @@ test('unassigning an exhibit keeps its plinth', async ({ page }) => {
   exhibits = exhibits.slice(1);
   await page.locator('[data-catalogue] summary').click();
   await page.locator('[data-catalogue]').getByRole('button', { name: 'Làm mới' }).click();
-  await expect.poll(() => readSlots(page)).toEqual(SLOTS.map(([x, z], index) =>
+  await expect.poll(() => readSlots(page)).toEqual(PRESENTED.map(([x, z], index) =>
     [`S0${index + 1}`, x, z, index === 1 ? exhibit(2).id : null]));
 });
 
@@ -198,6 +214,16 @@ async function measureRotundaFit(page: Page) {
       if (mesh.isInstancedMesh) {
         const matrix = mesh.matrixWorld.clone().identity();
         for (let index = 0; index < mesh.count; index++) { mesh.getMatrixAt(index, matrix); decor.push({ name: `${mesh.parent?.name}#${index}`, box: boxOf(mesh, matrix) }); }
+      } else if (mesh.parent?.name === 'Gallery friezes') {
+        // A single atlas mesh spans three walls. Measure every panel, including its world transform.
+        const vertices = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < vertices.count; i += 6) {
+          const box = boxOf(mesh).makeEmpty();
+          for (let j = 0; j < 6; j++) {
+            box.expandByPoint(mesh.position.clone().fromBufferAttribute(vertices, i + j).applyMatrix4(mesh.matrixWorld));
+          }
+          decor.push({ name: 'Wall panel ' + i / 6, box });
+        }
       } else decor.push({ name: mesh.parent?.name ?? '', box: boxOf(mesh) });
     });
     const outsideClearance = ({ box }: { box: Box }) => box.max.y <= c.floorDecalTopY || box.min.y >= c.ceilingY
@@ -275,4 +301,66 @@ test('legacy GLB room: Rotunda shell, spots aimed at the real exhibits, no colli
   if (tier === 'low') expect(spots).toHaveLength(3);
   else expect(spots).toEqual([[-3.6, -2], [-1.8, 2], [0, -2], [1.8, 2], [3.6, -2]]);
   await page.screenshot({ path: info.outputPath('rotunda-legacy-glb.png') });
+});
+
+test('neutral room minimap follows projected plinths, camera turn, inspection and Home', async ({ page }) => {
+  const canvas = await openRoom(page, onSlots(5));
+  await expect(page.locator('[data-gallery-theme]')).toHaveAttribute('data-gallery-theme', 'aura');
+  const map = page.getByRole('group', { name: 'Sơ đồ mặt bằng phòng trưng bày' });
+  const dots = map.locator('g[role="button"]');
+  await expect(dots).toHaveCount(5);
+  for (const [index, [x, z]] of PRESENTED.entries()) {
+    const dot = map.getByRole('button', { name: `Đi tới Hiện vật ${index + 1}`, exact: true }).locator('circle').first();
+    expect(Number(await dot.getAttribute('cx'))).toBeCloseTo(50 + x * 88 / 35);
+    expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(51.5 + z * 91 / 36);
+  }
+  const marker = map.locator('[data-visitor-marker]');
+  const pose = () => marker.evaluate(element => {
+    const transform = (element as SVGGElement).transform.baseVal;
+    return [transform[0].matrix.e, transform[0].matrix.f, transform[1].angle];
+  });
+  await expect(marker).toHaveAttribute('transform', /translate/);
+  const start = await pose();
+  expect(start[0]).toBeCloseTo(50);
+  expect(start[1]).toBeCloseTo(87.9);
+  expect(start[2]).toBeCloseTo(0);
+  // Sơ đồ chỉ cập nhật sau khung hình kế tiếp; SwiftShader trên runner CI có lúc mất vài giây cho một khung.
+  await canvas.press('ArrowRight');
+  await expect.poll(async () => (await pose())[2], sceneReady).toBeGreaterThan(0);
+  await dots.first().press('Enter');
+  await expect.poll(async () => (await pose())[1], sceneReady).not.toBeCloseTo(start[1]);
+  await expect(dots.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Góc nhìn ban đầu', exact: true }).click();
+  await expect.poll(pose, sceneReady).toEqual(start);
+});
+
+test('five parsed GLBs rest on the projected V1 plinths with their own scale and marker', async ({ page }, info) => {
+  const { exhibits } = await installFiveModels(page);
+  await installRendererProbe(page);
+  const assigned = exhibits.map((item, index) => ({ ...item, positionX: SLOTS[index][0], positionZ: SLOTS[index][1] }));
+  await page.route('**/api/rooms/sculpture', route => fulfillMuseum(route, envelope({ ...roomA, exhibits: assigned })));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tour?room=sculpture');
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await waitForRendererIdle(page);
+  const world = await page.evaluate(() => {
+    const scene = window.museumProbe.at(-1)!.scene!.deref()!;
+    scene.updateMatrixWorld(true);
+    const positions: Record<string, number[]> = {};
+    scene.traverse(node => {
+      const { modelLoaded, artifactId, hotspotId } = node.userData;
+      if (modelLoaded || hotspotId) {
+        const point = node.getWorldPosition(node.position.clone());
+        positions[hotspotId ?? artifactId] = [...point.toArray(), node.getWorldScale(node.scale.clone()).x];
+      }
+    });
+    return positions;
+  });
+  for (const [index, item] of assigned.entries()) {
+    const [x, z] = PRESENTED[index], base = index ? .72 : .48, scale = index ? 1.7 : 2.1;
+    expect(world[item.id]).toEqual([x, base, z, scale]);
+    expect(world[item.id + ':default'][1]).toBeCloseTo(base + 1.8 * scale + .22);
+  }
+  await page.screenshot({ path: info.outputPath('slots-parsed.png') });
 });

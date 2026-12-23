@@ -35,7 +35,8 @@ describe('museumNavigation — port chuẩn toán học từ web (MOB-E6-05)', (
     const start = new Vector3(0, NAVIGATION.eyeHeight, 5);
     expect(travel(1, 1).distanceTo(start)).toBeCloseTo(travel(0, 1).distanceTo(start), 6);
     expect(travel(0, 1, 0, 30).z).toBeCloseTo(travel(0, 1, 0, 120).z, 6);
-    expect(travel(0, 1, 0, 60, true).z).toBeLessThan(travel(0, 1).z);
+    expect(5 - travel(0, 1).z).toBeGreaterThan(4);
+    expect(5 - travel(0, 1, 0, 60, true).z).toBeGreaterThan(7);
   });
 
   it('kẹp delta lớn sau khi resume từ background, giảm tốc mượt và về trạng thái ngủ', () => {
@@ -72,6 +73,7 @@ describe('museumNavigation — port chuẩn toán học từ web (MOB-E6-05)', (
     expect(look.pitch).toBe(NAVIGATION.pitchLimit);
     applyLook(look, 0, 10000, 0.005);
     expect(look.pitch).toBe(-NAVIGATION.pitchLimit);
+    expect(look.pitch).toBeCloseTo(-Math.PI / 2, 2);
   });
 
   it('NavigationGestures phân biệt tap (<5px) với kéo camera (>5px) và pinch 2 ngón', () => {

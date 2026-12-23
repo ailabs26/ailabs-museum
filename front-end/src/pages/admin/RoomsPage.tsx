@@ -132,7 +132,10 @@ export function RoomsPage() {
     },
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['rooms'] });
+  const invalidate = () => Promise.all([
+    ['rooms'], ['rooms-all-select'], ['stats', 'overview'], ['stats', 'charts'],
+    ['museum-tour'], ['museum-footer'], ['public-room'], ['public-exhibit-search'], ['exhibit-location'],
+  ].map(queryKey => queryClient.invalidateQueries({ queryKey })));
   const selection = useRowSelection(`${page}|${search}|${statusFilter}|${trash}`);
   const nameOf = (id: string) => roomsQuery.data?.items.find((room) => room.id === id)?.name;
   const bulk = useBulkDelete({
@@ -156,7 +159,7 @@ export function RoomsPage() {
       if (editing) {
         const patch: UpdateRoomInput = {
           name: values.name.trim(),
-          description: values.description.trim() || undefined,
+          description: values.description.trim(),
           status: values.status,
           translations: toRoomTranslationsInput(values.translations),
         };
@@ -220,6 +223,7 @@ export function RoomsPage() {
   const openEdit = (room: RoomRow) => {
     setEditing(room);
     setAutoSlug(false);
+    form.clearErrors();
     form.setValues({
       name: room.name,
       slug: room.slug,

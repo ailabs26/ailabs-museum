@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomDetail } from '@/validations/roomSchema';
-import { selectHomeHeroSlides } from './homeHeroSlides';
+import { mixHomeHeroSlides, selectHomeHeroSlides } from './homeHeroSlides';
 
 const roomId = '00000000-0000-4000-8000-000000000001';
 const exhibitId = (index: number) => `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -91,5 +91,36 @@ describe('selectHomeHeroSlides', () => {
     expect(selectHomeHeroSlides([first, second], 'vi').map((slide) => slide.roomSlug)).toEqual(['second']);
     expect(selectHomeHeroSlides([first], 'vi')).toEqual([]);
     expect(selectHomeHeroSlides([], 'vi')).toEqual([]);
+  });
+
+  it('carries thumbnail info only when the API generated variants', () => {
+    const room = makeRoom('hall', [{ id: exhibitId(1), displayOrder: 1, image: true }, { id: exhibitId(2), displayOrder: 2, image: true }]);
+    Object.assign(room.exhibits[0].image!, { width: 1600, height: 1000, variantWidths: [320, 640, 1280] });
+    Object.assign(room.exhibits[1].image!, { width: 300, height: 200, variantWidths: [] });
+
+    const [withVariants, withoutVariants] = selectHomeHeroSlides([room], 'vi');
+    expect(withVariants.imageResponsive).toEqual({ width: 1600, variantWidths: [320, 640, 1280] });
+    expect(withoutVariants).not.toHaveProperty('imageResponsive');
+  });
+});
+
+describe('mixHomeHeroSlides', () => {
+  const images = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({
+    id: exhibitId(start + index), displayOrder: index, image: true,
+  }));
+
+  it('alternates rooms so consecutive slides come from different categories, then fills from the longer room', () => {
+    const slides = mixHomeHeroSlides([makeRoom('a', images(1, 3)), makeRoom('b', images(10, 1)), makeRoom('c', images(20, 2))], 'vi');
+
+    expect(slides.map((slide) => slide.roomSlug)).toEqual(['a', 'b', 'c', 'a', 'c', 'a']);
+    expect(slides.map((slide) => slide.exhibitId).slice(0, 3)).toEqual([exhibitId(1), exhibitId(10), exhibitId(20)]);
+    expect(slides[0].roomName).toBe('Phòng');
+  });
+
+  it('caps the mix at the limit and ignores rooms without images', () => {
+    expect(mixHomeHeroSlides([makeRoom('a', images(1, 8)), makeRoom('b', images(20, 8))], 'vi')).toHaveLength(9);
+    expect(mixHomeHeroSlides([makeRoom('a', images(1, 3)), makeRoom('b', [{ id: exhibitId(30), displayOrder: 0 }])], 'vi', 2)
+      .map((slide) => slide.roomSlug)).toEqual(['a', 'a']);
+    expect(mixHomeHeroSlides([], 'vi')).toEqual([]);
   });
 });

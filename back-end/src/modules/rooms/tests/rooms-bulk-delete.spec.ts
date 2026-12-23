@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ConflictException } from '@nestjs/common';
-import type { EntityManager, Repository } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 import type { TransactionManager } from '../../../common/database/transaction.manager';
 import { Room } from '../entities/room.entity';
 import { RoomsRepository } from '../repositories/rooms.repository';
@@ -62,30 +62,25 @@ describe('RoomsService.removeMany — xóa mềm hàng loạt (tất cả hoặc
   });
 });
 
-describe('RoomsRepository — hiện vật đã xóa mềm không còn tính vào phòng', () => {
-  const room = () => ({
-    id: 'r1', name: 'A', isDeleted: false,
-    exhibits: [{ id: 'e1', isDeleted: false }, { id: 'e2', isDeleted: true }],
-  }) as unknown as Room;
+describe('RoomsService.remove — BR-20 dựa trên số hiện vật còn sống đếm ở SQL', () => {
+  function single(liveExhibitsCount: number | undefined) {
+    const saved: Room[] = [];
+    const repository = {
+      findWithExhibitsCount: async () => Object.assign(new Room(), { id: 'r1', name: 'A', isDeleted: false, liveExhibitsCount }),
+      save: async (entity: Room) => void saved.push(entity),
+    } as unknown as RoomsRepository;
+    return { service: new RoomsService(repository, {} as TransactionManager), saved };
+  }
 
-  it('findWithExhibits / findDetailById / findPublicRooms bỏ hiện vật đã xóa mềm khỏi quan hệ', async () => {
-    const repository = new RoomsRepository({
-      findOne: async () => room(),
-      find: async () => [room()],
-    } as unknown as Repository<Room>);
-    assert.deepEqual((await repository.findWithExhibits('r1'))!.exhibits.map((e) => e.id), ['e1']);
-    assert.deepEqual((await repository.findDetailById('r1'))!.exhibits.map((e) => e.id), ['e1']);
-    assert.deepEqual((await repository.findPublicRooms())[0].exhibits.map((e) => e.id), ['e1']);
-    assert.equal(await new RoomsRepository({ findOne: async () => null } as unknown as Repository<Room>).findWithExhibits('x'), null);
+  it('xóa lẻ: phòng chỉ còn hiện vật đã xóa mềm (đếm = 0) thì xóa được (không kẹt BR-20)', async () => {
+    const { service, saved } = single(0);
+    await service.remove('r1');
+    assert.equal(saved[0].isDeleted, true);
   });
 
-  it('xóa lẻ: phòng chỉ còn hiện vật đã xóa mềm thì xóa được (không kẹt BR-20)', async () => {
-    const saved: Room[] = [];
-    const repository = new RoomsRepository({
-      findOne: async () => ({ ...room(), exhibits: [{ id: 'e2', isDeleted: true }] }),
-      save: async (entity: Room) => void saved.push(entity),
-    } as unknown as Repository<Room>);
-    await new RoomsService(repository, {} as TransactionManager).remove('r1');
-    assert.equal(saved[0].isDeleted, true);
+  it('xóa lẻ: phòng còn hiện vật chưa xóa → 409, không lưu', async () => {
+    const { service, saved } = single(2);
+    await assert.rejects(service.remove('r1'), ConflictException);
+    assert.equal(saved.length, 0);
   });
 });

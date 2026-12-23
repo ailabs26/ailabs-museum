@@ -1,0 +1,19 @@
+.surface {
+  border: 1px solid var(--cms-border, var(--mantine-color-default-border));
+  border-radius: 8px;
+  background: var(--cms-surface, var(--mantine-color-default));
+}
+.table {
+  --table-border-color: var(--cms-border, var(--mantine-color-default-border));
+  --table-highlight-on-hover-color: var(--cms-well, var(--mantine-color-default-hover));
+}
+.table thead {
+  background: var(--cms-well, var(--mantine-color-default));
+  color: var(--cms-subtle, var(--mantine-color-dimmed));
+}
+.table th { padding-block: 14px; font-size: .75rem; font-weight: 750; white-space: nowrap; }
+.table td { padding-block: 13px; }
+.footer {
+  padding-inline: 6px;
+  color: var(--cms-subtle, var(--mantine-color-dimmed));
+}

@@ -6,8 +6,7 @@ import { Paginated } from '../../../common/types/paginated.type';
 import { CreateRoomDto } from '../dto/create-room.dto';
 import { ListRoomsQueryDto } from '../dto/list-rooms-query.dto';
 import { RoomResponse, toRoomResponse } from '../dto/room-response.dto';
-import { PublicRoomText, sanitizeRoomTranslations, toPublicRoomText } from '../utils/room-translations';
-import type { SupportedLocale } from '../../translations/constants/locales';
+import { sanitizeRoomTranslations } from '../utils/room-translations';
 import { UpdateRoomDto } from '../dto/update-room.dto';
 import { Room } from '../entities/room.entity';
 import { RoomsRepository } from '../repositories/rooms.repository';
@@ -30,26 +29,11 @@ export class RoomsService {
 
   /** Lấy thông tin chi tiết một phòng theo ID cho Admin CMS. */
   async getById(id: string): Promise<RoomResponse> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
     return toRoomResponse(room);
-  }
-
-  /** Lấy danh sách phòng công khai (status: active, isDeleted: false) cho khách tham quan. */
-  async getPublicList(lang?: SupportedLocale): Promise<(RoomResponse & PublicRoomText)[]> {
-    const rooms = await this.roomsRepo.findPublicRooms();
-    return rooms.map((room) => ({ ...toRoomResponse(room), ...toPublicRoomText(room, lang) }));
-  }
-
-  /** Lấy chi tiết phòng công khai theo slug cho khách tham quan 3D. */
-  async getPublicBySlug(slug: string, lang?: SupportedLocale): Promise<RoomResponse & PublicRoomText> {
-    const room = await this.roomsRepo.findActiveBySlug(slug);
-    if (!room) {
-      throw new NotFoundException('Không tìm thấy phòng trưng bày');
-    }
-    return { ...toRoomResponse(room), ...toPublicRoomText(room, lang) };
   }
 
   /** Tạo phòng trưng bày mới, kiểm tra tính duy nhất của slug (unique toàn bảng, kể cả phòng đã xóa). */
@@ -77,7 +61,7 @@ export class RoomsService {
 
   /** Cập nhật thông tin phòng (name, description, status), bất biến slug. */
   async update(id: string, dto: UpdateRoomDto): Promise<RoomResponse> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
@@ -104,13 +88,13 @@ export class RoomsService {
    * Quy tắc BR-20: Từ chối xóa nếu phòng đang chứa hiện vật liên kết.
    */
   async remove(id: string): Promise<void> {
-    const room = await this.roomsRepo.findWithExhibits(id);
+    const room = await this.roomsRepo.findWithExhibitsCount(id);
     if (!room) {
       throw new NotFoundException('Không tìm thấy phòng trưng bày');
     }
 
     // BR-20: Kiểm tra nếu phòng đang chứa hiện vật (hiện vật đã xóa mềm không tính)
-    const blocked = this.deletionBlock(room.exhibits?.length ?? 0);
+    const blocked = this.deletionBlock(room.liveExhibitsCount ?? 0);
     if (blocked) {
       throw new ConflictException(blocked);
     }

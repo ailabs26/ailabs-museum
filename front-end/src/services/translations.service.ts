@@ -62,16 +62,35 @@ export interface UpsertTranslationInput {
   values: Record<string, string>;
 }
 
-/** Tỷ lệ hoàn thành (0-1) của một ngôn ngữ đích trên toàn bộ danh sách. */
-export function localeProgress(entries: TranslationEntry[], locale: string): number {
-  if (entries.length === 0) return 0;
-  const done = entries.filter((entry) => (entry.values[locale] ?? '').trim().length > 0).length;
-  return done / entries.length;
+export interface ListTranslationsParams {
+  limit: number;
+  /** `nextCursor` của trang trước; bỏ trống = trang đầu. */
+  cursor?: string;
+  category?: TranslationCategory;
+  q?: string;
+  /** Mã ngôn ngữ đích: chỉ lấy chuỗi chưa có bản dịch (rỗng) cho ngôn ngữ này. */
+  missing?: string;
+}
+
+/** Một trang keyset: không có tổng số trang, chỉ có cursor sang trang sau (`null` = hết). */
+export interface TranslationPage {
+  items: TranslationEntry[];
+  nextCursor: string | null;
+}
+
+/** Tiến độ dịch toàn bảng do BE tính: tổng số chuỗi và số chuỗi đã dịch theo ngôn ngữ đích. */
+export interface TranslationStats {
+  total: number;
+  translated: Record<string, number>;
 }
 
 export const translationsService = {
-  list(): Promise<TranslationEntry[]> {
-    return http.get<TranslationEntry[]>('/translations');
+  list(params: ListTranslationsParams): Promise<TranslationPage> {
+    return http.get<TranslationPage>('/translations', { params });
+  },
+
+  stats(): Promise<TranslationStats> {
+    return http.get<TranslationStats>('/translations/stats');
   },
 
   create(input: UpsertTranslationInput): Promise<TranslationEntry> {

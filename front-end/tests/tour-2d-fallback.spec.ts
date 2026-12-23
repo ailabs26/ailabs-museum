@@ -1,5 +1,6 @@
-import { selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, closeZoomedDetail, openMuseumScene, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
+import { roomTrigger } from './fixtures/collectionRooms';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
 
@@ -12,7 +13,8 @@ test('[F02] panel link follows selected exhibit and navigates to readable 2D det
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[1].id}`);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 3');
   await expect(link).toHaveAttribute('href', `/collection/sculpture/exhibits/${roomA.exhibits[2].id}`);
-  await page.getByLabel('Chọn phòng trưng bày').selectOption('ceramics');
+  await closeZoomedDetail(page);
+  await chooseTourRoom(page, 'ceramics');
   await expect(link).toHaveCount(0);
   await selectMuseumExhibit(page, 'Xem chi tiết Bình gốm');
   await expect(link).toHaveAttribute('href', `/collection/ceramics/exhibits/${roomB.exhibits[0].id}`);
@@ -36,10 +38,10 @@ for (const failure of ['webgl', 'context', 'chunk']) {
       if (failure === 'chunk') await page.route('**/*MuseumScene*', (route) => route.abort());
       await page.goto('/tour?room=sculpture');
       if (selected) await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-      await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+      await openMuseumScene(page);
       if (failure === 'context') {
         const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
-        await expect(canvas).toBeVisible();
+        await expect(canvas).toBeVisible({ timeout: 15_000 });
         await canvas.evaluate((element: HTMLCanvasElement) => {
           const extension = element.getContext('webgl2')?.getExtension('WEBGL_lose_context');
           if (!extension) throw new Error('WebGL context-loss extension required');
@@ -64,6 +66,30 @@ for (const failure of ['webgl', 'context', 'chunk']) {
     });
   }
 }
+
+test('[F03] leaving fullscreen after a 3D failure is not mistaken for the visitor closing the room', async ({ page }) => {
+  // Máy bận: React nhường luồng chính sau 5 ms, nên `fullscreenchange` tới trước khi trang kịp ghi nhận phòng đã lỗi.
+  await page.addInitScript(() => {
+    let current: Element | null = null;
+    const change = (next: Element | null) => { current = next; document.dispatchEvent(new Event('fullscreenchange')); };
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => current });
+    Element.prototype.requestFullscreen = async function () { change(this); };
+    document.exitFullscreen = async () => {
+      const busyUntil = performance.now() + 50;
+      while (performance.now() < busyUntil) { /* giữ luồng chính */ }
+      queueMicrotask(() => change(null));
+    };
+  });
+  await page.route('**/*MuseumScene*', (route) => route.abort());
+  const item = roomA.exhibits[1];
+  await page.goto(`/tour?room=sculpture&exhibit=${item.id}`);
+  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(page.getByRole('link', { name: 'Tiếp tục đọc trong giao diện 2D', exact: true }))
+    .toHaveAttribute('href', `/collection/sculpture/exhibits/${item.id}`);
+  await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${item.id}`);
+});
 
 test('[F04] missing WebGL cancels pending models and focuses collection after deliberate navigation', async ({ page }) => {
   const checksum = 'a'.repeat(64);
@@ -95,8 +121,7 @@ test('[F04] missing WebGL cancels pending models and focuses collection after de
   await link.press('Enter');
   await expect(page).toHaveURL(/\/collection\?room=sculpture$/);
   await expect(page.getByRole('heading', { name: 'Bộ sưu tập', level: 1, exact: true })).toBeFocused();
-  await expect(page.getByRole('group', { name: 'Chọn phòng trưng bày' })
-    .getByRole('button', { name: roomA.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(roomTrigger(page)).toHaveAccessibleName(`Chọn phòng trưng bày: ${roomA.name}`);
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);

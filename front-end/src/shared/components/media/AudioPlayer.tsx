@@ -1,8 +1,9 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Group, Paper, Stack, Text } from '@mantine/core';
-import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume } from '@tabler/icons-react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { IconHeadphones, IconPlayerPause, IconPlayerPlay, IconVolume, IconVolume2, IconVolume3 } from '@tabler/icons-react';
 import { usePublicT, type Translator } from '@/core/i18n/public-locale';
 import { clampAudioTime, formatAudioTime, getSeekDuration } from '@/helpers/audioTime';
+import { LOCALES } from '@/services/translations.service';
 import classes from './AudioPlayer.module.css';
 
 export interface AudioPlayerProps {
@@ -10,6 +11,9 @@ export interface AudioPlayerProps {
   label?: string;
   subtitleUrl?: string | null;
   locale?: 'vi' | 'en';
+  /** Các ngôn ngữ bản thu khả dụng; khi có từ 2 ngôn ngữ trở lên sẽ hiện nút chuyển trực tiếp. */
+  availableLocales?: readonly ('vi' | 'en')[];
+  onLocaleChange?: (locale: 'vi' | 'en') => void;
 }
 
 type PlayerStatus = 'empty' | 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
@@ -26,7 +30,10 @@ function statusText(status: PlayerStatus, t: Translator) {
   }
 }
 
-function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: string | null; label: string; subtitleUrl?: string | null; locale: 'vi' | 'en' }) {
+function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLocales, onLocaleChange }: {
+  source: string | null; label: string; subtitleUrl?: string | null; locale: 'vi' | 'en';
+  availableLocales?: readonly ('vi' | 'en')[]; onLocaleChange?: (locale: 'vi' | 'en') => void;
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const trackRef = useRef<HTMLTrackElement>(null);
   const volumeId = useId();
@@ -41,6 +48,11 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
   const [subtitleFailed, setSubtitleFailed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState<number | null>(null);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  // Mức âm lượng khác 0 gần nhất: bật lại tiếng sau khi kéo về 0 thì quay về mức này.
+  const lastAudibleVolumeRef = useRef(1);
+  const isSilent = muted || volume === 0;
   const syncTimeline = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -73,6 +85,13 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
       audio.load();
     };
   }, [source]);
+
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+    audio.muted = isSilent;
+  }, [volume, isSilent]);
 
   useLayoutEffect(() => {
     const element = trackRef.current;
@@ -136,13 +155,24 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
     }
     syncTimeline();
   };
+  const handleVolumeChange = (value: number) => {
+    setVolume(value);
+    setMuted(false);
+    if (value > 0) lastAudibleVolumeRef.current = value;
+  };
+  const handleToggleMute = () => {
+    if (!isSilent) { setMuted(true); return; }
+    setMuted(false);
+    if (volume === 0) setVolume(lastAudibleVolumeRef.current);
+  };
+  const VolumeIcon = isSilent ? IconVolume3 : volume < 0.5 ? IconVolume2 : IconVolume;
   const buttonLabel = isError ? t('ui.common.retry', 'Thử lại')
     : isPlaying ? t('ui.audio.pause', 'Tạm dừng')
       : status === 'paused' ? t('ui.audio.resume', 'Tiếp tục') : t('ui.audio.play', 'Phát');
 
   return (
     <Paper component="section" aria-label={label} withBorder p="md" radius="md" className={classes.player}>
-      <Stack gap="sm">
+      <Stack gap="sm" className={classes.layout}>
         <audio
           ref={audioRef}
           data-guide-audio="true"
@@ -169,10 +199,25 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
             {statusText(status, t)}
           </Text>
         </div>
-        <div>
+        {availableLocales && availableLocales.length > 1 && onLocaleChange && (
+          <div className={classes.trackSwitch} role="group" aria-label={t('ui.audio.language-switch', 'Ngôn ngữ bản thu')}>
+            {availableLocales.map((code) => {
+              const active = code === locale;
+              return (
+                <Button key={code} size="compact-sm" variant={active ? 'filled' : 'default'}
+                  styles={{ root: { minHeight: 36 } }} aria-pressed={active}
+                  onClick={() => onLocaleChange(code)}>
+                  {LOCALES.find((item) => item.code === code)?.label ?? code}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        <div className={classes.timeline}>
           <input type="range" aria-label={t('ui.audio.seek', 'Tua âm thanh')} min="0" max={duration ?? 0} step="1" value={currentTime}
             aria-valuetext={`${formatAudioTime(currentTime)} / ${duration === null ? '--:--' : formatAudioTime(duration)}`}
             disabled={!source || isError || duration === null} className={classes.seek}
+            style={{ '--fill': `${duration ? currentTime / duration * 100 : 0}%` } as CSSProperties}
             onChange={event => handleSeek(Number(event.currentTarget.value))} />
           <Group justify="space-between" className={classes.times}>
             <span aria-label={t('ui.audio.current-time', 'Thời gian hiện tại')}>{formatAudioTime(currentTime)}</span>
@@ -182,6 +227,7 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
         <div className={classes.controls}>
           <Group gap="xs" className={classes.playback}>
             <Button
+              className={classes.play}
               styles={{ root: { minHeight: 44 } }}
               leftSection={isPlaying ? <IconPlayerPause size={18} aria-hidden="true" /> : <IconPlayerPlay size={18} aria-hidden="true" />}
               onClick={isPlaying ? handlePause : () => void handlePlay()}
@@ -189,12 +235,18 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
             >
               {buttonLabel}
             </Button>
-            <Button variant="default" styles={{ root: { minHeight: 44 } }} onClick={handleStop} disabled={!source}>{t('ui.audio.stop', 'Dừng')}</Button>
+            <Button variant="default" className={classes.stop} styles={{ root: { minHeight: 44 } }} onClick={handleStop} disabled={!source}>{t('ui.audio.stop', 'Dừng')}</Button>
           </Group>
           <div className={classes.volume}>
-            <label htmlFor={volumeId} className={classes.volumeLabel}><IconVolume size={20} aria-hidden="true" /><span className={classes.srOnly}>{t('ui.audio.volume', 'Âm lượng')}</span></label>
-            <input id={volumeId} type="range" min="0" max="1" step="0.1" defaultValue="1" disabled={!source}
-              onChange={event => { if (audioRef.current) audioRef.current.volume = Number(event.target.value); }} />
+            <ActionIcon variant="subtle" color="gray" size={44} disabled={!source} onClick={handleToggleMute}
+              aria-label={isSilent ? t('ui.audio.unmute', 'Bật tiếng') : t('ui.audio.mute', 'Tắt tiếng')} aria-pressed={isSilent}
+              aria-controls={volumeId} className={classes.muteButton}>
+              <VolumeIcon size={20} aria-hidden="true" />
+            </ActionIcon>
+            <input id={volumeId} type="range" min="0" max="1" step="0.1" value={isSilent ? 0 : volume} disabled={!source}
+              aria-label={t('ui.audio.volume', 'Âm lượng')} aria-valuetext={isSilent ? t('ui.audio.muted', 'Đã tắt tiếng') : `${Math.round(volume * 100)}%`}
+              style={{ '--fill': `${(isSilent ? 0 : volume) * 100}%` } as CSSProperties}
+              onChange={event => handleVolumeChange(Number(event.currentTarget.value))} />
           </div>
         </div>
         {source && subtitleUrl && <div className={classes.captions}>
@@ -211,8 +263,18 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale }: { source: s
   );
 }
 
-export function AudioPlayer({ src, label, subtitleUrl, locale = 'vi' }: AudioPlayerProps) {
+export function AudioPlayer({ src, label, subtitleUrl, locale = 'vi', availableLocales, onLocaleChange }: AudioPlayerProps) {
   const t = usePublicT();
   const source = src?.trim() || null;
-  return <AudioPlayerInstance key={JSON.stringify([source, subtitleUrl, locale])} source={source} label={label ?? t('ui.audio.default-label', 'Thuyết minh audio')} subtitleUrl={subtitleUrl} locale={locale} />;
+  return (
+    <AudioPlayerInstance
+      key={JSON.stringify([source, subtitleUrl, locale])}
+      source={source}
+      label={label ?? t('ui.audio.default-label', 'Thuyết minh audio')}
+      subtitleUrl={subtitleUrl}
+      locale={locale}
+      availableLocales={availableLocales}
+      onLocaleChange={onLocaleChange}
+    />
+  );
 }

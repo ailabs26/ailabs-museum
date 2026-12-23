@@ -10,10 +10,14 @@ export function mergeMissingLocales(seed: PublicUiString['values'], existing: Re
   return { ...seed, ...kept };
 }
 
-/** Thêm chuỗi còn thiếu và điền ngôn ngữ còn thiếu, không ghi đè bản Admin đã sửa (chạy lại an toàn). */
+/**
+ * Thêm chuỗi còn thiếu và điền ngôn ngữ còn thiếu, không ghi đè bản Admin đã sửa (chạy lại an toàn).
+ * `dryRun`: chỉ đếm, không ghi — dùng để kiểm tra DB có thiếu chuỗi so với seed không.
+ */
 export async function seedPublicUiStrings(
   repo: Pick<Repository<Translation>, 'find' | 'save' | 'create'>,
   strings: readonly PublicUiString[] = PUBLIC_UI_STRINGS,
+  { dryRun = false }: { dryRun?: boolean } = {},
 ): Promise<{ created: number; updated: number }> {
   const existing = await repo.find({ where: { namespace: In(strings.map((item) => item.namespace)) } });
   const byNamespace = new Map(existing.map((entry) => [entry.namespace, entry]));
@@ -32,18 +36,35 @@ export async function seedPublicUiStrings(
       changed.push(entry);
     }
   }
-  if (changed.length) await repo.save(changed);
+  if (changed.length && !dryRun) await repo.save(changed);
   return { created, updated: changed.length - created };
 }
 
-/** Chỉ đụng bảng `translations`: chạy trên DB dùng chung mà không chạy cả seed. */
-async function run(): Promise<void> {
+/**
+ * Chỉ đụng bảng `translations`: chạy trên DB dùng chung mà không chạy cả seed.
+ * `--check`: không ghi; thoát mã 1 nếu DB thiếu chuỗi/ngôn ngữ so với seed (khách sẽ thấy tiếng Việt).
+ */
+async function run(check: boolean): Promise<void> {
   await dataSource.initialize();
-  const { created, updated } = await seedPublicUiStrings(dataSource.getRepository(Translation));
-  console.log(`Chuỗi giao diện: thêm ${created}, bổ sung ngôn ngữ cho ${updated}.`);
-  await dataSource.destroy();
+  try {
+    const { created, updated } = await seedPublicUiStrings(dataSource.getRepository(Translation), PUBLIC_UI_STRINGS, {
+      dryRun: check,
+    });
+    if (!check) {
+      console.log(`Chuỗi giao diện: thêm ${created}, bổ sung ngôn ngữ cho ${updated}.`);
+    } else if (created + updated > 0) {
+      console.error(
+        `DB thiếu chuỗi giao diện: ${created} key chưa có, ${updated} key thiếu ngôn ngữ. Chạy \`npm run seed:translations\`.`,
+      );
+      process.exitCode = 1;
+    } else {
+      console.log(`Chuỗi giao diện đủ (${PUBLIC_UI_STRINGS.length} key).`);
+    }
+  } finally {
+    await dataSource.destroy();
+  }
 }
 
 if (require.main === module) {
-  run().catch((error) => { console.error(error); process.exit(1); });
+  run(process.argv.includes('--check')).catch((error) => { console.error(error); process.exit(1); });
 }

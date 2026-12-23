@@ -15,7 +15,7 @@ import {
   validateGlb,
   type ModelNormalization,
 } from './glbValidation';
-import { ExpoFileSystemGlbCache, type GlbCacheAdapter } from './glbCache';
+import { sharedGlbCache, type GlbCacheAdapter } from './glbCache';
 
 export type GlbLoadStage = 'validate_meta' | 'cache' | 'download' | 'verify' | 'parse' | 'mesh' | 'normalize';
 export type GlbErrorCategory =
@@ -240,14 +240,6 @@ function parseWithNativeNavigator(loader: GLTFLoader, buffer: ArrayBuffer): Prom
   }
 }
 
-let defaultCacheInstance: GlbCacheAdapter | null = null;
-function getDefaultGlbCache(): GlbCacheAdapter {
-  if (!defaultCacheInstance) {
-    defaultCacheInstance = new ExpoFileSystemGlbCache();
-  }
-  return defaultCacheInstance;
-}
-
 /**
  * Pipeline tải 1 hiện vật GLB có cache cục bộ (MOB-E6-02):
  * 1. Validate metadata bằng Zod (`publicModelSchema`) và ghép origin API an toàn.
@@ -263,7 +255,7 @@ export async function loadGlbModel(options: LoadGlbOptions): Promise<LoadedGlbAs
     throw new GlbLoadError('validate_meta', 'format', 'Thông tin mô hình GLB không hợp lệ.');
   }
   const model = parsedModel.data;
-  const cache = options.cache ?? getDefaultGlbCache();
+  const cache = options.cache ?? sharedGlbCache;
   const sha256Impl = options.sha256Impl ?? computeSha256Hex;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const apiBaseUrl = options.apiBaseUrl ?? appConfig.apiUrl;

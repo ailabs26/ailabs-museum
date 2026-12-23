@@ -84,14 +84,14 @@ const draft: TestExhibit = {
 };
 const published: TestExhibit = { ...structuredClone(initialTestExhibits[0]), status: 'published' };
 
-async function installCms(page: Page) {
+async function installCms(page: Page, roomStatus: 'active' | 'archived' = 'active') {
   await installCmsSession(page, ['room:read', 'exhibit:read']);
   await page.route('**/api/admin/exhibits**', (route) => fulfillMuseum(route,
     { ...envelope([published, draft]), meta: { page: 1, pageSize: 100, total: 2 } }));
   await page.route(`**/api/admin/rooms/${ROOM_ID}`, (route) => fulfillMuseum(route,
-    envelope({ id: ROOM_ID, slug: 'phong-lich-su', name: 'Phòng Lịch Sử Kháng Chiến', description: null, status: 'active', exhibitsCount: 2 })));
+    envelope({ id: ROOM_ID, slug: 'phong-lich-su', name: 'Phòng Lịch Sử Kháng Chiến', description: null, status: roomStatus, exhibitsCount: 2 })));
   await page.route('**/api/admin/rooms?**', (route) => fulfillMuseum(route,
-    { ...envelope([{ id: ROOM_ID, slug: 'phong-lich-su', name: 'Phòng Lịch Sử Kháng Chiến', description: null, status: 'active', exhibitsCount: 2 }]), meta: { page: 1, pageSize: 15, total: 1 } }));
+    { ...envelope([{ id: ROOM_ID, slug: 'phong-lich-su', name: 'Phòng Lịch Sử Kháng Chiến', description: null, status: roomStatus, exhibitsCount: 2 }]), meta: { page: 1, pageSize: 15, total: 1 } }));
 }
 
 test.describe('CMS: mã QR', () => {
@@ -109,6 +109,24 @@ test.describe('CMS: mã QR', () => {
 
     await table.getByRole('button', { name: 'Mã QR hiện vật Bản nháp chưa công khai' }).click();
     await expect(page.getByRole('dialog').getByText(/chưa xuất bản hoặc đang ẩn/)).toBeVisible();
+  });
+
+  test('hộp thoại QR hiện vật đã xuất bản trong phòng lưu trữ vẫn cảnh báo', async ({ page }) => {
+    await installCms(page, 'archived');
+    await page.goto('/admin/exhibits');
+    await page.getByRole('button', { name: 'Mã QR hiện vật Súng Trường K54' }).click();
+    await expect(page.getByRole('dialog').getByText(/Phòng đang lưu trữ: khách quét mã/)).toBeVisible();
+  });
+
+  test('phòng lưu trữ: QR không được coi là công khai, vẫn xem được mã để chuẩn bị in', async ({ page }) => {
+    await installCms(page, 'archived');
+    await page.goto(`/admin/rooms/${ROOM_ID}/qr`);
+    await expect(page.getByText(/Phòng đang lưu trữ: khách quét mã/)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Mã QR các hiện vật' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'In', exact: true })).toBeDisabled();
+    await page.getByText('Chỉ hiện vật đã xuất bản').click();
+    await expect(page.getByText('2 hiện vật chưa công khai: khách quét mã sẽ chưa mở được.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Mã QR Súng Trường K54' })).toBeVisible();
   });
 
   test('trang in theo phòng: mặc định chỉ hiện vật đã xuất bản, bật công tắc thì hiện cả bản nháp', async ({ page }) => {

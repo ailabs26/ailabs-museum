@@ -16,6 +16,10 @@ import { User } from '../../users/entities/user.entity';
   'resourceId',
   'occurredAt',
 ])
+// Danh sách CMS: mới nhất trước, lọc theo người thực hiện / hành động (xem AuditRepository.listPaginated).
+@Index('IDX_audit_logs_time', ['occurredAt', 'id'])
+@Index('IDX_audit_logs_actor_time', ['actorId', 'occurredAt', 'id'], { where: '"actor_id" IS NOT NULL' })
+@Index('IDX_audit_logs_action_time', ['action', 'occurredAt', 'id'])
 export class AuditLog {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

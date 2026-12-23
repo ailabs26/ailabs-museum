@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Euler, Group, Matrix4, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3, type Mesh } from 'three';
 import { XrSessionController, type XrSnapshot } from '@/helpers/xrSession';
 import { canTeleport, getSnapAxis, resolveXrIntersection, snapTurnOrigin, teleportOrigin, type XrTarget } from '@/helpers/xrInteraction';
-import { NAVIGATION } from '@/helpers/museumNavigation';
+import { findSafeNavigationPoint, NAVIGATION } from '@/helpers/museumNavigation';
 import { getGalleryColliders } from '@/helpers/gallerySlots';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
 import { XrDetailsPanel } from './XrDetailsPanel';
@@ -33,13 +33,13 @@ export function MuseumXr({ available, displays, selectedId, activeHotspotId, onS
   const reticles = useRef<(Mesh | null)[]>([]);
   const runtime = useMemo(() => ({
     matrix: new Matrix4(), position: new Vector3(), direction: new Vector3(), rotation: new Quaternion(), scale: new Vector3(),
-    head: new Vector3(), ray: new Raycaster(), targets: new Map<XRInputSource, XrTarget | null>(),
+    head: new Vector3(), ray: new Raycaster(undefined, undefined, 0,
+      Math.hypot(MUSEUM_ROOM_SIZE.width, MUSEUM_ROOM_SIZE.depth, MUSEUM_ROOM_SIZE.height)), targets: new Map<XRInputSource, XrTarget | null>(),
     pressed: new Set<XRInputSource>(), snapLatched: new Set<XRInputSource>(), lastSnap: 0,
     hover: '', dwellKey: '', dwellStart: 0, dwellFired: false,
     forward: new Vector3(0, 0, -1),
     poseValid: false,
   }), []);
-  runtime.ray.far = 12;
   useEffect(() => { setPage(0); }, [selectedId, activeHotspotId]);
   useEffect(() => {
     let snapshot: { parent: typeof camera.parent; position: Vector3; quaternion: Quaternion; scale: Vector3; fov?: number; zoom: number } | null = null;
@@ -54,7 +54,9 @@ export function MuseumXr({ available, displays, selectedId, activeHotspotId, onS
         if (!mounted || !gl.domElement.isConnected || !props.current.available) throw new Error('Renderer unavailable');
         snapshot = { parent: camera.parent, position: camera.position.clone(), quaternion: camera.quaternion.clone(), scale: camera.scale.clone(), fov: camera instanceof PerspectiveCamera ? camera.fov : undefined, zoom: camera.zoom };
         const yaw = new Euler().setFromQuaternion(camera.quaternion, 'YXZ').y;
-        origin.position.set(camera.position.x, type === 'local' ? NAVIGATION.eyeHeight : 0, camera.position.z); origin.rotation.set(0, yaw, 0);
+        const floor = findSafeNavigationPoint({ x: camera.position.x, y: camera.position.z }, MUSEUM_ROOM_SIZE, collidersRef.current);
+        if (!floor) throw new Error('No clear floor for VR');
+        origin.position.set(floor.x, type === 'local' ? NAVIGATION.eyeHeight : 0, floor.y); origin.rotation.set(0, yaw, 0);
         origin.add(camera); camera.position.set(0, 0, 0); camera.quaternion.identity(); origin.updateMatrixWorld(true);
         get().events.disconnect?.();
         gl.xr.enabled = true; gl.xr.setReferenceSpaceType(type);

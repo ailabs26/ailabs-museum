@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { getPreferences } from '@/core/preferences/preferencesStore';
 import type { FpsSnapshot } from './fpsMeter';
 import {
   AdaptiveQualityController,
@@ -30,11 +31,16 @@ export function useSceneQuality(reducedMotion = false): SceneQualityState {
     [reducedMotion],
   );
 
-  const controllerRef = useRef<AdaptiveQualityController>(
-    new AdaptiveQualityController({ initialTier }),
-  );
-  const [mode, setModeState] = useState<QualityMode>('auto');
-  const [tier, setTier] = useState<QualityTier>(initialTier);
+  // Chất lượng mặc định khách chọn trong Cài đặt (Phase 7); đổi trong phòng chỉ áp dụng cho phiên đó.
+  const [startup] = useState(() => {
+    const controller = new AdaptiveQualityController({ initialTier });
+    const preferred: QualityMode = getPreferences().quality;
+    const startTier = preferred === 'auto' ? initialTier : controller.setMode(preferred).tier;
+    return { controller, preferred, startTier };
+  });
+  const controllerRef = useRef<AdaptiveQualityController>(startup.controller);
+  const [mode, setModeState] = useState<QualityMode>(startup.preferred);
+  const [tier, setTier] = useState<QualityTier>(startup.startTier);
   const [wasAutoDowngraded, setWasAutoDowngraded] = useState(false);
 
   const setMode = useCallback((nextMode: QualityMode) => {

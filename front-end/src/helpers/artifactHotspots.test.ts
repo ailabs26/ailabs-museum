@@ -1,7 +1,8 @@
+import { presentGallery } from './gallerySlots';
 import { expect, it } from 'vitest';
 import { mapRoomDisplays } from './mapRoomDisplays';
 import { getArtifactHotspots, getArtifactFocusBounds, getHotspotWorldTarget } from './artifactHotspots';
-import { normalizeModel } from './modelNormalization';
+import { normalizeModel, orientedNormalization } from './modelNormalization';
 import { BoxGeometry, Group, Mesh } from 'three';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 
@@ -52,7 +53,7 @@ it('uses the rendered gallery placement and normalization for a story world targ
 });
 
 it('rejects synthetic, missing-model and invalid authored targets without hiding their markers', () => {
-  const item: MuseumDisplay = { ...display, hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [12, 2, 0] }] };
+  const item: MuseumDisplay = { ...display, hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [18, 2, 0] }] };
   expect(getHotspotWorldTarget(display, 'artifact-a:default')).toBeNull();
   expect(getHotspotWorldTarget(item, 'detail')).toBeNull();
   expect(getHotspotWorldTarget({ ...item, model: null }, 'detail')).toBeNull();
@@ -67,4 +68,29 @@ it('preserves API hotspot coordinates and order in the room mapper', () => {
   }] });
   expect(result[0].revisionId).toBe('20000000-0000-4000-8000-000000000001');
   expect(result[0].hotspots?.[0]).toMatchObject({ id: 'h', position: [1, 2, 3] });
+});
+
+it('applies the same presentation factor to the source pivot, world target and camera sphere', () => {
+  const normalized = normalizeModel(new Mesh(new BoxGeometry(2, 4, 2)));
+  const item = presentGallery([{ ...display, position: [0, 0, -2],
+    hotspots: [{ id: 'a', label: '', body: '', position: [0, 2, 0] }] }]).displays[0];
+  const world = getHotspotWorldTarget(item, 'a', normalized)!;
+  expect(world[1]).toBeCloseTo(.48 + 2.2 * 2.1);
+  expect(world[2]).toBe(-1.6);
+  expect(getArtifactFocusBounds(item, normalized).radius).toBeCloseTo(normalized.radius * 2.1);
+  expect(getArtifactFocusBounds(item, normalized).center[1]).toBeCloseTo(.48 + 1.1 * 2.1);
+  expect(normalized.size).toEqual([1.1, 2.2, 1.1]);
+});
+
+it('grounds an authored rotation and applies the exhibition yaw to the same source point', () => {
+  const source = new Group();
+  source.add(new Mesh(new BoxGeometry(4, 2, 2)));
+  const normalized = orientedNormalization(source, [0, 0, Math.PI / 2]);
+  const mounted: MuseumDisplay = { ...display, hotspots: [{ id: 'tip', label: '', body: '', position: [2, -1, 0] }],
+    presentation: { scale: 2, baseY: 4.6, yaw: Math.PI / 2, footprintRadius: 2, mode: 'suspended' } };
+  const point = getHotspotWorldTarget(mounted, 'tip', normalized)!;
+  expect(point[0]).toBeCloseTo(3);
+  expect(point[1]).toBeCloseTo(9);
+  expect(point[2]).toBeCloseTo(-3.1);
+  expect(source.children[0].rotation.z).toBe(0);
 });

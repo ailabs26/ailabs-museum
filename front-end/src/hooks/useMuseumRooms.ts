@@ -1,5 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiException } from '@/core/api/api-error';
 import { usePublicLocale } from '@/core/i18n/public-locale';
 import { localizeRoom } from '@/helpers/localizeExhibit';
 import { museumService } from '@/services/museum.service';
@@ -17,6 +18,8 @@ export function useMuseumRooms(requestedSlug: string | null) {
     queryFn: ({ signal }) => museumService.listRooms(signal),
     select: localizeList,
     retry: false,
+    // Phòng có thể được ẩn/mở trong CMS khi khách đang để tab mở: quay lại tab thì cập nhật danh sách (theo staleTime).
+    refetchOnWindowFocus: true,
   });
   const selectedSlug = requestedSlug ?? rooms.data?.[0]?.slug;
   const selectedRoom = rooms.isSuccess ? rooms.data.find((room) => room.slug === selectedSlug) : undefined;
@@ -31,6 +34,11 @@ export function useMuseumRooms(requestedSlug: string | null) {
     select: localizeDetail,
     retry: false,
   });
+  // Phòng còn trong danh sách đã tải nhưng máy chủ báo 404 = vừa bị ẩn/xóa: tải lại danh sách để bỏ phòng đó.
+  const isRoomGone = room.error instanceof ApiException && room.error.status === 404;
+  useEffect(() => {
+    if (isRoomGone) void client.invalidateQueries({ queryKey: ['museum-tour', 'rooms'] });
+  }, [client, isRoomGone, room.errorUpdatedAt]);
   return {
     rooms, room, selectedRoom, selectedSlug,
     refresh: () => client.invalidateQueries({ queryKey: ['museum-tour'] }),

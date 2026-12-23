@@ -9,6 +9,7 @@ import {
   PerspectiveCamera,
   Scene,
   SphereGeometry,
+  Texture,
   Vector3,
 } from 'three';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -16,7 +17,8 @@ import { GALLERY_SLOTS, mapRoomDisplays } from './gallerySlots';
 import { GALLERY_PICK_TARGET } from './galleryPicking';
 import { GalleryRoomView } from './GalleryRoomView';
 import { ArtifactHotspot3D } from './ArtifactHotspot3D';
-import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { QUALITY_PROFILES, type QualityTier } from './performanceTier';
+import { MuseumRoomShell3D, GalleryRoomDisplays3D } from './GalleryRoomComponents';
 import { getArtifactHotspots } from './artifactHotspots';
 import { resolveHotspotStory } from './hotspotStory';
 import type { LoadedGlbAsset, LoadGlbOptions } from './glbLoader';
@@ -46,7 +48,7 @@ jest.mock('@react-three/fiber/native', () => {
       camera: mockCamera,
       scene: mockScene,
       size: viewport,
-      gl: { setPixelRatio: mockSetPixelRatio },
+      gl: { setPixelRatio: mockSetPixelRatio, capabilities: { getMaxAnisotropy: () => 4 } },
     }),
   };
 });
@@ -55,26 +57,10 @@ function tapViewport(x: number, y: number) {
   const surface = screen.getByTestId('touch-look-surface');
   const touch = { identifier: 1, pageX: x + 4, pageY: y + 24, locationX: x, locationY: y };
   const event = (touches: (typeof touch)[]) => ({
-    nativeEvent: { touches, changedTouches: [touch] },
-    touchHistory: {
-      numberActiveTouches: touches.length,
-      indexOfSingleActiveTouch: touch.identifier,
-      mostRecentTimeStamp: 1,
-      touchBank: [
-        undefined,
-        {
-          touchActive: true,
-          currentPageX: touch.pageX,
-          currentPageY: touch.pageY,
-          currentTimeStamp: 1,
-        },
-      ],
-    },
+    nativeEvent: { ...touch, touches, changedTouches: [touch] },
   });
-  fireEvent(surface, 'responderGrant', event([touch]));
-  fireEvent(surface, 'responderStart', event([touch]));
-  fireEvent(surface, 'responderEnd', event([]));
-  fireEvent(surface, 'responderRelease', event([]));
+  fireEvent(surface, 'touchStart', event([touch]));
+  fireEvent(surface, 'touchEnd', event([]));
 }
 
 const roomId = 'room-museum';
@@ -900,6 +886,30 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onHotspotSelected).toHaveBeenCalledTimes(1);
   });
 
+  it('updates shadows and clamps model texture filtering to renderer capabilities when switching tiers', () => {
+    const [display] = mapRoomDisplays(room);
+    const asset = readyAsset();
+    const mesh = asset.scene.children[0] as Mesh<BoxGeometry, MeshBasicMaterial>;
+    const texture = new Texture();
+    mesh.material.map = texture;
+    const states = new Map<string, RoomModelState>([[display!.id, { status: 'ready', asset }]]);
+    const scene = (tier: QualityTier) => (
+      <>
+        <MuseumRoomShell3D quality={QUALITY_PROFILES[tier]} />
+        <GalleryRoomDisplays3D displays={[display!]} modelStates={states} selectedExhibitId={null}
+          quality={QUALITY_PROFILES[tier]} />
+      </>
+    );
+    const view = render(scene('high'));
+    expect(view.UNSAFE_root.findAllByType('directionalLight')[0]!.props).toMatchObject({
+      castShadow: true, 'shadow-mapSize-width': 2048, 'shadow-mapSize-height': 2048,
+    });
+    expect(texture.anisotropy).toBe(4);
+    view.rerender(scene('low'));
+    expect(view.UNSAFE_root.findByType('directionalLight').props.castShadow).toBe(false);
+    expect(texture.anisotropy).toBe(2);
+  });
+
   it('dùng một normalization cho GLB và marker trong slot, giữ fallback khi tải, lỗi hoặc checksum cũ', () => {
     const mapped = mapRoomDisplays(room);
     const display = mapped[0]!;
@@ -979,4 +989,610 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       target: [2, expect.closeTo(2.3), 1.5],
     });
   });
+
+  it('tạm dừng tour ở đúng bước khi người dùng chọn hotspot khác và không tự resume khi đóng story (MOB-E8-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    render(
+      <ThemeProvider>
+        <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng tour" displays={mapped} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+    expect(screen.getByText(/1\/3 hiện vật/)).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+
+    tapMarker('wood', 'wood:default');
+    expect(screen.getByText('2/3 hiện vật · Đã tạm dừng')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeOnTheScreen();
+  });
+
+  it('hiển thị banner gợi ý 2D khi mọi GLB đều lỗi nhưng vẫn giữ 3D placeholder (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const managerOptions = {
+      loaderImpl: jest.fn(async () => {
+        throw new Error('GLB network error');
+      }),
+    };
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng lỗi GLB"
+          displays={mapped}
+          managerOptions={managerOptions}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
+    expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+    expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('tự động chuyển sang danh sách 2D và báo lỗi khi Canvas/GL khởi tạo thất bại (MOB-E6-07)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const mockCanvasSpy = jest
+      .spyOn(require('@react-three/fiber/native'), 'Canvas')
+      .mockImplementationOnce(() => {
+        throw new Error('Expo GL context creation failed');
+      });
+
+    try {
+      render(
+        <ThemeProvider>
+          <GalleryRoomView roomId={room.id} roomSlug="rotunda" roomName="Phòng lỗi GL" displays={mapped} />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+
+      expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+        /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
+      );
+      expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
+    } finally {
+      mockCanvasSpy.mockRestore();
+      consoleWarn.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
+
+  it('khôi phục đúng hiện vật và hotspot story khi quay lại từ AR (MOB-E9-04)', async () => {
+    const mapped = mapRoomDisplays(room);
+    const { clearArReturnState, peekArReturnState } = require('@/features/ar/arReturnState');
+    clearArReturnState();
+    const onOpenAr = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomSlug="rotunda"
+          roomName="Phòng AR"
+          displays={mapped}
+          initialExhibitId="bronze"
+          initialHotspotId="edge"
+          onOpenAr={onOpenAr}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    fireEvent.press(screen.getByRole('button', { name: 'Xem bronze trong AR' }));
+
+    expect(onOpenAr).toHaveBeenCalledWith(mapped[0]);
+    expect(peekArReturnState()).toEqual({
+      roomSlug: 'rotunda',
+      exhibitId: 'bronze',
+      hotspotId: 'edge',
+      viewMode: '3d',
+    });
+    clearArReturnState();
+  });
+
+  it('phát haptic cho marker 3D, Điểm tiếp theo/Điểm trước, reselect 3D sau hủy focus và im lặng khi đóng hoặc chạm trượt (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const onHotspotSelected = jest.fn();
+    const loaderImpl = jest.fn(async () => readyAsset());
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Haptic 3D"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // 1. Chạm authored hotspot marker 3D -> 1 lần rung.
+    tapMarker('bronze', 'shared');
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+
+    // 2. Bấm Điểm tiếp theo -> +1 lần rung (tổng 2); bấm tiếp khi đã disabled ở cuối -> +0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo', disabled: true }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+
+    // 3. Bấm Điểm trước -> +1 lần rung (tổng 3).
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+
+    // 4. Hủy focus thủ công (Đặt lại góc nhìn) rồi chạm lại đúng marker đang mở (sameHotspot):
+    // phát +1 lần rung để xác nhận thao tác focus lại nhưng tuyệt đối không lặp analytics.
+    fireEvent.press(screen.getByRole('button', { name: 'Đặt lại góc nhìn ban đầu' }));
+    const resetPose = mockCamera.position.clone();
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+
+    tapMarker('bronze', 'shared');
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+    for (let i = 0; i < 90; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(resetPose)).toBe(false);
+
+    // 5. Đóng story panel, tap khoảng trống trượt và chạm synthetic default marker -> +0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Thông tin hiện vật' }));
+    expect(screen.queryByTestId('hotspot-story-panel')).toBeNull();
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+
+    mockScene.clear();
+    tapViewport(12, 12);
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+
+    tapMarker('wood', 'wood:default');
+    expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/wood/);
+    expect(hapticsSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it('không phát haptic khi mount initialHotspotId, Guided Tour tự qua bước, GLB tải xong muộn hoặc refetch phòng (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    let finishGlb!: (asset: LoadedGlbAsset) => void;
+    const managerOptions = {
+      loaderImpl: jest.fn(
+        () =>
+          new Promise<LoadedGlbAsset>((resolve) => {
+            finishGlb = resolve;
+          }),
+      ),
+    };
+    const buildTree = (payload: typeof room) => (
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={payload.id}
+          roomSlug="rotunda"
+          roomName="Phòng Silent Flows"
+          displays={mapRoomDisplays(payload)}
+          managerOptions={managerOptions}
+          initialExhibitId="bronze"
+          initialHotspotId="edge"
+        />
+      </ThemeProvider>
+    );
+
+    const view = render(buildTree(room));
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // GLB tải xong muộn & dữ liệu phòng refetch cập nhật nội dung -> 0 lần rung.
+    await act(async () => finishGlb(readyAsset()));
+    const refetchedRoom = {
+      ...room,
+      exhibits: room.exhibits.map((exhibit) =>
+        exhibit.id === 'bronze'
+          ? {
+              ...exhibit,
+              hotspots: exhibit.hotspots?.map((hp) =>
+                hp.id === 'edge' ? { ...hp, body: 'Nội dung Viền mới' } : hp,
+              ),
+            }
+          : exhibit,
+      ),
+    };
+    view.rerender(buildTree(refetchedRoom));
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền mới/);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // Guided Tour tự động chạy tới điểm dừng và chuyển bước hiện vật -> 0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(screen.getByText(/2\/3 hiện vật/)).toBeOnTheScreen();
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    view.unmount();
+    expect(hapticsSpy).not.toHaveBeenCalled();
+  });
+
+  it('vẫn chọn hotspot, mở story panel, bắn analytics và focus camera 100% khi expo-haptics lỗi đồng bộ hoặc reject (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    hapticsSpy
+      .mockImplementationOnce(() => Promise.reject(new Error('actuator unavailable')))
+      .mockImplementationOnce(() => {
+        throw new Error('sync bridge failure');
+      });
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const initialPose = mockCamera.position.clone();
+    const onHotspotSelected = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Haptic Fault Tolerant"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl: jest.fn(async () => readyAsset()) }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    tapMarker('bronze', 'shared');
+    await act(async () => {});
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Hoa văn/);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(initialPose)).toBe(false);
+
+    const focusedSharedPose = mockCamera.position.clone();
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Viền/);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(2);
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 150; i++) advanceCameraFrame();
+    expect(mockCamera.position.equals(focusedSharedPose)).toBe(false);
+  });
+
+  it('phát haptic cho nút hotspot 2D và Điểm tiếp/trước, im lặng khi chọn thẻ hiện vật, bấm lại nút 2D đang chọn hoặc chuyển 2D ↔ 3D (MOB-E7-05)', async () => {
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    const onHotspotSelected = jest.fn();
+    const onSelectExhibit = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Haptic 2D"
+          initialMode="2d"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl: jest.fn(async () => readyAsset()) }}
+          onHotspotSelected={onHotspotSelected}
+          onSelectExhibit={onSelectExhibit}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    // Chọn thẻ hiện vật trong 2D không phát rung hotspot.
+    fireEvent.press(within(screen.getByTestId('gallery-2d-list')).getByText('pottery'));
+    expect(onSelectExhibit).toHaveBeenCalledTimes(1);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+
+    // Chọn authored hotspot mới trong 2D -> 1 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tương tác bronze, Hoa văn' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+
+    // Bấm lại đúng nút hotspot 2D đang selected (no-op) -> +0 lần rung, +0 analytics.
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Điểm tương tác bronze, Hoa văn', selected: true }),
+    );
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+
+    // Điều hướng Điểm tiếp theo / Điểm trước từ panel ở chế độ 2D -> +1 lần rung mỗi bước.
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+
+    // Đóng story và chuyển đổi 2D -> 3D -> 2D không phát rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Thông tin hiện vật' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Quay lại phòng trưng bày 3D' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách hiện vật 2D' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('tôn trọng Giảm chuyển động: 0 lần rung ở 3D/2D/Story, giữ phân biệt marker tĩnh và đặt thẳng camera trong 1 frame (MOB-E7-05)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const onHotspotSelected = jest.fn();
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Reduced Motion"
+          displays={mapRoomDisplays(room)}
+          managerOptions={{ loaderImpl: jest.fn(async () => readyAsset()) }}
+          onHotspotSelected={onHotspotSelected}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    // Chạm marker 3D khi reducedMotion = true -> 0 lần rung, panel vẫn mở, marker active giữ scale/color tĩnh.
+    tapMarker('bronze', 'shared');
+    expect(hapticsSpy).not.toHaveBeenCalled();
+    expect(onHotspotSelected).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Hoa văn/);
+
+    const activeMarker = markerInstances().find((m) => m.props.hotspot.id === 'shared');
+    const inactiveMarker = markerInstances().find((m) => m.props.hotspot.id === 'edge');
+    expect(activeMarker?.findByType('mesh').props.scale).toBeGreaterThan(1);
+    expect(activeMarker?.findByType('meshBasicMaterial').props.color).not.toBe(
+      inactiveMarker?.findByType('meshBasicMaterial').props.color,
+    );
+
+    // Chỉ sau đúng 1 frame, camera đặt thẳng vào đích an toàn nhìn vào hotspot mà không nội suy kéo dài.
+    advanceCameraFrame();
+    const snappedPose = mockCamera.position.clone();
+    const geometry = hotspotFocusRequest()?.geometry;
+    if (!geometry || geometry === 'unavailable') throw new Error('Expected valid hotspot geometry');
+    const expectedLook = new Vector3(...geometry.target).sub(mockCamera.position).normalize();
+    expect(mockCamera.getWorldDirection(new Vector3()).dot(expectedLook)).toBeCloseTo(1, 5);
+    advanceCameraFrame();
+    expect(mockCamera.position).toEqual(snappedPose);
+
+    // Duyệt Điểm tiếp theo, reselect 3D và chọn ở chế độ 2D đều 0 lần rung.
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Đặt lại góc nhìn ban đầu' }));
+    tapMarker('bronze', 'edge');
+    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách hiện vật 2D' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tương tác pottery, Men xanh' }));
+    expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Men xanh/);
+    expect(onHotspotSelected).toHaveBeenCalledTimes(3);
+    expect(hapticsSpy).not.toHaveBeenCalled();
+  });
+
+  it('đồng bộ tức thời sự kiện reduceMotionChanged lúc runtime cho cả haptic lẫn chuyển động camera mà không reload Canvas/GLB (MOB-E7-05)', async () => {
+    const reduceMotionListeners: ((enabled: boolean) => void)[] = [];
+    const emitReduceMotion = (enabled: boolean) => {
+      for (const listener of reduceMotionListeners) listener(enabled);
+    };
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
+      eventName: string,
+      handler: (enabled: boolean) => void,
+    ) => {
+      if (eventName === 'reduceMotionChanged') reduceMotionListeners.push(handler);
+      return {
+        remove: () => {
+          const idx = reduceMotionListeners.indexOf(handler);
+          if (idx >= 0) reduceMotionListeners.splice(idx, 1);
+        },
+      };
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
+
+    const hapticsSpy = jest.mocked(Haptics.selectionAsync);
+    hapticsSpy.mockClear();
+    mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+    const loaderImpl = jest.fn(async () => readyAsset());
+    const bronzeBase = mapRoomDisplays(room)[0]!;
+    const runtimeDisplays: MuseumDisplay[] = [
+      {
+        ...bronzeBase,
+        hotspots: [
+          { id: 'front', label: 'Mặt trước', body: 'Chi tiết mặt trước', position: [1, 2, 0.2] },
+          { id: 'back', label: 'Mặt sau', body: 'Chi tiết mặt sau', position: [1, 2, -2.2] },
+        ],
+      },
+    ];
+
+    render(
+      <ThemeProvider>
+        <GalleryRoomView
+          roomId={room.id}
+          roomName="Phòng Runtime Toggle"
+          displays={runtimeDisplays}
+          managerOptions={{ loaderImpl }}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    const canvas = screen.getByTestId('mock-gallery-canvas');
+
+    // 1. Reduce Motion = OFF: chạm hotspot mặt trước -> rung 1 lần, frame đầu mới đi một phần quãng đường (bay mượt).
+    tapMarker('bronze', 'front');
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    advanceCameraFrame();
+    const afterFirstSmoothFrame = mockCamera.position.clone();
+    for (let i = 0; i < 180; i++) advanceCameraFrame();
+    expect(mockCamera.position.distanceTo(afterFirstSmoothFrame)).toBeGreaterThan(0.2);
+
+    // 2. Bật Reduce Motion = ON ở runtime: bấm Điểm tiếp theo (mặt sau) -> 0 lần rung mới, 1 frame nhảy thẳng tới đích.
+    act(() => emitReduceMotion(true));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(1);
+    advanceCameraFrame();
+    const snappedBackPose = mockCamera.position.clone();
+    expect(snappedBackPose.z).toBeLessThan(-2);
+    const backGeometry = hotspotFocusRequest()?.geometry;
+    if (!backGeometry || backGeometry === 'unavailable') throw new Error('Expected back geometry');
+    const backLook = new Vector3(...backGeometry.target).sub(mockCamera.position).normalize();
+    expect(mockCamera.getWorldDirection(new Vector3()).dot(backLook)).toBeCloseTo(1, 5);
+    advanceCameraFrame();
+    expect(mockCamera.position).toEqual(snappedBackPose);
+
+    // 3. Tắt lại Reduce Motion = OFF ở runtime: bấm Điểm trước (mặt trước) -> rung hoạt động lại ngay (+1 = 2) và camera bay mượt quanh bục.
+    act(() => emitReduceMotion(false));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
+    expect(hapticsSpy).toHaveBeenCalledTimes(2);
+    advanceCameraFrame();
+    const firstResumeSmoothFrame = mockCamera.position.clone();
+    expect(firstResumeSmoothFrame.z).toBeLessThan(0);
+    for (let i = 0; i < 180; i++) advanceCameraFrame();
+    expect(mockCamera.position.z).toBeGreaterThan(0);
+    expect(mockCamera.position.distanceTo(firstResumeSmoothFrame)).toBeGreaterThan(0.5);
+
+    expect(screen.getByTestId('mock-gallery-canvas')).toBe(canvas);
+    expect(loaderImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('chạy Guided Tour qua các bước theo đúng displayOrder tác giả cấu hình, tự động chuyển bước sau 15s dwell và xử lý an toàn bước blocked (MOB-E8-02)', async () => {
+    jest.useFakeTimers();
+    try {
+      mockCamera.position.set(0, NAVIGATION.eyeHeight, 6);
+      // Mảng truyền vào cố ý chưa sắp theo displayOrder để chứng minh GalleryRoomView không ghi đè displayOrder bằng index.
+      const unsortedAuthoredDisplays: MuseumDisplay[] = [
+        {
+          id: 'ex-outside',
+          roomId,
+          displayOrder: 20,
+          title: 'Phù điêu ngoài biên',
+          description: 'Hiện vật ngoài vỏ phòng',
+          position: [12, 0, 0],
+          shape: 'cube',
+          color: '#64748B',
+          isOutsideRoom: true,
+        },
+        {
+          id: 'ex-second',
+          roomId,
+          displayOrder: 10,
+          title: 'Bình gốm Chu Đậu',
+          description: 'Hiện vật thứ hai',
+          position: [...GALLERY_SLOTS[1]!.position],
+          shape: 'cylinder',
+          color: '#0F766E',
+        },
+        {
+          id: 'ex-first',
+          roomId,
+          displayOrder: 2,
+          title: 'Trống đồng Ngọc Lũ',
+          description: 'Hiện vật đầu tiên theo CMS',
+          position: [...GALLERY_SLOTS[0]!.position],
+          shape: 'torus',
+          color: '#B45309',
+        },
+      ];
+
+      render(
+        <ThemeProvider>
+          <GalleryRoomView
+            roomId={roomId}
+            roomSlug="cms-tour-room"
+            roomName="Phòng Tour CMS"
+            displays={unsortedAuthoredDisplays}
+          />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+
+      // Bắt đầu tour -> bước 1 phải là 'ex-first' (displayOrder = 2), không phải 'ex-outside' ở index 0!
+      fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
+      for (let i = 0; i < 180; i++) advanceCameraFrame();
+
+      expect(screen.getByText('1/3 hiện vật · Đang xem')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
+
+      // Sau 15 giây ngắm ở bước 1 -> tự động tiến sang bước 2 ('ex-second', displayOrder = 10).
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      expect(screen.getByText('2/3 hiện vật · Đang di chuyển')).toBeOnTheScreen();
+      for (let i = 0; i < 180; i++) advanceCameraFrame();
+
+      expect(screen.getByText('2/3 hiện vật · Đang xem')).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
+
+      // Sau 15 giây ngắm ở bước 2 -> tiến sang bước 3 ('ex-outside', displayOrder = 20) -> camera báo blocked an toàn.
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      expect(
+        screen.getByText(
+          '3/3 hiện vật · Không tìm được góc nhìn an toàn. Đọc chi tiết hoặc chọn Tiếp theo.',
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Phù điêu ngoài biên/);
+
+      // Bước blocked không tự nhảy qua timer nhưng bấm Hiện vật tiếp theo hoàn tất hành trình sạch sẽ.
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(screen.getByText(/Không tìm được góc nhìn an toàn/)).toBeOnTheScreen();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Hiện vật tiếp theo' }));
+      expect(screen.getByText('3/3 hiện vật · Hoàn thành')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+it('leaves the gallery unselected for an invalid linked target', async () => {
+  const displays = mapRoomDisplays({ ...room, exhibits: room.exhibits.map((item) => ({ ...item, model: null })) });
+  render(
+    <ThemeProvider>
+      <GalleryRoomView roomName="Phòng thử" displays={displays} initialMode="2d" initialExhibitId={null} />
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+  expect(screen.queryByTestId('gallery-selected-card')).toBeNull();
+});
+
+it('renders floating glass top bar and bottom dock with back, exhibit count, and detail action', async () => {
+  const displays = mapRoomDisplays({ ...room, exhibits: room.exhibits.map((item) => ({ ...item, model: null })) });
+  const onBack = jest.fn();
+  const onOpenDetail = jest.fn();
+  render(
+    <ThemeProvider>
+      <GalleryRoomView
+        roomId={room.id}
+        roomSlug="rotunda"
+        roomName="Phòng Kính"
+        displays={displays}
+        onBack={onBack}
+        onOpenDetail={onOpenDetail}
+      />
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+
+  expect(screen.getByTestId('gallery-top-bar')).toBeOnTheScreen();
+  expect(screen.getByTestId('gallery-count-badge')).toHaveTextContent('3 hiện vật');
+  expect(screen.getByTestId('gallery-dock')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByTestId('gallery-back'));
+  expect(onBack).toHaveBeenCalledTimes(1);
+
+  fireEvent.press(screen.getByTestId('gallery-open-detail'));
+  expect(onOpenDetail).toHaveBeenCalledWith(displays[0]);
 });

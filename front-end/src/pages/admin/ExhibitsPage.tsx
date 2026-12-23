@@ -316,11 +316,6 @@ export function ExhibitsPage() {
   const [importOpened, importModal] = useDisclosure(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [qrTarget, setQrTarget] = useState<ExhibitQrTarget | null>(null);
-  const openQr = (exhibit: ExhibitRow) => setQrTarget({
-    id: exhibit.id,
-    name: getDisplayText(exhibit.content.name, 'vi'),
-    isPublic: exhibit.status === 'published' && exhibit.visibility === 'visible',
-  });
   const [detailOpened, detailDrawer] = useDisclosure(false);
 
   const canCreate = hasPermission(PERMISSIONS.EXHIBIT_CREATE);
@@ -335,6 +330,16 @@ export function ExhibitsPage() {
     queryFn: () => roomsService.list({ page: 1, pageSize: 100 }),
     staleTime: 5 * 60 * 1000,
   });
+
+  const openQr = (exhibit: ExhibitRow) => {
+    const roomStatus = roomsQuery.data?.items.find(room => room.id === exhibit.roomId)?.status;
+    setQrTarget({
+      id: exhibit.id,
+      name: getDisplayText(exhibit.content.name, 'vi'),
+      isPublic: exhibit.status === 'published' && exhibit.visibility === 'visible' && roomStatus === 'active',
+      roomStatus,
+    });
+  };
 
   const roomOptions = [
     { value: 'all', label: 'Tất cả phòng trưng bày' },
@@ -495,7 +500,8 @@ export function ExhibitsPage() {
   /** Thay row vừa lưu vào mọi trang danh sách đã cache có chứa nó (không chèn row mới). */
   function seedSavedRow(saved: ExhibitRow) {
     queryClient.setQueriesData<Page<ExhibitRow>>({ queryKey: ['admin-exhibits'] }, (cached) => {
-      if (!cached || !cached.items.some(item => item.id === saved.id)) return cached;
+      // Các query QR dùng cùng tiền tố nhưng trả về mảng, không phải Page.
+      if (!cached || !Array.isArray(cached.items) || !cached.items.some(item => item.id === saved.id)) return cached;
       return { ...cached, items: cached.items.map(item => item.id === saved.id ? saved : item) };
     });
   }
@@ -599,7 +605,7 @@ export function ExhibitsPage() {
 
   const refreshLifecycleQueries = () => Promise.all([
     ['admin-exhibits'], ['admin-exhibit-detail'], ['rooms'], ['rooms-all-select'],
-    ['moderation'], ['museum-tour'], ['public-room'],
+    ['moderation'], ['museum-tour'], ['museum-footer'], ['public-room'],
   ].map(queryKey => queryClient.invalidateQueries({ queryKey })));
 
   const selection = useRowSelection(`${page}|${search}|${statusFilter}|${roomFilter}|${trash}`);

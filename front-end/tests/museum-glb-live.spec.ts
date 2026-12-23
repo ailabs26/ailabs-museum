@@ -1,10 +1,13 @@
+import { mapRoomDisplays } from '../src/helpers/mapRoomDisplays';
+import { presentGallery } from '../src/helpers/gallerySlots';
+import { physicalFootprint } from '../src/helpers/museumNavigation';
 import { museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Mesh } from 'three';
 import { writeFile } from 'node:fs/promises';
 import { roomDetailSchema, roomResponseSchema } from '../src/validations/roomSchema';
-import { installRendererProbe, readRendererProbe } from './fixtures/museumProbe';
+import { installRendererProbe, projectedPoint, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test.use({ hasTouch: true });
 
@@ -63,21 +66,26 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   const loadMilliseconds = Date.now() - startedAt;
   const models = await readModels(page);
   expect(models).toHaveLength(5);
-  for (const exhibit of room.exhibits) {
-    const model = models.find(model => model.id === exhibit.id)!;
+  for (const display of presentGallery(mapRoomDisplays(room), room.slug).displays) {
+    const model = models.find(model => model.id === display.id)!;
     expect(model).toBeTruthy();
-    expect(model.min[1]).toBeCloseTo(1.14, 3);
-    expect((model.min[0] + model.max[0]) / 2).toBeCloseTo(exhibit.positionX!, 3);
-    expect((model.min[2] + model.max[2]) / 2).toBeCloseTo(exhibit.positionZ!, 3);
-    expect(model.size[0]).toBeLessThanOrEqual(1.8001);
-    expect(model.size[1]).toBeLessThanOrEqual(2.2001);
-    expect(model.size[2]).toBeLessThanOrEqual(1.8001);
+    const { baseY, scale, yaw = 0 } = display.presentation!;
+    const [x, , z] = display.position, half = physicalFootprint(display);
+    expect(model.min[1]).toBeCloseTo(baseY, 3);
+    expect(model.min[0]).toBeGreaterThanOrEqual(x - half.x);
+    expect(model.max[0]).toBeLessThanOrEqual(x + half.x);
+    expect(model.min[2]).toBeGreaterThanOrEqual(z - half.z);
+    expect(model.max[2]).toBeLessThanOrEqual(z + half.z);
+    const extent = 1.8 * scale * (Math.abs(Math.sin(yaw)) + Math.abs(Math.cos(yaw)));
+    expect(model.size[0]).toBeLessThanOrEqual(extent + .0001);
+    expect(model.size[1]).toBeLessThanOrEqual(2.2 * scale + .0001);
+    expect(model.size[2]).toBeLessThanOrEqual(extent + .0001);
   }
   await canvas.screenshot({ path: testInfo.outputPath('five-live-glbs.png') });
   const selectionEvidence = [];
   for (const exhibit of room.exhibits) {
     await selectMuseumExhibit(page, `Xem chi tiết ${exhibit.name}`);
-    await page.waitForTimeout(800);
+    await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 10_000 });
     const projected = (await readModels(page)).find(model => model.id === exhibit.id)!;
     expect(Math.abs(projected.screen[0])).toBeLessThan(0.08);
     expect(Math.abs(projected.screen[1])).toBeLessThan(0.08);
@@ -110,7 +118,7 @@ test('five actual private Storage GLBs render, normalize, pick and focus in one 
   const observedInteractionFps = frameTimes.length > 1 ? (frameTimes.length - 1) * 1000 / (frameTimes.at(-1)! - frameTimes[0]) : null;
   await page.setViewportSize({ width: 390, height: 844 });
   await selectMuseumExhibit(page, `Xem chi tiết ${room.exhibits[3].name}`);
-  await page.waitForTimeout(800);
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 10_000 });
   const portrait = (await readModels(page)).find(model => model.id === room.exhibits[3].id)!;
   expect(Math.abs(portrait.screen[0])).toBeLessThan(0.08);
   expect(Math.abs(portrait.screen[1])).toBeLessThan(0.08);
@@ -142,7 +150,9 @@ test('reopening the actual five-model room releases old contexts and keeps GPU r
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
     await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 120_000 });
-    await page.waitForTimeout(800);
+    await waitForGallerySurfaces(page);
+    await expect.poll(async () => (await readModels(page)).length).toBe(5);
+    await waitForRendererIdle(page);
     const current = (await readRendererProbe(page)).at(-1)!;
     profiles.push({ geometries: current.geometries, textures: current.textures, calls: current.calls, triangles: current.triangles });
     expect((await readRendererProbe(page)).filter(value => value.live)).toHaveLength(1);
@@ -153,4 +163,37 @@ test('reopening the actual five-model room releases old contexts and keeps GPU r
   const evidencePath = testInfo.outputPath('live-resource-cycles.json');
   await writeFile(evidencePath, JSON.stringify(profiles, null, 2));
   await testInfo.attach('live-resource-cycles', { path: evidencePath, contentType: 'application/json' });
+});
+
+test('both verified suspended GLBs retain floor-level focus and ray-selectable default markers', async ({ page }) => {
+  test.skip(process.env.MUSEUM_LIVE_TEST !== '1', 'Requires the reviewed public space collection.');
+  test.setTimeout(180_000);
+  const slug = 'phong-cong-nghe-tien-tien';
+  const response = await page.request.get('http://localhost:3001/api/rooms/' + slug);
+  const room = roomResponseSchema(roomDetailSchema).parse(await response.json()).data;
+  const suspended = presentGallery(mapRoomDisplays(room), slug).displays.filter(d => d.presentation?.mode === 'suspended');
+  expect(suspended).toHaveLength(2);
+  await installRendererProbe(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tour.html?room=' + slug);
+  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await expect(page.getByText('Đã tải 7/7 mô hình 3D', { exact: true })).toBeVisible({ timeout: 120_000 });
+  const canvas = page.getByLabel('Phòng trưng bày 3D', { exact: true });
+  for (const display of suspended) {
+    const marker = page.getByRole('button', { name: 'Đi tới ' + display.title, exact: true });
+    await marker.press('Enter');
+    await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect');
+    await waitForRendererIdle(page);
+    const glb = (await readModels(page)).find(item => item.id === display.id)!;
+    expect(glb.min[1]).toBeCloseTo(display.presentation!.baseY, 3);
+    expect(glb.max[1]).toBeLessThan(10);
+    expect(Math.max(...glb.screenExtent)).toBeLessThan(1);
+    expect(await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.y)).toBeCloseTo(1.7);
+    await page.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).click();
+    const point = await projectedPoint(page, display.id, 'hotspot');
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + (point[0] + 1) * box.width / 2, box.y + (1 - point[1]) * box.height / 2);
+    await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText(display.title);
+    await page.keyboard.press('Escape');
+  }
 });

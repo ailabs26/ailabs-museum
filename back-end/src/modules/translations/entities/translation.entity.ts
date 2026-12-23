@@ -9,6 +9,9 @@ export type TranslationCategory = (typeof TRANSLATION_CATEGORIES)[number];
  * với `vi` là ngôn ngữ nguồn, các khóa còn lại là bản dịch đích.
  */
 @Entity('translations')
+@Index('IDX_translations_category_namespace', ['category', 'namespace'])
+// Index GIN trigram theo biểu thức tìm kiếm: tạo bằng migration, TypeORM không tự đồng bộ.
+@Index('IDX_translations_search_trgm', { synchronize: false })
 @Check('CHK_translations_category', `"category" IN ('exhibit', 'room', 'ui', 'audio')`)
 export class Translation {
   @PrimaryGeneratedColumn('uuid')

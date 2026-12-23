@@ -14,6 +14,19 @@ async function cameraState(page: Page) {
     return camera ? { position: camera.position.toArray(), rotation: camera.quaternion.toArray() } : null;
   });
 }
+/** SwiftShader can render only a few frames per second, and movement per frame is capped,
+ *  so compare walking distances after the same number of rendered frames, not milliseconds. */
+async function holdKeysForFrames(page: Page, keys: string[], frames: number) {
+  const frameCount = () => page.evaluate(() => window.museumProbe.at(-1)?.frames ?? 0);
+  const start = await frameCount();
+  for (const key of keys) await page.keyboard.down(key);
+  try {
+    await expect.poll(frameCount, { timeout: 30_000, intervals: [25] }).toBeGreaterThanOrEqual(start + frames);
+  } finally {
+    for (const key of [...keys].reverse()) await page.keyboard.up(key);
+  }
+  return await frameCount() - start;
+}
 async function openTour(page: Page) {
   await installMuseumApi(page); await installRendererProbe(page);
   await page.goto('/tour.html'); await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
@@ -31,7 +44,7 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   try {
     // A throttled software renderer can produce too few capped-delta frames in
     // 450 ms. Observe real movement while input is held; unit tests cover speed.
-    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 5000 }).toBeLessThan(before[2] - 0.3);
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before[2] - 0.3);
   } finally {
     await page.keyboard.up('w');
   }
@@ -43,6 +56,81 @@ test('WASD walks, Shift sprints, focus loss stops input and idle rendering sleep
   const stopped = await cameraState(page); await page.waitForTimeout(200);
   expect(await cameraState(page)).toEqual(stopped);
   await page.keyboard.press('w'); expect(await cameraState(page)).toEqual(stopped);
+});
+
+test('fly up, look down and move at the chosen height, then descend and reset', async ({ page }, info) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  const height = async () => (await cameraState(page))!.position[1];
+  await page.keyboard.down('e');
+  try {
+    await expect.poll(height, { timeout: 20_000 }).toBeGreaterThan(4);
+  } finally {
+    await page.keyboard.up('e');
+  }
+  await waitForRendererIdle(page);
+  const elevated = (await cameraState(page))!.position;
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.width * 0.55, box.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.55, box.height * 0.25 + 470);
+  await page.mouse.up();
+  await expect.poll(async () => page.evaluate(() => {
+    const camera = window.museumProbe.at(-1)!.camera!.deref()!;
+    return camera.getWorldDirection(camera.position.clone()).y;
+  }), { timeout: 15_000 }).toBeLessThan(-0.999);
+  await holdKeysForFrames(page, ['w'], 5);
+  expect((await cameraState(page))!.position[2]).toBeLessThan(elevated[2]);
+  expect(await height()).toBeCloseTo(elevated[1], 4);
+  await page.screenshot({ path: info.outputPath('overhead.png') });
+  await holdKeysForFrames(page, ['q'], 5);
+  expect(await height()).toBeLessThan(elevated[1]);
+  await page.keyboard.press('Home');
+  expect((await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
+});
+
+test('PageUp and PageDown step the height and "Về tầm mắt" returns to eye level in place', async ({ page }) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  const position = async () => (await cameraState(page))!.position;
+  const start = await position();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('PageUp');
+  expect((await position())[1]).toBeCloseTo(3.5, 2);
+  await page.keyboard.press('PageDown');
+  expect((await position())[1]).toBeCloseTo(3.05, 2);
+  await holdKeysForFrames(page, ['w'], 5);
+  await waitForRendererIdle(page);
+  const walked = await position();
+  expect(walked[2]).toBeLessThan(start[2]);
+  await page.getByLabel('Thêm điều khiển', { exact: true }).click();
+  await page.getByRole('button', { name: 'Về tầm mắt', exact: true }).click();
+  const landed = await position();
+  expect(landed[1]).toBeCloseTo(1.7, 2);
+  expect(landed[2]).toBeCloseTo(walked[2], 2);
+});
+
+test('focus can start directly over the central exhibit', async ({ page }) => {
+  await openTour(page);
+  await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
+  await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
+  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect', { timeout: 15_000 });
+  expect((await cameraState(page))!.position[1]).toBeLessThan(4);
+});
+
+test('turning and zooming keep held movement keys active', async ({ page }) => {
+  const canvas = await openTour(page);
+  await canvas.focus();
+  await page.keyboard.down('w');
+  try {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Equal');
+    const before = (await cameraState(page))!.position[2];
+    // Needs about four capped-delta frames; CI rendered only two or three in 5 s.
+    // A released key coasts at most 0.25 m, so waiting longer cannot hide a regression.
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 30_000 }).toBeLessThan(before - 0.5);
+  } finally {
+    await page.keyboard.up('w');
+  }
 });
 
 test('drag look changes orientation without selecting, returning drag stays rejected, tap still works', async ({ page }, testInfo) => {
@@ -65,7 +153,7 @@ test('walking cannot pass through the central plinth; manual movement interrupts
   await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(200); await page.keyboard.up('d');
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'explore');
   await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
-  await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 2.6, 5.8]);
+  await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
 });
@@ -73,11 +161,18 @@ test('walking cannot pass through the central plinth; manual movement interrupts
 test('Shift increases walking speed; narrow mouse viewport never shows a joystick', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const canvas = await openTour(page); await expect(page.getByRole('button', { name: 'Di chuyển bằng joystick' })).toHaveCount(0);
-  await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(700); await page.keyboard.up('d');
-  const walking = (await cameraState(page))!.position[0];
-  await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click(); await canvas.focus();
-  await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(700); await page.keyboard.up('d'); await page.keyboard.up('Shift');
-  expect((await cameraState(page))!.position[0]).toBeGreaterThan(walking * 1.35);
+  // Distance per held frame after coasting stops; long holds make the ramp-up negligible.
+  await canvas.focus();
+  const walkFrames = await holdKeysForFrames(page, ['d'], 16);
+  await waitForRendererIdle(page);
+  const walking = (await cameraState(page))!.position[0] / walkFrames;
+  expect(walking).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
+  await expect.poll(async () => (await cameraState(page))!.position[0]).toBe(0);
+  await waitForRendererIdle(page); await canvas.focus();
+  const sprintFrames = await holdKeysForFrames(page, ['Shift', 'd'], 16);
+  await waitForRendererIdle(page);
+  expect((await cameraState(page))!.position[0] / sprintFrames).toBeGreaterThan(walking * 1.35);
   await page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true }).click();
   await expect(page.locator('#navigation-instructions')).toBeVisible();
   await page.getByRole('button', { name: 'Ẩn hướng dẫn' }).click();
@@ -128,6 +223,7 @@ test('a selected delayed GLB still reframes after resize and remains fully visib
   await expect(page.getByText('Đã tải 5/5 mô hình 3D', { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'inspect');
   await expect.poll(async () => (await cameraState(page))!.position).not.toEqual(before);
+  await waitForRendererIdle(page);
   const extent = await page.evaluate(id => {
     const record = window.museumProbe.at(-1)!, scene = record.scene!.deref()!, camera = record.camera!.deref()!;
     let extent = 0; scene.updateMatrixWorld(true);
@@ -145,6 +241,43 @@ test('a selected delayed GLB still reframes after resize and remains fully visib
 
 test.describe('touch exploration', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('lift and joystick are independent and reachable after rotation', async ({ page, context }, info) => {
+    await openTour(page);
+    const raise = page.getByRole('button', { name: 'Nâng góc nhìn', exact: true });
+    const lower = page.getByRole('button', { name: 'Hạ góc nhìn', exact: true });
+    const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });
+    const session = await context.newCDPSession(page);
+    const button = (await raise.boundingBox())!, stick = (await joystick.boundingBox())!;
+    const up = { id: 1, x: button.x + 22, y: button.y + 22 };
+    const forward = { id: 2, x: stick.x + stick.width / 2, y: stick.y + 16 };
+    const initial = (await cameraState(page))!.position;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [up, forward] });
+    await expect.poll(async () => (await cameraState(page))!.position[1], { timeout: 15_000 }).toBeGreaterThan(initial[1] + 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [up] });
+    const afterLift = (await cameraState(page))!.position;
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 15_000 }).toBeLessThan(afterLift[2] - 0.4);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await waitForRendererIdle(page);
+    const raised = (await cameraState(page))!.position[1];
+    await lower.tap();
+    await expect.poll(async () => (await cameraState(page))!.position[1]).toBeLessThan(raised);
+    await session.detach();
+    for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      const note = (await page.getByText('Hình khối minh họa cho hiện vật chưa có mô hình').boundingBox())!;
+      for (const control of [raise, lower, joystick, page.getByRole('button', { name: 'Hướng dẫn di chuyển', exact: true })]) {
+        await control.tap({ trial: true });
+        const box = (await control.boundingBox())!;
+        expect(note.x >= box.x + box.width || note.y + note.height <= box.y).toBe(true);
+      }
+      await page.screenshot({ path: info.outputPath(`touch-${viewport.width}.png`) });
+      await page.getByRole('button', { name: 'Lia camera tới Hiện vật 2', exact: true }).tap();
+      const panel = page.getByRole('complementary', { name: 'Chi tiết hiện vật' });
+      for (const control of [raise, lower, joystick]) await control.tap({ trial: true });
+      await panel.getByRole('button', { name: 'Đóng chi tiết hiện vật' }).tap();
+    }
+  });
   test('analog joystick and look work simultaneously, release/cancel stops, UI does not rotate camera', async ({ page, context }, testInfo) => {
     const canvas = await openTour(page); await canvas.scrollIntoViewIfNeeded();
     const joystick = page.getByRole('button', { name: 'Di chuyển bằng joystick' });
@@ -158,10 +291,9 @@ test.describe('touch exploration', () => {
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...left, y: left.y - 35 }] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...left, y: left.y - 35 }, right] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...left, y: left.y - 35 }, { ...right, x: right.x + 40, y: right.y - 20 }] });
-    await page.waitForTimeout(400);
-    const during = (await cameraState(page))!;
-    expect(during.position[2]).toBeLessThan(before.position[2] - 0.15);
-    expect(during.rotation).not.toEqual(before.rotation);
+    // Poll instead of a fixed wait: SwiftShader may render only a few capped frames per second.
+    await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before.position[2] - 0.15);
+    await expect.poll(async () => (await cameraState(page))!.rotation, { timeout: 20_000 }).not.toEqual(before.rotation);
     await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     await waitForRendererIdle(page); const stopped = await cameraState(page); await page.waitForTimeout(200);
     expect(await cameraState(page)).toEqual(stopped);
@@ -201,8 +333,7 @@ test.describe('touch exploration', () => {
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...right, x: right.x + 35 }] });
       await expect.poll(async () => (await cameraState(page))!.rotation).not.toEqual(before.rotation);
     } else {
-      await page.waitForTimeout(300);
-      expect((await cameraState(page))!.position[2]).toBeLessThan(before.position[2] - 0.1);
+      await expect.poll(async () => (await cameraState(page))!.position[2], { timeout: 20_000 }).toBeLessThan(before.position[2] - 0.1);
     }
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await waitForRendererIdle(page); const stopped = await cameraState(page); await page.waitForTimeout(200);

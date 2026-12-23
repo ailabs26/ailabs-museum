@@ -36,5 +36,7 @@ export const appConfig = registerAs('app', () => ({
   publicRateLimit: {
     api: parseInt(process.env.PUBLIC_API_RATE_LIMIT ?? '600', 10),
     media: parseInt(process.env.PUBLIC_MEDIA_RATE_LIMIT ?? '3000', 10),
+    newsletter: parseInt(process.env.PUBLIC_NEWSLETTER_RATE_LIMIT ?? '5', 10),
+    ai: parseInt(process.env.PUBLIC_AI_RATE_LIMIT ?? '10', 10),
   },
 }));

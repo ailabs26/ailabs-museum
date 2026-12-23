@@ -1,0 +1,150 @@
+/* Bán kính vùng sáng; phải đăng ký kiểu thì trình duyệt mới nội suy được trong mask. */
+@property --stage-light { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+@keyframes stage-open { from { --stage-light: 24%; } to { --stage-light: 160%; } }
+@keyframes stage-settle { from { scale: 1.12; filter: brightness(1.5); } to { scale: 1; filter: brightness(1); } }
+@keyframes stage-cut { from { opacity: 0; } to { opacity: 1; } }
+
+.stage {
+  --public-ink: #f6efe2;
+  --public-muted: #d6cab7;
+  --public-focus: #9acffe;
+  --public-action-bg: #f6efe2;
+  --public-action-hover: #e6b56f;
+  --public-action-text: #120f0b;
+  --public-border: rgba(246, 239, 226, 0.36);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  background: radial-gradient(60% 90% at 72% 0%, rgba(230, 181, 111, 0.2), transparent 70%), #0b0907;
+  color: var(--public-ink);
+}
+.stage[data-art] { min-height: clamp(620px, 100svh, 1200px); }
+
+.scene { position: absolute; inset: 0; z-index: -1; }
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0907;
+  opacity: 0;
+}
+.layer[data-ready] { opacity: 1; }
+.ambient {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(56px) brightness(.66) saturate(1.35);
+}
+.art {
+  position: absolute;
+  inset: 0 0 0 30%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+/* Viền ảnh tan vào nền nên không thấy khung chữ nhật, hiện vật như đứng trong luồng sáng. */
+.photo {
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  object-fit: contain;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+/* Nền tối phía chữ + quầng sáng theo con trỏ. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(34rem circle at var(--mx, 64%) var(--my, 36%), rgba(255, 236, 200, 0.13), transparent 70%),
+    linear-gradient(rgba(8, 6, 4, 0.78), transparent 26%),
+    linear-gradient(0deg, rgba(8, 6, 4, 0.82), rgba(8, 6, 4, 0.28) 34%, transparent 56%),
+    linear-gradient(90deg, rgba(8, 6, 4, 0.86), rgba(8, 6, 4, 0.62) 34%, transparent 66%);
+}
+
+.copy {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(24px, 3.4vw, 44px) var(--public-gutter) clamp(22px, 2.6vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.room { min-width: 0; }
+.roomTitle { margin: 0; color: inherit; font: 400 clamp(2rem, 4.4vw, 4rem)/1 var(--public-font-display); letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+/* Nút chọn phòng ngay phía trên đã ghi tên phòng. */
+.stage[data-art] .roomTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Số hiện vật như chú thích nhỏ trên tường bảo tàng: chữ in hoa giãn, nhạt, có vạch mảnh dẫn vào. */
+.count {
+  display: inline-flex; align-items: center; gap: 12px; margin: 10px 0 0;
+  color: var(--public-muted); opacity: .72; font: 500 11px/1.4 var(--public-font-body); letter-spacing: .16em; text-transform: uppercase;
+}
+.count::before { content: ''; width: 28px; height: 1px; background: currentColor; opacity: .6; }
+.name {
+  width: fit-content;
+  max-width: min(100%, 11ch);
+  margin-top: auto;
+  color: inherit;
+  font: 400 clamp(2.9rem, 7.2vw, 7.4rem)/.94 var(--public-font-display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.name[data-long] { max-width: min(100%, 17ch); font-size: clamp(2.2rem, 4.4vw, 4.5rem); line-height: 1; letter-spacing: -.035em; }
+.nameEnd { white-space: nowrap; }
+.name svg { width: .5em; height: .5em; margin-left: .12em; vertical-align: .12em; transition: translate .4s var(--aura-motion-out); }
+.name:hover svg { translate: .08em -.08em; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; min-width: 0; }
+.stage:not([data-art]) .actions { justify-content: flex-start; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; min-width: 0; }
+.thumbs { display: flex; gap: 8px; min-width: 0; max-width: 100%; padding: 5px; margin: -5px; overflow-x: auto; scrollbar-width: none; }
+.thumbs::-webkit-scrollbar { display: none; }
+.thumb {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #221e18;
+  cursor: pointer;
+  opacity: .62;
+  transition: width .5s var(--aura-motion-out), opacity .3s ease;
+}
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb:hover { opacity: 1; }
+.thumb[aria-pressed='true'] { width: 92px; opacity: 1; box-shadow: 0 0 0 2px #e6b56f; }
+.thumb:focus-visible, .name:focus-visible { opacity: 1; outline: 3px solid var(--public-focus); outline-offset: 2px; }
+
+@media (max-width: 62em) {
+  .art { inset: 0 0 30% 0; }
+  .scene::after {
+    background: linear-gradient(0deg, rgba(8, 6, 4, 0.92), rgba(8, 6, 4, 0.66) 38%, transparent 66%), linear-gradient(180deg, rgba(8, 6, 4, 0.8), transparent 34%);
+  }
+  .thumbs, .actions { flex: 1 1 100%; }
+  .actions { justify-content: flex-start; }
+}
+@media (max-width: 48em) {
+  .stage[data-art] { min-height: max(680px, 100svh); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layer[data-ready] {
+    mask-image: radial-gradient(circle farthest-side at var(--ox, 62%) var(--oy, 46%), #000 calc(var(--stage-light) - 45%), transparent var(--stage-light));
+    --stage-light: 160%;
+    animation: stage-open 1.4s cubic-bezier(.35, .3, .3, 1) backwards;
+  }
+  .layer[data-ready] .photo { animation: stage-settle 1.9s var(--aura-motion-out) backwards; }
+  .art { translate: calc(var(--shift-x, 0) * 26px) calc(var(--shift-y, 0) * 18px); transition: translate .9s var(--aura-motion-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Vẫn cần animationend để dọn lớp cũ. */
+  .layer[data-ready] { animation: stage-cut 1ms; }
+  .thumb, .name svg { transition: none; }
+}

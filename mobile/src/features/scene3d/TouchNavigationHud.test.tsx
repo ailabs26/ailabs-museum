@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { TouchNavigationHud } from './TouchNavigationHud';
-import { createNavigationInput, NavigationGestures } from './museumNavigation';
+import { createNavigationInput, NAVIGATION, NavigationGestures } from './museumNavigation';
 
 beforeEach(() => {
   jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -24,41 +25,18 @@ function setUpHud() {
   const onAction = jest.fn();
   render(<TouchNavigationHud {...{ input, gestures, onTap, onAction }} />);
   const surface = screen.getByTestId('touch-look-surface');
-  let time = 0;
   const send = (
     phase: string,
     touches: ReturnType<typeof touch>[] = [],
     changedTouches = touches,
-    target = surface,
   ) => {
-    time++;
-    const touchBank = [];
-    for (const finger of touches) {
-      touchBank[finger.identifier] = {
-        touchActive: true,
-        currentPageX: finger.pageX,
-        currentPageY: finger.pageY,
-        currentTimeStamp: time,
-        previousPageX: finger.pageX - 10,
-        previousPageY: finger.pageY,
-        previousTimeStamp: time - 1,
-      };
-    }
-    fireEvent(target, `responder${phase}`, {
-      nativeEvent: { touches, changedTouches },
-      touchHistory: {
-        touchBank,
-        mostRecentTimeStamp: time,
-        numberActiveTouches: touches.length,
-        indexOfSingleActiveTouch: touches.length === 1 ? touches[0]?.identifier : -1,
-      },
+    fireEvent(surface, `touch${phase}`, {
+      nativeEvent: { ...changedTouches[0], touches, changedTouches },
     });
   };
   const tap = (finger: ReturnType<typeof touch>) => {
-    send('Grant', [finger]);
     send('Start', [finger]);
     send('End', [], [finger]);
-    send('Release', [], [finger]);
   };
   return { input, onTap, onAction, send, tap };
 }
@@ -75,14 +53,14 @@ it('dispatch đúng một tap bằng tọa độ local, không xoay hay ngắt c
 it('drag quay về điểm đầu và release ngoài ngưỡng đều bị chặn, tap kế tiếp hoạt động', () => {
   const { input, onTap, send, tap } = setUpHud();
   const finger = touch(1, 80);
-  send('Grant', [finger]);
+  send('Start', [finger]);
   send('Move', [touch(1, 100, 110)]);
-  expect(input.look.x).toBeCloseTo(0.1);
-  expect(input.look.y).toBeCloseTo(0.05);
+  expect(input.look.x).toBeCloseTo(20 * NAVIGATION.touchSensitivity);
+  expect(input.look.y).toBeCloseTo(10 * NAVIGATION.touchSensitivity);
   send('Move', [finger]);
-  send('Release', [], [finger]);
-  send('Grant', [finger]);
-  send('Release', [], [touch(1, 90)]);
+  send('End', [], [finger]);
+  send('Start', [finger]);
+  send('End', [], [touch(1, 90)]);
   expect(onTap).not.toHaveBeenCalled();
   tap(finger);
   expect(onTap).toHaveBeenCalledTimes(1);
@@ -94,7 +72,7 @@ it.each([true, false])(
     const { input, onTap, send, tap } = setUpHud();
     const finger = touch(1, 80);
     const second = touch(2, 100);
-    send('Grant', [finger]);
+    send('Start', [finger]);
     send('Start', [finger, second], [second]);
     if (move) {
       send('Move', [finger, touch(2, 120)]);
@@ -102,44 +80,101 @@ it.each([true, false])(
     }
     send('End', [finger], [second]);
     send('Move', [touch(1, 90)]);
-    expect(input.look.x).toBeCloseTo(0.05);
+    expect(input.look.x).toBeCloseTo(10 * NAVIGATION.touchSensitivity);
     send('End', [], [finger]);
-    send('Release', [], [finger]);
     expect(onTap).not.toHaveBeenCalled();
     tap(finger);
     expect(onTap).toHaveBeenCalledTimes(1);
   },
 );
 
-it('terminate và app inactive vô hiệu hóa release rồi khôi phục được tap', () => {
+it('hủy chạm và đưa app xuống nền đều dừng di chuyển và chặn chọn nhầm', () => {
   const { input, onTap, send, tap } = setUpHud();
   const listeners = jest.mocked(AppState.addEventListener).mock.calls
     .filter(([event]) => event === 'change')
     .map(([, listener]) => listener);
   const finger = touch(1, 80);
-  send('Grant', [finger]);
-  send('Terminate');
-  send('Release', [], [finger]);
-  send('Grant', [finger]);
-  act(() => listeners.forEach((listener) => listener('background')));
+  send('Start', [finger]);
+  send('Cancel');
   expect(input.stop).toHaveBeenCalledTimes(1);
+  send('End', [], [finger]);
+  send('Start', [finger]);
+  act(() => listeners.forEach((listener) => listener('background')));
+  expect(input.stop).toHaveBeenCalledTimes(2);
   act(() => listeners.forEach((listener) => listener('active')));
-  send('Release', [], [finger]);
+  send('End', [], [finger]);
   expect(onTap).not.toHaveBeenCalled();
   tap(finger);
   expect(onTap).toHaveBeenCalledTimes(1);
 });
 
-it('giữ joystick và nút điều hướng trên responder riêng', () => {
+it('giữ hướng đi khi vuốt xoay bằng ngón khác, không chụm hay chọn nhầm', () => {
   const { input, onTap, onAction, send } = setUpHud();
   const joystick = screen.getByTestId('virtual-joystick');
-  const finger = touch(1, 80);
-  send('Grant', [finger], [finger], joystick);
-  send('Move', [touch(1, 100)], [touch(1, 100)], joystick);
-  expect(input.joystick.x).toBeGreaterThan(0);
-  send('Release', [], [finger], joystick);
-  expect(input.joystick.x).toBe(0);
+  fireEvent(joystick, 'layout', { nativeEvent: { layout: { x: 12, y: 500, width: 84, height: 84 } } });
+  const origin = touch(1, 60, 560);
+  const forward = touch(1, 60, 510);
+  const swipe = touch(2, 220, 200);
+  send('Start', [origin]);
+  send('Move', [forward]);
+  expect(input.joystick.y).toBe(1);
+  send('Start', [forward, swipe], [swipe]);
+  send('Move', [forward, touch(2, 250, 200)]);
+  expect(input.look.x).toBeCloseTo(30 * NAVIGATION.touchSensitivity);
+  expect(input.dolly).toBe(0);
+  send('End', [forward], [swipe]);
+  expect(input.joystick).toEqual({ x: 0, y: 1 });
+  send('End', [], [forward]);
+  expect(input.joystick.y).toBe(0);
+  send('Start', [swipe]);
+  send('Start', [swipe, origin], [origin]);
+  send('Move', [swipe, forward]);
+  expect(input.joystick.y).toBe(1);
+  send('Cancel');
+  expect(input.joystick.y).toBe(0);
   fireEvent.press(screen.getByRole('button', { name: 'Bước tiến về phía trước' }));
   expect(onAction).toHaveBeenCalledWith('forward');
   expect(onTap).not.toHaveBeenCalled();
+});
+
+it('chạm để nâng một bước và giữ để nâng liên tục trong lúc đi, không kích hoạt pinch', () => {
+  jest.useFakeTimers();
+  const { input, onTap, onAction, send, tap } = setUpHud();
+  const up = screen.getByRole('button', { name: 'Nâng góc nhìn' });
+  const down = screen.getByRole('button', { name: 'Hạ góc nhìn' });
+  fireEvent.press(down);
+  expect(onAction).toHaveBeenCalledWith('lower');
+  fireEvent(up, 'layout', { nativeEvent: { layout: { x: 104, y: 490, width: 44, height: 44 } } });
+  fireEvent(screen.getByTestId('virtual-joystick'), 'layout', {
+    nativeEvent: { layout: { x: 12, y: 500, width: 84, height: 84 } },
+  });
+  const finger = touch(2, 130, 530);
+  tap(finger);
+  expect(onAction).toHaveBeenLastCalledWith('raise');
+  const origin = touch(1, 60, 560);
+  const moved = touch(1, 60, 510);
+  send('Start', [origin]);
+  send('Start', [origin, finger], [finger]);
+  act(() => jest.advanceTimersByTime(150));
+  send('Move', [moved, finger]);
+  expect(input.lift).toBe(1);
+  expect(input.joystick.y).toBe(1);
+  expect(input.dolly).toBe(0);
+  send('End', [moved], [finger]);
+  expect(input.lift).toBe(0);
+  expect(input.joystick.y).toBe(1);
+  send('End', [], [moved]);
+  send('Start', [finger]);
+  send('Cancel');
+  act(() => jest.advanceTimersByTime(200));
+  expect(input.lift).toBe(0);
+  expect(onAction).toHaveBeenCalledTimes(2);
+  expect(onTap).not.toHaveBeenCalled();
+});
+
+it('lifts the joystick row above a floating dock while the look surface stays full-bleed', () => {
+  const input = createNavigationInput();
+  render(<TouchNavigationHud input={input} gestures={new NavigationGestures()} onAction={jest.fn()} insetBottom={132} />);
+  expect(StyleSheet.flatten(screen.getByTestId('touch-navigation-hud').props.style).paddingBottom).toBe(132);
+  expect(StyleSheet.flatten(screen.getByTestId('touch-look-surface').props.style)).toMatchObject({ position: 'absolute', top: 0, bottom: 0 });
 });

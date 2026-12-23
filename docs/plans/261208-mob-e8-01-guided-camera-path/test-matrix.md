@@ -1,0 +1,38 @@
+# Ma trận Kiểm thử Hình học & Chuyển động Camera — MOB-E8-01
+
+- **Task ID:** `MOB-E8-01`
+- **Acceptance Criteria:** *Test path an toàn như web.*
+- **Mục tiêu hiệu năng test:** Gom các vi phạm bất biến trên hàng nghìn điểm polyline / mẫu thời gian vào mảng `violations` trước khi `expect(violations).toEqual([])` để mỗi suite chạy dưới vài trăm ms.
+
+---
+
+## 1. Ma trận kiểm thử Parity với Web (`front-end/src/helpers/guidedCameraPath.test.ts`)
+
+| Mã TC | Nhóm kiểm chứng | Điều kiện / Đầu vào | Bất biến / Kỳ vọng | Tệp test |
+| --- | --- | --- | --- | --- |
+| `WP-01` | Dây cung & mẫu thời gian an toàn qua phòng trống và vật cản | Phòng 14×16×5 m với `[]`, `[obstacle]`, `[obstacle, asymmetricBox]`; mẫu thời gian `1/60 s` và `1/120 s` | Mọi `points[i]`, mọi dây cung `points[i-1] -> points[i]` và mọi điểm sample `sampleGuidedPath(path, t)` thỏa `isNavigationPositionSafe` & `isNavigationSegmentSafe`. | `guidedCameraPath.test.ts` |
+| `WP-02` | Đơn điệu nghiêm ngặt & giới hạn động học | Mọi `GuidedPath` có `length > 0` | `distances[i] > distances[i-1]`, `times[i] > times[i-1]`, `speeds[0] === 0`, `speeds[last] === 0`, `0 <= speeds[i] <= 1.25`, `|a_seg| <= 1 + 1e-6`. | `guidedCameraPath.test.ts` |
+| `WP-03` | Bo góc Bézier mượt & giảm tốc khúc cua | Đi từ `(-4, 0)` sang `(4, 0)` vòng quanh `obstacle` giữa phòng | Số góc hướng khác nhau `headings.size > 8`, `path.length > 8`, tồn tại nút nội bộ có `speeds[i] < 1.25`. | `guidedCameraPath.test.ts` |
+| `WP-04` | Tự thu nhỏ bán kính bo góc trong hành lang hẹp | Khe hẹp 4 cm giữa hai khối chắn (`y in (-1.54, -1.5)`) không lọt biên mở rộng `+0.22 m` | Fallback về `colliders` gốc, thu nhỏ bán kính bo góc an toàn, đi lọt qua khe hẹp mà không cắt cạnh collider. | `guidedCameraPath.test.ts` |
+| `WP-05` | Giữ nguyên đỉnh gấp khúc khi mọi bán kính bo đều vướng vật cản | Polyline sát góc hộp `[-1, 1] x [-1, 1]` | `roundGuidedPathCorners(route, room, colliders)` giữ nguyên đúng tọa độ đỉnh gốc, mọi đoạn thẳng vẫn an toàn. | `guidedCameraPath.test.ts` |
+| `WP-06` | Biên tường, điểm trùng nhau & đầu mút không hợp lệ / bị chặn kín | Đi chéo sát `wallMargin` `(-6.55, 7.55) -> (6.55, -7.55)`, `start === end` an toàn, `NaN`, đích trong vật cản, tường chắn ngang phòng | Đi sát biên thành công; `start === end` an toàn cho `length = 0, duration = 0`; `NaN` / trong vật cản / bị chặn kín trả `null`. | `guidedCameraPath.test.ts` |
+| `WP-07` | Bất biến thời gian 30/60/120 FPS, pause & background delta clamp | Tích lũy 3 giây ở 30, 60, 120 FPS; `running = false`; `delta = 40 s`, `-1 s`, `Infinity`, `NaN` | Vị trí khớp đến `10^{-8}` m giữa 30/60/120 FPS; đứng yên khi `running = false`; `advanceGuidedTime(2, 40, true) === 2.05`. | `guidedCameraPath.test.ts` |
+| `WP-08` | Quãng đường cực ngắn sub-sample (`0.01 m` & `0.0001 m`) | Di chuyển 1 cm và 0.1 mm trong phòng trống | Sinh nút nội bộ tăng/giảm tốc, `duration > 0` hữu hạn, `sampleGuidedPath(path, duration)` khớp đích chính xác. | `guidedCameraPath.test.ts` |
+| `WP-09` | Phục hồi lộ trình hữu hạn từ pose thực tế bị gián đoạn giữa phòng | Pose camera dở dang `(-0.003955..., 5.786449...)` tới hiện vật trong phòng | `buildGuidedPath` trả `duration` hữu hạn `< 20 s`, toàn bộ dây cung an toàn với `getGalleryColliders(displays)`. | `guidedCameraPath.test.ts` |
+| `WP-10` | Giới hạn vận tốc tổng hợp 3D & vector gia tốc 3D | Kết hợp bay ngang và đổi cao độ Y (`0 m`, `1 m`, `2 m`) theo smoothstep `p^2(3 - 2p)` ở 30/60/120 FPS | Vận tốc tổng hợp 3D `<= 1.25 + 1e-6 m/s`; gia tốc vector rời rạc `<= 1.000001 m/s^2`. | `guidedCameraPath.test.ts` |
+| `WP-11` | `getGuidedView` cho authored hotspot, normalized bounds & từ chối hình học lỗi | Authored hotspot mặt khuất/mặt trước, GLB `ModelFocusBounds` trên màn dọc `0.5` / FOV `82`, vật cản che hướng ưu tiên, `isOutsideRoom` / `NaN` / `Infinity` | Ngắm từ phía nhìn thấy được, lùi ngoài bán kính bao, đổi sang góc thay thế khi bị chắn, trả `null` cho hình học ngoài phòng/không hữu hạn. | `guidedCameraPath.test.ts`, `guidedCameraView.test.ts` |
+
+---
+
+## 2. Ma trận kiểm thử Chuyên sâu cho Mobile & Suy biến Số học
+
+| Mã TC | Nhóm kiểm chứng | Kịch bản chi tiết | Kỳ vọng | Tệp test |
+| --- | --- | --- | --- | --- |
+| `MB-01` | `museumCamera` đủ 6 placeholder shapes, custom `scale`, góc phòng & `getExhibitOrbitLimit` | `sphere`, `torus`, `cone`, `cube`, `icosahedron`, `cylinder`; custom `scale`; hiện vật sát tường/trần; `getExhibitOrbitLimit` & `getOrbitLimit` với tọa độ biên và `NaN` | `torus` dùng tâm cao `+2.16` (kẹp `<= 3.2`), 5 hình còn lại `+1.73`; `getExhibitOrbitLimit === getOrbitLimit` kẹp không âm và trả `0` khi `target` không hữu hạn; không mutate `bounds.center`. | `museumCamera.test.ts` |
+| `MB-02` | Single-source-of-truth `getGuidedView` & default signature parity | Kiểm tra `guidedCameraPath.getGuidedView === guidedCameraView.getGuidedView`; gọi 2 tham số `getGuidedView(display, displays)` không cần truyền `bounds`/`aspect`/`fov` | Tham chiếu hàm đồng nhất tuyệt đối (`toBe`); default `aspect = 1.7, fov = 60` hoạt động khớp 1:1 với web; kết quả `target` và `position` là tuple mới độc lập. | `guidedCameraView.test.ts`, `guidedCameraPath.test.ts` |
+| `MB-03` | Tỷ lệ màn hình dọc điện thoại (Portrait Mobile Viewports) | `aspect = 0.45` (20:9), `0.5625` (9:16), `0.75` (3:4) kết hợp `getMuseumFov(aspect)` cho cả primitive, normalized GLB bounds và authored hotspot trong phòng 5 bục | `getGuidedView` tìm được vị trí đứng hợp lệ trong tường phòng (`±6.55 × ±7.55`, `y in [0.45, 4.55]`), không chạm bục trống và lập được `buildGuidedPath` an toàn từ lối vào. | `guidedCameraView.test.ts`, `guidedCameraPath.test.ts` |
+| `MB-04` | Hành trình liên hoàn qua phòng `slotted` 5 bục (đủ 5 hiện vật & phòng thưa có bục trống) | (a) Đủ 5 bục `Spawn -> S01 -> S02 -> S03 -> S04 -> S05`; (b) Phòng chỉ có 2–3 hiện vật (các bục trống `S01`, `S03`, `S05` vẫn là vật cản vật lý & che tầm nhìn) | Mọi chặng chuyển tiếp liên hoàn có `view !== null`, `path !== null`, toàn bộ dây cung và mẫu 120 Hz tránh sạch cả 5 bục (kể cả bục trống!). | `guidedCameraPath.test.ts` |
+| `MB-05` | Điểm trùng nhau nằm trong vật cản hoặc ngoài biên tường (`Coincident Unsafe Endpoints`) | `start` và `end` trùng nhau (`{ x: 0, y: 0 }` giữa `obstacle`, `{ x: 0, y: -2 }` giữa bục S01 trống, hoặc `{ x: 6.8, y: 0 }` ngoài `wallMargin`) | `buildGuidedPath` BẮT BUỘC trả `null` (tuyệt đối không trả path dài `0` bên trong vật cản hay ngoài tường!). | `guidedCameraPath.test.ts` |
+| `MB-06` | Khúc cua gắt chữ U / chữ Z (`Hairpin / U-turn > 0.35 rad`) & hành lang nhiều góc | Mê cung vách ngăn chữ U / chữ Z ép đường đi gấp khúc gắt sát góc collider không bo được hoặc bo hẹp | Tại đỉnh góc nhọn `turn > 0.35 rad` không bo được, `speeds[i] === 0` (dừng hẳn rồi tăng tốc lại); mọi đoạn thỏa `|a| <= 1.0`, không cắt bất kỳ vách ngăn nào. | `guidedCameraPath.test.ts` |
+| `MB-07` | Suy biến số học & Immutability toàn diện | `room` kích thước `<= 0` / `NaN`; `colliders` chứa `NaN` hoặc `minX > maxX`; `sampleGuidedDistance` với `< 0`, `0`, giữa đoạn, `> length`, `NaN`, `-Infinity`; `sampleGuidedPath` với `< 0`, `0`, giữa đoạn tăng/đều/giảm, `=== duration`, `> duration`, `NaN`; `getGuidedDuration` & `advanceGuidedTime` với `NaN`/âm; thử mutate `start`, `end`, `route`, `colliders`, kết quả sample | Không bao giờ phát sinh `NaN` hoặc `Infinity`; mọi đầu vào hình học hỏng trả `null`; mutate object đầu vào hoặc đầu ra không làm thay đổi `GuidedPath` đã dựng. | `guidedCameraPath.test.ts` |
+| `MB-08` | Hồi quy tích hợp toàn phân hệ Scene 3D & Guided Tour | Chạy `museumCollision`, `museumNavigation`, `gallerySlots`, `TouchCameraController`, `GalleryRoomView`, `useGuidedCameraTour` | 100% test hiện có tiếp tục PASS, không phá vỡ E6-05/06, E7-04/05 hay E8-02/04. | Toàn bộ `mobile/src` |

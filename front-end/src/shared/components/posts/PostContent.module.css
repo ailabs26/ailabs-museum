@@ -1,0 +1,89 @@
+/*
+ * Kiểu chữ đọc bài kiểu tạp chí: cột chữ ~68 ký tự, chữ có chân cho tiêu đề, ảnh "rộng"/"tràn" thoát khỏi
+ * cột chữ. Dùng biến --post-* để trang khách (màu bảo tàng) và CMS (màu hệ thống) cùng dùng được.
+ */
+.prose {
+  --measure: min(68ch, 100%);
+  --post-ink: var(--public-ink, var(--mantine-color-text));
+  --post-muted: var(--public-muted, var(--mantine-color-dimmed));
+  --post-accent: var(--public-forest, var(--mantine-primary-color-filled));
+  --post-rule: color-mix(in srgb, var(--post-ink) 14%, transparent);
+  display: grid;
+  grid-template-columns: [full-start] minmax(0, 1fr) [wide-start] minmax(0, 8rem) [text-start] var(--measure) [text-end] minmax(0, 8rem) [wide-end] minmax(0, 1fr) [full-end];
+  color: var(--post-ink);
+  align-content: start;
+  font: 400 clamp(1.06rem, .4vw + 1rem, 1.2rem)/1.75 var(--public-font-body, inherit);
+  overflow-wrap: anywhere;
+}
+.prose > * { grid-column: text; margin: 0 0 1.35em; }
+.prose > :last-child { margin-bottom: 0; }
+.prose :is(h2, h3, h4) {
+  margin: 1.9em 0 .55em;
+  font-family: var(--public-font-display, inherit);
+  font-weight: 500;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.prose h2 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); }
+.prose h3 { font-size: clamp(1.35rem, 2vw, 1.7rem); }
+.prose h4 { font-size: 1.15rem; letter-spacing: 0; }
+.prose a { color: var(--post-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.prose a:hover { text-decoration-thickness: 2px; }
+.prose mark { padding: 0 .15em; border-radius: 2px; background: color-mix(in srgb, #e9c46a 45%, transparent); color: inherit; }
+.prose code { padding: .1em .35em; border-radius: 4px; background: color-mix(in srgb, var(--post-ink) 8%, transparent); font-size: .88em; }
+.prose pre { overflow-x: auto; padding: 1.1em 1.3em; border-radius: 10px; background: color-mix(in srgb, var(--post-ink) 7%, transparent); font-size: .9rem; line-height: 1.6; }
+.prose pre code { padding: 0; background: none; }
+.prose :is(ul, ol) { padding-left: 1.3em; }
+.prose li + li { margin-top: .35em; }
+.prose li > p { margin: 0; }
+.prose blockquote {
+  margin-block: 1.8em;
+  padding: .2em 0 .2em 1.3em;
+  border-left: 2px solid var(--post-accent);
+  font-family: var(--public-font-display, inherit);
+  font-size: 1.25em;
+  font-style: italic;
+  line-height: 1.5;
+}
+.prose blockquote p { margin: 0; }
+.prose hr { width: 64px; height: 1px; margin-block: 2.6em; border: 0; background: var(--post-rule); justify-self: center; }
+
+.figure { margin-block: 2.2em; }
+.figure[data-width='wide'], .video { grid-column: wide; }
+.figure[data-width='full'] { grid-column: full; }
+.figure img { display: block; width: 100%; height: auto; border-radius: 4px; background: color-mix(in srgb, var(--post-ink) 6%, transparent); }
+.figure[data-width='full'] img { border-radius: 0; }
+.figure figcaption { max-width: var(--measure); margin: .8em auto 0; color: var(--post-muted); font-size: .85rem; line-height: 1.5; text-align: center; }
+.video { margin-block: 2.2em; aspect-ratio: 16 / 9; }
+.video iframe { width: 100%; height: 100%; border: 0; border-radius: 6px; }
+
+/* Ảnh bấm được để phóng to. */
+.zoomTrigger { display: block; width: 100%; padding: 0; border: 0; border-radius: 4px; background: none; cursor: zoom-in; }
+.figure[data-width='full'] .zoomTrigger { border-radius: 0; }
+.zoomTrigger:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Khung ôm vừa ảnh (đè độ rộng cố định của ZoomDialog) để hiệu ứng phóng to giữ đúng tỉ lệ ảnh. */
+dialog.zoomDialog { --zoom-gap: 48px; width: fit-content; max-width: calc(100vw - var(--zoom-gap)); background: #0f0b08; }
+.zoomFigure { position: relative; margin: 0; cursor: zoom-out; }
+.zoomFigure img {
+  display: block; width: auto; height: auto;
+  max-width: calc(100vw - var(--zoom-gap)); max-height: calc(100dvh - var(--zoom-gap));
+}
+.zoomFigure figcaption {
+  position: absolute; inset: auto 0 0; padding: 2.5em 1.25em 1em;
+  background: linear-gradient(transparent, rgba(10, 7, 5, .82));
+  color: #f6efe2; font-size: .9rem; line-height: 1.5; text-align: center;
+}
+.zoomClose {
+  position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(10, 7, 5, .6); color: #f6efe2; cursor: pointer;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.zoomClose:hover { background: rgba(10, 7, 5, .8); }
+.zoomClose:focus-visible { outline: 2px solid #f6efe2; outline-offset: 2px; }
+
+@media (max-width: 48em) {
+  dialog.zoomDialog { --zoom-gap: 20px; }
+}
