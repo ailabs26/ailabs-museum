@@ -171,7 +171,11 @@ class Environment {
   @IsString()
   MAIL_FROM?: string;
 
-  /** Máy chủ SMTP; để trống → không gửi thật, chỉ in mail ra log. */
+  /** `true` → in mail ra log khi chưa có SMTP (chỉ dev; production bỏ qua biến này). */
+  @IsIn(['true', 'false'])
+  MAIL_LOG_PREVIEW: string = 'false';
+
+  /** Máy chủ SMTP; để trống → không gửi được mail. */
   @IsOptional()
   @IsString()
   SMTP_HOST?: string;

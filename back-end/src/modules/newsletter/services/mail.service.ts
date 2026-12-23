@@ -20,17 +20,19 @@ interface SmtpConfig {
 }
 
 /**
- * Gửi email qua SMTP. Chưa cấu hình `SMTP_HOST` → chế độ log: in người nhận, tiêu đề và bản text
- * (có link xác nhận) ra log để dev bấm thử, không gửi thật.
+ * Gửi email qua SMTP. Chưa cấu hình `SMTP_HOST` thì `send()` báo lỗi, log không chứa người nhận hay link.
+ * Riêng dev bật `MAIL_LOG_PREVIEW=true` thì mail (có link xác nhận) được in ra log để bấm thử.
  */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly from: string;
+  private readonly logPreview: boolean;
   private readonly transporter: Transporter | null;
 
   constructor(config: ConfigService) {
     this.from = config.getOrThrow<string>('mail.from');
+    this.logPreview = config.getOrThrow<boolean>('mail.logPreview');
     const smtp = config.getOrThrow<SmtpConfig>('mail.smtp');
     this.transporter = smtp.host
       ? createTransport({
@@ -45,13 +47,19 @@ export class MailService {
       : null;
   }
 
-  /** `true` khi gửi thật qua SMTP; `false` khi chỉ in ra log. */
+  /** `true` khi gửi thật qua SMTP. */
   get isLive(): boolean {
     return this.transporter !== null;
   }
 
+  /** `true` khi `send()` xử lý được mail: có SMTP, hoặc dev bật xem trước trong log. */
+  get canSend(): boolean {
+    return this.isLive || this.logPreview;
+  }
+
   async send(message: MailMessage): Promise<void> {
     if (!this.transporter) {
+      if (!this.logPreview) throw new Error('Chưa cấu hình SMTP, email không được gửi');
       this.logger.log(`[mail:log] Tới: ${message.to} · ${message.subject}\n${message.text}`);
       return;
     }

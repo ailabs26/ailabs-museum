@@ -61,10 +61,14 @@ export class NewsletterService {
 
   /**
    * Đăng ký: tạo/cập nhật bản ghi `pending` và gửi mail xác nhận. Honeypot, email đã active, hay vừa gửi
-   * mail xác nhận đều trả cùng một câu trả lời nhưng không gửi gì.
+   * mail xác nhận đều trả cùng một câu trả lời nhưng không gửi gì. Chưa gửi được mail → 503, không lưu email.
    */
   async subscribe(dto: SubscribeNewsletterDto, now = new Date()): Promise<typeof SUBSCRIBE_ACCEPTED> {
     if (dto.website?.trim()) return SUBSCRIBE_ACCEPTED;
+    if (!this.mail.canSend) {
+      this.logger.warn('Từ chối đăng ký nhận tin: chưa cấu hình SMTP');
+      throw new ServiceUnavailableException('Chức năng nhận tin tạm thời chưa khả dụng');
+    }
     const email = dto.email.trim().toLowerCase();
     const locale = dto.locale ?? 'vi';
 
@@ -133,9 +137,11 @@ export class NewsletterService {
   /**
    * Gửi bản tin hiện vật mới cho mọi người đăng ký active. Hiện vật được "giành" trước khi gửi nên
    * không ai nhận trùng; không có người đăng ký thì hiện vật vẫn được đánh dấu (khỏi gửi dồn về sau).
-   * Lỗi gửi tới một người không chặn những người khác.
+   * Lỗi gửi tới một người không chặn những người khác. Chưa gửi được mail → 503 và không giành hiện vật,
+   * để chúng còn trong hàng đợi khi SMTP được cấu hình.
    */
   async sendDigest(): Promise<DigestResult> {
+    if (!this.mail.canSend) throw new ServiceUnavailableException('Chưa cấu hình SMTP nên không gửi được bản tin');
     if (this.digestRunning) throw new ConflictException('Bản tin đang được gửi, vui lòng đợi');
     this.digestRunning = true;
     try {
@@ -174,9 +180,14 @@ export class NewsletterService {
     }
   }
 
-  /** Bản tin tự động mỗi sáng 8:00 giờ Việt Nam; không có hiện vật mới thì không gửi gì. */
+  /** Bản tin tự động mỗi sáng 8:00 giờ Việt Nam; không có hiện vật mới hoặc chưa có SMTP thì không gửi gì. */
   @Cron('0 8 * * *', { name: 'newsletter-digest', timeZone: 'Asia/Ho_Chi_Minh' })
   async handleDigestCron(): Promise<void> {
+    // Chế độ xem trước của dev cũng bỏ qua: cron không được đánh dấu hiện vật khi chưa ai nhận mail.
+    if (!this.mail.isLive) {
+      this.logger.warn('Bỏ qua bản tin tự động: chưa cấu hình SMTP');
+      return;
+    }
     try {
       await this.sendDigest();
     } catch (error) {
