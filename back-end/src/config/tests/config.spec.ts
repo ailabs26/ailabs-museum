@@ -15,7 +15,7 @@ const ENV_KEYS = ['PORT', 'FRONTEND_ORIGIN', 'DATABASE_URL', 'JWT_ACCESS_SECRET'
   'REFRESH_RATE_LIMIT_PER_SESSION', 'REFRESH_RATE_LIMIT_PER_IP', 'REFRESH_RATE_LIMIT_INVALID_PER_IP', 'PUBLIC_REPORT_RATE_LIMIT', 'TOTP_ENCRYPTION_KEY',
   'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT', 'PUBLIC_AI_RATE_LIMIT',
   'AI_EMBEDDING_API_KEY', 'AI_EMBEDDING_MODEL', 'AI_SECRET_KEY',
-  'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
+  'NODE_ENV', 'MAIL_LOG_PREVIEW', 'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
 const saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 function invalidFields(input: Record<string, unknown>): string {
@@ -240,16 +240,26 @@ describe('registerAs config', () => {
     assert.deepEqual(reportsConfig(), { publicRateLimit: 23 });
   });
 
-  it('mail: không đặt SMTP_HOST → chế độ log (host null), có mặc định cổng 587', () => {
+  it('mail: không đặt SMTP_HOST → host null, không in mail ra log, có mặc định cổng 587', () => {
     for (const key of ENV_KEYS) delete process.env[key];
     assert.deepEqual(mailConfig().smtp, { host: null, port: 587, secure: false, user: null, pass: null });
+    assert.equal(mailConfig().logPreview, false);
     assert.match(mailConfig().from, /Aura Museum/);
     assert.equal(appConfig().publicRateLimit.newsletter, 5);
   });
 
+  it('mail: MAIL_LOG_PREVIEW chỉ có tác dụng ngoài production; giá trị lạ → lỗi env', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+    process.env.MAIL_LOG_PREVIEW = 'true';
+    assert.equal(mailConfig().logPreview, true);
+    process.env.NODE_ENV = 'production';
+    assert.equal(mailConfig().logPreview, false);
+    assert.match(invalidFields({ ...BASE, MAIL_LOG_PREVIEW: 'yes' }), /MAIL_LOG_PREVIEW/);
+  });
+
   it('mail: đọc cấu hình SMTP; SMTP_SECURE/SMTP_PORT/giới hạn nhận tin sai → lỗi env', () => {
     Object.assign(process.env, { SMTP_HOST: ' smtp.example.com ', SMTP_PORT: '465', SMTP_SECURE: 'true', SMTP_USER: 'u', SMTP_PASS: 'p', MAIL_FROM: 'A <a@b.c>' });
-    assert.deepEqual(mailConfig(), { from: 'A <a@b.c>', smtp: { host: 'smtp.example.com', port: 465, secure: true, user: 'u', pass: 'p' } });
+    assert.deepEqual(mailConfig(), { from: 'A <a@b.c>', logPreview: false, smtp: { host: 'smtp.example.com', port: 465, secure: true, user: 'u', pass: 'p' } });
     assert.match(invalidFields({ ...BASE, SMTP_SECURE: 'yes' }), /SMTP_SECURE/);
     assert.match(invalidFields({ ...BASE, SMTP_PORT: '70000' }), /SMTP_PORT/);
     assert.match(invalidFields({ ...BASE, PUBLIC_NEWSLETTER_RATE_LIMIT: '0' }), /PUBLIC_NEWSLETTER_RATE_LIMIT/);

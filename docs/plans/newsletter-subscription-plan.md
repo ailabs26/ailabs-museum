@@ -17,7 +17,7 @@ bộ sưu tập có hiện vật mới được công khai. Mỗi mail có link 
 | Hủy đăng ký | Token riêng trong mỗi mail → **xóa hẳn** bản ghi | Nghị định 13/2023: thu tối thiểu, xóa khi người dùng rút lại đồng ý |
 | Chống bot | Bucket rate-limit mới `newsletter` (5/phút/IP) + honeypot + không gửi lại mail xác nhận trong 10 phút | Dùng lại `PublicRateLimitGuard` có sẵn, không thêm throttler thứ hai |
 | Lộ email đã đăng ký? | Luôn trả cùng một câu "Kiểm tra hộp thư" | Không dò được email nào đã đăng ký |
-| Gửi mail | `nodemailer` qua SMTP (Gmail/Brevo/Resend đều có SMTP); **không cấu hình SMTP → in mail ra log** | Dev chạy được ngay, đổi nhà cung cấp chỉ cần đổi env |
+| Gửi mail | `nodemailer` qua SMTP (Gmail/Brevo/Resend đều có SMTP); **không cấu hình SMTP → không gửi; dev đặt `MAIL_LOG_PREVIEW=true` để in mail ra log** | Dev chạy được ngay, đổi nhà cung cấp chỉ cần đổi env |
 | Ngôn ngữ mail | `vi` hoặc `en` (khách chọn ngôn ngữ khác nhận `en`) | 6 ngôn ngữ cho mail là quá tay ở bản đầu |
 | Quyền CMS | Dùng lại `revision:publish` | Người xuất bản nội dung là người gửi bản tin; không cần migration RBAC |
 | Dọn rác | Cron xóa đăng ký `pending` quá 7 ngày | Không giữ email chưa xác nhận |
@@ -59,7 +59,7 @@ Module mới `modules/newsletter/`:
 - HTTP spec: validate DTO (email sai, thiếu consent → 400), route public/admin, 429.
 - Integration DB nếu có môi trường: migration + claim chống trùng.
 - `npm run typecheck`, `lint`, `test`, `build` cả BE và FE; `test:seed` cho chuỗi UI.
-- Kiểm tra tay trên dev server: đăng ký → mail in ra log → mở link xác nhận → "Gửi ngay" → mail bản tin → hủy.
+- Kiểm tra tay trên dev server: đặt `MAIL_LOG_PREVIEW=true` → đăng ký → mail in ra log → mở link xác nhận → "Gửi ngay" → mail bản tin → hủy.
 
 ## Thứ tự commit
 1. config mail + rate-limit bucket · 2. entity + migration · 3. mail service + templates · 4. newsletter service + controllers
@@ -76,5 +76,5 @@ Sau đó merge vào `dev`.
 
 ## Việc còn lại
 - Chạy `npm run migration:run` trên Supabase dùng chung (cần nhóm đồng ý) — chưa chạy thì API bản tin trả 500.
-- Đặt `SMTP_*`, `MAIL_FROM` thật (vd Gmail mật khẩu ứng dụng / Brevo) để gửi mail thật; hiện mail chỉ in ra log.
+- Đặt `SMTP_*`, `MAIL_FROM` thật (vd Gmail mật khẩu ứng dụng / Brevo) để gửi mail thật; thiếu SMTP thì form đăng ký báo 503 và bản tin tạm dừng, hiện vật vẫn chờ trong hàng đợi.
 - Chạy `npm run seed:translations` để đưa 26 chuỗi `ui.newsletter.*` vào DB (thiếu thì giao diện dùng câu tiếng Việt dự phòng).

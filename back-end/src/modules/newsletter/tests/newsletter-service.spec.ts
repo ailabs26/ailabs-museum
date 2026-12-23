@@ -68,6 +68,7 @@ class FakeMail {
   sent: MailMessage[] = [];
   failFor = new Set<string>();
   isLive = false;
+  canSend = true;
   send(message: MailMessage) {
     if (this.failFor.has(message.to)) return Promise.reject(new Error('smtp down'));
     this.sent.push(message);
@@ -198,6 +199,35 @@ describe('NewsletterService', () => {
     repo.newExhibits = [{ exhibitId: 'e1', roomSlug: 's', roomName: 'P', roomNameEn: null, exhibitName: 'X' }];
     assert.deepEqual(await service.sendDigest(), { exhibits: 1, recipients: 0, failed: 0 });
     assert.ok(repo.announced.has('e1'));
+  });
+
+  it('chưa gửi được mail → đăng ký báo 503 và không lưu email', async () => {
+    mail.canSend = false;
+    await assert.rejects(service.subscribe({ email: 'a@x.com', consent: true }, NOW), ServiceUnavailableException);
+    assert.equal(repo.rows.length, 0);
+    assert.equal(mail.sent.length, 0);
+  });
+
+  it('chưa có SMTP → không giành hiện vật; cấu hình lại thì bản tin vẫn gửi đủ', async () => {
+    await activeSubscriber('a@x.com');
+    repo.newExhibits = [{ exhibitId: 'e1', roomSlug: 's', roomName: 'P', roomNameEn: null, exhibitName: 'X' }];
+    mail.canSend = false;
+    await assert.rejects(service.sendDigest(), ServiceUnavailableException);
+    await service.handleDigestCron();
+    assert.equal(repo.announced.size, 0);
+
+    mail.canSend = true;
+    mail.isLive = true;
+    const sentBefore = mail.sent.length;
+    await service.handleDigestCron();
+    assert.equal(mail.sent.length, sentBefore + 1);
+    assert.ok(repo.announced.has('e1'));
+  });
+
+  it('cron bỏ qua khi chỉ bật xem trước trong log', async () => {
+    repo.newExhibits = [{ exhibitId: 'e1', roomSlug: 's', roomName: 'P', roomNameEn: null, exhibitName: 'X' }];
+    await service.handleDigestCron();
+    assert.equal(repo.announced.size, 0);
   });
 
   it('hai lần gửi chồng nhau trong cùng tiến trình → lần sau bị từ chối 409', async () => {

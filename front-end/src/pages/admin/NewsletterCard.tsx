@@ -31,7 +31,7 @@ export function NewsletterCard() {
           <Group gap={8} mb={4}>
             <IconMail size={18} aria-hidden="true" />
             <Text fw={600}>Bản tin email</Text>
-            {data && !data.mailLive && <Badge color="yellow" variant="light">Chưa cấu hình SMTP · mail chỉ in ra log</Badge>}
+            {data && !data.mailLive && <Badge color="yellow" variant="light">Chưa cấu hình SMTP · không gửi email thật</Badge>}
           </Group>
           {stats.isPending ? (
             <Skeleton height={18} width={280} />
