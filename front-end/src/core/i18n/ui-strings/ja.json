@@ -705,6 +705,7 @@
   "ui.tour.controls-help": "マウスを押したままドラッグするかスワイプして見回します · タッチ端末では左のジョイスティックで移動します。展示品を選ぶと詳細が表示されます。3D画面を選択中: WASDで移動、Shiftで速く、矢印キーで回転、+/−で近づく・離れる、Fで選択中の展示品に注目、Homeで初期位置。Escapeで詳細を閉じる · Tabで画面を離れる。",
   "ui.tour.controls-help-short": "WASDで移動、マウスのドラッグかスワイプで見回す、Fで注目、Homeでリセット。Escapeで詳細を閉じ、続けてツアーを終了します。",
   "ui.tour.exhibit-not-in-room": "この展示室に展示品が見つかりません。",
+  "ui.tour.eye-level": "目の高さに戻す",
   "ui.tour.eyebrow": "Aura / 博物館ツアー",
   "ui.tour.focus": "展示品に注目",
   "ui.tour.focus-title": "展示品に注目 (F)",

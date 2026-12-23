@@ -185,6 +185,11 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         if (action === 'in' || action === 'out') {
           const step = action === 'in' ? 0.55 : -0.55;
           moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, FLIGHT_ROOM, flightRef.current);
+        } else if (action === 'raise' || action === 'lower' || action === 'eyeLevel') {
+          // Swept like flight, so descending over an exhibit stops on top of it.
+          const step = action === 'eyeLevel' ? NAVIGATION.eyeHeight - camera.position.y : action === 'raise' ? NAVIGATION.liftStep : -NAVIGATION.liftStep;
+          runtime.velocity.y = 0;
+          moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flightRef.current, step);
         } else {
           applyLook(runtime.goal, action === 'left' ? -40 : action === 'right' ? 40 : 0, action === 'up' ? -20 : action === 'down' ? 20 : 0, NAVIGATION.mouseSensitivity);
           // Discrete accessible commands finish in this action. Only continuous
@@ -404,7 +409,7 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
     runtime.movement.lift = Number(keys.has('KeyE') || keys.has('Space') || input.lift > 0)
       - Number(keys.has('KeyQ') || input.lift < 0);
     // A tap or screen-reader activation may finish between two demand frames.
-    if (input.liftTap && !input.lift) moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flight, input.liftTap * 0.45);
+    if (input.liftTap && !input.lift) moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flight, input.liftTap * NAVIGATION.liftStep);
     input.liftTap = 0;
     applyLook(runtime.goal, input.look.x, input.look.y, 1); input.look.x = input.look.y = 0;
     const hasLook = Math.abs(runtime.goal.yaw - runtime.look.yaw) + Math.abs(runtime.goal.pitch - runtime.look.pitch) > 0.00001;

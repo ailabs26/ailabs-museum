@@ -277,6 +277,7 @@ export function MuseumScene({ displays: source, navigationDisplays: navigationSo
         <div>
           <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('in')}>{t('ui.tour.closer', 'Đến gần')}</Button>
           <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('out')}>{t('ui.tour.back', 'Lùi xa')}</Button>
+          <Button variant="default" disabled={!isWebInputEnabled} onClick={() => handleCommand('eyeLevel')}>{t('ui.tour.eye-level', 'Về tầm mắt')}</Button>
           <Text size="xs">{xrStatus.capability === 'checking' ? t('ui.tour.xr.checking', 'Đang kiểm tra VR…')
             : xrStatus.capability === 'unavailable' ? t('ui.tour.xr.unavailable', 'VR không khả dụng trong trình duyệt hoặc thiết bị này. Bạn vẫn có thể tham quan 3D.') : ''}</Text>
         </div>
