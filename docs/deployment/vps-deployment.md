@@ -69,7 +69,7 @@ Script kiểm tra đích, quyền file, digest, trạng thái trước đó, pul
 TARGET=staging make deploy
 ```
 
-Bước này chạy backup, tiêu thụ duyệt, chạy TypeORM JS và bổ sung bản dịch thiếu, rồi kiểm tra lại. Nếu chỉ đổi bản dịch, chủ DB chạy riêng `node dist/database/seeds/seed-translations.js` bằng compose run như trong deploy.sh. Deployment một VPS có khoảng gián đoạn khi recreate. Chỉ sau khi kiểm tra cả loopback và HTTPS mới ghi current và previous. Khi lỗi, tự lùi image, lần đầu chưa có bản cũ thì dừng. Lùi thủ công chỉ sau khi xác nhận schema tương thích.
+Bước này chạy backup, tiêu thụ duyệt, chạy TypeORM JS và bổ sung bản dịch thiếu, rồi kiểm tra lại. Nếu migration xong mà bước bản dịch lỗi hoặc bị ngắt, file `.deploy/seed-pending` còn lại và chặn mọi bản phát hành mới; xem lại DB, tạo duyệt mới rồi chạy lại `make deploy` để nạp lại (chạy lại an toàn, không ghi đè bản Admin đã sửa). Lùi bản cũ không bị chặn. Nếu chỉ đổi bản dịch, chủ DB chạy riêng `node dist/database/seeds/seed-translations.js` bằng compose run như trong deploy.sh. Deployment một VPS có khoảng gián đoạn khi recreate. Chỉ sau khi kiểm tra cả loopback và HTTPS mới ghi current và previous. Khi lỗi, tự lùi image, lần đầu chưa có bản cũ thì dừng. Lùi thủ công chỉ sau khi xác nhận schema tương thích.
 
 ```bash
 TARGET=staging make rollback

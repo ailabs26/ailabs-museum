@@ -54,16 +54,20 @@ probe() {
 }
 status=0
 probe || status=$?
-if [[ $status == 42 && $rollback == false ]]; then
+# Preflight only sees migrations. This marker survives until the translation seed succeeds,
+# so a retry cannot activate a release whose seed failed or was interrupted.
+if [[ $rollback == false && ($status == 42 || ($status == 0 && -f .deploy/seed-pending)) ]]; then
     # Approval is specific to this commit and is consumed once.
-    [[ -f .deploy/approve-"$revision" ]] || { echo 'Pending migrations require DB owner approval' >&2; exit 78; }
+    [[ -f .deploy/approve-"$revision" ]] || { echo 'Pending migrations or translation seed require DB owner approval' >&2; exit 78; }
     bash deploy/scripts/backup.sh
     mv ".deploy/approve-$revision" ".deploy/consumed-$revision"
+    echo "$revision" > .deploy/seed-pending
     if ! compose run --rm --no-deps -T backend node node_modules/typeorm/cli.js migration:run -d dist/config/data-source.js >/dev/null 2>&1 ||
        ! compose run --rm --no-deps -T backend node dist/database/seeds/seed-translations.js >/dev/null 2>&1; then
         echo 'Database step failed. Inspect DB before retrying. No automatic restore.' >&2
         exit 1
     fi
+    rm .deploy/seed-pending
     probe
 elif [[ $status != 0 ]]; then
     exit "$status"
