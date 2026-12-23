@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { watchWebglRecovery, type WebglStatus } from '@/helpers/webglRecovery';
 import { guardWebglRender } from '@/helpers/webglRenderGuard';
+import { releaseSpriteGeometry } from '@/helpers/releaseSpriteGeometry';
 
 export function SceneLifecycle({ onStatus, auditWorkload = {} }: { onStatus: (status: WebglStatus) => void; auditWorkload?: Record<string, string | number | boolean | null> }) {
   const { gl, invalidate, setFrameloop } = useThree();
@@ -27,6 +28,8 @@ export function SceneLifecycle({ onStatus, auditWorkload = {} }: { onStatus: (st
     recoveryRef.current = recovery;
     return () => { isDisposed = true; detachAudit?.(); recovery.dispose(); unguard(); clearTimeout(frameCheck.current); };
   }, [gl, invalidate, setFrameloop, onStatus]);
+  // Exhibit labels and hotspot captions are sprites.
+  useEffect(() => releaseSpriteGeometry, []);
   useFrame(() => {
     if (statusRef.current !== 'verifying' || frameCheck.current !== undefined) return;
     const before = gl.info.render.frame;
