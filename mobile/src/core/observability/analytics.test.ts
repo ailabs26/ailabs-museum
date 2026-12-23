@@ -13,6 +13,7 @@ describe('sanitizeEvent — không lộ PII', () => {
     expect(sanitizeEvent('room_view', { roomId: 'a@b.c' })).toBeNull();
     expect(sanitizeEvent('room_view', { roomId: `${ID} a@b.c` })).toBeNull();
     expect(sanitizeEvent('exhibit_view', { exhibitId: ID, mode: 'Thắng' })).toBeNull();
+    expect(sanitizeEvent('exhibit_view', { exhibitId: ID, mode: 'detail', name: 'Thắng' })).toEqual({ exhibitId: ID, mode: 'detail' });
     expect(sanitizeEvent('tour_step', { roomId: ID, step: '0912345678' })).toBeNull();
   });
 

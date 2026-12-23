@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react-native';
+import { analytics } from '@/core/observability/analytics';
 import { GuidedDwellClock } from './guidedDwellClock';
 import {
   GuidedTourProvider,
@@ -217,5 +218,80 @@ describe('GuidedTourProvider and useGuidedTour', () => {
       jest.advanceTimersByTime(20_000);
     });
     expect(onActiveStep).not.toHaveBeenCalled();
+  });
+});
+
+describe('GuidedTourProvider — sự kiện analytics', () => {
+  const roomId = room.id;
+  const start = ['tour_start', { roomId, steps: 3 }];
+  const step = (n: number) => ['tour_step', { roomId, step: n }];
+  const complete = ['tour_complete', { roomId, steps: 3 }];
+
+  function setup() {
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+    const { result } = renderHook(() => useGuidedTour(), { wrapper: GuidedTourProvider });
+    const run = (action: (tour: ReturnType<typeof useGuidedTour>) => void) => act(() => action(result.current));
+    return { track, run };
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('đi hết tour: bắt đầu, từng điểm đếm từ 1, hoàn thành', () => {
+    const { track, run } = setup();
+    run((tour) => tour.start(room));
+    run((tour) => tour.next());
+    run((tour) => tour.next());
+    run((tour) => tour.next());
+    expect(track.mock.calls).toEqual([start, step(1), step(2), step(3), complete]);
+  });
+
+  it('bắt đầu giữa chừng và nhảy điểm thì ghi đúng vị trí', () => {
+    const { track, run } = setup();
+    run((tour) => tour.start(room, 'ex-2'));
+    run((tour) => tour.goTo('ex-1'));
+    run((tour) => tour.goTo('ex-3'));
+    run((tour) => tour.previous());
+    expect(track.mock.calls).toEqual([start, step(2), step(1), step(3), step(2)]);
+  });
+
+  it('tạm dừng, tiếp tục, lệnh không đổi gì, đổi thứ tự phòng và thoát không ghi thêm', () => {
+    const { track, run } = setup();
+    run((tour) => tour.next());
+    run((tour) => tour.start({ ...room, exhibits: [] }));
+    expect(track).not.toHaveBeenCalled();
+
+    run((tour) => tour.start(room));
+    track.mockClear();
+    run((tour) => tour.pause());
+    run((tour) => tour.resume());
+    run((tour) => tour.previous());
+    run((tour) => tour.goTo('ex-1'));
+    run((tour) => tour.reconcileRoom({ ...room, exhibits: [...room.exhibits, { id: 'ex-0', displayOrder: 1 }] }));
+    run((tour) => tour.exit());
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('hiện vật đang xem bị gỡ khỏi phòng thì ghi điểm thay thế', () => {
+    const { track, run } = setup();
+    run((tour) => tour.start(room, 'ex-2'));
+    track.mockClear();
+    run((tour) => tour.reconcileRoom({ ...room, exhibits: room.exhibits.filter(({ id }) => id !== 'ex-2') }));
+    expect(track.mock.calls).toEqual([step(2)]);
+  });
+
+  it('lùi lại rồi tới cuối lần nữa chỉ hoàn thành một lần; bắt đầu tour mới thì tính lại', () => {
+    const { track, run } = setup();
+    const completions = () => track.mock.calls.filter(([name]) => name === 'tour_complete').length;
+    run((tour) => tour.start(room, 'ex-3'));
+    run((tour) => tour.next());
+    run((tour) => tour.previous());
+    run((tour) => tour.next());
+    run((tour) => tour.next());
+    expect(completions()).toBe(1);
+    run((tour) => tour.start(room, 'ex-3'));
+    run((tour) => tour.next());
+    expect(completions()).toBe(2);
   });
 });
