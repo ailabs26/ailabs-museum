@@ -1035,7 +1035,11 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
-    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+    const banner = within(screen.getByTestId('gallery-glb-error-banner'));
+    const alert = banner.getByRole('alert');
+    expect(alert).toHaveTextContent(/Không tải được mô hình 3D/);
+    expect(alert.props.accessibilityLiveRegion).toBe('polite');
+    expect(within(alert).queryByRole('button')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
     expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
@@ -1061,7 +1065,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       await act(async () => {});
 
       expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
-      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+      expect(within(screen.getByTestId('gallery-gl-fallback-notice')).getByRole('alert')).toHaveTextContent(
         /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
       );
       expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
