@@ -15,6 +15,7 @@ import { QueryProvider } from '@/core/query/QueryProvider';
 import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
 import { SavedProvider } from '@/features/saved/SavedProvider';
+import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -97,9 +98,12 @@ export default function RootLayout() {
                   {/* Một phiên thuyết minh chung toàn app: nghe tiếp khi chuyển trang (Phase 5). */}
                   <GlobalAudioProvider>
                     <SavedProvider>
-                      <OfflineAware>
-                        <RootStack />
-                      </OfflineAware>
+                      {/* Hành trình 2D đi theo khách qua nhiều trang hiện vật. */}
+                      <GuidedTourProvider>
+                        <OfflineAware>
+                          <RootStack />
+                        </OfflineAware>
+                      </GuidedTourProvider>
                     </SavedProvider>
                   </GlobalAudioProvider>
                 </ToastProvider>
