@@ -605,6 +605,20 @@ describe('Task 7.3 — ExhibitsService Comprehensive Test Suite (120 Test Cases)
       assert.equal(res.items[0].currentRevisionNo, 2);
     });
 
+    it('danh sách CMS đếm điểm của nháp mới nhất thay vì bản đang xuất bản', async () => {
+      setup();
+      const publishedRevision = createSampleRevision({ hotspots: [createSampleHotspot()] });
+      const exhibit = createSampleExhibit({ publishedRevision });
+      const draft = createSampleRevision({
+        id: 'draft', state: RevisionState.DRAFT, revisionNo: 2,
+        hotspots: ['one', 'two'].map((id) => createSampleHotspot({ id, revisionId: 'draft' })),
+      });
+      mockExhibits.searchAdminResult = { items: [exhibit], total: 1, page: 1, pageSize: 20 };
+      mockExhibits.latestRevisionsResult = new Map([[exhibit.id, draft]]);
+      const result = await service.searchAdminExhibits(new ListExhibitsQueryDto());
+      assert.equal(result.items[0].hotspotsCount, 2);
+    });
+
     it('TC-S018: searchAdminExhibits handles empty search results cleanly', async () => {
       setup();
       mockExhibits.searchAdminResult = { items: [], total: 0, page: 2, pageSize: 10 };

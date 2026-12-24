@@ -207,7 +207,7 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
   }
 
   /**
-   * Lấy revision mới nhất của nhiều hiện vật trong một truy vấn (DISTINCT ON), trả về Map theo exhibitId.
+   * Chọn revision mới nhất (DISTINCT ON) rồi nạp hotspot theo lô cho danh sách CMS.
    */
   async findLatestRevisionsByExhibitIds(
     exhibitIds: string[],
@@ -222,6 +222,7 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
       .orderBy('rev.exhibitId')
       .addOrderBy('rev.revisionNo', 'DESC')
       .getMany();
+    await this.attachHotspots(revisions);
     return new Map(revisions.map((rev) => [rev.exhibitId, rev]));
   }
 
