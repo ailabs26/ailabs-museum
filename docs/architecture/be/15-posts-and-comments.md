@@ -26,12 +26,12 @@ stateDiagram-v2
     in_review --> published: Xuất bản
     in_review --> rejected: Trả về kèm góp ý
     rejected --> in_review: Sửa rồi gửi lại
-    draft --> published: Người có post#58;publish đăng thẳng
+    draft --> published: Người duyệt đăng thẳng
     published --> draft: Sửa bài đã đăng hoặc gỡ khỏi trang khách
 ```
 
 1. **Sửa bài đã đăng không làm khách mất bài.** Trạng thái về `draft`, nhưng khách vẫn đọc bản trong `published` cho tới khi bản mới được duyệt.
-2. **Gỡ khỏi trang khách** (`unpublish`) xóa bản `published`; bản đang soạn còn nguyên.
+2. **Gỡ khỏi trang khách** (`unpublish`) xóa bản `published`; bản đang soạn còn nguyên. Bài chưa từng đăng thì trả 409.
 3. **Bài thiếu tiêu đề hoặc nội dung** không gửi duyệt hay xuất bản được (400).
 4. **Xóa** là xóa mềm: bài biến mất khỏi CMS và trang khách, slug và ảnh được nhả.
 
