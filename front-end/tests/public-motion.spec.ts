@@ -36,13 +36,17 @@ test('desktop portrait layer moves with scroll while the cover keeps its height'
   await expect(page.getByRole('main').getByRole('link', { name: 'Tham quan 3D', exact: true })).toBeInViewport();
   await expect(photo).toHaveCSS('animation-name', 'aura-photo-depth');
   const coverHeight = (await cover.boundingBox())!.height;
+  // The CSS view timeline can start at a fractional translation even at scrollY = 0.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const initialOffset = await verticalOffset();
 
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect.poll(verticalOffset).toBeGreaterThan(10);
   expect((await cover.boundingBox())!.height).toBe(coverHeight);
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(verticalOffset).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(verticalOffset).toBe(initialOffset);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(photo).toHaveCSS('animation-name', 'none');
   await expect(photo).toHaveCSS('transform', 'none');
