@@ -5,6 +5,8 @@ import { EXHIBIT_PLINTH_SIZE } from '@/interfaces/museumScene';
 export const NAVIGATION = {
   walkSpeed: 4.5, sprintSpeed: 7.5, damping: 18, maxDelta: 0.05,
   eyeHeight: 1.7, liftStep: 0.45, headClearance: 2.7, bodyRadius: 0.25, wallMargin: 0.45,
+  // Pilasters stand 0.4 m proud of the wall (ROTUNDA_CLEARANCE); keep bodyRadius beyond them.
+  wallClearance: 0.65,
   // Keep YXZ yaw well-defined even when looking almost straight up or down.
   mouseSensitivity: 0.004, touchSensitivity: 0.0065, pitchLimit: Math.PI / 2 - 0.001,
 } as const;
@@ -77,7 +79,7 @@ export function blocksHeight(box: NavigationCollider, height: number): boolean {
 }
 
 export function isNavigationPositionSafe(x: number, z: number, room: NavigationRoom, colliders: readonly NavigationCollider[], height?: number): boolean {
-  return Math.abs(x) <= room.width / 2 - NAVIGATION.wallMargin && Math.abs(z) <= room.depth / 2 - NAVIGATION.wallMargin
+  return Math.abs(x) <= room.width / 2 - NAVIGATION.wallClearance && Math.abs(z) <= room.depth / 2 - NAVIGATION.wallClearance
     && !colliders.some(box => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ
       && (height === undefined || blocksHeight(box, height)));
 }
@@ -91,8 +93,8 @@ function navigationCorners(room: NavigationRoom, colliders: readonly NavigationC
 }
 
 export function findSafeNavigationPoint(point: NavigationVector, room: NavigationRoom, colliders: readonly NavigationCollider[]): NavigationVector | null {
-  const x = Math.max(-room.width / 2 + NAVIGATION.wallMargin, Math.min(room.width / 2 - NAVIGATION.wallMargin, point.x));
-  const y = Math.max(-room.depth / 2 + NAVIGATION.wallMargin, Math.min(room.depth / 2 - NAVIGATION.wallMargin, point.y));
+  const x = Math.max(-room.width / 2 + NAVIGATION.wallClearance, Math.min(room.width / 2 - NAVIGATION.wallClearance, point.x));
+  const y = Math.max(-room.depth / 2 + NAVIGATION.wallClearance, Math.min(room.depth / 2 - NAVIGATION.wallClearance, point.y));
   if (isNavigationPositionSafe(x, y, room, colliders)) return { x, y };
   const candidates = navigationCorners(room, colliders);
   for (const box of colliders) candidates.push({ x: box.minX - 0.01, y }, { x: box.maxX + 0.01, y }, { x, y: box.minZ - 0.01 }, { x, y: box.maxZ + 0.01 });

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
+import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
-import { fitsRotundaClearance, getDisplayPhysicalBounds } from './rotundaClearance';
+import { CAMERA_NEAR, getMuseumFov } from './museumCamera';
+import { moveWithCollisions } from './museumNavigation';
+import { fitsRotundaClearance, getDisplayPhysicalBounds, ROTUNDA_CLEARANCE } from './rotundaClearance';
 
 type Kind = Pick<MuseumDisplay, 'shape' | 'model'>;
 const KINDS: Kind[] = [{ shape: 'cube', model: { id: 'glb' } as never }, { shape: 'torus' }, { shape: 'sphere' }, { shape: 'cylinder' }, { shape: 'cube' }, { shape: 'cone' }, { shape: 'icosahedron' }];
@@ -30,4 +34,16 @@ describe('Rotunda shell around free-placement (legacy) exhibits', () => {
     expect(fitsRotundaClearance(getDisplayPhysicalBounds(raised))).toBe(true);
     expect(fitsRotundaClearance(getDisplayPhysicalBounds({ ...raised, position: [0, 1.36, 0] }))).toBe(true);
   });
+});
+
+it.each([9 / 21, 9 / 16, 1, 16 / 9, 21 / 9, 32 / 9])('camera pressed against a wall never clips its pilasters (aspect %f)', (aspect) => {
+  const tan = Math.tan(getMuseumFov(aspect) * Math.PI / 360);
+  // The near plane's corner reaches further than its centre, whichever way the visitor looks.
+  const reach = CAMERA_NEAR * Math.hypot(1, tan, tan * aspect);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const position = new Vector3(0, 1.7, 0);
+    moveWithCollisions(position, dx * 40, dz * 40, MUSEUM_ROOM_SIZE, []);
+    expect(ROTUNDA_CLEARANCE.sideWallX - Math.abs(position.x)).toBeGreaterThan(reach);
+    expect(ROTUNDA_CLEARANCE.endWallZ - Math.abs(position.z)).toBeGreaterThan(reach);
+  }
 });
