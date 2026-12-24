@@ -1,4 +1,4 @@
-# Quang: đăng nhập, 2FA, phân quyền, web khách
+# Đăng nhập, 2FA, phân quyền, web khách
 
 Đọc [README](README.md) trước. Dùng 2 trình duyệt, gọi là A và B.
 
@@ -172,22 +172,24 @@ Với từng ngôn ngữ vi, en, fr, zh, ko, ja, đi qua trang chủ, bộ sưu 
 
 ## Kết quả
 
-| Mã | KQ | Ghi chú / issue |
-| --- | --- | --- |
-| QU-01 | | |
-| QU-02 | | |
-| QU-03 | | |
-| QU-04 | | |
-| QU-05 | | |
-| QU-06 | | |
-| QU-07 | | |
-| QU-08 | | |
-| QU-09 | | |
-| QU-10 | | |
-| QU-11 | | |
-| QU-12 | | |
-| QU-13 | | |
-| QU-14 | | |
-| QU-15 | | |
-| QU-16 | | |
-| QU-17 | | |
+**Script** mở đoạn mã chạy ca đó, **Tự động** là kết quả lần chạy 24/12/2026 ([báo cáo](../../plans/reports/qa-261224-1605-cross-test-web-report.md)). **KQ** để người test tay điền.
+
+| Mã | Script | Tự động | KQ | Ghi chú / issue |
+| --- | --- | --- | --- | --- |
+| QU-01 | [qu-auth](../../../tools/cross-test/cases/qu-auth.cjs) | PASS | | |
+| QU-02 | [qu-password](../../../tools/cross-test/cases/qu-password.cjs) | **FAIL** | | |
+| QU-03 | [qu-auth](../../../tools/cross-test/cases/qu-auth.cjs) | PASS | | |
+| QU-04 | [qu-session](../../../tools/cross-test/cases/qu-session.cjs) | PASS | | |
+| QU-05 | [qu-auth](../../../tools/cross-test/cases/qu-auth.cjs) | PASS | | |
+| QU-06 | [qu-lockout](../../../tools/cross-test/cases/qu-lockout.cjs) | PASS | | |
+| QU-07 | [qu-auth](../../../tools/cross-test/cases/qu-auth.cjs) | PASS | | |
+| QU-08 | [qu-api](../../../tools/cross-test/cases/qu-api.cjs) | PASS | | |
+| QU-09 | [qu-api](../../../tools/cross-test/cases/qu-api.cjs), [qu-web](../../../tools/cross-test/cases/qu-web.cjs) | PASS | | |
+| QU-10 | [qu-api](../../../tools/cross-test/cases/qu-api.cjs) | PASS | | |
+| QU-11 | [qu-api](../../../tools/cross-test/cases/qu-api.cjs) | PASS | | |
+| QU-12 | [qu-web](../../../tools/cross-test/cases/qu-web.cjs) | **FAIL** | | |
+| QU-13 | [qu-web](../../../tools/cross-test/cases/qu-web.cjs) | PASS | | |
+| QU-14 | [qu-web](../../../tools/cross-test/cases/qu-web.cjs) | **FAIL** | | |
+| QU-15 | [qu-locales](../../../tools/cross-test/cases/qu-locales.cjs) | PASS | | |
+| QU-16 | [qu-web](../../../tools/cross-test/cases/qu-web.cjs) | **FAIL** | | |
+| QU-17 | [qu-outage](../../../tools/cross-test/cases/qu-outage.cjs) | **FAIL** | | |

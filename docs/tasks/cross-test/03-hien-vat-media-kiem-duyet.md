@@ -1,4 +1,4 @@
-# Thi: hiện vật, media, kiểm duyệt, báo cáo, mobile cơ bản
+# Hiện vật, media, kiểm duyệt, báo cáo, mobile cơ bản
 
 Đọc [README](README.md) trước. Mở sẵn 3 profile trình duyệt: Editor, Moderator, và Khách (không đăng nhập).
 
@@ -47,7 +47,7 @@ curl -i "$API/admin/media/upload" -H "Authorization: Bearer $TOKEN" -F "file=@ht
 
 ### TI-05 Tạo và tự lưu
 
-1. **Thêm hiện vật**: để trống tên, bấm Lưu. Rồi chọn phòng, nhập tên `QA-Thi-Trống 1`, đặt Scale X = 0, Lưu; sửa về 1, chọn bục trống, Lưu.
+1. **Thêm hiện vật**: để trống tên, bấm Lưu. Rồi chọn phòng, nhập tên `QA-TI-Trống 1`, đặt Scale X = 0, Lưu; sửa về 1, chọn bục trống, Lưu.
 2. Mở sửa, đổi mô tả, **không bấm Lưu**, đợi dòng "Đã lưu nháp lúc…", tải lại trang rồi mở lại.
 3. Đổi mô tả khi đang Offline, chờ báo tự lưu thất bại, tắt Offline.
 
@@ -71,7 +71,7 @@ curl -i "$API/admin/media/upload" -H "Authorization: Bearer $TOKEN" -F "file=@ht
 
 ### TI-08 Cổng kiểm tra trước khi gửi duyệt
 
-Dùng `QA-Thi-Trống 1`, gắn ảnh và audio tiếng Việt. Chuẩn bị đủ mọi thứ rồi **bỏ từng mục một**, bấm **Gửi kiểm duyệt**, sau đó điền lại:
+Dùng `QA-TI-Trống 1`, gắn ảnh và audio tiếng Việt. Chuẩn bị đủ mọi thứ rồi **bỏ từng mục một**, bấm **Gửi kiểm duyệt**, sau đó điền lại:
 
 | Bỏ mục | Phải thấy |
 | --- | --- |
@@ -160,21 +160,23 @@ Trong `mobile/`: `npm ci`, chép `.env.example` thành `.env`, đặt `EXPO_PUBL
 
 ## Kết quả
 
-| Mã | KQ | Ghi chú / issue |
-| --- | --- | --- |
-| TI-01 | | |
-| TI-02 | | |
-| TI-03 | | |
-| TI-04 | | |
-| TI-05 | | |
-| TI-06 | | |
-| TI-07 | | |
-| TI-08 | | |
-| TI-09 | | |
-| TI-10 | | |
-| TI-11 | | |
-| TI-12 | | |
-| TI-13 | | |
-| TI-14 | | |
-| TI-15 | | |
-| TI-16 | | |
+**Script** mở đoạn mã chạy ca đó, **Tự động** là kết quả lần chạy 24/12/2026 ([báo cáo](../../plans/reports/qa-261224-1605-cross-test-web-report.md)). **KQ** để người test tay điền.
+
+| Mã | Script | Tự động | KQ | Ghi chú / issue |
+| --- | --- | --- | --- | --- |
+| TI-01 | [ti-media](../../../tools/cross-test/cases/ti-media.cjs) | PASS | | |
+| TI-02 | [ti-media](../../../tools/cross-test/cases/ti-media.cjs) | PASS | | |
+| TI-03 | [ti-media](../../../tools/cross-test/cases/ti-media.cjs) | PASS | | |
+| TI-04 | [ti-media](../../../tools/cross-test/cases/ti-media.cjs) | PASS | | |
+| TI-05 | [ti-edit](../../../tools/cross-test/cases/ti-edit.cjs) | **FAIL** | | |
+| TI-06 | [ti-edit](../../../tools/cross-test/cases/ti-edit.cjs) | PASS | | |
+| TI-07 | [ti-edit](../../../tools/cross-test/cases/ti-edit.cjs) | PASS | | |
+| TI-08 | [ti-review](../../../tools/cross-test/cases/ti-review.cjs) | PASS | | |
+| TI-09 | [ti-review](../../../tools/cross-test/cases/ti-review.cjs) | PASS | | |
+| TI-10 | [ti-review](../../../tools/cross-test/cases/ti-review.cjs) | PASS | | |
+| TI-11 | [ti-lifecycle](../../../tools/cross-test/cases/ti-lifecycle.cjs) | PASS | | |
+| TI-12 | [ti-lifecycle](../../../tools/cross-test/cases/ti-lifecycle.cjs) | **FAIL** | | |
+| TI-13 | [ti-lifecycle](../../../tools/cross-test/cases/ti-lifecycle.cjs), [limits](../../../tools/cross-test/cases/limits.cjs) | **FAIL** | | |
+| TI-14 | Chưa có | Cần điện thoại thật | | |
+| TI-15 | Chưa có | Cần điện thoại thật | | |
+| TI-16 | Chưa có | Cần điện thoại thật | | |
