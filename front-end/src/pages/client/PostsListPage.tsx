@@ -78,7 +78,14 @@ export function PostsListPage() {
           {[0, 1, 2].map((i) => <div key={i} className={classes.skeleton} />)}
         </div>
       )}
-      {list.isError && <p className={classes.state}>{t('ui.posts.error', 'Chưa tải được bài viết. Hãy thử lại sau.')}</p>}
+      {list.isError && (
+        <div className={classes.state} role="alert">
+          <p>{t('ui.posts.error', 'Chưa tải được bài viết. Hãy thử lại sau.')}</p>
+          <button type="button" className={classes.retry} disabled={list.isFetching} onClick={() => void list.refetch()}>
+            {t('ui.common.retry', 'Thử lại')}
+          </button>
+        </div>
+      )}
       {list.isSuccess && !items.length && <p className={classes.state}>{t('ui.posts.empty', 'Chưa có bài viết nào. Hãy quay lại sau nhé.')}</p>}
 
       {first && page === 1 && <Card post={first} featured locale={locale} t={t} />}
