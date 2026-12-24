@@ -217,8 +217,7 @@ export function TouchNavigationHud({
       >
         <View
           testID="virtual-joystick"
-          accessible
-          accessibilityLabel="Cần di chuyển trong phòng 3D"
+          accessible={false}
           onLayout={({ nativeEvent }) => { stickBounds.current = nativeEvent.layout; }}
           style={[styles.joystickBase, { left: insetLeft + 12, bottom: insetBottom + 12 }]}
         >
