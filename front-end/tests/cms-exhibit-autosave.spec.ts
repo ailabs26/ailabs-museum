@@ -14,6 +14,24 @@ async function openEdit(page: Page, name = 'Hiện vật 1') {
   await expect(nameField(page)).toHaveValue(name);
 }
 
+test('autosave bỏ qua scale bằng 0 và tiếp tục khi người dùng sửa', async ({ page }) => {
+  const state = await installExhibitEditApi(page);
+  await page.clock.install();
+  await page.goto('/admin/exhibits');
+  await openEdit(page);
+  await dialog(page).getByRole('tab', { name: /Vị trí 3D/ }).click();
+  const field = dialog(page).getByLabel('Scale X', { exact: true });
+  await field.fill('0');
+  await field.blur();
+  await page.clock.runFor(1600);
+  await expect(field).toHaveValue('0');
+  expect(state.patches).toHaveLength(0);
+  await field.fill('2');
+  await page.clock.runFor(1600);
+  await expect.poll(() => state.patches.length).toBe(1);
+  expect(state.patches[0].body.scale?.x).toBe(2);
+});
+
 test('autosave gửi expectedVersion, giữ drawer mở và dùng version mới cho lần sau', async ({ page }) => {
   const state = await installExhibitEditApi(page);
   await page.clock.install();
