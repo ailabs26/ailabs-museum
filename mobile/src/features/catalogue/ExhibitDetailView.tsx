@@ -107,79 +107,43 @@ export function ExhibitDetailView({
   const { name } = localizeExhibit(exhibit, locale);
   const context = room?.id === exhibit.roomId && room.slug ? localizeRoom(room, locale) : undefined;
   const capabilities = getExhibitCapabilities(exhibit);
-  const audioLanguages = (['vi', 'en'] as const)
-    .filter((code) => exhibit.audio?.[code]?.audio.url.trim())
-    .map((code) => code.toUpperCase())
-    .join(' · ');
   const show3d = Boolean(context && canVisit3d);
   const showAr = Boolean(onOpenAr && capabilities.model);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <VitrineSurface>
-      <ExhibitDetailMedia exhibit={exhibit} active={active}
-        actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave}
-          comparing={comparing} onToggleCompare={onToggleCompare} />} />
+        <ExhibitDetailMedia exhibit={exhibit} active={active}
+          actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave}
+            comparing={comparing} onToggleCompare={onToggleCompare} />} />
 
-      <View style={styles.vitrine}>
-        <View style={styles.heading}>
-          {context ? (
-            <Link href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} asChild>
-              <Pressable accessibilityRole="link" accessibilityLabel={context.name} style={styles.breadcrumb}>
-                <Text numberOfLines={1} style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>
-                  {context.name}
-                </Text>
-                <Text style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>›</Text>
-              </Pressable>
-            </Link>
-          ) : null}
-          <Text testID={`exhibit-detail-${exhibit.id}`} accessibilityRole="header"
-            style={[styles.title, editorial.type.display, { color: editorial.ink }]}>
-            {name}
-          </Text>
-          {capabilities.model || audioLanguages || capabilities.hotspots > 0 ? (
-            <View style={styles.badges}>
-              {capabilities.model ? <MediaBadge kind="3d" label={t('ui.mobile.detail.badge-3d', 'Mô hình 3D')} /> : null}
-              {audioLanguages ? (
-                <MediaBadge kind="audio" label={t('ui.mobile.detail.badge-audio', 'Thuyết minh {languages}', { languages: audioLanguages })} />
+        <View style={styles.vitrine}>
+          <ExhibitHeading exhibit={exhibit} name={name} context={context} />
+
+          {show3d || showAr || onStartTour ? (
+            <View style={styles.actions}>
+              {show3d && context ? (
+                <EditorialButton grow variant="primary" iconLeft="cube-outline"
+                  label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
+                  href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
               ) : null}
-              {capabilities.hotspots > 0 ? (
-                <MediaBadge kind="hotspots"
-                  label={t('ui.mobile.detail.badge-hotspots', '{count} điểm khám phá', { count: capabilities.hotspots })} />
+              {onStartTour ? (
+                <EditorialButton grow variant="outline" iconLeft="walk-outline" testID="exhibit-start-tour"
+                  label={t('ui.guided2d.start-from-exhibit', 'Bắt đầu từ hiện vật này')} onPress={onStartTour} />
+              ) : null}
+              {showAr && onOpenAr ? (
+                <EditorialButton grow variant="outline" iconLeft="scan-outline" testID="exhibit-open-ar"
+                  label={t('ui.mobile.detail.open-ar', 'Xem trong AR')} onPress={onOpenAr} />
               ) : null}
             </View>
           ) : null}
-          {!hasExhibitTranslation(exhibit, locale) ? (
-            <Text style={[styles.context, { color: editorial.muted }]}>
-              {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
-            </Text>
+
+          {exhibit.audio ? (
+            <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
+              title={name} imageUrl={exhibit.image?.url} roomSlug={context?.slug}
+              sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
           ) : null}
         </View>
-
-        {show3d || showAr || onStartTour ? (
-          <View style={styles.actions}>
-            {show3d && context ? (
-              <EditorialButton grow variant="primary" iconLeft="cube-outline"
-                label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
-                href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
-            ) : null}
-            {onStartTour ? (
-              <EditorialButton grow variant="outline" iconLeft="walk-outline" testID="exhibit-start-tour"
-                label={t('ui.guided2d.start-from-exhibit', 'Bắt đầu từ hiện vật này')} onPress={onStartTour} />
-            ) : null}
-            {showAr && onOpenAr ? (
-              <EditorialButton grow variant="outline" iconLeft="scan-outline" testID="exhibit-open-ar"
-                label={t('ui.mobile.detail.open-ar', 'Xem trong AR')} onPress={onOpenAr} />
-            ) : null}
-          </View>
-        ) : null}
-
-        {exhibit.audio ? (
-          <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
-            title={name} imageUrl={exhibit.image?.url} roomSlug={context?.slug}
-            sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
-        ) : null}
-      </View>
       </VitrineSurface>
 
       <View style={styles.body}>
@@ -204,6 +168,54 @@ export function ExhibitDetailView({
         ) : null}
       </View>
     </ScrollView>
+  );
+}
+
+/** Tách riêng để đọc bảng màu của `VitrineSurface` bao quanh, không phải của trang. */
+function ExhibitHeading({ exhibit, name, context }: {
+  exhibit: PublicRoomExhibitPayload; name: string; context?: PublicRoomPayload;
+}) {
+  const editorial = useCatalogueTheme();
+  const { locale, t } = useI18n();
+  const capabilities = getExhibitCapabilities(exhibit);
+  const audioLanguages = (['vi', 'en'] as const)
+    .filter((code) => exhibit.audio?.[code]?.audio.url.trim())
+    .map((code) => code.toUpperCase())
+    .join(' · ');
+  return (
+    <View style={styles.heading}>
+      {context ? (
+        <Link href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={context.name} style={styles.breadcrumb}>
+            <Text numberOfLines={1} style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>
+              {context.name}
+            </Text>
+            <Text style={[styles.crumbText, editorial.type.label, { color: editorial.bronzeText }]}>›</Text>
+          </Pressable>
+        </Link>
+      ) : null}
+      <Text testID={`exhibit-detail-${exhibit.id}`} accessibilityRole="header"
+        style={[styles.title, editorial.type.display, { color: editorial.ink }]}>
+        {name}
+      </Text>
+      {capabilities.model || audioLanguages || capabilities.hotspots > 0 ? (
+        <View style={styles.badges}>
+          {capabilities.model ? <MediaBadge kind="3d" label={t('ui.mobile.detail.badge-3d', 'Mô hình 3D')} /> : null}
+          {audioLanguages ? (
+            <MediaBadge kind="audio" label={t('ui.mobile.detail.badge-audio', 'Thuyết minh {languages}', { languages: audioLanguages })} />
+          ) : null}
+          {capabilities.hotspots > 0 ? (
+            <MediaBadge kind="hotspots"
+              label={t('ui.mobile.detail.badge-hotspots', '{count} điểm khám phá', { count: capabilities.hotspots })} />
+          ) : null}
+        </View>
+      ) : null}
+      {!hasExhibitTranslation(exhibit, locale) ? (
+        <Text style={[styles.context, { color: editorial.muted }]}>
+          {t('ui.mobile.exhibit.source-copy', 'Một phần nội dung đang hiển thị bằng ngôn ngữ gốc.')}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

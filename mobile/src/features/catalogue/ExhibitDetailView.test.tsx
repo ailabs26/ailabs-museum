@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { night } from '@/theme/tokens';
 import { ExhibitDetailView } from './ExhibitDetailView';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
@@ -38,6 +39,8 @@ describe('ExhibitDetailView', () => {
   it('hiển thị tên, mô tả, transcript và ảnh có alt text', () => {
     render(wrap(<ExhibitDetailView exhibit={baseExhibit} loading={false} />));
     expect(screen.getByRole('header', { name: 'Trống đồng' })).toBeOnTheScreen();
+    // Tên nằm trong tủ kính nền đêm nên phải dùng chữ sáng, kể cả khi máy ở giao diện sáng.
+    expect(screen.getByRole('header', { name: 'Trống đồng' })).toHaveStyle({ color: night.ink });
     expect(screen.getByText('Hiện vật tiêu biểu.')).toBeOnTheScreen();
     expect(screen.getByText('Lời thuyết minh chi tiết.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Ảnh trống đồng')).toBeOnTheScreen();
