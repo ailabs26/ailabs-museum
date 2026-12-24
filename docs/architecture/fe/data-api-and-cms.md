@@ -19,7 +19,7 @@ Phần dưới là thiết kế mục tiêu theo [nguồn và phạm vi](README.
 
 ## Contract hiện có và khoảng trống
 
-Source BE hiện trả danh sách Room và Room kèm `exhibits`; mỗi Exhibit có `name`, `description`, `positionX/Y/Z`, `displayOrder`, `transcript`, placeholder và quan hệ `model`, `image`, `audio`. [Repository](../../../back-end/src/exhibits/repositories/exhibits.repository.ts) mới lọc `roomId`, chưa lọc publication. Chưa có DTO response public tách hoàn toàn entity. Không dùng trạng thái hiện tại làm API production có Draft.
+Source BE hiện trả danh sách Room và Room kèm `exhibits`; mỗi Exhibit có `name`, `description`, `positionX/Y/Z`, `displayOrder`, `transcript`, placeholder và quan hệ `model`, `image`, `audio`. [Repository](../../../back-end/src/modules/exhibits/repositories/exhibits.repository.ts) mới lọc `roomId`, chưa lọc publication. Chưa có DTO response public tách hoàn toàn entity. Không dùng trạng thái hiện tại làm API production có Draft.
 
 | Nhóm | Hiện có trong source | Hợp đồng cần thống nhất trước tích hợp |
 | --- | --- | --- |
