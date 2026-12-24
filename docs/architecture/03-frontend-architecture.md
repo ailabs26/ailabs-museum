@@ -1,5 +1,7 @@
 # 03 — Kiến trúc Frontend (React + Vite + Mantine v7)
 
+> Mục 3.1–3.6 là **thiết kế gốc**. Cấu trúc và màn hình đang chạy nằm ở [mục 3.7](#37-trạng-thái-triển-khai-hiện-tại).
+
 ## 3.1 Triết lý
 
 Hai ứng dụng trong **một codebase** (monorepo FE, chia bằng route + layout):
@@ -137,3 +139,48 @@ tầng 2D trước. 3D/XR chỉ *thêm* trải nghiệm, không *giữ* nội du
 - `VisuallyHidden`, nhãn ARIA cho control, tương phản màu đạt AA (định nghĩa trong `theme.ts`).
 - Audio player: phím tắt play/pause/seek, transcript đồng bộ, dừng audio khi đổi hiện vật/đóng popup.
 - Kiểm thử NVDA/VoiceOver + Playwright a11y (task phase 2).
+
+## 3.7 Trạng thái triển khai hiện tại
+
+### Thư mục `front-end/src/`
+
+| Thư mục | Nội dung |
+|---|---|
+| `app/` | `router.tsx`, theme, provider |
+| `core/` | HTTP client, auth, `RequireAuth`/`RequirePermission`, cấu hình env |
+| `services/`, `apis/` | Gọi API theo domain |
+| `shared/` | Component dùng chung: bảng, form, phản hồi, layout |
+| `components/` | Component trang khách, trong đó `components/museum/` là phòng 3D |
+| `pages/` | `admin/` và `client/` |
+| `layouts/` | Khung trang khách, khung CMS, nút `AskAssistant` |
+| `hooks/`, `contexts/`, `reducers/`, `helpers/`, `utils/`, `validations/`, `interfaces/`, `styles/` | Logic và kiểu dùng chung |
+
+So với thiết kế gốc: không có `features/`; màn hình nằm thẳng trong `pages/`, cảnh 3D nằm trong `components/`.
+
+### Route công khai
+
+| Route | Màn hình |
+|---|---|
+| `/` | Trang chủ, form đăng ký bản tin ở cuối trang |
+| `/collection`, `/collection/:roomSlug/exhibits/:exhibitId` | Bộ sưu tập và chi tiết hiện vật |
+| `/e/:exhibitId` | Liên kết cố định trên mã QR |
+| `/tour` (cả `/tour.html`) | Phòng 3D, chuyển sang 2D khi không có WebGL |
+| `/posts`, `/posts/:slug` | Danh sách và nội dung bài viết |
+| `/newsletter/confirm`, `/newsletter/unsubscribe` | Xác nhận và hủy bản tin |
+
+### Route CMS (`/admin`)
+
+| Nhóm menu | Màn hình |
+|---|---|
+| Tổng quan | Dashboard |
+| Nội dung | Phòng trưng bày, Hiện vật, Media, Bản dịch đa ngôn ngữ, Bài viết, Bình luận, Kiểm duyệt, Báo cáo vi phạm |
+| Quản trị hệ thống | Tài khoản, Vai trò, Danh sách quyền, Ma trận phân quyền, Trợ lý AI, API Key đối tác, Nhật ký hệ thống |
+| Tài khoản cá nhân | `/admin/settings/:tab`: hồ sơ, mật khẩu, phiên, 2FA, giao diện |
+
+Menu và route đều lọc theo quyền; route thiếu quyền hiện trang "Không có quyền truy cập".
+
+### Phần đáng chú ý
+
+- **Trình soạn bài** dùng TipTap, lưu JSON. Front-end dựng bài từ JSON, không chèn HTML thô.
+- **Trợ lý AI** chỉ hiện khi `GET /public/ai/status` trả `enabled: true`, và ẩn trong tour 3D.
+- **Phòng 3D**: bảng điều khiển đầy đủ ở [fe/museum-experience.md](fe/museum-experience.md).
