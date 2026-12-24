@@ -52,7 +52,7 @@ sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 Hai tính năng này tùy chọn; thiếu cấu hình thì phần còn lại vẫn chạy.
 
-1. Thêm khóa `SMTP_*`, `MAIL_FROM`, `AI_EMBEDDING_API_KEY`, `AI_SECRET_KEY` vào `.env.docker` theo [biến môi trường](environment-variables.md#email-và-trợ-lý-ai-tùy-chọn). Giữ quyền 600.
+1. Bỏ dấu `#` và điền các khóa `SMTP_*`, `MAIL_FROM`, `AI_EMBEDDING_API_KEY`, `AI_SECRET_KEY` trong `.env.docker` theo [biến môi trường](environment-variables.md#email-và-trợ-lý-ai-tùy-chọn). Giữ quyền 600.
 2. Mở chiều ra từ VPS tới máy chủ SMTP (587 hoặc 465) và HTTPS 443. Một số nhà cung cấp VPS chặn cổng gửi mail, cần yêu cầu mở.
 3. Deploy lại để container nhận biến mới.
 4. Bản tin: vào Dashboard, thẻ **Bản tin email** không còn cảnh báo chưa cấu hình SMTP. Đăng ký thử một email của mình.
