@@ -1,4 +1,5 @@
 import { RefreshControl, ScrollView } from 'react-native';
+import { EditorialButton } from '@/components/ui/EditorialButton';
 import { isFeatureEnabled } from '@/config/env';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
@@ -52,6 +53,8 @@ export default function RoomsScreen() {
           title={t('ui.mobile.rooms.heading', 'Danh sách phòng')}
           description={t('ui.mobile.rooms.intro', 'Chọn một phòng để bắt đầu hành trình khám phá.')}
         />
+        <EditorialButton testID="tour-scan" variant="outline" iconLeft="qr-code-outline" href="/scan"
+          label={t('ui.mobile.home.scan', 'Quét mã QR hiện vật')} />
         {feedback}
         {rooms.map((room) => {
           const localized = localizeRoom(room, locale);
