@@ -6,6 +6,7 @@ import { FormField } from '@/components/ui/FormField';
 import { ApiException } from '@/core/api/api-error';
 import { http } from '@/core/api/http-client';
 import { useI18n } from '@/core/i18n/I18nProvider';
+import { night } from '@/theme/tokens';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -54,7 +55,7 @@ export function NewsletterForm() {
         autoCorrect={false} autoComplete="email" textContentType="emailAddress" maxLength={254} error={error} />
       <View style={styles.consent}>
         <Switch testID="newsletter-consent" accessibilityLabel={consentLabel} value={consent} onValueChange={setConsent}
-          trackColor={{ false: theme.border, true: theme.bronze }} thumbColor={theme.surfaceElevated} />
+          trackColor={{ false: theme.border, true: theme.bronze }} thumbColor={night.ink} />
         <Text style={[theme.type.body, styles.small, { color: theme.muted }]}>{consentLabel}</Text>
       </View>
       <EditorialButton testID="newsletter-submit" disabled={subscribe.isPending} onPress={submit}
