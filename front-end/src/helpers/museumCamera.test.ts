@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from '@/interfaces/museumScene';
 import { isDisplayOutsideRoom } from './isDisplayOutsideRoom';
 import { constrainCameraToRoom, getExhibitView, getMuseumFov, getOrbitLimit } from './museumCamera';
+import { NAVIGATION } from './museumNavigation';
 
 const display = (overrides: Partial<MuseumDisplay> = {}): MuseumDisplay =>
   ({ id: 'd', title: 't', description: '', shape: 'cube', color: '#fff', position: [0, 0, 0], ...overrides });
@@ -33,7 +34,7 @@ describe('constrainCameraToRoom', () => {
 describe('getOrbitLimit', () => {
   it('giữa phòng tối đa 6 m; sát tường thì nhỏ lại', () => {
     expect(getOrbitLimit([0, 2, 0])).toBe(6);
-    expect(getOrbitLimit([15, 2, 0])).toBeCloseTo(17.5 - 0.45 - 15);
+    expect(getOrbitLimit([15, 2, 0])).toBeCloseTo(MUSEUM_ROOM_SIZE.width / 2 - NAVIGATION.wallClearance - 15);
   });
 });
 
