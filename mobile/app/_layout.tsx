@@ -50,20 +50,8 @@ function RootStack() {
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
       />
       <Stack.Screen
-        name="spike-3d"
-        options={{ headerShown: true, title: 'Spike 3D (MOB-E6-01)' }}
-      />
-      <Stack.Screen
-        name="glb-preview"
-        options={{ headerShown: true, title: 'GLB Cache Preview (MOB-E6-02)' }}
-      />
-      <Stack.Screen
-        name="spike-ar"
-        options={{ headerShown: true, title: 'Spike AR (MOB-E9-01)' }}
-      />
-      <Stack.Screen
         name="ar-exhibit"
-        options={{ headerShown: true, title: 'AR Hiện vật & Hotspot (MOB-E9)' }}
+        options={{ headerShown: true, title: t('ui.mobile.ar.page-title', 'Xem trong không gian thực') }}
       />
       <Stack.Screen name="+not-found" />
     </Stack>

@@ -11,12 +11,9 @@ này — xem mục "Lỗ hổng kiểm thử".
 | File | Test | Nội dung chính |
 |---|---|---|
 | `scene3d/fpsMeter.test.ts` | 5 | snapshot, 60/30 FPS, khoảng nghỉ nền, cửa sổ trượt |
-| `scene3d/SpinningCubeScene.test.tsx` | 2 | bỏ qua `pixelStorei` không hỗ trợ của Expo GL; báo mẫu FPS qua `useFrame` |
-| `scene3d/ThreeSpikeView.test.tsx` | 4 | HUD FPS + Tạm dừng/Đổi màu/Đặt lại; reduced motion; dừng khi vào nền; GL lỗi → Thử lại/2D |
 | `scene3d/glbValidation.test.ts` | 5 | schema, `validateGlb`, sanitize, normalize, dispose |
 | `scene3d/glbCache.test.ts` | 3 | Base64, LRU, chống path traversal |
 | `scene3d/glbLoader.integration.test.ts` | 4 | HTTP thật + cache đĩa, mã lỗi, LRU |
-| `scene3d/GlbArtifactView.test.tsx` | 2 | hiện vật từ cache + dispose khi unmount; lỗi 429/mất mạng → Thử lại/2D |
 | `scene3d/gallerySlots.test.ts` | 6 | 5 bục, slotted/legacy, snap, `mapRoomDisplays` |
 | `scene3d/roomModelManager.test.ts` | 1 | gộp checksum, song song, cô lập lỗi, dispose |
 | `scene3d/GalleryRoomView.test.tsx` | 2 | phòng 3D ↔ 2D, legacy |
@@ -26,7 +23,6 @@ này — xem mục "Lỗ hổng kiểm thử".
 | `scene3d/TouchCameraController.test.tsx` | 4 | FOV, nút, reduced motion, lộ trình focus |
 | `scene3d/performanceTier.test.ts` | 4 | chọn tầng, đọc thiết bị, tự hạ/nâng |
 | `ar/arCapability.test.ts` | 3 | ARKit/ARCore, các lý do từ chối, mã tracking |
-| `ar/ArSpikeView.test.tsx` | 2 | fallback Expo Go, đặt 1 model |
 | `ar/arPlacementMath.test.ts` | 4 | trạng thái, pinch/rotate 3 pha, transform |
 | `ar/arModelSource.test.ts` | 1 | đo GLB thật trước khi cấp URI |
 | `ar/ArArtifactPlacementView.test.tsx` | 1 | GLB thật từ cache → đặt → xoay/zoom |
