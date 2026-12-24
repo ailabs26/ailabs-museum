@@ -8,10 +8,12 @@ import { useI18n } from '@/core/i18n/I18nProvider';
 import { formatNumber } from '@/core/i18n/format';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { CataloguePageHeader } from '@/features/catalogue/CatalogueSurface';
+import { NoteList } from '@/features/notes/NoteList';
+import { notesStore } from '@/features/notes/notesStore';
 import { useOptionalSaved } from './SavedProvider';
 import type { ExhibitRef } from './savedStore';
 
-export type SavedTab = 'saved' | 'recent';
+export type SavedTab = 'saved' | 'recent' | 'notes';
 
 /**
  * Hiện vật của tôi (Phase 6): tab "Đã lưu" và "Đã xem gần đây", thẻ gọn mở lại trang hiện vật, nút xóa
@@ -24,18 +26,26 @@ export function SavedScreen({ initialTab = 'saved' }: { initialTab?: SavedTab })
   const [tab, setTab] = useState<SavedTab>(initialTab);
   const saved = store?.saved ?? [];
   const recent = store?.recent ?? [];
+  const { value: notes } = notesStore.useStore();
   const items = tab === 'saved' ? saved : recent;
 
   const tabs: { value: SavedTab; label: string; count: number }[] = [
     { value: 'saved', label: t('ui.mobile.saved.tab-saved', 'Đã lưu'), count: saved.length },
     { value: 'recent', label: t('ui.mobile.saved.tab-recent', 'Đã xem gần đây'), count: recent.length },
+    { value: 'notes', label: t('ui.mobile.saved.tab-notes', 'Ghi chú'), count: notes.length },
   ];
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <View style={styles.top}>
+        <Link href="/settings" asChild>
+          <Pressable testID="open-settings" accessibilityRole="link" accessibilityLabel={t('ui.mobile.tabs.settings', 'Cài đặt')} style={styles.remove}>
+            <VisitorIcon name="settings-outline" color={theme.ink} size={24} />
+          </Pressable>
+        </Link>
+      </View>
       <CataloguePageHeader
         testID="saved-heading"
-        eyebrow="Aura Museum"
         title={t('ui.mobile.saved.title', 'Hiện vật của tôi')}
         description={t('ui.mobile.saved.description', 'Hiện vật bạn đã lưu và vừa xem, chỉ lưu trên máy này.')}
       />
@@ -68,7 +78,15 @@ export function SavedScreen({ initialTab = 'saved' }: { initialTab?: SavedTab })
         </View>
       ) : null}
 
-      {items.length === 0 ? (
+      {tab === 'notes' ? (notes.length ? <NoteList notes={notes} /> : (
+        <View testID="saved-empty-notes" style={[styles.empty, { backgroundColor: theme.paper, borderColor: theme.hairline }]}>
+          <VisitorIcon name="create-outline" color={theme.bronzeText} size={26} />
+          <Text style={[styles.emptyTitle, theme.type.heading, { color: theme.ink }]}>{t('ui.notes.empty', 'Chưa có ghi chú.')}</Text>
+          <Text style={[styles.emptyBody, { color: theme.muted }]}>
+            {t('ui.mobile.notes.empty-hint', 'Viết cảm nghĩ ngay dưới câu chuyện của mỗi hiện vật.')}
+          </Text>
+        </View>
+      )) : items.length === 0 ? (
         <View testID={`saved-empty-${tab}`} style={[styles.empty, { backgroundColor: theme.paper, borderColor: theme.hairline }]}>
           <View style={[styles.emptyIcon, { backgroundColor: theme.bronzeSoft }]}>
             <VisitorIcon name={tab === 'saved' ? 'heart-outline' : 'time-outline'} color={theme.bronzeText} size={26} />
@@ -131,6 +149,7 @@ function SavedRow({ item, removeLabel, onRemove }: { item: ExhibitRef; removeLab
 }
 
 const styles = StyleSheet.create({
+  top: { alignItems: 'flex-end', marginBottom: -18 },
   page: { gap: 18, padding: 16, paddingBottom: 40 },
   segment: { flexDirection: 'row', borderWidth: 1, borderRadius: 999, padding: 3, gap: 2 },
   segmentOption: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
