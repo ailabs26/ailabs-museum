@@ -213,7 +213,7 @@ it('does not query for an invalid route and offers a way back to Rooms', () => {
   const { wrap } = setup(false);
   render(wrap(<ExhibitDetailScreen />));
   fireEvent.press(screen.getByRole('link', { name: 'Danh sách phòng' }));
-  expect(mockReplace).toHaveBeenCalledWith('/rooms');
+  expect(mockReplace).toHaveBeenCalledWith('/tour');
   expect(publicRoomApi.detail).not.toHaveBeenCalled();
 });
 

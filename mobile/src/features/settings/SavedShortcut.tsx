@@ -20,7 +20,7 @@ export function SavedShortcut() {
   });
   return (
     <SettingsSection title={t('ui.mobile.settings.library', 'Thư viện của bạn')} icon="heart-outline">
-      <Link href="/saved" asChild>
+      <Link href="/me" asChild>
         <Pressable testID="settings-saved" accessibilityRole="link" accessibilityLabel={`${title} · ${summary}`}
           style={styles.row}>
           <View style={styles.copy}>

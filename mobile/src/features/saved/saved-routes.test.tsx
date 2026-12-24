@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
-import SavedRoute from '../../../app/(tabs)/saved';
+import SavedRoute from '../../../app/(tabs)/me';
 import ScanRoute from '../../../app/scan';
 import { SavedProvider } from './SavedProvider';
 

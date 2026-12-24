@@ -70,14 +70,14 @@ export function RoomCard({ room, renderOfflineControl, show3d = true }: {
                 onError={() => setCoverFailed(true)}
               />
               <LinearGradient
-                colors={['rgba(11,18,16,0)', 'rgba(11,18,16,0.62)']}
+                colors={['rgba(11,9,7,0)', 'rgba(11,9,7,0.62)']}
                 locations={[0.35, 1]}
                 style={StyleSheet.absoluteFill}
               />
               {countLabel ? (
                 <View
                   testID="room-count"
-                  style={[styles.pill, { backgroundColor: 'rgba(11, 18, 16, 0.72)', borderColor: theme.glassOnDarkBorder }]}
+                  style={[styles.pill, { backgroundColor: theme.scrimPill, borderColor: theme.glassOnDarkBorder }]}
                 >
                   <VisitorIcon name="albums-outline" color={theme.onCharcoal} size={13} />
                   <Text style={[styles.pillLabel, theme.type.label, { color: theme.onCharcoal }]}>
@@ -133,8 +133,8 @@ export function RoomCard({ room, renderOfflineControl, show3d = true }: {
 }
 
 const styles = StyleSheet.create({
-  shell: { borderWidth: 1, borderRadius: 20 },
-  clip: { borderRadius: 19, overflow: 'hidden' },
+  shell: { borderWidth: 1, borderRadius: 4 },
+  clip: { borderRadius: 3, overflow: 'hidden' },
   banner: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden' },
   bannerImage: { width: '100%', height: '100%' },
   pill: {

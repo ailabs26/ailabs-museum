@@ -30,7 +30,7 @@ export function MediaBadge({ kind, label, tone = 'soft' }: {
       accessible
       accessibilityLabel={label}
       style={[styles.pill, {
-        backgroundColor: overlay ? 'rgba(11, 18, 16, 0.72)' : theme.bronzeSoft,
+        backgroundColor: overlay ? theme.scrimPill : theme.bronzeSoft,
         borderColor: overlay ? theme.glassOnDarkBorder : 'transparent',
       }]}
     >

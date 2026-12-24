@@ -12,11 +12,13 @@ import { shareExhibit } from './shareExhibit';
  * Hai nút kính mờ nổi trên ảnh hero của chi tiết hiện vật: Chia sẻ (bảng chia sẻ hệ thống, web thì chép
  * liên kết) và Lưu yêu thích (chỉ hiện khi có `onToggleSave`, rung nhẹ khi bấm). Mỗi nút 48×48dp.
  */
-export function ExhibitHeroActions({ exhibitId, name, saved = false, onToggleSave }: {
+export function ExhibitHeroActions({ exhibitId, name, saved = false, onToggleSave, comparing = false, onToggleCompare }: {
   exhibitId: string;
   name: string;
   saved?: boolean;
   onToggleSave?: () => void;
+  comparing?: boolean;
+  onToggleCompare?: () => void;
 }) {
   const t = useT();
   const toast = useOptionalToast();
@@ -45,6 +47,12 @@ export function ExhibitHeroActions({ exhibitId, name, saved = false, onToggleSav
         disabled={sharing}
         onPress={() => void share()}
       />
+      {onToggleCompare ? (
+        <GlassButton testID="exhibit-compare" icon="git-compare-outline" selected={comparing} onPress={onToggleCompare}
+          label={comparing
+            ? t('ui.compare.remove-aria', 'Bỏ so sánh {name}', { name })
+            : t('ui.collection.compare-aria', 'So sánh {name}', { name })} />
+      ) : null}
       {onToggleSave ? (
         <GlassButton
           testID="exhibit-save"
@@ -83,7 +91,7 @@ function GlassButton({ testID, icon, label, selected, disabled, onPress }: {
       hitSlop={4}
       style={styles.target}
     >
-      <View style={[styles.circle, { backgroundColor: 'rgba(11, 18, 16, 0.56)', borderColor: theme.glassOnDarkBorder }]}>
+      <View style={[styles.circle, { backgroundColor: theme.scrimPill, borderColor: theme.glassOnDarkBorder }]}>
         <VisitorIcon name={icon} color={selected ? theme.champagne : theme.onCharcoal} size={20} />
       </View>
     </Pressable>

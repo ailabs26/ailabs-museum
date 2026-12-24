@@ -204,6 +204,27 @@ describe('ExhibitTransferService (Task 38)', () => {
       assert.equal(exhibits.created.length, 0);
     });
 
+    it('bỏ qua dòng trống tên tiếng Việt ở cả bước kiểm tra và nhập', async () => {
+      const file = csvFile('roomSlug,name_vi,name_en\nphong-gom,Bình,Jar\nphong-gom,,Cup\nphong-gom,"   ",Bowl\nphong-gom');
+      for (const dryRun of [true, false]) {
+        const result = await service.import(file, dryRun, USER);
+        assert.equal(result.rows[0].status, dryRun ? 'valid' : 'created');
+        assert.equal(result.failed, 3);
+        for (const row of result.rows.slice(1)) {
+          assert.equal(row.status, 'error');
+          assert.equal(row.exhibitId, null);
+          assert.deepEqual(row.errors.map((error) => error.field), ['name.vi']);
+        }
+        assert.equal(exhibits.created.length, dryRun ? 0 : 1);
+      }
+    });
+
+    it('JSON thiếu name_vi cũng không được tạo nháp', async () => {
+      const result = await service.import(jsonFile([{ roomSlug: 'phong-gom', name_en: 'Jar' }]), false, USER);
+      assert.equal(result.rows[0].errors[0].field, 'name.vi');
+      assert.equal(exhibits.created.length, 0);
+    });
+
     it('thành công một phần: dòng lỗi được báo theo trường, dòng đúng vẫn được tạo', async () => {
       const result = await service.import(
         csvFile([

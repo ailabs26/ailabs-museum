@@ -1,6 +1,6 @@
 # Ma trận kiểm thử Mobile trên thiết bị thật (#284)
 
-Phạm vi MOB-E14-05. Baseline lập ma trận `dev@9115b00e`. Kết quả phải gắn với build internal dùng để quyết định phát hành. Build ký và cấu hình API staging đang chờ [#268](https://github.com/ailabs26/ailabs-museum/issues/268). Các ô ban đầu ghi `BLOCKED` vì chưa có bằng chứng thiết bị cho build đó.
+Phạm vi MOB-E14-05. Rà soát lại tại `dev@314a4b79` sau [PR #296](https://github.com/ailabs26/ailabs-museum/pull/296) và [PR #335](https://github.com/ailabs26/ailabs-museum/pull/335). **Chưa đủ bằng chứng để nghiệm thu internal release.** Chưa có bản cài kèm SHA và kết quả máy thật cho bốn nhóm A1, A2, I1, I2. Các ô này vẫn là `BLOCKED`.
 
 ## Thiết bị và môi trường cần ghi nhận
 
@@ -12,8 +12,8 @@ Phạm vi MOB-E14-05. Baseline lập ma trận `dev@9115b00e`. Kết quả phả
 | A2 | Android thật, máy đời mới | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công; ưu tiên máy hỗ trợ ARCore | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
 | I1 | iPhone thật, đời cũ còn được hỗ trợ | Chờ thiết bị | Chờ #268 | Auto, ghi tier và hỗ trợ ARKit | VI/EN, sáng/tối, Wi-Fi, offline, kết nối lại |
 | I2 | iPhone thật, đời mới hỗ trợ ARKit | Chờ thiết bị | Chờ #268 | Auto, so sánh tier thủ công | VI/FR, sáng/tối, Wi-Fi, mạng di động, offline |
-| EA | Android emulator | Android API 35, x86_64 | Debug, checkout `7c93fefd` | 2D smoke | Fixture #273 |
-| SI | iOS simulator | iPhone 16 Pro, iOS 18.5 | Debug, checkout `7c93fefd` | 2D smoke | Fixture #273 |
+| EA | Android emulator | Android API 35, x86_64 | Debug, checkout `a4cc762e` | 2D smoke | Fixture #273 |
+| SI | iOS simulator | iPhone 16 Pro, iOS 18.5 | Debug, checkout `a4cc762e` | 2D smoke | Fixture #273 |
 
 ## Kết quả máy thật
 
@@ -40,11 +40,12 @@ Ghi `PASS` khi có bằng chứng chạy đạt, `FAIL` kèm issue và bước t
 
 | Đầu vào | Trạng thái khi lập ma trận | Thứ cần nhập |
 | --- | --- | --- |
-| [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268) | Chờ cấu hình/ký build và API staging | Build ID, profile, SHA và bằng chứng cài/mở theo từng máy. |
-| [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Android emulator và iOS simulator đạt smoke 2D trên cùng SHA (`EA-02` và `SI-01`). | Đang chờ evidence E2E native 3D từ #283 và audio/offline từ E14-03 của TV3. |
-| [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | Chờ retest native | Clip VoiceOver/TalkBack, bảng focus và font scale. |
+| [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268#issuecomment-8020816470) | [PR #290](https://github.com/ailabs26/ailabs-museum/pull/290) bổ sung asset và cấu hình. Chưa có bằng chứng bản cài cho cả hai OS. | TV1 cung cấp build ID, profile, SHA, môi trường API và bằng chứng cài/mở theo từng máy. |
+| [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Android emulator và iOS simulator đạt smoke 2D trên cùng SHA (`EA-03` và `SI-02`). | Đối chiếu riêng kết quả 3D của [PR #404](https://github.com/ailabs26/ailabs-museum/pull/404) và audio/offline từ E14-03 của TV3. |
+| [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | [Báo cáo trợ năng](mobile-visitor-accessibility-audit.md) có kiểm tra giao diện. Chưa có lượt chạy bằng trình đọc màn hình. | TV5 ghi clip VoiceOver/TalkBack, bảng focus, cỡ chữ và kết quả Back theo OS. |
 | [AR #281](https://github.com/ailabs26/ailabs-museum/issues/281) | Issue đã đánh dấu checklist. Chưa có link evidence kèm model, OS, build ID và SHA trong nội dung issue. | Video/log và bản ghi máy chạy để đối chiếu với build đang nghiệm thu. |
-| [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277) | Chờ native build, máy tầm trung và phòng 5 model | Raw log, phép đo trên từng tier, profile và SHA; ghi cả cold/warm cache. |
+| [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277#issuecomment-8020925393) và [tier #280](https://github.com/ailabs26/ailabs-museum/issues/280#issuecomment-7986869619) | Đã có fixture GLB và cấu hình tier. Chưa có số đo trên máy thật cho phòng 5 model. | TV2 và TV4 ghi cold start, FPS, p95 frame time, RAM peak/steady và sau 10 lần vào/ra theo tier, profile, SHA và cache lạnh/ấm. |
+| Audio và offline E14-03 | [PR #315](https://github.com/ailabs26/ailabs-museum/pull/315) và [PR #338](https://github.com/ailabs26/ailabs-museum/pull/338) có sửa luồng phát và tải. Chưa có kết quả restart offline trên máy thật cho build nghiệm thu. | TV3 và TV2 ghi phiên bản dữ liệu, bản thu, trạng thái mạng và kết quả sau khi đóng hẳn rồi mở lại app. |
 
 Lưu một bản ghi cho mỗi lượt chạy có mã như `A1-01`, ngày, người kiểm thử, thông tin thiết bị ở bảng trên, phiên bản bộ dữ liệu, trạng thái mạng, danh sách ca chạy, log/clip và issue lỗi. Khi retest, ghi mã lượt mới và SHA bản sửa cạnh kết quả cũ.
 
@@ -59,6 +60,17 @@ Lưu một bản ghi cho mỗi lượt chạy có mã như `A1-01`, ngày, ngư�
 - HEAD PR #294 `4e56e9a8`, checkout merge `7c93fefd`. Fixture loopback trả HTTP 200 ở cả hai lượt. Build debug QA chạy chế độ 2D với Viro tắt.
 - `EA-02` · Android API 35 x86_64 · **PASS 1/1** trong 30,4 giây. [Job CI và JUnit](https://github.com/ailabs26/ailabs-museum/actions/runs/48838549370/job/150171860519)
 - `SI-01` · iPhone 16 Pro / iOS 18.5 · **PASS 1/1** trong 191,3 giây. Thời lượng bao gồm tạo JS bundle trên Metro và các bước Maestro. [Job CI và JUnit](https://github.com/ailabs26/ailabs-museum/actions/runs/48838549370/job/150171860938)
+
+### EA-03 và SI-02 · Kiểm tra lại luồng 2D ngày 23/12/2026 (UTC)
+
+Đối chiếu `checkout-sha.txt`, thông tin thiết bị, `fixture.log` và `junit.xml` trong hai artifact của [run 51374545825](https://github.com/ailabs26/ailabs-museum/actions/runs/51374545825). HEAD của PR là `526a7e966f8ea94fe168c693400386a495f4c936`. Hai job cùng build checkout `a4cc762ea0012647c2a90f8e749de2955e986554` với 3D và AR tắt.
+
+| Mã | Thiết bị ảo | Visitor tabs and catalogue | Thời gian testcase | Bằng chứng |
+| --- | --- | --- | ---: | --- |
+| EA-03 | Android SDK x86_64, API 35 | PASS 1/1 | 28,060 s | [Job Android](https://github.com/ailabs26/ailabs-museum/actions/runs/51374545825/job/158727923484), artifact `17679319523` |
+| SI-02 | iPhone 16 Pro, iOS 18.5 | PASS 1/1 | 71,994 s | [Job iOS](https://github.com/ailabs26/ailabs-museum/actions/runs/51374545825/job/158727924099), artifact `17682715609` |
+
+Hai lượt đi qua bốn tab, Catalogue và Detail của phòng `smoke-gallery`. API fixture trả 200 cho bản dịch, danh sách và chi tiết phòng. Thời gian trên tính cả thao tác Maestro. Chưa đo cold start, FPS hoặc RAM. Không dùng kết quả này để điền ô A1, A2, I1, I2 hay xác nhận bản internal khác SHA.
 
 ## Điều kiện bàn giao internal release
 

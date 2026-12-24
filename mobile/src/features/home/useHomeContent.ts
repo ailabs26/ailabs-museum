@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { isWaitingForNetwork, useRoomQuery, useRoomsQuery } from '@/features/catalogue/room-queries';
+import type { PublicRoomSummary } from '@/features/scene3d/publicRoomApi';
 import { matchesHomeRoom, selectHomeContent, type HomeSelection } from './homeContent';
 
 export type HomeLoadState = 'loading' | 'offline' | 'error' | 'empty' | 'ready';
 export type HomeContent = HomeSelection & {
+  /** Mọi phòng công khai (`rooms` chỉ là vài phòng giới thiệu). */
+  allRooms?: readonly PublicRoomSummary[];
   roomsState: HomeLoadState;
   featuredState: HomeLoadState;
   retryRooms: () => void;
@@ -40,6 +43,7 @@ export function useHomeContent(): HomeContent {
 
   return {
     ...selection,
+    allRooms: list.data,
     roomsState,
     featuredState,
     retryRooms: () => void list.refetch(),

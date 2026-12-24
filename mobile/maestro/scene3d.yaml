@@ -8,7 +8,7 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
       id: home-heading
     timeout: 180000
 - tapOn:
-    id: tab-rooms
+    id: tab-tour
 - scrollUntilVisible:
     element:
       id: open-3d-smoke-gallery
@@ -141,4 +141,4 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
       - tapOn:
           id: gallery-back
 - assertVisible:
-    id: tab-rooms
+    id: tab-tour

@@ -47,7 +47,7 @@ function MediaFrame({ identity, uri, alt, active, actions }: {
   const scrim = (
     <LinearGradient
       pointerEvents="none"
-      colors={['rgba(11,18,16,0.55)', 'rgba(11,18,16,0)']}
+      colors={['rgba(11,9,7,0.55)', 'rgba(11,9,7,0)']}
       style={styles.topScrim}
     />
   );
@@ -110,7 +110,7 @@ function MediaFrame({ identity, uri, alt, active, actions }: {
               }}
               style={StyleSheet.absoluteFill}
             />
-            <View style={[styles.zoomPill, { backgroundColor: 'rgba(11, 18, 16, 0.72)', borderColor: theme.glassOnDarkBorder }]}>
+            <View style={[styles.zoomPill, { backgroundColor: theme.scrimPill, borderColor: theme.glassOnDarkBorder }]}>
               <VisitorIcon name="expand-outline" color={theme.onCharcoal} size={14} />
               <Text style={[styles.zoomLabel, theme.type.label, { color: theme.onCharcoal }]}>
                 {t('ui.mobile.image.zoom-in', 'Phóng to ảnh')}

@@ -2,67 +2,54 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCatalogueTheme, type CatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { motion, night, shadows } from '@/theme/tokens';
 
-/**
- * Bảng màu riêng của thanh điều hướng "Floating Active Icon".
- * Inactive dùng #6B716F thay cho #858B89 của bản thiết kế để nhãn đạt contrast ≥4.5:1 trên nền trắng.
- */
-export const NAV_PALETTE = {
-  light: { surface: '#FFFFFF', active: '#176B52', activeBg: '#E6F5EE', inactive: '#6B716F' },
-  dark: { surface: '#16221E', active: '#7ED6B2', activeBg: '#1E4335', inactive: '#A3ABA7' },
-} as const;
-
-const CIRCLE = 64;
-const RING = 6;
-/** Phần vòng tròn nhô lên trên mép thanh — container chừa đúng khoảng này để không bị cắt. */
-const CIRCLE_RISE = 30;
-const ICON = 24;
-const ICON_TOP = 8;
-/** Đưa tâm icon (ICON_TOP + ICON/2) lên trùng tâm vòng tròn (CIRCLE/2 - CIRCLE_RISE). */
-const ICON_LIFT = ICON_TOP + ICON / 2 - (CIRCLE / 2 - CIRCLE_RISE);
-const INDICATOR = 24;
-const DURATION = 300;
+const ICON = 22;
+const BAR = '#241C15';
+/** Đệm hai đầu để khoảng lõm của tab đầu và tab cuối không chạm góc thanh. */
+const PAD = 14;
+const CIRCLE = 48;
+const NOTCH = 60;
+/** Bo mềm hai vai của khoảng lõm. */
+const SHOULDER = 8;
+const CUTOUT = NOTCH + SHOULDER * 2;
+/** Tâm khối tròn nằm dưới mép trên của thanh bấy nhiêu. */
+const DROP = 6;
+const ICON_TOP = 12;
+/** Đưa tâm biểu tượng lên trùng tâm khối tròn. */
+const ICON_LIFT = ICON_TOP + ICON / 2 - DROP;
 const EASE = Easing.bezier(0.4, 0, 0.2, 1);
 const NATIVE = Platform.OS !== 'web';
 
+/** Thanh điều hướng nền đêm: khối tròn vàng nổi trong khoảng lõm, trượt tới tab đang mở và nâng biểu tượng lên theo. */
 export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const theme = useCatalogueTheme();
-  const colors = NAV_PALETTE[theme.scheme];
+  const page = useCatalogueTheme().background;
   const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
   const pos = useRef(new Animated.Value(state.index)).current;
-  const scale = useRef(new Animated.Value(1)).current;
   const focusedOptions = descriptors[state.routes[state.index]?.key ?? '']?.options;
   const keyboardOpen = useKeyboardVisible(Boolean(focusedOptions?.tabBarHideOnKeyboard));
 
   useEffect(() => {
     if (reduced) {
       pos.setValue(state.index);
-      scale.setValue(1);
       return;
     }
-    const move = Animated.parallel([
-      Animated.timing(pos, { toValue: state.index, duration: DURATION, easing: EASE, useNativeDriver: NATIVE }),
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 0.88, duration: DURATION * 0.4, easing: EASE, useNativeDriver: NATIVE }),
-        Animated.timing(scale, { toValue: 1, duration: DURATION * 0.6, easing: EASE, useNativeDriver: NATIVE }),
-      ]),
-    ]);
+    const move = Animated.timing(pos, {
+      toValue: state.index, duration: motion.base, easing: EASE, useNativeDriver: NATIVE,
+    });
     move.start();
     return () => move.stop();
-  }, [state.index, reduced, pos, scale]);
+  }, [state.index, reduced, pos]);
 
   if (keyboardOpen) return null;
 
-  const count = state.routes.length;
-  const tabWidth = count > 0 ? width / count : 0;
-  const slide = (size: number) => pos.interpolate({
-    inputRange: [0, Math.max(count - 1, 1)],
-    outputRange: [tabWidth / 2 - size / 2, Math.max(count - 1, 1) * tabWidth + tabWidth / 2 - size / 2],
-  });
+  const tabWidth = state.routes.length > 0 ? Math.max(width - PAD * 2, 0) / state.routes.length : 0;
+  const last = Math.max(state.routes.length - 1, 1);
+  const inset = PAD + (tabWidth - CUTOUT) / 2;
 
   return (
     <View style={[styles.container, { paddingBottom: Math.max(bottom, 10) }]}>
@@ -70,31 +57,27 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
         testID="floating-tab-bar"
         accessibilityRole="tablist"
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={[styles.bar, theme.cardShadow, { backgroundColor: colors.surface }]}
+        style={[styles.bar, shadows.floating]}
       >
         {width > 0 ? (
-          <>
-            <Animated.View
-              testID="tab-floating-circle"
-              pointerEvents="none"
-              style={[styles.circle, theme.cardShadow, {
-                backgroundColor: colors.activeBg,
-                borderColor: colors.surface,
-                transform: [{ translateX: slide(CIRCLE) }, { scale }],
-              }]}
-            />
-            <Animated.View
-              testID="tab-indicator"
-              pointerEvents="none"
-              style={[styles.indicator, { backgroundColor: colors.active, transform: [{ translateX: slide(INDICATOR) }] }]}
-            />
-          </>
+          <Animated.View
+            testID="tab-indicator"
+            pointerEvents="none"
+            style={[styles.indicator, {
+              transform: [{ translateX: pos.interpolate({ inputRange: [0, last], outputRange: [inset, last * tabWidth + inset] }) }],
+            }]}
+          >
+            <View style={[styles.shoulder, { backgroundColor: page }]}><View style={[styles.shoulderFill, styles.shoulderLeft]} /></View>
+            <View testID="tab-notch" style={[styles.notch, { backgroundColor: page }]} />
+            <View style={[styles.shoulder, { backgroundColor: page }]}><View style={[styles.shoulderFill, styles.shoulderRight]} /></View>
+            <View style={[styles.seam, { backgroundColor: page }]} />
+            <View testID="tab-circle" style={styles.circle} />
+          </Animated.View>
         ) : null}
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key]!;
           const focused = index === state.index;
           const label = options.title ?? route.name;
-          const color = focused ? colors.active : colors.inactive;
           return (
             <TabItem
               key={route.key}
@@ -102,10 +85,8 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               label={label}
               accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
               focused={focused}
-              color={color}
               reduced={reduced}
-              theme={theme}
-              icon={options.tabBarIcon?.({ focused, color, size: ICON })}
+              icon={options.tabBarIcon?.({ focused, color: focused ? night.bg : night.muted, size: ICON })}
               onPress={() => {
                 const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
@@ -119,18 +100,17 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   );
 }
 
-function TabItem({ testID, label, accessibilityLabel, focused, color, reduced, theme, icon, onPress, onLongPress }: {
+function TabItem({ testID, label, accessibilityLabel, focused, reduced, icon, onPress, onLongPress }: {
   testID?: string;
   label: string;
   accessibilityLabel: string;
   focused: boolean;
-  color: string;
   reduced: boolean;
-  theme: CatalogueTheme;
   icon: ReactNode;
   onPress: () => void;
   onLongPress: () => void;
 }) {
+  const theme = useCatalogueTheme();
   const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
 
   useEffect(() => {
@@ -138,13 +118,10 @@ function TabItem({ testID, label, accessibilityLabel, focused, color, reduced, t
       lift.setValue(focused ? 1 : 0);
       return;
     }
-    const move = Animated.timing(lift, { toValue: focused ? 1 : 0, duration: DURATION, easing: EASE, useNativeDriver: NATIVE });
+    const move = Animated.timing(lift, { toValue: focused ? 1 : 0, duration: motion.base, easing: EASE, useNativeDriver: NATIVE });
     move.start();
     return () => move.stop();
   }, [focused, reduced, lift]);
-
-  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -ICON_LIFT] });
-  const iconScale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.17] });
 
   return (
     <Pressable
@@ -156,14 +133,15 @@ function TabItem({ testID, label, accessibilityLabel, focused, color, reduced, t
       onLongPress={onLongPress}
       style={styles.item}
     >
-      <Animated.View testID={testID ? `${testID}-icon` : undefined} style={{ transform: [{ translateY }, { scale: iconScale }] }}>
+      <Animated.View style={{ transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -ICON_LIFT] }) }] }}>
         {icon}
       </Animated.View>
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        style={[focused ? theme.type.bold : theme.type.medium, styles.label, { color }]}
+        maxFontSizeMultiplier={1.4}
+        style={[focused ? theme.type.bold : theme.type.medium, styles.label, { color: focused ? night.gold : night.muted }]}
       >
         {label}
       </Text>
@@ -189,26 +167,26 @@ function useKeyboardVisible(enabled: boolean) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: CIRCLE_RISE + 4, paddingHorizontal: 12 },
-  bar: { flexDirection: 'row', borderRadius: 24 },
-  circle: {
-    position: 'absolute',
-    top: -CIRCLE_RISE,
-    left: 0,
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
-    borderWidth: RING,
+  // Chừa đúng phần khối tròn nhô lên trên mép thanh.
+  container: { paddingTop: CIRCLE / 2 - DROP + 4, paddingHorizontal: 12 },
+  bar: {
+    flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: PAD,
+    borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+    backgroundColor: BAR,
   },
-  indicator: { position: 'absolute', bottom: 6, left: 0, width: INDICATOR, height: 3, borderRadius: 2 },
-  item: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: 'center',
-    paddingTop: ICON_TOP,
-    paddingBottom: 14,
-    paddingHorizontal: 2,
-    gap: 6,
+  indicator: { position: 'absolute', top: 0, left: 0, width: CUTOUT, flexDirection: 'row' },
+  shoulder: { width: SHOULDER, height: SHOULDER },
+  // Lấn ra ngoài 1px để màu nền trang không lộ thành vệt ở mép.
+  shoulderFill: { flex: 1, marginBottom: -1, backgroundColor: BAR },
+  shoulderLeft: { marginLeft: -1, borderTopRightRadius: SHOULDER },
+  shoulderRight: { marginRight: -1, borderTopLeftRadius: SHOULDER },
+  notch: {
+    width: NOTCH, height: NOTCH / 2 + DROP,
+    borderBottomLeftRadius: NOTCH / 2, borderBottomRightRadius: NOTCH / 2,
   },
-  label: { fontSize: 11.5, letterSpacing: 0.2, textAlign: 'center', alignSelf: 'stretch' },
+  /** Che kẽ hở dưới 1px giữa vai và khoảng lõm khi vị trí rơi vào giữa hai điểm ảnh. */
+  seam: { position: 'absolute', top: -1, left: SHOULDER - 1, right: SHOULDER - 1, height: SHOULDER / 2 + 1 },
+  circle: { position: 'absolute', top: DROP - CIRCLE / 2, left: (CUTOUT - CIRCLE) / 2, width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, backgroundColor: night.gold },
+  item: { flex: 1, minHeight: 62, alignItems: 'center', paddingTop: ICON_TOP, paddingBottom: 8, paddingHorizontal: 2, gap: 6 },
+  label: { fontSize: 11, lineHeight: 15, textAlign: 'center', alignSelf: 'stretch' },
 });

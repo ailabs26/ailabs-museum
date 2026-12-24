@@ -33,7 +33,7 @@ export function MuseumRoomShell3D({
   const enableShadows = quality.enableShadows;
   return (
     <group name="museum-room-shell">
-      <color attach="background" args={['#14181D']} />
+      <color attach="background" args={['#0B0907']} />
       <ambientLight color="#f4f1e8" intensity={quality.enableSecondaryLights ? 0.45 : 0.65} />
       <hemisphereLight args={['#f6efe2', '#7d7362', 0.65]} />
       <directionalLight
@@ -132,7 +132,7 @@ export function GalleryPedestal3D({
           <boxGeometry args={[1.09, 0.04, 1.09]} />
         )}
         <meshStandardMaterial
-          color={isSelected ? '#D4AF37' : '#8C7355'}
+          color={isSelected ? '#E6B56F' : '#8C7355'}
           roughness={0.45}
           metalness={0.35}
         />
@@ -142,7 +142,7 @@ export function GalleryPedestal3D({
       {isSelected ? (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} raycast={() => {}}>
           <ringGeometry args={[isHero ? 1.3 : 0.84, isHero ? 1.48 : 0.96, segments]} />
-          <meshBasicMaterial color="#0D9488" transparent opacity={0.8} depthWrite={false} />
+          <meshBasicMaterial color="#E6B56F" transparent opacity={0.8} depthWrite={false} />
         </mesh>
       ) : null}
     </group>
@@ -178,7 +178,7 @@ export function ExhibitPlaceholder3D({
         color={color}
         roughness={0.38}
         metalness={0.22}
-        emissive={isSelected ? '#0F766E' : '#000000'}
+        emissive={isSelected ? '#6B4A1E' : '#000000'}
         emissiveIntensity={isSelected ? 0.3 : 0}
       />
     </mesh>

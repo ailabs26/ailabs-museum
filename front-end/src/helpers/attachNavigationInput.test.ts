@@ -17,7 +17,7 @@ function setup() {
   const doc = Object.assign(new TrackedTarget(), { defaultView: view, activeElement: null as unknown, hidden: false });
   const capture = new Set<number>();
   const canvas = Object.assign(new TrackedTarget(), {
-    ownerDocument: doc, tabIndex: -1, style: { touchAction: '' },
+    ownerDocument: doc, closest: () => null, tabIndex: -1, style: { touchAction: '' },
     setAttribute: vi.fn(), focus: () => { doc.activeElement = canvas; },
     setPointerCapture: (id: number) => capture.add(id), hasPointerCapture: (id: number) => capture.has(id),
     releasePointerCapture: (id: number) => capture.delete(id),
