@@ -4,7 +4,7 @@ import { EDITORIAL_FONT_ASSETS, useEditorialFonts } from './editorialFonts';
 
 it('loads only the editorial weights used by the type roles', () => {
   expect(Object.keys(EDITORIAL_FONT_ASSETS).sort()).toEqual([
-    'Newsreader_400Regular', 'Newsreader_500Medium', 'Newsreader_600SemiBold',
+    'Newsreader_400Regular', 'Newsreader_500Medium', 'Newsreader_500Medium_Italic', 'Newsreader_600SemiBold',
     'PlusJakartaSans_400Regular', 'PlusJakartaSans_500Medium', 'PlusJakartaSans_600SemiBold', 'PlusJakartaSans_700Bold',
   ]);
 });

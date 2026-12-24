@@ -1,50 +1,36 @@
-import { buildTheme, palette } from './tokens';
+import { contrast } from './contrast';
+import { buildTheme, museumColors, night, type SurfaceTone } from './tokens';
 
-function luminance(hex: string) {
-  function channel(start: number) {
-    const srgb = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-  }
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
+const tones: SurfaceTone[] = ['light', 'dark', 'vitrine'];
 
 describe('buildTheme', () => {
-  it('trả theme light mặc định khi scheme null/undefined', () => {
-    expect(buildTheme(null).scheme).toBe('light');
+  it('mặc định light, và vùng tủ kính luôn là scheme tối', () => {
+    expect(buildTheme(null).tone).toBe('light');
     expect(buildTheme(undefined).scheme).toBe('light');
-    expect(buildTheme('light').colors.primary).toBe(palette.emerald);
+    expect(buildTheme('dark').colors.background).toBe('#0E0D0B');
+    expect(buildTheme('vitrine')).toMatchObject({ scheme: 'dark', tone: 'vitrine' });
+    expect(buildTheme('vitrine').colors.primary).toBe(night.gold);
   });
 
-  it('trả theme dark khi scheme = dark với nền tối và primary sáng hơn', () => {
-    const dark = buildTheme('dark');
-    expect(dark.scheme).toBe('dark');
-    expect(dark.colors.background).toBe(palette.obsidian);
-    expect(dark.colors.primary).toBe(palette.emeraldLight);
-  });
-
-  it('giữ nguyên thang spacing/radius giữa hai scheme', () => {
+  it('giữ chung thang spacing và góc gần vuông giữa các tông', () => {
     expect(buildTheme('light').spacing).toEqual(buildTheme('dark').spacing);
-    expect(buildTheme('light').radius.pill).toBe(999);
-    expect(buildTheme('light').radius).toMatchObject({ md: 12, lg: 16, xl: 20 });
-    expect(buildTheme('dark').shadows.card.shadowRadius).toBe(16);
+    expect(buildTheme('light').radius).toMatchObject({ md: 4, lg: 4, pill: 999 });
+  });
+});
+
+describe.each(tones)('tương phản bảng màu %s', (tone) => {
+  const colors = museumColors[tone];
+  const surfaces = [colors.background, colors.paper, colors.surfaceElevated, colors.sand];
+
+  it.each(['ink', 'muted', 'accent', 'bronzeText', 'error'] as const)('%s đọc được trên mọi nền (≥ 4.5:1)', (role) => {
+    for (const surface of surfaces) expect(contrast(colors[role], surface)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['light', 'dark'] as const)('giữ chữ thường và chữ phụ đọc được trên nền theme %s', (scheme) => {
-    const { text, textMuted, background, surface, danger } = buildTheme(scheme).colors;
-    const ratio = (a: string, b: string) => {
-      const levels = [luminance(a), luminance(b)];
-      return (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
-    };
-    for (const bg of [background, surface]) {
-      expect(ratio(text, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(textMuted, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(danger, bg)).toBeGreaterThanOrEqual(4.5);
+  it('chữ trên nút chính ≥ 4.5:1; viền ô nhập và focus ≥ 3:1', () => {
+    expect(contrast(colors.onAction, colors.action)).toBeGreaterThanOrEqual(4.5);
+    for (const surface of surfaces) {
+      expect(contrast(colors.controlBorder, surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(colors.focus, surface)).toBeGreaterThanOrEqual(3);
     }
-  });
-
-  it.each(['light', 'dark'] as const)('giữ độ tương phản chữ nút primary ở theme %s đạt 4.5:1', (scheme) => {
-    const { primary, primaryText } = buildTheme(scheme).colors;
-    const levels = [luminance(primary), luminance(primaryText)];
-    expect((Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });
