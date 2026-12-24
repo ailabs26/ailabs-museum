@@ -4,13 +4,14 @@ import { Animated, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { motion, night } from '@/theme/tokens';
+import { motion, night, shadows } from '@/theme/tokens';
 
 const ICON = 22;
-const INDICATOR = 28;
+/** Khoảng hở giữa viên thuốc vàng và mép thanh. */
+const PAD = 5;
 const NATIVE = Platform.OS !== 'web';
 
-/** Thanh điều hướng phẳng, luôn nền đêm ở cả hai chế độ; một vạch vàng trượt trên mép báo tab đang mở. */
+/** Thanh điều hướng nổi bo tròn, luôn nền đêm; viên thuốc vàng trượt tới sau biểu tượng và nhãn của tab đang mở. */
 export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
@@ -33,24 +34,24 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
   if (keyboardOpen) return null;
 
-  const tabWidth = state.routes.length > 0 ? width / state.routes.length : 0;
+  const tabWidth = state.routes.length > 0 ? Math.max(width - PAD * 2, 0) / state.routes.length : 0;
   const last = Math.max(state.routes.length - 1, 1);
-  const inset = (tabWidth - INDICATOR) / 2;
 
   return (
-    <View style={[styles.container, { paddingBottom: Math.max(bottom, 6) }]}>
+    <View style={[styles.container, { paddingBottom: Math.max(bottom, 10) }]}>
       <View
         testID="floating-tab-bar"
         accessibilityRole="tablist"
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={styles.bar}
+        style={[styles.bar, shadows.floating]}
       >
         {width > 0 ? (
           <Animated.View
             testID="tab-indicator"
             pointerEvents="none"
             style={[styles.indicator, {
-              transform: [{ translateX: pos.interpolate({ inputRange: [0, last], outputRange: [inset, last * tabWidth + inset] }) }],
+              width: tabWidth,
+              transform: [{ translateX: pos.interpolate({ inputRange: [0, last], outputRange: [0, last * tabWidth] }) }],
             }]}
           />
         ) : null}
@@ -58,7 +59,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
           const { options } = descriptors[route.key]!;
           const focused = index === state.index;
           const label = options.title ?? route.name;
-          const color = focused ? night.gold : night.muted;
+          const color = focused ? night.bg : night.muted;
           return (
             <TabItem
               key={route.key}
@@ -134,9 +135,12 @@ function useKeyboardVisible(enabled: boolean) {
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: night.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: night.lineStrong },
-  bar: { flexDirection: 'row', width: '100%', maxWidth: 640, alignSelf: 'center' },
-  indicator: { position: 'absolute', top: 0, left: 0, width: INDICATOR, height: 2, backgroundColor: night.gold },
-  item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 2, gap: 4 },
-  label: { fontSize: 11, lineHeight: 15, letterSpacing: 0.2, textAlign: 'center', alignSelf: 'stretch' },
+  container: { paddingTop: 8, paddingHorizontal: 12 },
+  bar: {
+    flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', padding: PAD, borderRadius: 999,
+    borderWidth: 1, borderColor: night.lineStrong, backgroundColor: night.surface,
+  },
+  indicator: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 999, backgroundColor: night.gold },
+  item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 3, gap: 3 },
+  label: { fontSize: 11, lineHeight: 15, textAlign: 'center', alignSelf: 'stretch' },
 });

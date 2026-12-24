@@ -51,20 +51,20 @@ it('renders five evenly spread tabs with the selected state on the focused route
   tabs.forEach((tab) => expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ flex: 1, minHeight: 56 }));
 });
 
-it('marks the active tab in gold and keeps labels on one line', () => {
+it('uses dark text on the gold pill and keeps labels on one line', () => {
   render(<FloatingTabBar {...props(1).value} />);
   const label = screen.getByText('Bộ sưu tập');
-  expect(StyleSheet.flatten(label.props.style).color).toBe(night.gold);
+  expect(StyleSheet.flatten(label.props.style).color).toBe(night.bg);
   expect(StyleSheet.flatten(screen.getByText('Của tôi').props.style).color).toBe(night.muted);
   expect(label.props.numberOfLines).toBe(1);
   expect(label.props.adjustsFontSizeToFit).toBe(true);
 });
 
-it('draws the gold indicator once the bar width is known', () => {
+it('slides a gold pill as wide as one tab once the bar width is known', () => {
   render(<FloatingTabBar {...props(0).value} />);
   expect(screen.queryByTestId('tab-indicator')).toBeNull();
   layout();
-  expect(StyleSheet.flatten(screen.getByTestId('tab-indicator').props.style).backgroundColor).toBe(night.gold);
+  expect(StyleSheet.flatten(screen.getByTestId('tab-indicator').props.style)).toMatchObject({ backgroundColor: night.gold, width: 65, borderRadius: 999 });
 });
 
 it('navigates to an unfocused tab after emitting tabPress', () => {
@@ -109,5 +109,5 @@ it('hides itself while the keyboard is open when the focused screen asks for it'
 
 it('keeps every label colour at WCAG AA contrast on the night bar', () => {
   expect(contrast(night.gold, night.bg)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(night.muted, night.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(night.muted, night.surface)).toBeGreaterThanOrEqual(4.5);
 });
