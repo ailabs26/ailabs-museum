@@ -536,6 +536,7 @@ function GalleryRoomContent({
           </Text>
         </Pressable>
         <Pressable
+          testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
           accessibilityRole="button"
           accessibilityLabel={
             viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
@@ -572,7 +573,7 @@ function GalleryRoomContent({
       <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
         {t('ui.mobile.room.selected', 'Đang chọn')}
       </Text>
-      <Text numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
+      <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
         {selectedDisplay.title}
       </Text>
       <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
@@ -584,7 +585,7 @@ function GalleryRoomContent({
 
   if (viewMode === '3d') {
     return (
-      <View style={styles.stage}>
+      <View style={styles.stage} testID={reducedMotion ? 'gallery-motion-reduced' : 'gallery-motion-full'}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
             <Canvas
@@ -652,6 +653,7 @@ function GalleryRoomContent({
                 Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
               </Text>
               <Pressable
+                testID="gallery-glb-fallback"
                 accessibilityRole="button"
                 accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
                 onPress={switchTo2D}
@@ -713,6 +715,7 @@ function GalleryRoomContent({
           return (
             <View key={item.id} style={styles.listItem}>
               <Pressable
+                testID={`gallery-exhibit-${item.id}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => handleSelectById(item.id)}
@@ -742,6 +745,7 @@ function GalleryRoomContent({
                 return (
                   <Pressable
                     key={hotspot.id}
+                    testID={`gallery-hotspot-${hotspot.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
                     accessibilityState={{ selected }}
