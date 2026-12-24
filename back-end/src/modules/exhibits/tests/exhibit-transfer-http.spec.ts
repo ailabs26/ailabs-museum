@@ -160,13 +160,14 @@ describe('Xuất/nhập hiện vật qua HTTP (Task 38)', () => {
   });
 
   describe('POST /admin/exhibits/import', () => {
-    const csv = 'roomSlug,name_vi\nphong-gom,A\nphong-khong-co,B\nphong-gom,C';
+    const csv = 'roomSlug,name_vi\nphong-gom,A\nphong-gom,\nphong-khong-co,B\nphong-gom,C';
 
     it('dryRun=true → 200 kết quả từng dòng, không tạo, không ghi audit', async () => {
       const res = await importCsv(csv, '?dryRun=true');
       assert.equal(res.status, 200, JSON.stringify(res.body));
       assert.equal(res.body.success, true);
-      assert.deepEqual(res.body.data.rows.map((r: { status: string }) => r.status), ['valid', 'error', 'valid']);
+      assert.deepEqual(res.body.data.rows.map((r: { status: string }) => r.status), ['valid', 'error', 'error', 'valid']);
+      assert.equal(res.body.data.rows[1].errors[0].field, 'name.vi');
       assert.equal(exhibits.created, 0);
       assert.deepEqual(audit.entries, []);
     });
@@ -175,7 +176,9 @@ describe('Xuất/nhập hiện vật qua HTTP (Task 38)', () => {
       const res = await importCsv(csv);
       assert.equal(res.status, 200, JSON.stringify(res.body));
       assert.equal(res.body.data.created, 2);
-      assert.equal(res.body.data.failed, 1);
+      assert.equal(res.body.data.failed, 2);
+      assert.equal(res.body.data.rows[1].exhibitId, null);
+      assert.equal(audit.entries.length, 2);
       assert.deepEqual(audit.entries.map((e) => [e.action, e.resourceType, e.resourceId, e.actorId]), res.body.data.ids.map((id: string) => ['exhibit.import', 'exhibit', id, EDITOR.id]));
     });
 
