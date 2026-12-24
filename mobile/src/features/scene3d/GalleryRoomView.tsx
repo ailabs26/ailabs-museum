@@ -35,6 +35,7 @@ import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
+import { RoomNavigatorSheet } from './RoomNavigatorSheet';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -78,6 +79,9 @@ export interface GalleryRoomViewProps {
   onOpenDetail?: (exhibit: MuseumDisplay) => void;
   /** Màn chiếm trọn màn hình (ẩn header Stack): hiện nút Quay lại trên thanh kính. */
   onBack?: () => void;
+  /** Các phòng khác để đổi ngay trong màn 3D. */
+  rooms?: readonly { slug: string; name: string }[];
+  onSwitchRoom?: (slug: string) => void;
 }
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -157,6 +161,8 @@ function GalleryRoomContent({
   onOpenAr,
   onOpenDetail,
   onBack,
+  rooms,
+  onSwitchRoom,
 }: GalleryRoomViewProps) {
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
@@ -170,6 +176,7 @@ function GalleryRoomContent({
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (initialExhibitId === null) return null;
@@ -371,6 +378,14 @@ function GalleryRoomContent({
     }
   };
 
+  // Chọn từ sơ đồ hoặc ô tìm: chọn hiện vật rồi đưa camera tới gần.
+  const handleNavigateTo = (exhibitId: string) => {
+    const exhibit = displays.find((item) => item.id === exhibitId);
+    if (!exhibit) return;
+    handleSelectById(exhibitId);
+    if (sceneActive && viewMode === '3d') setFocusIntent({ exhibit, displays, issuedAt: Date.now() });
+  };
+
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId) => {
     const display = displays.find((item) => item.id === exhibitId);
     if (!roomId || !display) {
@@ -522,6 +537,15 @@ function GalleryRoomContent({
       </View>
       <View style={styles.headerActions}>
         <Pressable
+          testID="gallery-navigator"
+          accessibilityRole="button"
+          accessibilityLabel={t('ui.minimap.caption', 'Sơ đồ phòng')}
+          onPress={() => setNavigatorOpen(true)}
+          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
+        >
+          <VisitorIcon name="map-outline" color={catalogue.ink} size={20} />
+        </Pressable>
+        <Pressable
           testID="gallery-quality-toggle"
           accessibilityRole="button"
           accessibilityLabel={t('ui.mobile.room.quality-label', 'Đổi chất lượng 3D, hiện tại {quality}', { quality: qualityName })}
@@ -546,6 +570,11 @@ function GalleryRoomContent({
         </Pressable>
       </View>
     </View>
+  );
+
+  const navigator = (
+    <RoomNavigatorSheet visible={navigatorOpen} onClose={() => setNavigatorOpen(false)} displays={displays}
+      selectedId={selectedId} onSelect={handleNavigateTo} rooms={rooms} currentSlug={roomSlug} onSwitchRoom={onSwitchRoom} />
   );
 
   const selectionPanel = selectedDisplay && story ? (
@@ -681,6 +710,7 @@ function GalleryRoomContent({
             {selectionPanel}
           </ScrollView>
         </View>
+        {navigator}
       </View>
     );
   }
@@ -758,6 +788,7 @@ function GalleryRoomContent({
         })}
       </ScrollView>
       {selectionPanel}
+      {navigator}
     </View>
   );
 }

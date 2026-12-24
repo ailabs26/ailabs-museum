@@ -35,6 +35,7 @@ const viewport = { width: 390, height: 700 };
 type FrameCallback = (state: unknown, delta: number) => void;
 let mockCameraFrame: FrameCallback | null = null;
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-three/fiber/native', () => {
   const React = require('react');
   const { View } = require('react-native');
