@@ -53,7 +53,7 @@ const adminDeleteBlock = (user: UserRow) =>
   user.roles.includes('admin') ? 'Không thể xóa tài khoản Admin. Hãy bỏ vai trò Admin trước.' : null;
 
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiException ? error.message : fallback;
+  return error instanceof ApiException ? error.detailMessage : fallback;
 }
 
 export function UsersPage() {
