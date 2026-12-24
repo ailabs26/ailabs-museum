@@ -11,6 +11,9 @@ import { useI18n } from '@/core/i18n/I18nProvider';
 import { CatalogueFeedback } from '@/features/catalogue/CatalogueFeedback';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { isWaitingForNetwork } from '@/features/catalogue/room-queries';
+import { AssistantButton } from '@/features/ai/AssistantButton';
+import { ReadingControls } from '@/features/reading/ReadingControls';
+import { useReading } from '@/features/reading/readingStore';
 import { PostComments } from './PostComments';
 import { PostContent } from './PostContent';
 import { usePostMeta } from './PostCards';
@@ -50,6 +53,7 @@ function Article({ post }: { post: Post }) {
   const theme = useCatalogueTheme();
   const toast = useOptionalToast();
   const { width } = useWindowDimensions();
+  const reading = useReading();
   const like = useLikePost(post.slug);
   const meta = usePostMeta(post);
   const scroll = useRef<ScrollView>(null);
@@ -84,7 +88,9 @@ function Article({ post }: { post: Post }) {
               </Text>
             ) : null}
           </View>
-          <PostContent doc={post.content} />
+          <ReadingControls />
+          <PostContent doc={post.content} scale={reading.enabled ? 1.08 * reading.fontScale : 1} />
+          <AssistantButton scope={{ type: 'post', id: post.slug }} />
           <View accessibilityLabel={t('ui.posts.actions', 'Tương tác với bài viết')} style={[styles.actions, { borderColor: theme.hairline }]}>
             <Pressable testID="post-like" accessibilityRole="button" accessibilityState={{ selected: post.liked, disabled: like.isPending }}
               accessibilityLabel={`${post.liked ? t('ui.posts.liked', 'Đã tim') : t('ui.posts.like', 'Tim bài này')} · ${formatNumber(post.likeCount, locale)}`}
