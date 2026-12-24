@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { MiniAudioBar } from '@/features/audio/MiniAudioBar';
+import { CompareTray } from '@/features/compare/CompareTray';
 import { FloatingTabBar } from '@/features/navigation/FloatingTabBar';
 import { night } from '@/theme/tokens';
 
@@ -39,6 +40,7 @@ export default function TabsLayout() {
       // Thanh nghe thuyết minh nổi ngay trên tab bar khi khách đang nghe dở.
       tabBar={(props) => (
         <View style={{ backgroundColor: night.bg }}>
+          <CompareTray />
           <MiniAudioBar />
           <FloatingTabBar {...props} />
         </View>
