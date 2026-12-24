@@ -121,6 +121,26 @@ describe('AllExceptionsFilter', () => {
   });
 });
 
+describe('AllExceptionsFilter — lỗi 4xx của Express (issue #376)', () => {
+  it('lỗi http-errors 413 (body quá lớn) → 413 kèm thông báo tiếng Việt', () => {
+    const tooLarge = Object.assign(new Error('request entity too large'), { status: 413, statusCode: 413, expose: true, type: 'entity.too.large' });
+    const captured = filterResult(tooLarge);
+    assert.equal(captured.status, 413);
+    assert.deepEqual(captured.body, { success: false, data: null, message: 'Nội dung gửi lên quá lớn' });
+  });
+
+  it('lỗi 4xx khác không có thông báo riêng → câu chung, không lộ câu tiếng Anh', () => {
+    const captured = filterResult(Object.assign(new Error('Payment Required'), { status: 402, expose: true }));
+    assert.equal(captured.status, 402);
+    assert.equal((captured.body as { message: string }).message, 'Yêu cầu không hợp lệ');
+  });
+
+  it('Error có status nhưng không đánh dấu expose, hoặc status 5xx → vẫn 500', () => {
+    assert.equal(filterResult(Object.assign(new Error('x'), { status: 413 })).status, 500);
+    assert.equal(filterResult(Object.assign(new Error('x'), { status: 503, expose: true })).status, 500);
+  });
+});
+
 describe('Exceptions', () => {
   it('BusinessException mặc định 409, cho phép đổi status', () => {
     assert.equal(new BusinessException('x').getStatus(), 409);
