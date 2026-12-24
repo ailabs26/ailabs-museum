@@ -12,7 +12,7 @@
   - Khi `DATABASE_SSL === 'true'` và có `DATABASE_SSL_CA`: đọc tệp chứng chỉ CA để xác thực chứng chỉ server (khuyến nghị cho Supabase).
   - Khi `DATABASE_SSL === 'true'` và không có `DATABASE_SSL_CA`: bật mã hóa với `rejectUnauthorized: false` (chỉ dùng tạm thời).
 
-## 2. Danh mục 18 Entity đã đăng ký trong `dataSource`
+## 2. Danh mục 28 Entity đã đăng ký trong `dataSource`
 
 | # | Entity | Bảng PostgreSQL | Module sở hữu |
 |---|---|---|---|
@@ -34,10 +34,20 @@
 | 16 | `Translation` | `translations` | `translations` |
 | 17 | `PartnerApiKey` | `partner_api_keys` | `partner-api-keys` |
 | 18 | `Notification` | `notifications` | `notifications` |
+| 19 | `Post` | `posts` | `posts` |
+| 20 | `PostMedia` | `post_media` | `posts` |
+| 21 | `PostLike` | `post_likes` | `posts` |
+| 22 | `PostComment` | `post_comments` | `posts` |
+| 23 | `NewsletterSubscriber` | `newsletter_subscribers` | `newsletter` |
+| 24 | `NewsletterAnnouncedExhibit` | `newsletter_announced_exhibits` | `newsletter` |
+| 25 | `AiProvider` | `ai_providers` | `ai-assistant` |
+| 26 | `AiSettings` | `ai_settings` | `ai-assistant` |
+| 27 | `AiContentChunk` | `ai_content_chunks` | `ai-assistant` |
+| 28 | `AiQuestion` | `ai_questions` | `ai-assistant` |
 
-## 3. Lịch sử 17 Migration (`src/database/migrations/`)
+## 3. Lịch sử 22 Migration (`src/database/migrations/`)
 
-Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file migration**:
+Toàn bộ lược đồ hiện tại được dựng tuần tự qua **22 file migration**:
 
 | # | Timestamp & Tên migration | Thay đổi chính |
 |---|---|---|
@@ -58,6 +68,15 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file 
 | 15 | `1794100000000-AddAuditLogListIndexes` | Thêm 3 index danh sách cho `audit_logs`: `(occurred_at, id)`, partial `(actor_id, occurred_at, id) WHERE actor_id IS NOT NULL`, và `(action, occurred_at, id)` |
 | 16 | `1794200000000-AddAdminListIndexes` | Thêm 3 partial index cho danh sách CMS: `IDX_media_library_created` (`is_deleted = false`), `IDX_media_trash_deleted` (`is_deleted = true`), `IDX_exhibit_revisions_review_queue` (`state = 'in_review'`) |
 | 17 | `1794300000000-AddMediaImageVariants` | Thêm cột `width`, `height`, `variants` (`jsonb DEFAULT '{}'`) và ràng buộc `CHK_media_dimensions` cho bảng `media` để lưu ảnh thu nhỏ WebP |
+| 18 | `1794400000000-AddExhibitPublicSearchText` | Thêm cột generated `public_search_text` trên `exhibit_revisions` và index GIN trigram partial `IDX_exhibit_revisions_public_search_trgm` (`state = 'approved'`) cho tìm kiếm công khai |
+| 19 | `1794500000000-AddHotspotsRevisionIndex` | Thêm `IDX_hotspots_revision_order (revision_id, display_order)` |
+| 20 | `1794600000000-CreatePosts` | Tạo `posts`, `post_media`, `post_likes`, `post_comments`; thêm 8 quyền `post:*`, `comment:moderate` và gán cho 3 vai trò mặc định |
+| 21 | `1794700000000-CreateNewsletter` | Tạo `newsletter_subscribers`, `newsletter_announced_exhibits`; đánh dấu sẵn mọi hiện vật đang công khai là đã thông báo |
+| 22 | `1794800000000-CreateAiAssistant` | Tạo `ai_providers`, `ai_settings`, `ai_content_chunks`, `ai_questions` |
+
+> **Migration 18 ghi lại toàn bộ bảng `exhibit_revisions` và khóa ghi trong lúc chạy.** Nên chạy ngoài giờ biên tập.
+>
+> Migration 20 tự gán quyền cho `admin`, `moderator`, `editor`; vai trò tự tạo thì admin phải tự cấp. Các tính năng mới có thêm chuỗi giao diện, nên deploy bằng `npm run db:deploy` để nạp luôn bản dịch.
 
 ### Quy tắc an toàn migration
 
@@ -69,7 +88,7 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file 
 
 | Lệnh npm | File nguồn | Chức năng & Tính an toàn (Idempotency) |
 |---|---|---|
-| `npm run seed` | `seeds/seed.ts` | Tạo đủ 31 quyền, 3 vai trò mặc định (`admin`, `moderator`, `editor`) và tài khoản admin đầu tiên từ `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`. Bảo toàn cấu hình RBAC hiện có (kiểm chứng bởi `seed-rbac-preservation.spec.ts`). |
+| `npm run seed` | `seeds/seed.ts` | Tạo đủ 39 quyền, 3 vai trò mặc định (`admin`, `moderator`, `editor`) và tài khoản admin đầu tiên từ `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`. Bảo toàn cấu hình RBAC hiện có (kiểm chứng bởi `seed-rbac-preservation.spec.ts`). |
 | `npm run seed:translations` | `seeds/seed-translations.ts` | Nạp bộ chuỗi UI công khai từ `public-ui-strings.ts` vào bảng `translations` cho 6 ngôn ngữ. Chỉ thêm key/ngôn ngữ còn thiếu, không ghi đè bản Admin đã sửa. |
 | `npm run check:translations` | `seeds/seed-translations.ts --check` | Không ghi; thoát mã 1 nếu DB thiếu key hoặc ngôn ngữ so với seed. |
 | `npm run db:deploy` | — | `migration:run` rồi `seed:translations`; chạy mỗi lần deploy để chuỗi giao diện mới có đủ bản dịch. |
@@ -78,7 +97,7 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **17 file 
 | `npm run media:upload-supabase` | `scripts/upload-media-to-supabase.ts` | Tiện ích tải các file media mẫu/cục bộ lên bucket private `SUPABASE_STORAGE_BUCKET` của Supabase Storage. |
 | `npm run media:variants` | `scripts/generate-image-variants.ts` | Backfill ảnh thu nhỏ WebP (`width`, `height`, `variants`) theo lô 50 bản ghi cho các media ảnh cũ có `width IS NULL`, `processing_state = 'ready'`, `is_deleted = false` (hỗ trợ `--dry-run`; chạy lại an toàn, bỏ qua ảnh đã xóa mềm). |
 
-## 5. Sơ đồ quan hệ tổng quát giữa 18 bảng
+## 5. Sơ đồ quan hệ tổng quát giữa 28 bảng
 
 ```mermaid
 erDiagram
@@ -100,6 +119,15 @@ erDiagram
     exhibits ||--o{ content_reports : "reported_on"
     users ||--o{ content_reports : "assigned_to"
 
+    users ||--o{ posts : "writes"
+    media ||--o{ posts : "cover"
+    posts ||--o{ post_media : "embeds"
+    media ||--o{ post_media : "used_in"
+    posts ||--o{ post_likes : "liked_by_visitor"
+    posts ||--o{ post_comments : "has"
+    users ||--o{ post_comments : "moderates"
+    exhibits ||--o| newsletter_announced_exhibits : "announced"
+
     translations {
         uuid id
         varchar namespace
@@ -111,5 +139,31 @@ erDiagram
         varchar partner_name
         char key_hash
         jsonb scopes
+    }
+    newsletter_subscribers {
+        uuid id
+        varchar email
+        varchar status
+    }
+    ai_providers {
+        uuid id
+        varchar kind
+        text api_key_sealed
+        boolean is_active
+    }
+    ai_settings {
+        int id
+        boolean enabled
+    }
+    ai_content_chunks {
+        uuid id
+        varchar source_type
+        uuid source_id
+        real[] embedding
+    }
+    ai_questions {
+        uuid id
+        text question
+        varchar status
     }
 ```
