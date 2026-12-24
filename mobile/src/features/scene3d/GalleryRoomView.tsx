@@ -173,6 +173,8 @@ function GalleryRoomContent({
   const { height } = useWindowDimensions();
   const dockBottom = insets.bottom + DOCK_GAP;
   const [dockHeight, setDockHeight] = useState(0);
+  const [stageHeight, setStageHeight] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
   const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
@@ -613,8 +615,14 @@ function GalleryRoomContent({
   ) : null;
 
   if (viewMode === '3d') {
+    // Màn hình thấp: dock (cuộn được) co lại để không đè lên nút ở thanh trên và cảnh báo lỗi GLB.
+    const dockShare = height < 500 ? 0.32 : 0.58;
+    const dockMaxHeight = stageHeight && topHeight
+      ? Math.min(stageHeight * dockShare, Math.max(DOCK_MIN_HEIGHT, stageHeight - topHeight - dockBottom - DOCK_GAP))
+      : `${dockShare * 100}%` as const;
     return (
-      <View style={styles.stage} testID={reducedMotion ? 'gallery-motion-reduced' : 'gallery-motion-full'}>
+      <View style={styles.stage} testID={reducedMotion ? 'gallery-motion-reduced' : 'gallery-motion-full'}
+        onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
             <Canvas
@@ -670,7 +678,12 @@ function GalleryRoomContent({
           </Scene3DErrorBoundary>
         </View>
 
-        <View style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]} pointerEvents="box-none">
+        <View
+          testID="gallery-top-overlay"
+          onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}
+          style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]}
+          pointerEvents="box-none"
+        >
           {topBar}
           {allGlbFailed ? (
             <View
@@ -703,7 +716,7 @@ function GalleryRoomContent({
             catalogue.cardShadow,
             {
               bottom: dockBottom,
-              maxHeight: height < 500 ? '32%' : '58%',
+              maxHeight: dockMaxHeight,
               backgroundColor: catalogue.glass,
               borderColor: catalogue.hairline,
             },
@@ -800,6 +813,8 @@ function GalleryRoomContent({
 }
 
 const DOCK_GAP = 12;
+/** Đủ một hàng nút 48dp cộng lề của dock. */
+const DOCK_MIN_HEIGHT = 72;
 
 const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0B0907' },

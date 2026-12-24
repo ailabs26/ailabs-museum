@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, AppState } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
 import {
   BoxGeometry,
   Group,
@@ -1037,6 +1037,17 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    // Máy 320×640: dock phải dừng dưới cảnh báo, nếu không nút "Xem 2D" bị che và không bấm được.
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+    const dockMax = () => StyleSheet.flatten(screen.getByTestId('gallery-dock').props.style).maxHeight;
+    layout('gallery-motion-full', 640);
+    layout('gallery-top-overlay', 200);
+    expect(dockMax()).toBeCloseTo(640 * 0.58);
+    layout('gallery-top-overlay', 330);
+    const dockBottom = StyleSheet.flatten(screen.getByTestId('gallery-dock').props.style).bottom as number;
+    expect(330 + (dockMax() as number) + dockBottom).toBeLessThan(640);
+
     const banner = within(screen.getByTestId('gallery-glb-error-banner'));
     const alert = banner.getByRole('alert');
     expect(alert).toHaveTextContent(/Không tải được mô hình 3D/);
