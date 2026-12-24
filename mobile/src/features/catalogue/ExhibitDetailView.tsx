@@ -3,6 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EditorialButton } from '@/components/ui/EditorialButton';
 import { MediaBadge } from '@/components/ui/MediaBadge';
 import { Button } from '@/components/ui/Button';
+import { VitrineSurface } from '@/components/ui/VitrineSurface';
+import { AssistantButton } from '@/features/ai/AssistantButton';
+import { NoteEditor } from '@/features/notes/NoteEditor';
+import { ReadingControls } from '@/features/reading/ReadingControls';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { AudioGuidePlayer } from './AudioGuidePlayer';
@@ -40,6 +44,9 @@ export function ExhibitDetailView({
   onSelectRelated,
   saved = false,
   onToggleSave,
+  comparing,
+  onToggleCompare,
+  onStartTour,
 }: {
   exhibit: PublicRoomExhibitPayload | undefined;
   room?: PublicRoomPayload;
@@ -55,6 +62,10 @@ export function ExhibitDetailView({
   onSelectRelated?: (exhibitId: string) => void;
   saved?: boolean;
   onToggleSave?: () => void;
+  comparing?: boolean;
+  onToggleCompare?: () => void;
+  /** Bắt đầu tham quan 2D từ hiện vật này; bỏ trống khi đang tham quan. */
+  onStartTour?: () => void;
 }) {
   const theme = useTheme();
   const editorial = useCatalogueTheme();
@@ -105,10 +116,12 @@ export function ExhibitDetailView({
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <VitrineSurface>
       <ExhibitDetailMedia exhibit={exhibit} active={active}
-        actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave} />} />
+        actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave}
+          comparing={comparing} onToggleCompare={onToggleCompare} />} />
 
-      <View style={styles.body}>
+      <View style={styles.vitrine}>
         <View style={styles.heading}>
           {context ? (
             <Link href={{ pathname: '/catalogue/[slug]', params: { slug: context.slug } }} asChild>
@@ -143,12 +156,16 @@ export function ExhibitDetailView({
           ) : null}
         </View>
 
-        {show3d || showAr ? (
+        {show3d || showAr || onStartTour ? (
           <View style={styles.actions}>
             {show3d && context ? (
               <EditorialButton grow variant="primary" iconLeft="cube-outline"
                 label={t('ui.mobile.catalogue.open-3d', 'Tham quan 3D')}
                 href={{ pathname: '/room/[slug]', params: { slug: context.slug, exhibitId: exhibit.id } }} />
+            ) : null}
+            {onStartTour ? (
+              <EditorialButton grow variant="outline" iconLeft="walk-outline" testID="exhibit-start-tour"
+                label={t('ui.guided2d.start-from-exhibit', 'Bắt đầu từ hiện vật này')} onPress={onStartTour} />
             ) : null}
             {showAr && onOpenAr ? (
               <EditorialButton grow variant="outline" iconLeft="scan-outline" testID="exhibit-open-ar"
@@ -157,15 +174,21 @@ export function ExhibitDetailView({
           </View>
         ) : null}
 
-        <ExhibitHotspotHighlights exhibit={exhibit} roomSlug={context?.slug} canVisit3d={canVisit3d} />
-
         {exhibit.audio ? (
           <AudioGuidePlayer exhibitId={exhibit.id} audio={exhibit.audio} active={active}
             title={name} imageUrl={exhibit.image?.url} roomSlug={context?.slug}
             sessionKey={`${exhibit.roomId}:${exhibit.id}:${exhibit.revisionId ?? ''}`} />
         ) : null}
+      </View>
+      </VitrineSurface>
 
+      <View style={styles.body}>
+        <ExhibitHotspotHighlights exhibit={exhibit} roomSlug={context?.slug} canVisit3d={canVisit3d} />
+
+        <ReadingControls />
         <ExhibitStorySection exhibit={exhibit} />
+        <AssistantButton scope={{ type: 'exhibit', id: exhibit.id }} />
+        {context ? <NoteEditor exhibit={{ exhibitId: exhibit.id, roomSlug: context.slug, name }} /> : null}
 
         {context && room && onSelectRelated ? (
           <RelatedExhibits exhibits={room.exhibits} currentId={exhibit.id} roomSlug={context.slug} onSelect={onSelectRelated} />
@@ -187,7 +210,8 @@ export function ExhibitDetailView({
 const styles = StyleSheet.create({
   content: { gap: 24, padding: 16 },
   page: { paddingBottom: 32 },
-  body: { gap: 28, paddingHorizontal: 16, paddingTop: 20 },
+  vitrine: { gap: 24, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 28, width: '100%', maxWidth: 700, alignSelf: 'center' },
+  body: { width: '100%', maxWidth: 700, alignSelf: 'center', gap: 28, paddingHorizontal: 16, paddingTop: 20 },
   breadcrumb: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 6, minHeight: 48 },
   crumbText: { fontSize: 13, lineHeight: 18, textTransform: 'uppercase', letterSpacing: 1.2, flexShrink: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

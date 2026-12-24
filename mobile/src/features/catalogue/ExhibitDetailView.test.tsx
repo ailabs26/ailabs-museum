@@ -1,15 +1,21 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { ExhibitDetailView } from './ExhibitDetailView';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/features/ai/aiApi', () => ({ aiApi: { status: async () => ({ enabled: false }) } }));
 // expo-image render thành View có accessibility để assert alt text.
 jest.mock('expo-image', () => {
   const { View } = require('react-native');
   return { Image: (props: Record<string, unknown>) => <View {...props} /> };
 });
 
-const wrap = (node: React.ReactNode) => <ThemeProvider>{node}</ThemeProvider>;
+const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+const wrap = (node: React.ReactNode) => (
+  <QueryClientProvider client={client}><ThemeProvider>{node}</ThemeProvider></QueryClientProvider>
+);
 
 const baseExhibit: PublicRoomExhibitPayload = {
   id: 'e1',
