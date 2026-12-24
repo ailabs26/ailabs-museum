@@ -16,7 +16,7 @@ export function HomeRoomsSection({ rooms, state, onRetry, canVisit3d }: {
   const { locale, t } = useI18n();
   return (
     <View style={styles.section}>
-      <SectionHeader
+      <SectionHeader index={1}
         eyebrow={t('ui.mobile.home.rooms-eyebrow', 'Không gian trưng bày')}
         title={t('ui.mobile.home.rooms-title', 'Phòng trưng bày')}
         actionLabel={rooms.length ? t('ui.mobile.common.see-all', 'Xem tất cả') : undefined}
