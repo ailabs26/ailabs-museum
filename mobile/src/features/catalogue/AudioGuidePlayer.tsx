@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { formatBytes } from '@/shared/format-bytes';
 import { formatDuration } from '@/shared/format-duration';
+import { SubtitlePanel } from '@/features/audio/SubtitlePanel';
 import { PLAYBACK_RATES, useAudioGuide } from './useAudioGuide';
 import { useI18n } from '@/core/i18n/I18nProvider';
 import { useIsOnline } from '@/core/network/online-status';
@@ -44,6 +45,7 @@ export function AudioGuidePlayer({
 }) {
   const theme = useCatalogueTheme();
   const [retryKey, setRetryKey] = useState(0);
+  const [barWidth, setBarWidth] = useState(0);
   const online = useIsOnline();
   const { locale: appLocale, t } = useI18n();
   const tracks = {
@@ -85,7 +87,7 @@ export function AudioGuidePlayer({
     if (!claim || !canOpen || !track || !locale) return;
     claim({
       key: playerKey, audio: track,
-      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
+      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale, subtitleUrl: track.subtitle?.url },
     });
   }, [claim, canOpen, track, locale, playerKey, exhibitId, roomSlug, trackLabel, imageUrl]);
   useEffect(() => {
@@ -98,7 +100,7 @@ export function AudioGuidePlayer({
     if (!claim || !track || !locale) return Promise.resolve();
     claim({
       key: playerKey, audio: track, autoplay: true,
-      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale },
+      track: { exhibitId, roomSlug, exhibitTitle: trackLabel, imageUrl, locale, subtitleUrl: track.subtitle?.url },
     });
     return Promise.resolve();
   };
@@ -185,16 +187,25 @@ export function AudioGuidePlayer({
         </Text>
       ) : null}
 
-      {/* Thanh tiến độ hiển thị (không kéo) — tua bằng nút ±10s cho đơn giản, không cần slider. */}
-      <View
+      {/* Chạm vào thanh để tua; trình đọc màn hình dùng nút ±10 giây. */}
+      <Pressable
+        testID="audio-progress"
         accessible
+        disabled={!canControl || durationMillis <= 0}
+        hitSlop={{ top: 20, bottom: 12 }}
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        onPress={(event) => {
+          if (barWidth <= 0) return;
+          const ratio = Math.max(0, Math.min(event.nativeEvent.locationX / barWidth, 1));
+          void seekBy(ratio * durationMillis - positionMillis);
+        }}
         accessibilityRole="progressbar"
         accessibilityLabel={t('ui.mobile.detail.audio-progress', 'Tiến độ thuyết minh')}
         accessibilityValue={durationMillis > 0 ? { now: Math.round(progress * 100), min: 0, max: 100 } : undefined}
         style={[styles.track, { backgroundColor: theme.sand }]}
       >
         <View style={[styles.trackFill, { width: `${progress * 100}%`, backgroundColor: theme.bronze }]} />
-      </View>
+      </Pressable>
       <View style={styles.times}>
         <Text style={[styles.caption, theme.type.medium, { color: theme.muted }]}>
           {formatDuration(positionMillis)}
@@ -236,6 +247,11 @@ export function AudioGuidePlayer({
           disabled={!canControl}
         />
       </View>
+
+      {track?.subtitle?.url ? (
+        <SubtitlePanel url={track.subtitle.url} language={toBcp47(locale)} positionMillis={positionMillis}
+          onSeek={canControl ? (millis) => void seekBy(millis - positionMillis) : undefined} />
+      ) : null}
 
       <View style={styles.speedRow}>
         <Text style={[styles.caption, theme.type.label, { color: theme.muted }]}>
