@@ -100,6 +100,6 @@ const styles = StyleSheet.create({
   roomList: { maxHeight: 176 },
   chip: {
     minHeight: 48, minWidth: 48, maxWidth: '100%', flexDirection: 'row', gap: 6, alignItems: 'center',
-    justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 2, borderRadius: 24,
+    justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 2, borderRadius: 4,
   },
 });

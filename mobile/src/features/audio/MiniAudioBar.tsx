@@ -90,11 +90,11 @@ export function MiniAudioBar() {
 
 const styles = StyleSheet.create({
   outer: { paddingHorizontal: 12, paddingBottom: 8 },
-  bar: { minHeight: 60, borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingRight: 4, overflow: 'hidden' },
+  bar: { minHeight: 60, borderRadius: 4, flexDirection: 'row', alignItems: 'center', paddingRight: 4, overflow: 'hidden' },
   track: { position: 'absolute', top: 0, left: 0, right: 0, height: 2 },
   fill: { height: 2 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 10 },
-  thumb: { width: 40, height: 40, borderRadius: 10 },
+  thumb: { width: 40, height: 40, borderRadius: 2 },
   thumbIcon: { alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 2 },
   eyebrow: { fontSize: 11, lineHeight: 14, letterSpacing: 0.8, textTransform: 'uppercase' },

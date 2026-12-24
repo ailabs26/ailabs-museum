@@ -33,7 +33,7 @@ export function LanguageSettings() {
               gap: 8,
               paddingHorizontal: 12,
               paddingVertical: 8,
-              borderRadius: 10,
+              borderRadius: 4,
               borderWidth: 2,
               borderColor: focused === item.code ? theme.focus : selected ? theme.action : theme.border,
               backgroundColor: selected ? theme.sand : theme.paper,
