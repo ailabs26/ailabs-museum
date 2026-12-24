@@ -33,6 +33,7 @@ const RESOURCE_OPTIONS = [
   { value: 'revision', label: 'Phiên bản nội dung' },
   { value: 'media', label: 'Tư liệu Media' },
   { value: 'report', label: 'Báo cáo vi phạm' },
+  { value: 'newsletter', label: 'Bản tin email' },
   { value: 'access', label: 'Truy cập bảo mật' },
 ];
 
