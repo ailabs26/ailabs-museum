@@ -8,12 +8,13 @@ import { useT } from '@/core/i18n/I18nProvider';
 import { MiniAudioBar } from '@/features/audio/MiniAudioBar';
 import { CompareTray } from '@/features/compare/CompareTray';
 import { FloatingTabBar } from '@/features/navigation/FloatingTabBar';
-import { night } from '@/theme/tokens';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 
 export default function TabsLayout() {
   const focused = useIsFocused();
   const [hasOpened, setHasOpened] = useState(focused);
   const t = useT();
+  const theme = useCatalogueTheme();
 
   useEffect(() => {
     if (focused) setHasOpened(true);
@@ -39,7 +40,7 @@ export default function TabsLayout() {
     <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined}
       // Thanh nghe thuyết minh nổi ngay trên tab bar khi khách đang nghe dở.
       tabBar={(props) => (
-        <View style={{ backgroundColor: night.bg }}>
+        <View style={{ backgroundColor: theme.background }}>
           <CompareTray />
           <MiniAudioBar />
           <FloatingTabBar {...props} />
