@@ -1,6 +1,6 @@
 # Plan đồng bộ mobile với web khách và nâng cấp giao diện luxury
 
-> **Ngày lập:** 2026-12-25 · **Trạng thái:** đã duyệt, đang làm
+> **Ngày lập:** 2026-12-25 · **Trạng thái:** đã làm xong Phase 0–7 và một phần Phase 8; phần còn lại xem [nhật ký](../../tasks/mobile-web-parity-luxury.md)
 > **Phạm vi:** `mobile/`, cộng seed chuỗi dịch ở `back-end/`. Không gồm trang quản trị.
 > **Kế thừa:** [plan ngày 12/12](../261212-mobile-luxury-ui-ux-upgrade/plan.md). Phần lớn plan đó đã có trong code; plan này chỉ làm phần còn thiếu.
 > **Chi tiết từng phase:** [phases.md](./phases.md)
