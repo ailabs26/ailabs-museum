@@ -201,10 +201,10 @@ npm run test:coverage  # coverage phạm vi lõi, fail nếu < 80% (cần CORE_T
 ```
 
 Integration test trên PostgreSQL thật chỉ chạy khi `CORE_TEST_DATABASE_URL` trỏ tới DB **cục bộ**
-(bản tin dùng `NEWSLETTER_TEST_DATABASE_URL`, tự lưu bản nháp dùng `AUTOSAVE_TEST_DATABASE_URL`; CI chưa đặt hai biến này)
+(bản tin dùng `NEWSLETTER_TEST_DATABASE_URL`, tự lưu bản nháp dùng `AUTOSAVE_TEST_DATABASE_URL`; mỗi biến nên trỏ một database riêng như CI)
 (vd container `postgres:16-alpine`). An toàn DB: `tools/db/check-db-config.sh` (kiểm cấu hình, chỉ đọc)
 và `tools/db/backup-restore-drill.sh` (diễn tập backup/restore, đo RPO/RTO trên container tạm).
 Kết quả: [báo cáo coverage](../docs/plans/reports/core-backend-test-coverage-report.md),
 [biên bản kiểm thử DB](../docs/plans/reports/db-backup-restore-safety-report.md).
 
-Toàn bộ 17 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/ảnh thu nhỏ WebP/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n phân trang keyset, cổng đối tác, bài viết và bình luận, bản tin email, trợ lý AI, thống kê và health) đã triển khai kèm 120 file kiểm thử `*.spec.ts` trong `src/` và tiện ích `npm run media:variants`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
+Toàn bộ 17 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/ảnh thu nhỏ WebP/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n phân trang keyset, cổng đối tác, bài viết và bình luận, bản tin email, trợ lý AI, thống kê và health) đã triển khai kèm 121 file kiểm thử `*.spec.ts` trong `src/` và tiện ích `npm run media:variants`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
