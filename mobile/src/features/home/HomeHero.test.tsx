@@ -57,7 +57,7 @@ it('promotes the collection link to the primary CTA without 3D', () => {
 it('always links to rooms and omits unrelated actions without a poster or 3D flag', () => {
   const { rerender } = render(<HomeHero canVisit3d />);
   fireEvent.press(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' }));
-  expect(mockNavigate).toHaveBeenLastCalledWith('/tour');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/collection');
   expect(screen.getAllByRole('link')).toHaveLength(1);
   rerender(<HomeHero firstRoom={firstRoom} canVisit3d={false} />);
   expect(screen.getAllByRole('link')).toHaveLength(1);

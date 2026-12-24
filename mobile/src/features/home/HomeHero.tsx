@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { DisplayText } from '@/components/ui/DisplayText';
 import { EditorialButton } from '@/components/ui/EditorialButton';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useI18n } from '@/core/i18n/I18nProvider';
@@ -40,8 +41,8 @@ function CuratorThumbnail({ uri, alt, identity }: { uri: string; alt: string; id
 }
 
 /**
- * Hero Trang chủ Luxury Editorial: ảnh kiến trúc bảo tàng phủ gradient tối, eyebrow đồng, tiêu đề
- * Newsreader, hàng CTA Primary (champagne) + Secondary (kính mờ), mini-card "Tuyển chọn" kính mờ.
+ * Hero tràn viền gần kín màn hình đầu: ảnh kiến trúc bảo tàng phủ gradient tối, tiêu đề lớn với dòng nhấn
+ * vàng in nghiêng, hai nút chính và thẻ hiện vật tuyển chọn.
  */
 export function HomeHero({ hero, firstRoom, canVisit3d }: {
   hero?: HomeExhibit;
@@ -49,6 +50,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   canVisit3d: boolean;
 }) {
   const { locale, t } = useI18n();
+  const { height } = useWindowDimensions();
   const theme = useCatalogueTheme();
   const first = t('ui.home.title.first', 'Chạm vào di sản.');
   const second = t('ui.home.title.second', 'Khám phá theo cách của bạn.');
@@ -62,7 +64,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
   const show3d = canVisit3d && firstRoom;
 
   return (
-    <View style={[styles.hero, { backgroundColor: theme.charcoal }]}>
+    <View style={[styles.hero, { backgroundColor: theme.charcoal, minHeight: Math.min(Math.max(height * 0.8, 520), 820) }]}>
       <Image
         testID="home-hero-artwork"
         source={HERO_ARTWORK}
@@ -81,14 +83,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
         <Text style={[styles.eyebrow, theme.type.label, { color: theme.bronze }]}>
           {`AURA MUSEUM · ${badge}`.toUpperCase()}
         </Text>
-        <Text
-          testID="home-heading"
-          accessibilityRole="header"
-          textBreakStrategy="balanced"
-          style={[styles.heading, theme.type.display, { color: theme.onCharcoal }]}
-        >
-          {`${first}\n${second}`}
-        </Text>
+        <DisplayText testID="home-heading" size="hero" accent={second} breakBeforeAccent>{first}</DisplayText>
         <Text numberOfLines={3} style={[styles.intro, theme.type.body, { color: theme.onCharcoal }]}>
           {t('ui.mobile.home.intro', 'Khám phá các hiện vật đã xuất bản và chọn cách trải nghiệm phù hợp với bạn.')}
         </Text>
@@ -99,7 +94,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
               href={{ pathname: '/room/[slug]', params: { slug: firstRoom.slug } }} />
           ) : null}
           <EditorialButton grow variant={show3d ? 'glass' : 'champagne'} iconRight="arrow-forward"
-            label={explore} href="/tour" />
+            label={explore} href="/collection" />
         </View>
         {hero && exhibit && uri && identity ? (
           <Link href={{ pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibit.id, slug: hero.roomSlug } }} asChild>
@@ -129,10 +124,9 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
 }
 
 const styles = StyleSheet.create({
-  hero: { minHeight: 380, borderRadius: 22, overflow: 'hidden', justifyContent: 'flex-end' },
-  content: { gap: 12, padding: 22, paddingTop: 96 },
+  hero: { overflow: 'hidden', justifyContent: 'flex-end' },
+  content: { gap: 14, padding: 20, paddingBottom: 28, paddingTop: 140, width: '100%', maxWidth: 700, alignSelf: 'center' },
   eyebrow: { fontSize: 11, lineHeight: 16, letterSpacing: 2.2 },
-  heading: { fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
   intro: { fontSize: 15, lineHeight: 23, opacity: 0.92 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 4 },
   pick: {
