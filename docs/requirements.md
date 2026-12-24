@@ -1998,3 +1998,26 @@ MVP được coi là hoàn thành khi:
 18. Media validation/rights metadata, error handling, idempotency/concurrency và persistence đạt AC liên quan.
 19. Public-facing UI đạt phạm vi WCAG 2.1 A/AA đã xác định; CMS đạt accessibility cơ bản theo BR-18.
 20. Performance audit, compatibility, fallback, load, security/RBAC và E2E acceptance chính có bằng chứng truy vết FR/NFR/AC.
+
+## 15. Chức năng bổ sung sau baseline
+
+Mục này ghi lại những chức năng đã được phát triển ngoài Requirements Baseline v0.2, để người đọc không nhầm chúng với phạm vi MVP.
+
+- Baseline ở mục 1–14 **giữ nguyên**. Các mã `EXT-xx` không thay thế hay sửa FR/NFR/BR/AC nào.
+- Các chức năng này **không** phải điều kiện nghiệm thu MVP. Nhiều mục nằm trong danh sách Out of Scope (mục 12).
+- Muốn đưa một mục vào phạm vi nghiệm thu thì cần Change Request riêng, kèm tiêu chí chấp nhận.
+
+| Mã | Chức năng | Hành vi chính | Liên quan baseline | Tài liệu |
+|---|---|---|---|---|
+| EXT-01 | Bài viết | Editor soạn và gửi duyệt; Moderator xuất bản, trả về hoặc gỡ; khách đọc bản đã duyệt trong lúc bản mới chờ duyệt | Áp dụng nguyên tắc duyệt nội dung của mục 6.12 cho loại nội dung mới | [be/15](architecture/be/15-posts-and-comments.md) |
+| EXT-02 | Tim và bình luận bài viết | Khách không cần tài khoản; bình luận chỉ hiện sau khi được duyệt | Giữ nguyên tắc không có Visitor account | [be/15](architecture/be/15-posts-and-comments.md) |
+| EXT-03 | Bản tin email | Đăng ký xác nhận hai bước, hủy bằng một link, gửi khi có hiện vật mới | Chưa có trong baseline | [be/16](architecture/be/16-newsletter.md) |
+| EXT-04 | Trợ lý AI | Trả lời từ nội dung đã xuất bản, có dẫn nguồn và hạn mức ngày; Admin bật/tắt | Mục 12: AI chatbot/AI guide | [be/17](architecture/be/17-ai-assistant.md) |
+| EXT-05 | API key cho đối tác | Tạo, thu hồi khóa; giới hạn theo scope | Mục 12: partner API key/scopes | [be/11](architecture/be/11-translations-and-partner-api.md) |
+| EXT-06 | Nhập/xuất hiện vật CSV, JSON | Kiểm tra trước khi nhập; dòng hợp lệ tạo bản nháp mới, không tự xuất bản | Mục 12: bulk import/export | [Hướng dẫn CMS](guides/cms-user-guide.md) |
+| EXT-07 | Sáu ngôn ngữ | vi, en, fr, zh, ko, ja; thiếu bản dịch thì hiện tiếng Việt | Mục 12: ngôn ngữ ngoài vi/en | [be/11](architecture/be/11-translations-and-partner-api.md) |
+| EXT-08 | Ứng dụng mobile cho khách | React Native + Expo, dùng chung API công khai | Chưa có trong baseline | [mobile/README](../mobile/README.md) |
+| EXT-09 | Xem hiện vật bằng AR trên mobile | Đặt mô hình vào không gian thật trên thiết bị hỗ trợ | Mục 12: Augmented Reality | [mobile/README](../mobile/README.md) |
+| EXT-10 | Vào phòng bằng kính VR | Nút **Enter VR** chỉ hiện khi trình duyệt và thiết bị hỗ trợ | Mục 12: immersive VR/headset | [fe/museum-experience](architecture/fe/museum-experience.md) |
+
+Các ràng buộc chung vẫn áp dụng cho chức năng bổ sung: phân quyền kiểm tra ở server, chỉ nội dung đã xuất bản mới ra công khai, thao tác quản trị nhạy cảm phải ghi Audit Log. Ngoại lệ đã biết: gửi bản tin thủ công hiện **chưa** ghi Audit Log.
