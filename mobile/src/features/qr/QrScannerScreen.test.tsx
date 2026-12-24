@@ -61,6 +61,12 @@ it('opens a room code in the 3D room', async () => {
   expect(mockReplace).toHaveBeenCalledWith({ pathname: '/room/[slug]', params: { slug: 'phong-gom' } });
 });
 
+it('opens an article from its web link', async () => {
+  view();
+  await scan('https://museum.example/posts/gom-co');
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/posts/[slug]', params: { slug: 'gom-co' } });
+});
+
 it('explains invalid, unknown and failed codes and lets the visitor scan again', async () => {
   const lookup = jest.fn()
     .mockRejectedValueOnce(new ApiException('Not found', 404))

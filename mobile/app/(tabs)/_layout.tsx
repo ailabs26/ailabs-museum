@@ -6,14 +6,15 @@ import { Platform, View } from 'react-native';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { MiniAudioBar } from '@/features/audio/MiniAudioBar';
-import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { CompareTray } from '@/features/compare/CompareTray';
 import { FloatingTabBar } from '@/features/navigation/FloatingTabBar';
+import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 
 export default function TabsLayout() {
   const focused = useIsFocused();
   const [hasOpened, setHasOpened] = useState(focused);
-  const theme = useCatalogueTheme();
   const t = useT();
+  const theme = useCatalogueTheme();
 
   useEffect(() => {
     if (focused) setHasOpened(true);
@@ -27,7 +28,7 @@ export default function TabsLayout() {
       title,
       tabBarAccessibilityLabel: title,
       tabBarButtonTestID: testID,
-      // FloatingTabBar tự vẽ nhãn; icon outline khi chưa chọn, đặc khi nổi trong vòng tròn.
+      // FloatingTabBar tự vẽ nhãn; icon viền khi chưa chọn, đặc khi đang mở.
       tabBarIcon: ({ color, focused, size }: { color: string; focused: boolean; size: number }) => (
         <VisitorIcon name={name} focused={focused} color={color} size={size} />
       ),
@@ -37,23 +38,24 @@ export default function TabsLayout() {
   return (
     // Visited-tab history avoids a browser Back to a Home route that was never visited.
     <Tabs backBehavior={Platform.OS === 'web' ? 'history' : undefined}
-      // Thanh nghe thuyết minh nổi ngay trên tab bar khi khách đang nghe dở (Phase 5).
+      // Thanh nghe thuyết minh nổi ngay trên tab bar khi khách đang nghe dở.
       tabBar={(props) => (
         <View style={{ backgroundColor: theme.background }}>
+          <CompareTray />
           <MiniAudioBar />
           <FloatingTabBar {...props} />
         </View>
       )}
       screenOptions={{
       headerShown: false,
-      // Android: tránh tab bar bị đẩy lên trên bàn phím ở tab Tìm kiếm.
+      // Android: tránh tab bar bị đẩy lên trên bàn phím khi nhập liệu.
       tabBarHideOnKeyboard: true,
     }}>
       <Tabs.Screen name="index" options={tabOptions(t('ui.mobile.tabs.home', 'Trang chủ'), 'home', 'tab-home')} />
-      <Tabs.Screen name="rooms" options={tabOptions(t('ui.mobile.tabs.rooms', 'Phòng'), 'easel', 'tab-rooms')} />
-      <Tabs.Screen name="search" options={tabOptions(t('ui.mobile.tabs.search', 'Tìm kiếm'), 'search', 'tab-search')} />
-      <Tabs.Screen name="saved" options={tabOptions(t('ui.mobile.tabs.saved', 'Đã lưu'), 'bookmark', 'tab-saved')} />
-      <Tabs.Screen name="settings" options={tabOptions(t('ui.mobile.tabs.settings', 'Cài đặt'), 'settings', 'tab-settings')} />
+      <Tabs.Screen name="collection" options={tabOptions(t('ui.collection.title', 'Bộ sưu tập'), 'albums', 'tab-collection')} />
+      <Tabs.Screen name="tour" options={tabOptions(t('ui.mobile.tabs.tour', 'Tham quan'), 'compass', 'tab-tour')} />
+      <Tabs.Screen name="posts" options={tabOptions(t('ui.nav.posts', 'Bài viết'), 'newspaper', 'tab-posts')} />
+      <Tabs.Screen name="me" options={tabOptions(t('ui.mobile.tabs.me', 'Của tôi'), 'person', 'tab-me')} />
     </Tabs>
   );
 }

@@ -76,8 +76,8 @@ function ResultImage({ item, alt, missing }: { item: SearchItem; alt: string; mi
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 14, borderRadius: 18 },
-  frame: { width: 76, height: 76, borderRadius: 14, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
+  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 14, borderRadius: 4 },
+  frame: { width: 76, height: 76, borderRadius: 2, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
   image: { width: '100%', height: '100%' },
   placeholder: { padding: 6, alignItems: 'center', gap: 2 },
   missing: { fontSize: 10, lineHeight: 12, textAlign: 'center' },

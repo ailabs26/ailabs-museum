@@ -45,7 +45,7 @@ it('keeps an invalid alias on its feedback screen with a way to Rooms', () => {
   expect(route.getPathname()).toBe('/e/invalid-id');
 
   fireEvent.press(screen.getByRole('link', { name: 'Danh sách phòng' }));
-  expect(route.getPathname()).toBe('/rooms');
+  expect(route.getPathname()).toBe('/tour');
 });
 
 it('localizes unknown route feedback and provides a working home action', () => {

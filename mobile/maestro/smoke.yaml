@@ -9,19 +9,25 @@ name: Visitor tabs and catalogue
     # A cold iOS Metro bundle took about 98 seconds on the hosted runner.
     timeout: 180000
 - tapOn:
-    id: tab-search
-- assertVisible:
-    id: search-heading
+    id: tab-collection
+- extendedWaitUntil:
+    visible:
+      id: collection-stage
+    timeout: 15000
 - tapOn:
-    id: tab-settings
+    id: tab-posts
 - assertVisible:
-    id: settings-heading
+    id: posts-heading
+- tapOn:
+    id: tab-me
+- assertVisible:
+    id: saved-heading
 - tapOn:
     id: tab-home
 - assertVisible:
     id: home-heading
 - tapOn:
-    id: tab-rooms
+    id: tab-tour
 - scrollUntilVisible:
     element:
       id: open-catalogue-smoke-gallery
@@ -38,3 +44,24 @@ name: Visitor tabs and catalogue
     id: catalogue-exhibit-71fa8b1e-c99c-40d7-a9c7-cec547e33555
 - assertVisible:
     id: exhibit-detail-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+# Search and settings are no longer tabs; relaunch to leave the stack the same way on both platforms.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-heading
+    timeout: 60000
+- tapOn:
+    id: home-search
+- assertVisible:
+    id: search-heading
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-heading
+    timeout: 60000
+- tapOn:
+    id: tab-me
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: settings-heading

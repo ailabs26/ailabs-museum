@@ -65,7 +65,7 @@ export function CatalogueFeedback({ kind, title, description, onRetry, skeleton,
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 8, borderWidth: 1, borderRadius: 16, padding: 20 },
+  panel: { gap: 8, borderWidth: 1, borderRadius: 4, padding: 20 },
   title: { fontSize: 16, lineHeight: 24 },
   description: { fontSize: 16, lineHeight: 24 },
   skeletonColumn: { gap: 16 },

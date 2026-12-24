@@ -36,15 +36,15 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 
 it('keeps the five translated tab routes and passes selected state to their icons', () => {
   render(<TabsLayout />);
-  expect(screen.getAllByTestId(/^(index|rooms|search|saved|settings)$/).map((tab) => tab.props.testID))
-    .toEqual(['index', 'rooms', 'search', 'saved', 'settings']);
-  expect(screen.getByTestId('saved')).toHaveTextContent(/Đã lưu/);
-  expect(screen.getByText('bookmark:false')).toBeTruthy();
-  expect(screen.getByTestId('rooms')).toHaveTextContent(/Phòng/);
+  expect(screen.getAllByTestId(/^(index|collection|tour|posts|me)$/).map((tab) => tab.props.testID))
+    .toEqual(['index', 'collection', 'tour', 'posts', 'me']);
+  expect(screen.getByTestId('me')).toHaveTextContent(/Của tôi/);
+  expect(screen.getByText('person:false')).toBeTruthy();
+  expect(screen.getByTestId('tour')).toHaveTextContent(/Tham quan/);
   expect(screen.getByText('home:true')).toBeTruthy();
-  expect(screen.getByText('easel:false')).toBeTruthy();
-  expect(screen.getByText('search:false')).toBeTruthy();
-  expect(screen.getByText('settings:false')).toBeTruthy();
+  expect(screen.getByText('albums:false')).toBeTruthy();
+  expect(screen.getByText('compass:false')).toBeTruthy();
+  expect(screen.getByText('newspaper:false')).toBeTruthy();
 });
 
 it('uses visited-tab history on Web so a direct Search entry can reach Home', () => {

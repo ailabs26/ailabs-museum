@@ -1,6 +1,6 @@
 # Assets
 
-Sinh bằng `python mobile/scripts/generate_brand_assets.py` (Pillow), màu thương hiệu teal `#0F766E`
+Sinh bằng `python mobile/scripts/generate_brand_assets.py` (Pillow), biểu tượng vàng `#E6B56F` trên nền đêm `#0B0907`
 (trùng `backgroundColor` của splash/adaptive icon trong `app.config.ts`).
 
 | File | Kích thước | Mục đích |

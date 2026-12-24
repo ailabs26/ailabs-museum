@@ -11,7 +11,7 @@ import {
   type NativeTouchEvent,
 } from 'react-native';
 import { useT } from '@/core/i18n/I18nProvider';
-import { palette, radius } from '@/theme/tokens';
+import { night, radius } from '@/theme/tokens';
 import {
   NAVIGATION,
   computePinchStep,
@@ -296,9 +296,9 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: 'rgba(17, 24, 39, 0.65)',
+    backgroundColor: 'rgba(11, 9, 7, 0.6)',
     borderWidth: 1.5,
-    borderColor: 'rgba(204, 251, 241, 0.5)',
+    borderColor: 'rgba(230, 181, 111, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: palette.teal600,
+    backgroundColor: night.gold,
   },
   dpad: {
     flexDirection: 'row',
@@ -319,17 +319,17 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(17, 24, 39, 0.78)',
+    backgroundColor: night.glass,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: night.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resetBtn: {
-    backgroundColor: 'rgba(15, 118, 110, 0.88)',
+    backgroundColor: 'rgba(26, 20, 15, 0.94)',
   },
   hudBtnLabel: {
-    color: palette.white,
+    color: night.ink,
     fontSize: 16,
     fontWeight: '700',
   },

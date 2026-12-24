@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { palette, radius, spacing, fontSize } from '@/theme/tokens';
+import { night, radius, spacing, fontSize } from '@/theme/tokens';
 
 export interface Scene3DErrorBoundaryProps {
   children: ReactNode;
@@ -89,17 +89,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.lg,
     gap: spacing.md,
-    backgroundColor: palette.gray900,
+    backgroundColor: night.bg,
     borderRadius: radius.lg,
   },
   title: {
-    color: palette.white,
+    color: night.ink,
     fontSize: fontSize.lg,
     fontWeight: '700',
     textAlign: 'center',
   },
   message: {
-    color: palette.gray200,
+    color: night.muted,
     fontSize: fontSize.sm,
     textAlign: 'center',
   },
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   primaryButton: {
-    backgroundColor: palette.teal600,
+    backgroundColor: night.gold,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
@@ -117,13 +117,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryLabel: {
-    color: palette.black,
+    color: night.bg,
     fontSize: fontSize.sm,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: palette.gray500,
+    borderColor: night.lineStrong,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryLabel: {
-    color: palette.gray50,
+    color: night.ink,
     fontSize: fontSize.sm,
     fontWeight: '600',
   },

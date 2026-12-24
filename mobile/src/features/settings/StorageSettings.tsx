@@ -34,7 +34,7 @@ function StorageAction({ label, accessibilityLabel, destructive = false, disable
       onBlur={() => setFocused(false)}
       style={{
         minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 10,
-        paddingVertical: 8, borderRadius: 10, borderWidth: 2,
+        paddingVertical: 8, borderRadius: 4, borderWidth: 2,
         borderColor: focused ? theme.focus : 'transparent', opacity: disabled ? 0.55 : 1,
       }}
     >

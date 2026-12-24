@@ -16,7 +16,7 @@ import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { saveArReturnState } from '@/features/ar/arReturnState';
@@ -35,6 +35,7 @@ import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
+import { RoomNavigatorSheet } from './RoomNavigatorSheet';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -78,6 +79,9 @@ export interface GalleryRoomViewProps {
   onOpenDetail?: (exhibit: MuseumDisplay) => void;
   /** Màn chiếm trọn màn hình (ẩn header Stack): hiện nút Quay lại trên thanh kính. */
   onBack?: () => void;
+  /** Các phòng khác để đổi ngay trong màn 3D. */
+  rooms?: readonly { slug: string; name: string }[];
+  onSwitchRoom?: (slug: string) => void;
 }
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -136,9 +140,11 @@ function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null
  */
 export function GalleryRoomView(props: GalleryRoomViewProps) {
   return (
-    <GuidedTourProvider>
-      <GalleryRoomContent {...props} />
-    </GuidedTourProvider>
+    <VitrineTone>
+      <GuidedTourProvider>
+        <GalleryRoomContent {...props} />
+      </GuidedTourProvider>
+    </VitrineTone>
   );
 }
 
@@ -157,6 +163,8 @@ function GalleryRoomContent({
   onOpenAr,
   onOpenDetail,
   onBack,
+  rooms,
+  onSwitchRoom,
 }: GalleryRoomViewProps) {
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
@@ -170,6 +178,7 @@ function GalleryRoomContent({
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (initialExhibitId === null) return null;
@@ -371,6 +380,14 @@ function GalleryRoomContent({
     }
   };
 
+  // Chọn từ sơ đồ hoặc ô tìm: chọn hiện vật rồi đưa camera tới gần.
+  const handleNavigateTo = (exhibitId: string) => {
+    const exhibit = displays.find((item) => item.id === exhibitId);
+    if (!exhibit) return;
+    handleSelectById(exhibitId);
+    if (sceneActive && viewMode === '3d') setFocusIntent({ exhibit, displays, issuedAt: Date.now() });
+  };
+
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId) => {
     const display = displays.find((item) => item.id === exhibitId);
     if (!roomId || !display) {
@@ -425,10 +442,11 @@ function GalleryRoomContent({
     else handleSelectHotspot(target.exhibitId, target.hotspotId);
   };
 
-  const layoutLabel =
-    layout.mode === 'slotted'
-      ? `Bố cục chuẩn 5 bục (${displays.length}/5 hiện vật)`
-      : `Bố cục tự do (${displays.length} hiện vật · ${layout.reason})`;
+  const qualityName = quality.mode === 'auto'
+    ? t('ui.mobile.settings.quality-auto', 'Tự động')
+    : quality.mode === 'high' ? t('ui.mobile.settings.quality-high', 'Cao')
+      : quality.mode === 'balanced' ? t('ui.mobile.settings.quality-balanced', 'Trung bình')
+        : t('ui.mobile.settings.quality-low', 'Thấp');
   const immersive = viewMode === '3d';
   const ink = immersive ? catalogue.ink : theme.colors.text;
   const muted = immersive ? catalogue.muted : theme.colors.textMuted;
@@ -518,21 +536,27 @@ function GalleryRoomContent({
             </Text>
           </View>
         </View>
-        <Text testID="gallery-layout-badge" numberOfLines={1} style={[catalogue.type.body, styles.layoutText, { color: catalogue.muted }]}>
-          {layoutLabel}
-        </Text>
       </View>
       <View style={styles.headerActions}>
         <Pressable
+          testID="gallery-navigator"
+          accessibilityRole="button"
+          accessibilityLabel={t('ui.minimap.caption', 'Sơ đồ phòng')}
+          onPress={() => setNavigatorOpen(true)}
+          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
+        >
+          <VisitorIcon name="map-outline" color={catalogue.ink} size={20} />
+        </Pressable>
+        <Pressable
           testID="gallery-quality-toggle"
           accessibilityRole="button"
-          accessibilityLabel={`Đổi chất lượng 3D, hiện tại ${quality.profile.label}`}
+          accessibilityLabel={t('ui.mobile.room.quality-label', 'Đổi chất lượng 3D, hiện tại {quality}', { quality: qualityName })}
           onPress={quality.cycleMode}
           style={pillButton(false)}
         >
           <VisitorIcon name="speedometer-outline" color={catalogue.ink} size={16} />
           <Text style={pillText(false)}>
-            {quality.mode === 'auto' ? `Auto: ${quality.profile.tier}` : quality.profile.label}
+            {t('ui.mobile.room.quality', 'Chất lượng: {quality}', { quality: qualityName })}
           </Text>
         </Pressable>
         <Pressable
@@ -548,6 +572,11 @@ function GalleryRoomContent({
         </Pressable>
       </View>
     </View>
+  );
+
+  const navigator = (
+    <RoomNavigatorSheet visible={navigatorOpen} onClose={() => setNavigatorOpen(false)} displays={displays}
+      selectedId={selectedId} onSelect={handleNavigateTo} rooms={rooms} currentSlug={roomSlug} onSwitchRoom={onSwitchRoom} />
   );
 
   const selectionPanel = selectedDisplay && story ? (
@@ -683,6 +712,7 @@ function GalleryRoomContent({
             {selectionPanel}
           </ScrollView>
         </View>
+        {navigator}
       </View>
     );
   }
@@ -707,7 +737,6 @@ function GalleryRoomContent({
         contentContainerStyle={styles.listContent}
       >
         {displays.map((item) => {
-          const state = modelStates.get(item.id);
           const active = item.id === selectedId;
           const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
           return (
@@ -730,10 +759,6 @@ function GalleryRoomContent({
                 </Text>
                 <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
                   {item.description}
-                </Text>
-                <Text style={[catalogue.type.label, styles.listMeta, { color: catalogue.bronzeText }]}>
-                  Tọa độ: ({item.position[0]}, {item.position[1]}, {item.position[2]}) m
-                  {state ? ` · GLB: ${state.status}` : ' · Hình khối mẫu'}
                 </Text>
               </Pressable>
               {hotspots?.map((hotspot) => {
@@ -765,6 +790,7 @@ function GalleryRoomContent({
         })}
       </ScrollView>
       {selectionPanel}
+      {navigator}
     </View>
   );
 }
@@ -772,10 +798,10 @@ function GalleryRoomContent({
 const DOCK_GAP = 12;
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, backgroundColor: '#14181D' },
-  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#14181D' },
+  stage: { flex: 1, backgroundColor: '#0B0907' },
+  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
-  column: { flex: 1, gap: 12 },
+  column: { flex: 1, gap: 12, paddingHorizontal: 16 },
   topBar: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
@@ -800,7 +826,6 @@ const styles = StyleSheet.create({
   roomTitle: { fontSize: 18, flexShrink: 1 },
   countBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   countText: { fontSize: 11, letterSpacing: 0.4 },
-  layoutText: { fontSize: 12 },
   headerActions: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
   pillBtn: {
     minHeight: 48,
@@ -839,7 +864,6 @@ const styles = StyleSheet.create({
   listCard: { borderRadius: 18, padding: 16, gap: 4 },
   listTitle: { fontSize: 18 },
   listBody: { fontSize: 14, lineHeight: 20 },
-  listMeta: { fontSize: 11, letterSpacing: 0.3 },
   hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
   selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
   selectedInDock: { gap: 4 },

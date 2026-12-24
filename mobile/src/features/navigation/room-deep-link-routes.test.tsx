@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { IsRestoringProvider, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
-import RoomsScreen from '../../../app/(tabs)/rooms';
+import RoomsScreen from '../../../app/(tabs)/tour';
 import RoomCatalogueScreen from '../../../app/catalogue/[slug]';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SavedProvider } from '@/features/saved/SavedProvider';
@@ -24,6 +24,7 @@ let mockCanGoBack = true;
 const mockRedirect = jest.fn();
 const mockGalleryMount = jest.fn();
 
+jest.mock('@/components/layout/NightStatusBar', () => ({ NightStatusBar: () => null }));
 jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
   useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
 }));
@@ -325,7 +326,7 @@ it.each([false, true])('offers 3D from the Catalogue only when scene3d=%s', (ena
   } else {
     expect(action3d).toBeNull();
   }
-  fireEvent.press(screen.getByText('Vase'));
+  fireEvent.press(screen.getByRole('button', { name: 'Vase' }));
   expect(mockPush).toHaveBeenLastCalledWith({
     pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibitA, slug: room.slug },
   });
@@ -410,5 +411,5 @@ it('wires floating HUD back and exhibit detail actions from the full-bleed room 
 
   mockCanGoBack = false;
   fireEvent.press(screen.getByTestId('mock-room-back'));
-  expect(mockReplace).toHaveBeenCalledWith('/rooms');
+  expect(mockReplace).toHaveBeenCalledWith('/tour');
 });

@@ -35,7 +35,7 @@ cần cho ESLint 9, nên giữ `9.2.0`. Chỉ bỏ exclude khi nâng SDK lên b�
 
 ## Maestro smoke test
 
-Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra bốn tab rồi vào Catalogue và chi tiết hiện vật qua nút của phòng. API fixture chỉ phục vụ một phòng và một hiện vật cố định trên localhost, nên có thể chạy độc lập với CMS và EAS. Chạy trên emulator/simulator dành cho test vì `launchApp` xóa dữ liệu của app trên thiết bị được chọn.
+Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra năm tab, vào Catalogue và chi tiết hiện vật qua nút của phòng, rồi mở Tìm kiếm và Cài đặt. API fixture chỉ phục vụ một phòng và một hiện vật cố định trên localhost, nên có thể chạy độc lập với CMS và EAS. Chạy trên emulator/simulator dành cho test vì `launchApp` xóa dữ liệu của app trên thiết bị được chọn.
 
 1. Cài dependency bằng `npm ci` trong `mobile/`. Cài [Maestro CLI 2.13.0](https://github.com/mobile-dev-inc/Maestro/releases/tag/cli-2.13.0) và Java 17. Khởi động Android emulator hoặc iOS simulator (macOS + Xcode).
 2. Mở một terminal trong `mobile/` và chạy `node maestro/fixture.mjs`. Để tiến trình này chạy trong lúc test.
@@ -84,6 +84,7 @@ Dev build của Aura Museum đăng ký scheme `auramuseum`. Dùng slug phòng v�
 | `auramuseum://catalogue/ceramics` | Catalogue 2D của phòng |
 | `auramuseum://room/ceramics?exhibitId=<uuid>&hotspotId=<uuid>` | Phòng 3D với hiện vật và hotspot thuộc phòng khi tính năng 3D bật |
 | `auramuseum://exhibit/<uuid>?slug=ceramics` | Chi tiết hiện vật trong phòng chỉ định |
+| `auramuseum://posts/<slug>` | Bài viết đã xuất bản |
 | `auramuseum://e/<uuid>` | Chi tiết hiện vật theo ID ổn định, ứng dụng tra phòng hiện tại qua public API |
 
 Kiểm Expo Web bằng `npm run web` rồi mở `http://localhost:8081/e/<uuid>` với API đã cấu hình. Trên dev build đã cài, thay UUID ví dụ bằng một hiện vật public trong môi trường test.
@@ -101,14 +102,19 @@ Thử khi app đã đóng, rồi thử lại từ Search hoặc một phòng đa
 mobile/
   app/                       expo-router (file-based)
     _layout.tsx              Stack gốc + providers
-    (tabs)/                  Trang chủ · Phòng · Tìm kiếm · Cài đặt
+    (tabs)/                  Trang chủ · Bộ sưu tập · Tham quan · Bài viết · Của tôi
+    posts/[slug].tsx         bài viết: đọc, tim, bình luận, chia sẻ
+    compare.tsx              so sánh 2–3 hiện vật
+    search.tsx, settings.tsx tìm kiếm và cài đặt (không còn là tab)
     room/[slug].tsx          nested stack (deep link /room/:slug) — phòng 3D
     ar-exhibit.tsx           xem 1 hiện vật trong AR (?roomSlug&exhibitId)
-    glb-preview.tsx          xem thử 1 GLB
-    spike-3d.tsx, spike-ar.tsx  màn spike E6-01 / E9-01
     +not-found.tsx
   src/
     features/scene3d/        3D engine: GLB pipeline, phòng 5 bục, điều hướng, va chạm, tầng chất lượng
+    features/collection/     tab Bộ sưu tập: sân khấu hiện vật, đổi phòng, danh mục
+    features/posts/          bài viết và bình luận
+    features/ai/             trợ lý bảo tàng (ẩn khi API báo tắt)
+    features/{notes,reading,compare}/  ghi chú, chế độ đọc, so sánh (lưu trên máy)
     features/ar/             AR: kiểm tra thiết bị, cầu nối Viro, đặt hiện vật, hotspot
     theme/                   design tokens + ThemeProvider (dark mode)
     components/layout/        Screen (SafeArea), AppHeader

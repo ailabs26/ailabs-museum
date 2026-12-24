@@ -47,6 +47,11 @@ export function QrScannerScreen({
       setStatus({ kind: 'error', reason: 'invalid' });
       return;
     }
+    if (target.kind === 'post') {
+      busy.current = true;
+      router.replace({ pathname: '/posts/[slug]', params: { slug: target.slug } });
+      return;
+    }
     if (target.kind === 'room') {
       busy.current = true;
       router.replace({
@@ -237,7 +242,7 @@ const cornerStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   page: { gap: 20, padding: 16, paddingBottom: 40 },
-  cameraBox: { aspectRatio: 1, width: '100%', maxWidth: 480, alignSelf: 'center', borderRadius: 24, overflow: 'hidden' },
+  cameraBox: { aspectRatio: 1, width: '100%', maxWidth: 480, alignSelf: 'center', borderRadius: 4, overflow: 'hidden' },
   centered: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   centerText: { textAlign: 'center' },
   frame: { position: 'absolute', top: '18%', left: '18%', right: '18%', bottom: '18%' },
@@ -245,8 +250,8 @@ const styles = StyleSheet.create({
   torch: { position: 'absolute', right: 14, bottom: 14, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: 15, lineHeight: 22 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  error: { gap: 12, borderWidth: 1, borderRadius: 16, padding: 14, alignItems: 'flex-start' },
-  manual: { gap: 12, borderWidth: 1, borderRadius: 20, padding: 16 },
+  error: { gap: 12, borderWidth: 1, borderRadius: 4, padding: 14, alignItems: 'flex-start' },
+  manual: { gap: 12, borderWidth: 1, borderRadius: 4, padding: 16 },
   manualTitle: { fontSize: 18, lineHeight: 24 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 4, paddingHorizontal: 14, fontSize: 16 },
 });

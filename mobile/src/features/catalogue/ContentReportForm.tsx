@@ -137,10 +137,10 @@ export function ContentReportForm({ exhibitId, reportedRevisionId, onSubmitted }
 }
 
 const styles = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 16 },
+  panel: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 16 },
   heading: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
   label: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   group: { gap: 8 },
-  radio: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  input: { minHeight: 120, textAlignVertical: 'top', borderRadius: 10, padding: 12, fontSize: 16, lineHeight: 24 },
+  radio: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 4 },
+  input: { minHeight: 120, textAlignVertical: 'top', borderRadius: 4, padding: 12, fontSize: 16, lineHeight: 24 },
 });

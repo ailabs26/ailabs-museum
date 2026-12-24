@@ -6,10 +6,10 @@ import type { VISITOR_GLYPHS } from './visitorGlyphs';
 
 const tabGlyphs = {
   home: 'home-outline',
-  easel: 'easel-outline',
-  search: 'search-outline',
-  settings: 'settings-outline',
-  bookmark: 'bookmark-outline',
+  albums: 'albums-outline',
+  compass: 'compass-outline',
+  newspaper: 'newspaper-outline',
+  person: 'person-outline',
 } as const;
 
 type TabIcon = keyof typeof tabGlyphs;

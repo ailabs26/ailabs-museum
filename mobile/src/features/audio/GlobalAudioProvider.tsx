@@ -12,6 +12,7 @@ export interface ActiveAudioTrack {
   exhibitTitle: string;
   imageUrl?: string;
   locale: string;
+  subtitleUrl?: string;
 }
 
 /** Một yêu cầu giữ phiên phát: `key` định danh bản thu (hiện vật + revision + ngôn ngữ + mã media). */

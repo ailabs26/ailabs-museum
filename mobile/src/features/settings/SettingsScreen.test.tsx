@@ -1,6 +1,6 @@
 
 import { render, screen } from '@testing-library/react-native';
-import SettingsScreen from '../../../app/(tabs)/settings';
+import SettingsScreen from '../../../app/settings';
 
 jest.mock('@/components/ui/VisitorIcon', () => ({ VisitorIcon: () => null }));
 jest.mock('./LanguageSettings', () => ({

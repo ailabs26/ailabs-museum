@@ -110,7 +110,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'aura-museum-mobile',
   ...(EAS_OWNER ? { owner: EAS_OWNER } : {}),
   scheme: 'auramuseum',
-  version: '0.1.0',
+  version: '0.2.0',
   ...updatesConfig(),
   orientation: 'portrait',
   icon: './assets/icon.png',
@@ -119,7 +119,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   splash: {
     image: './assets/splash.png',
     resizeMode: 'contain',
-    backgroundColor: '#0F766E',
+    backgroundColor: '#0B0907',
   },
   assetBundlePatterns: ['**/*'],
   ios: {
@@ -130,7 +130,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
     },
     // Privacy manifest (bắt buộc khi submit App Store): lý do dùng API nhạy cảm của RN/AsyncStorage và dữ liệu
-    // gửi đi. Không tracking; crash (Sentry, không PII) và nội dung báo cáo ẩn danh, đều không gắn danh tính.
+    // gửi đi. Không tracking; crash (Sentry, không PII), nội dung khách gửi (báo cáo,
+    // bình luận, câu hỏi cho trợ lý) kèm tên hiển thị khi bình luận, mã khách ngẫu nhiên khi tim/bình luận, và
+    // email khi đăng ký bản tin.
     privacyManifests: {
       NSPrivacyTracking: false,
       NSPrivacyAccessedAPITypes: [
@@ -148,9 +150,27 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
         {
           NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeOtherUserContent',
-          NSPrivacyCollectedDataTypeLinked: false,
+          NSPrivacyCollectedDataTypeLinked: true,
           NSPrivacyCollectedDataTypeTracking: false,
           NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        },
+        {
+          NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeName',
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        },
+        {
+          NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeUserID',
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        },
+        {
+          NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeEmailAddress',
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeDeveloperAdvertising'],
         },
       ],
     },
@@ -159,7 +179,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.auramuseum.mobile',
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#0F766E',
+      backgroundColor: '#0B0907',
     },
     // expo-av tự merge RECORD_AUDIO vào manifest; app chỉ phát audio nên chặn để khớp khai báo Data safety.
     blockedPermissions: ['android.permission.RECORD_AUDIO'],

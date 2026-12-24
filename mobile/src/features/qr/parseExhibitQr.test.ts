@@ -14,6 +14,9 @@ describe('parseExhibitQr', () => {
     [`AURAMUSEUM://e/${ID}`, { kind: 'exhibit', exhibitId: ID }],
     ['auramuseum://room/phong-gom', { kind: 'room', slug: 'phong-gom' }],
     [`https://museum.example/room/phong-gom?exhibitId=${ID}`, { kind: 'room', slug: 'phong-gom', exhibitId: ID }],
+    [`https://museum.example/collection/phong-gom/exhibits/${ID}`, { kind: 'exhibit', exhibitId: ID, roomSlug: 'phong-gom' }],
+    ['https://museum.example/posts/gom-co?utm=qr', { kind: 'post', slug: 'gom-co' }],
+    ['auramuseum://posts/gom-co', { kind: 'post', slug: 'gom-co' }],
   ])('reads %s', (raw, expected) => {
     expect(parseExhibitQr(raw)).toEqual(expected);
   });
@@ -33,6 +36,8 @@ describe('parseExhibitQr', () => {
     'https://museum.example/room/Search',
     'https://museum.example/room/search',
     'https://museum.example/about',
+    'https://museum.example/posts/Gốm cổ',
+    'https://museum.example/collection/phong-gom/exhibits/abc',
     'https://museum.example/e/%E0%A4%A',
     `https://museum.example/e/${ID}`.padEnd(3000, 'x'),
   ])('rejects %s', (raw) => {

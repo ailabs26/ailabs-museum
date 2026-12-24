@@ -17,8 +17,8 @@ it('loads the local font once and leaves labels visible before it is ready', asy
   render(<>
     <Text>Trang chủ</Text>
     <VisitorIcon color="black" name="home" focused />
-    <VisitorIcon color="black" name="easel" focused={false} />
-    <VisitorIcon color="black" name="easel" focused />
+    <VisitorIcon color="black" name="albums" focused={false} />
+    <VisitorIcon color="black" name="albums" focused />
   </>);
   expect(screen.getByText('Trang chủ')).toBeTruthy();
   expect(screen.queryByText('home')).toBeNull();
@@ -26,8 +26,8 @@ it('loads the local font once and leaves labels visible before it is ready', asy
   await act(async () => finish());
   expect(screen.getByText('home', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByText('home')).toBeNull();
-  expect(screen.getByText('easel', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText('easel-outline', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText('albums', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText('albums-outline', { includeHiddenElements: true })).toBeTruthy();
 });
 
 it('renders the editorial action glyphs as-is regardless of focus', async () => {
