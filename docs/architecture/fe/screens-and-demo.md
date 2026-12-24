@@ -1,6 +1,38 @@
 # Màn hình, route và cách dùng demo
 
-Đọc [khác biệt phạm vi](README.md) trước khi dùng bảng route. Route/component dưới đây là **đề xuất**, chưa triển khai trong scaffold. Tên `.html` là màn hình trong task/demo, không yêu cầu React tạo từng file HTML.
+## Route đang chạy
+
+Nguồn: `front-end/src/app/router.tsx`. Bảng ở mục "Ánh xạ màn hình" bên dưới là đề xuất ban đầu, có chỗ khác route thật.
+
+| Route | Màn hình | Quyền |
+| --- | --- | --- |
+| `/` | Trang chủ | Công khai |
+| `/collection` | Bộ sưu tập | Công khai |
+| `/collection/:roomSlug/exhibits/:exhibitId` | Chi tiết hiện vật | Công khai |
+| `/e/:exhibitId` | Liên kết cố định của mã QR | Công khai |
+| `/tour`, `/tour.html` | Tham quan 3D | Công khai |
+| `/posts`, `/posts/:slug` | Bài viết | Công khai |
+| `/newsletter/confirm`, `/newsletter/unsubscribe` | Xác nhận, hủy bản tin | Công khai, cần token trong link |
+| `/admin/login` | Đăng nhập | — |
+| `/admin` | Dashboard | Đã đăng nhập |
+| `/admin/rooms`, `/admin/rooms/:id/qr` | Phòng, in mã QR | `room:read`; in QR cần thêm `exhibit:read` |
+| `/admin/exhibits`, `/admin/exhibits/:id/preview` | Hiện vật, xem trước | `exhibit:read` |
+| `/admin/media` | Media | `media:upload` |
+| `/admin/translations` | Bản dịch đa ngôn ngữ | `translation:read` |
+| `/admin/posts`, `/admin/posts/:id` | Bài viết, soạn bài | `post:read` |
+| `/admin/post-comments` | Bình luận | `comment:moderate` |
+| `/admin/moderation` | Kiểm duyệt | `revision:publish` |
+| `/admin/reports` | Báo cáo vi phạm | `report:read` |
+| `/admin/ai-assistant` | Trợ lý AI | `apikey:read` |
+| `/admin/api-keys` | API Key đối tác | `apikey:read` |
+| `/admin/users`, `/admin/roles` | Tài khoản, vai trò | `user:read`, `role:read` |
+| `/admin/permissions`, `/admin/permission-matrix` | Danh sách quyền, ma trận | `permission:read`; ma trận cần thêm `role:read` |
+| `/admin/audit` | Nhật ký hệ thống | `audit:read` |
+| `/admin/settings/:tab` | Cài đặt cá nhân | Đã đăng nhập |
+
+`/admin/sessions` và `/admin/change-password` chuyển hướng sang tab tương ứng trong Cài đặt.
+
+Đọc [khác biệt phạm vi](README.md) trước khi dùng bảng route. Route/component dưới đây là **đề xuất ban đầu**. Tên `.html` là màn hình trong task/demo, không yêu cầu React tạo từng file HTML.
 
 ## Ánh xạ màn hình
 
