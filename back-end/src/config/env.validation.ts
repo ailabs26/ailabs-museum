@@ -166,6 +166,12 @@ class Environment {
   @MinLength(32)
   AI_SECRET_KEY?: string;
 
+  /** Số ngày giữ lịch sử câu hỏi trợ lý AI; quá hạn bị xóa hằng đêm. Mặc định bằng kỳ thống kê dài nhất của CMS (365). */
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  AI_QUESTION_RETENTION_DAYS: number = 365;
+
   /** Người gửi email, vd `Aura Museum <no-reply@example.com>`. */
   @IsOptional()
   @IsString()

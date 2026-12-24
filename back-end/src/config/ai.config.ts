@@ -14,4 +14,6 @@ export const aiConfig = registerAs('ai', () => ({
   },
   /** Khóa mã hóa API key nhà cung cấp lưu trong DB. */
   secretKey: process.env.AI_SECRET_KEY || process.env.TOTP_ENCRYPTION_KEY || DEV_TOTP_ENCRYPTION_KEY,
+  /** Số ngày giữ lịch sử câu hỏi của khách. */
+  questionRetentionDays: parseInt(process.env.AI_QUESTION_RETENTION_DAYS ?? '365', 10),
 }));

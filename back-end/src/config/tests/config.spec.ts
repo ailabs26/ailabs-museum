@@ -14,7 +14,7 @@ const ENV_KEYS = ['PORT', 'FRONTEND_ORIGIN', 'DATABASE_URL', 'JWT_ACCESS_SECRET'
   'JWT_REFRESH_TTL_DAYS', 'REFRESH_COOKIE_NAME', 'BCRYPT_ROUNDS', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'TRUST_PROXY',
   'REFRESH_RATE_LIMIT_PER_SESSION', 'REFRESH_RATE_LIMIT_PER_IP', 'REFRESH_RATE_LIMIT_INVALID_PER_IP', 'PUBLIC_REPORT_RATE_LIMIT', 'TOTP_ENCRYPTION_KEY',
   'PUBLIC_API_RATE_LIMIT', 'PUBLIC_MEDIA_RATE_LIMIT', 'PUBLIC_NEWSLETTER_RATE_LIMIT', 'PUBLIC_AI_RATE_LIMIT',
-  'AI_EMBEDDING_API_KEY', 'AI_EMBEDDING_MODEL', 'AI_SECRET_KEY',
+  'AI_EMBEDDING_API_KEY', 'AI_EMBEDDING_MODEL', 'AI_SECRET_KEY', 'AI_QUESTION_RETENTION_DAYS',
   'NODE_ENV', 'MAIL_LOG_PREVIEW', 'MAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'];
 const saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -271,14 +271,19 @@ describe('registerAs config', () => {
     assert.equal(aiConfig().embedding.apiKey, null);
     assert.equal(aiConfig().embedding.model, 'gemini-embedding-001');
     assert.equal(aiConfig().secretKey, 't'.repeat(32));
+    assert.equal(aiConfig().questionRetentionDays, 365);
     assert.equal(appConfig().publicRateLimit.ai, 10);
   });
 
   it('ai: đọc khóa embedding/model/khóa mã hóa; AI_SECRET_KEY ngắn hoặc giới hạn hỏi 0 → lỗi env', () => {
-    Object.assign(process.env, { AI_EMBEDDING_API_KEY: ' key ', AI_EMBEDDING_MODEL: 'gemini-embedding-2', AI_SECRET_KEY: 's'.repeat(40) });
+    Object.assign(process.env, { AI_EMBEDDING_API_KEY: ' key ', AI_EMBEDDING_MODEL: 'gemini-embedding-2', AI_SECRET_KEY: 's'.repeat(40), AI_QUESTION_RETENTION_DAYS: '90' });
     assert.equal(aiConfig().embedding.apiKey, 'key');
     assert.equal(aiConfig().embedding.model, 'gemini-embedding-2');
     assert.equal(aiConfig().secretKey, 's'.repeat(40));
+    assert.equal(aiConfig().questionRetentionDays, 90);
+    for (const days of ['0', '3651', 'abc']) {
+      assert.match(invalidFields({ ...BASE, AI_QUESTION_RETENTION_DAYS: days }), /AI_QUESTION_RETENTION_DAYS/, days);
+    }
     assert.match(invalidFields({ ...BASE, AI_SECRET_KEY: 'short' }), /AI_SECRET_KEY/);
     assert.match(invalidFields({ ...BASE, PUBLIC_AI_RATE_LIMIT: '0' }), /PUBLIC_AI_RATE_LIMIT/);
   });

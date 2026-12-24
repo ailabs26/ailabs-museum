@@ -181,6 +181,7 @@ Xem cần `apikey:read`, thay đổi cần `apikey:manage`. Mặc định chỉ 
 | `AI_EMBEDDING_API_KEY` | trống | Khóa Google AI Studio; trống thì trợ lý tắt |
 | `AI_EMBEDDING_MODEL` | `gemini-embedding-001` | Đổi model thì phải lập lại chỉ mục |
 | `AI_SECRET_KEY` | dùng `TOTP_ENCRYPTION_KEY` | Tối thiểu 32 ký tự; nên đặt riêng ở production |
+| `AI_QUESTION_RETENTION_DAYS` | `365` | Số ngày giữ lịch sử câu hỏi, 1–3650 |
 | `PUBLIC_AI_RATE_LIMIT` | `10` | Lượt hỏi mỗi phút mỗi IP, 1–1000 |
 
 Đổi `AI_SECRET_KEY` (hoặc `TOTP_ENCRYPTION_KEY` khi chưa đặt khóa riêng) làm mọi API key đã lưu không giải mã được. Phải nhập lại khóa trong CMS.
@@ -188,7 +189,7 @@ Xem cần `apikey:read`, thay đổi cần `apikey:manage`. Mặc định chỉ 
 ## 8. Quyền riêng tư và bảo mật
 
 - Câu hỏi của khách được gửi tới **Google** (embedding) và **nhà cung cấp LLM đang bật**. Cần nêu điều này trong chính sách riêng tư khi mở cho khách thật.
-- Nội dung câu hỏi được lưu ở `ai_questions` và chưa có lịch xóa tự động.
+- Nội dung câu hỏi được lưu ở `ai_questions`. `AiQuestionCleanupService` xóa vĩnh viễn câu hỏi quá `AI_QUESTION_RETENTION_DAYS` ngày lúc 03:45 hằng đêm, giờ Việt Nam. Đặt dưới 365 thì thống kê kỳ dài trong CMS sẽ thiếu phần đã xóa.
 - Lời gọi LLM dùng `redirect: 'error'` để khóa không bị chuyển sang máy chủ khác.
 - `baseUrl` do admin nhập và cho phép máy chủ nội bộ (Ollama). Chỉ cấp `apikey:manage` cho người tin cậy.
 
