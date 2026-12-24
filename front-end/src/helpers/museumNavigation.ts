@@ -159,6 +159,14 @@ export function moveWithCollisions(position: Vector3, dx: number, dz: number, ro
   }
 }
 
+/** Return to eye level in place, or beside whatever fills the space between here and there. */
+export function moveToEyeLevel(position: Vector3, room: NavigationRoom, colliders: readonly NavigationCollider[]): void {
+  const low = Math.min(position.y, NAVIGATION.eyeHeight), high = Math.max(position.y, NAVIGATION.eyeHeight);
+  const column = colliders.filter(box => (box.minY ?? -Infinity) < high && (box.maxY ?? Infinity) > low);
+  const floor = findSafeNavigationPoint({ x: position.x, y: position.z }, room, column);
+  if (floor) position.set(floor.x, NAVIGATION.eyeHeight, floor.y);
+}
+
 /** Exact exponential velocity integration keeps acceleration consistent at 30–120 FPS. */
 export function stepMovement(position: Vector3, velocity: Vector3, input: NavigationVector & { lift?: number }, yaw: number, sprint: boolean,
   rawDelta: number, room: NavigationRoom, colliders: readonly NavigationCollider[]): boolean {

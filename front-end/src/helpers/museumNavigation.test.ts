@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { applyLook, createNavigationInput, getDisplayColliders, getJoystickVector, moveWithCollisions, stepMovement, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe } from './museumNavigation';
+import { applyLook, createNavigationInput, getDisplayColliders, getJoystickVector, moveToEyeLevel, moveWithCollisions, stepMovement, findNavigationPath, findSafeNavigationPoint, isNavigationPositionSafe } from './museumNavigation';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 
 const room = { width: 14, depth: 16, height: 5 };
@@ -66,6 +66,35 @@ it('prevents tunneling into a plinth, slides along obstacles and bounds each roo
   moveWithCollisions(position, 100, 100, { width: 10, depth: 12, height: 5 }, []);
   expect(position.x).toBeLessThan(5); expect(position.z).toBeLessThan(6);
   expect(position.y).toBe(1.7);
+});
+
+describe('return to eye level', () => {
+  const plinth = { minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5, minY: 0, maxY: 3.9 };
+  const mount = { minX: 1.4, maxX: 4, minZ: -4, maxZ: 4, minY: 2.5, maxY: Infinity };
+  it('descends in place over open floor, and rises in place from below', () => {
+    for (const y of [4.4, 0.6]) {
+      const position = new Vector3(3, y, 5);
+      moveToEyeLevel(position, room, [plinth]);
+      expect(position.toArray()).toEqual([3, 1.7, 5]);
+    }
+  });
+  it('steps off the exhibit below to the nearest open floor', () => {
+    const position = new Vector3(0.9, 4.4, 0);
+    moveToEyeLevel(position, room, [plinth]);
+    expect(position.y).toBe(1.7);
+    expect(position.x).toBeCloseTo(1.51, 5); expect(position.z).toBe(0);
+  });
+  it('never descends through a suspended exhibit beside the plinth', () => {
+    const position = new Vector3(0.9, 4.4, 0);
+    moveToEyeLevel(position, room, [plinth, mount]);
+    expect(position.y).toBe(1.7);
+    expect(isNavigationPositionSafe(position.x, position.z, room, [plinth, mount])).toBe(true);
+  });
+  it('stays put when no floor is free', () => {
+    const position = new Vector3(0, 4.4, 0);
+    moveToEyeLevel(position, room, [{ minX: -9, maxX: 9, minZ: -9, maxZ: 9, minY: 0, maxY: 3.9 }]);
+    expect(position.toArray()).toEqual([0, 4.4, 0]);
+  });
 });
 
 it('protects GLB loading/error placeholders and ignores displays outside the shell', () => {

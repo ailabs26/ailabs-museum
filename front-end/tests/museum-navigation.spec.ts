@@ -109,6 +109,18 @@ test('PageUp and PageDown step the height and "Về tầm mắt" returns to eye 
   expect(landed[2]).toBeCloseTo(walked[2], 2);
 });
 
+test('"Về tầm mắt" over an exhibit steps off it instead of stopping on top', async ({ page }) => {
+  await openTour(page);
+  await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
+  await page.getByLabel('Thêm điều khiển', { exact: true }).click();
+  await page.getByRole('button', { name: 'Về tầm mắt', exact: true }).click();
+  const [x, y, z] = (await cameraState(page))!.position;
+  expect(y).toBeCloseTo(1.7, 2);
+  // Beside the plinth, not somewhere else in the room.
+  expect(Math.hypot(x, z)).toBeGreaterThan(0.5);
+  expect(Math.hypot(x, z)).toBeLessThan(4);
+});
+
 test('focus can start directly over the central exhibit', async ({ page }) => {
   await openTour(page);
   await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
