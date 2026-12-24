@@ -19,6 +19,8 @@ const exhibit = {
 const routes = new Map([
   ['/api/public/translations', {}],
   ['/api/rooms', [room]],
+  ['/api/public/posts', []],
+  ['/api/public/ai/status', { enabled: false }],
   [`/api/rooms/${room.slug}`, { ...room, exhibits: [exhibit] }],
 ]);
 
@@ -33,7 +35,7 @@ const server = createServer((request, response) => {
   });
   response.end(JSON.stringify(data === undefined
     ? { success: false, message: 'Fixture route not found' }
-    : { success: true, data }));
+    : { success: true, data, meta: { page: 1, pageSize: 12, total: Array.isArray(data) ? data.length : 1, totalPages: 1 } }));
 });
 
 server.listen(8765, '127.0.0.1', () => console.info('Maestro fixture listening on http://127.0.0.1:8765/api'));
