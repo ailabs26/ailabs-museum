@@ -1,6 +1,6 @@
 # Ma trận kiểm thử Mobile trên thiết bị thật (#284)
 
-Phạm vi MOB-E14-05. Baseline lập ma trận `dev@9115b00e`. Kết quả phải gắn với build internal dùng để quyết định phát hành. Build ký và cấu hình API staging đang chờ [#268](https://github.com/ailabs26/ailabs-museum/issues/268). Các ô ban đầu ghi `BLOCKED` vì chưa có bằng chứng thiết bị cho build đó.
+Phạm vi MOB-E14-05. Rà soát lại tại `dev@314a4b79` sau [PR #296](https://github.com/ailabs26/ailabs-museum/pull/296) và [PR #335](https://github.com/ailabs26/ailabs-museum/pull/335). **Chưa đủ bằng chứng để nghiệm thu internal release.** Chưa có bản cài kèm SHA và kết quả máy thật cho bốn nhóm A1, A2, I1, I2. Các ô này vẫn là `BLOCKED`.
 
 ## Thiết bị và môi trường cần ghi nhận
 
@@ -40,11 +40,12 @@ Ghi `PASS` khi có bằng chứng chạy đạt, `FAIL` kèm issue và bước t
 
 | Đầu vào | Trạng thái khi lập ma trận | Thứ cần nhập |
 | --- | --- | --- |
-| [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268) | Chờ cấu hình/ký build và API staging | Build ID, profile, SHA và bằng chứng cài/mở theo từng máy. |
+| [Native build #268](https://github.com/ailabs26/ailabs-museum/issues/268#issuecomment-8020816470) | [PR #290](https://github.com/ailabs26/ailabs-museum/pull/290) bổ sung asset và cấu hình. Chưa có bằng chứng bản cài cho cả hai OS. | TV1 cung cấp build ID, profile, SHA, môi trường API và bằng chứng cài/mở theo từng máy. |
 | [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273) và [E2E 3D #283](https://github.com/ailabs26/ailabs-museum/issues/283) | Android emulator và iOS simulator đạt smoke 2D trên cùng SHA (`EA-03` và `SI-02`). | Đối chiếu riêng kết quả 3D của [PR #404](https://github.com/ailabs26/ailabs-museum/pull/404) và audio/offline từ E14-03 của TV3. |
-| [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | Chờ retest native | Clip VoiceOver/TalkBack, bảng focus và font scale. |
+| [Audit #282](https://github.com/ailabs26/ailabs-museum/issues/282) | [Báo cáo trợ năng](mobile-visitor-accessibility-audit.md) có kiểm tra giao diện. Chưa có lượt chạy bằng trình đọc màn hình. | TV5 ghi clip VoiceOver/TalkBack, bảng focus, cỡ chữ và kết quả Back theo OS. |
 | [AR #281](https://github.com/ailabs26/ailabs-museum/issues/281) | Issue đã đánh dấu checklist. Chưa có link evidence kèm model, OS, build ID và SHA trong nội dung issue. | Video/log và bản ghi máy chạy để đối chiếu với build đang nghiệm thu. |
-| [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277) | Chờ native build, máy tầm trung và phòng 5 model | Raw log, phép đo trên từng tier, profile và SHA; ghi cả cold/warm cache. |
+| [Hiệu năng #277](https://github.com/ailabs26/ailabs-museum/issues/277#issuecomment-8020925393) và [tier #280](https://github.com/ailabs26/ailabs-museum/issues/280#issuecomment-7986869619) | Đã có fixture GLB và cấu hình tier. Chưa có số đo trên máy thật cho phòng 5 model. | TV2 và TV4 ghi cold start, FPS, p95 frame time, RAM peak/steady và sau 10 lần vào/ra theo tier, profile, SHA và cache lạnh/ấm. |
+| Audio và offline E14-03 | [PR #315](https://github.com/ailabs26/ailabs-museum/pull/315) và [PR #338](https://github.com/ailabs26/ailabs-museum/pull/338) có sửa luồng phát và tải. Chưa có kết quả restart offline trên máy thật cho build nghiệm thu. | TV3 và TV2 ghi phiên bản dữ liệu, bản thu, trạng thái mạng và kết quả sau khi đóng hẳn rồi mở lại app. |
 
 Lưu một bản ghi cho mỗi lượt chạy có mã như `A1-01`, ngày, người kiểm thử, thông tin thiết bị ở bảng trên, phiên bản bộ dữ liệu, trạng thái mạng, danh sách ca chạy, log/clip và issue lỗi. Khi retest, ghi mã lượt mới và SHA bản sửa cạnh kết quả cũ.
 
