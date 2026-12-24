@@ -87,4 +87,4 @@ Khi thiếu SMTP, log không chứa email người nhận hay link.
 ## 7. Front-end và kiểm thử
 
 - Form ở cuối trang chủ; trang `/newsletter/confirm`, `/newsletter/unsubscribe`; thẻ **Bản tin email** ở Dashboard.
-- `npm run test:newsletter` chạy 5 file: mail service, HTTP, service, mẫu email và integration (cần PostgreSQL cục bộ).
+- `npm run test:newsletter` chạy 5 file: mail service, HTTP, service, mẫu email và integration. File integration chỉ chạy khi `NEWSLETTER_TEST_DATABASE_URL` trỏ tới PostgreSQL cục bộ; CI chưa đặt biến này nên **bỏ qua** file đó.
