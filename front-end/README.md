@@ -219,7 +219,7 @@ Kiến trúc, controller mapping, workaround khởi tạo Three r170, lệnh ki�
 - `tests/`: dành cho test ngoài source khi test strategy được chốt; không tạo placeholder.
 - `tools/`: script/tooling nội bộ khi có nhu cầu thật; không tạo placeholder.
 
-Xem [coding-conventions.md](docs/coding-conventions.md) để biết quy tắc đặt tên.
+Xem [coding-conventions.md](../docs/architecture/fe/coding-conventions.md) để biết quy tắc đặt tên.
 
 ## Phạm vi kiến trúc đã chốt
 
