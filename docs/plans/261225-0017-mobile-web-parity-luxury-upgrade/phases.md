@@ -2,15 +2,9 @@
 
 Đọc [plan.md](./plan.md) trước. Đường dẫn không ghi gốc là tính từ `mobile/src/`. Mỗi gạch "PR" là một pull request vào `dev`.
 
-## Phase 0 — Baseline và sửa lỗi lộ rõ (M)
+## Phase 0 — Baseline và sửa lỗi lộ rõ (S)
 
-**PR 0.1 · Back-end: ảnh bìa và số hiện vật**
-- `GET /rooms` trả thêm `exhibitCount: number` và `coverImageUrl: string | null`; không đổi trường cũ.
-- Chỉ tính hiện vật khách xem được, cùng điều kiện với `GET /rooms/:slug`. Không dùng lại `withLiveExhibitsCount` (nó đếm cả bản chưa xuất bản).
-- Ảnh bìa là ảnh của hiện vật công khai đầu tiên theo `displayOrder`; phòng trống trả `null`.
-- Lấy bằng một truy vấn gộp, không truy vấn từng phòng. `findPublicRooms` còn phục vụ sitemap nên viết hàm repository riêng cho danh sách phòng.
-- Test: phòng trống, hiện vật nháp, hiện vật đã xóa, hiện vật không có ảnh, thứ tự ảnh bìa. Cập nhật OpenAPI trong `docs/api/`.
-- Mobile đã đọc sẵn hai trường này (`publicRoomApi.ts`), kiểm lại URL tương đối/tuyệt đối.
+**Back-end:** không cần sửa. `ExhibitsService.roomsList` đã trả `exhibitCount` và `coverImageUrl` đúng điều kiện công khai.
 
 **PR 0.2 · Mobile: gỡ phần kỹ thuật**
 - `GalleryRoomView.tsx:431`: bỏ `layout.reason` khỏi giao diện, chỉ ghi log. `:535`: đổi "Auto: balanced" thành nhãn dễ hiểu ("Chất lượng: Tự động"), chuyển vào menu.
@@ -21,7 +15,7 @@
 - Chụp mọi màn trên một máy Android và một iPhone (sáng/tối, tiếng Việt và một ngôn ngữ dài).
 - Ghi thời gian mở app, FPS phòng 3D, dung lượng bundle. Xác nhận các mục (†) trong plan.
 
-**Xong khi:** mỗi phòng có ảnh bìa và số hiện vật đúng; không còn chữ debug; có bộ ảnh và số liệu để so sánh.
+**Xong khi:** không còn chữ debug; có bộ ảnh và số liệu để so sánh.
 
 ## Phase 1 — Nền tảng thiết kế và khung app (L)
 

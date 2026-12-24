@@ -1,7 +1,7 @@
 # Plan đồng bộ mobile với web khách và nâng cấp giao diện luxury
 
-> **Ngày lập:** 2026-12-25 · **Trạng thái:** chờ duyệt, chưa viết code
-> **Phạm vi:** `mobile/`, cộng một thay đổi nhỏ, tương thích ngược ở `back-end/` (Phase 0). Không gồm trang quản trị.
+> **Ngày lập:** 2026-12-25 · **Trạng thái:** đã duyệt, đang làm
+> **Phạm vi:** `mobile/`, cộng seed chuỗi dịch ở `back-end/`. Không gồm trang quản trị.
 > **Kế thừa:** [plan ngày 12/12](../261212-mobile-luxury-ui-ux-upgrade/plan.md). Phần lớn plan đó đã có trong code; plan này chỉ làm phần còn thiếu.
 > **Chi tiết từng phase:** [phases.md](./phases.md)
 
@@ -11,7 +11,7 @@ Mobile trông sơ sài vì ba lý do:
 
 1. **Khác thương hiệu với web.** Web đã chuyển sang phong cách "Bảo tàng về đêm" (đen ấm, kem, vàng đồng). Mobile vẫn dùng xanh lục, nền trắng và thanh tab có vòng tròn nảy.
 2. **Thiếu hẳn 8 nhóm chức năng** mà khách dùng được trên web: bài viết, trợ lý AI, so sánh, ghi chú, chế độ đọc, tham quan 2D có hướng dẫn, bản tin, sơ đồ phòng 3D. API cho các nhóm này đã có sẵn.
-3. **Còn lộ chi tiết kỹ thuật:** chữ debug trong phòng 3D, header mặc định của hệ thống, mọi thẻ phòng cùng một ảnh.
+3. **Còn lộ chi tiết kỹ thuật:** chữ debug trong phòng 3D, header mặc định của hệ thống, route thử nghiệm.
 
 Nên làm theo thứ tự: nền tảng thiết kế trước, rồi các màn hiện có, sau đó mới thêm chức năng. Làm ngược lại thì mỗi màn mới phải sửa giao diện hai lần.
 
@@ -24,7 +24,7 @@ Nguồn: đọc code và chụp cả hai bản ở khổ 390×844. Mobile đư�
 | # | Vấn đề | Nơi sửa |
 | --- | --- | --- |
 | U1 | Ba nguồn màu song song: `tokens.ts`, `catalogueTheme.ts`, `NAV_PALETTE`. Màu teal cũ `#0D9488`/`#0F766E` còn trong cảnh 3D, icon và splash | `theme/`, `features/catalogue/catalogueTheme.ts`, `FloatingTabBar.tsx`, `app.config.ts` |
-| U2 | Mọi thẻ phòng dùng chung một ảnh và không có số hiện vật: app đọc `coverImageUrl`/`exhibitCount` nhưng `GET /rooms` không trả | `RoomCard.tsx`, `rooms.repository.ts` |
+| U2 | Phòng chưa có ảnh bìa đều dùng chung một ảnh dự phòng. (API đã trả `coverImageUrl`/`exhibitCount`; bản đầu của plan ghi sai là thiếu) | `RoomCard.tsx` |
 | U3 | Màn danh sách, chi tiết, quét QR, báo cáo dùng header trắng mặc định, đè lên phần ảnh hero (†) | `app/_layout.tsx` |
 | U4 | Phòng 3D hiện "Bố cục tự do (… too-many-exhibits)" và "Auto: balanced" cho khách | `GalleryRoomView.tsx:431`, `:535` |
 | U5 | HUD 3D gồm joystick và 8 nút mũi tên, cộng hai panel sáng màu, che phần lớn cảnh | `TouchNavigationHud.tsx`, `GalleryRoomView.tsx` |
@@ -112,7 +112,7 @@ Cỡ: S = 1 PR nhỏ · M = 2–3 PR · L = 4 PR trở lên.
 
 | Phase | Nội dung | Cỡ | Phụ thuộc | Phát hành |
 | --- | --- | :-: | --- | --- |
-| 0 | Baseline trên máy thật; ảnh bìa và số hiện vật cho `GET /rooms`; gỡ chữ debug và route thử nghiệm | M | – | OTA |
+| 0 | Baseline; gỡ chữ debug và route thử nghiệm | S | – | OTA |
 | 1 | Token hợp nhất, component nền, header, thanh tab, điều hướng mới | L | 0 | OTA |
 | 2 | Trang chủ | M | 1 | OTA |
 | 3 | Bộ sưu tập, tìm kiếm, so sánh, Của tôi | L | 1 | OTA |
@@ -140,7 +140,6 @@ Sau Phase 1, các phase 2, 3, 4, 5 có thể chia cho nhiều người vì ít �
 | --- | --- |
 | Vượt trần bundle khi thêm bài viết, AI, so sánh, tour 2D (còn dư 0,38 MB) | Đo ở mỗi PR; gỡ route thử nghiệm từ Phase 0 |
 | Đổi màu và tab làm vỡ nhiều test, Maestro | Giữ `testID`; cập nhật `smoke.yaml` trong cùng PR đổi tab |
-| `exhibitCount` đếm cả bản chưa xuất bản: hàm sẵn có `withLiveExhibitsCount` chỉ lọc `isDeleted` | Viết truy vấn riêng theo đúng điều kiện công khai của `GET /rooms/:slug`; có test với bản nháp |
 | Nội dung bài viết chứa link hoặc node lạ | Chỉ dựng node đã biết; chỉ mở `http(s)`/`mailto`; bỏ qua node lạ mà không crash |
 | Thêm HUD làm phòng 3D giật | Sơ đồ cập nhật ngoài vòng render React, tối đa 10 lần/giây; đo FPS trước và sau |
 | Nền tối làm ảnh hiện vật chìm | Kiểm bằng ảnh thật từ CMS, không chỉ ảnh mẫu |
