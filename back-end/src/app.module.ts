@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CommonModule } from './common/common.module';
+import { PublicThrottlerModule } from './common/rate-limit/public-throttle';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { aiConfig, appConfig, databaseConfig, jwtConfig, mailConfig, mediaConfig, reportsConfig, validateEnvironment } from './config';
 import { DatabaseModule } from './database/database.module';
@@ -34,6 +35,8 @@ import { UsersModule } from './modules/users/users.module';
     ScheduleModule.forRoot(),
     DatabaseModule,
     CommonModule,
+    // Giới hạn ghi công khai (báo cáo, tim, bình luận). ThrottlerModule là global: chỉ đăng ký ở đây.
+    PublicThrottlerModule,
     // Phân hệ quản trị hệ thống (auth + RBAC + nhật ký).
     AuthModule,
     UsersModule,
