@@ -47,17 +47,19 @@ Các lớp ngoại lệ domain trong `common/exceptions/` ánh xạ trực tiế
 ## 5. Bảo mật & Tiện ích dùng chung (`common/security/`, `rate-limit/`, `interceptors/`, `utils/`)
 
 - **`PasswordService` & `password-policy.ts`**: hash mật khẩu bằng `bcrypt` (cost `BCRYPT_ROUNDS`, mặc định 12). Chính sách mật khẩu áp qua decorator `@IsStrongPassword()` và hàm `assertPasswordPolicy()` (kiểm độ dài, đa dạng ký tự và cấm chứa email/tên cá nhân với mã lỗi `password_personal`).
-- **`secret-box.ts` (`sealSecret` / `openSecret`)**: mã hóa đối xứng **AES-256-GCM** cho bí mật lưu DB (hiện dùng cho secret TOTP 2FA). Khóa 32 byte dẫn xuất qua SHA-256; chuỗi lưu dạng `v1.<iv>.<tag>.<ciphertext>` (base64url) để xác thực tính toàn vẹn.
-- **`PublicRateLimiter` & `PublicRateLimitGuard`**: bộ đếm cửa sổ cố định 1 phút theo IP trong bộ nhớ (tối đa `10_000` key, tự dọn cửa sổ hết hạn) với 2 bucket:
+- **`secret-box.ts` (`sealSecret` / `openSecret`)**: mã hóa đối xứng **AES-256-GCM** cho bí mật lưu DB (secret TOTP 2FA và API key nhà cung cấp LLM của trợ lý AI). Khóa 32 byte dẫn xuất qua SHA-256; chuỗi lưu dạng `v1.<iv>.<tag>.<ciphertext>` (base64url) để xác thực tính toàn vẹn.
+- **`PublicRateLimiter` & `PublicRateLimitGuard`**: bộ đếm cửa sổ cố định 1 phút theo IP trong bộ nhớ (tối đa `10_000` key, tự dọn cửa sổ hết hạn) với 4 bucket:
   - `api`: mặc định **600 req/phút/IP** cho các endpoint JSON/XML công khai.
   - `media`: mặc định **3000 req/phút/IP** (đặt bằng `@PublicRateBucketOf('media')`) cho luồng ảnh/audio/GLB.
+  - `newsletter`: mặc định **5 req/phút/IP** cho đăng ký bản tin.
+  - `ai`: mặc định **10 req/phút/IP** cho câu hỏi gửi trợ lý AI.
   - Gắn header `X-RateLimit-Limit`, `X-RateLimit-Remaining`; khi vượt ngưỡng trả `429` kèm `Retry-After`.
 - **`UploadFileInterceptor`**: bọc Multer memoryStorage áp trần dung lượng `MAX_UPLOAD_BYTES` (10 MB) ngay tại tầng nhận multipart trước khi vào kiểm tra magic bytes.
 - **`csv.util.ts`**: thoát ký tự và chống CSV formula injection (`=`, `+`, `-`, `@`) cho xuất báo cáo audit và export hiện vật.
 
-## 6. Danh mục 31 quyền RBAC & Vai trò mặc định (`permissions.constant.ts`)
+## 6. Danh mục 39 quyền RBAC & Vai trò mặc định (`permissions.constant.ts`)
 
-Hệ thống định nghĩa cố định **31 permission** dạng `resource:action` làm nguồn sự thật chung cho `@Permissions(...)` ở controller và script `seed.ts`:
+Hệ thống định nghĩa cố định **39 permission** dạng `resource:action` làm nguồn sự thật chung cho `@Permissions(...)` ở controller và script `seed.ts`:
 
 | Nhóm | Danh sách quyền |
 |---|---|
@@ -65,12 +67,15 @@ Hệ thống định nghĩa cố định **31 permission** dạng `resource:acti
 | Phòng & hiện vật (7) | `room:read`, `room:create`, `room:update`, `room:delete`, `exhibit:read`, `exhibit:create`, `exhibit:update` |
 | Revision & Media (7) | `revision:create`, `revision:submit`, `revision:publish`, `revision:reject`, `revision:hide`, `media:upload`, `media:attach` |
 | Báo cáo & Nhật ký (3) | `report:read`, `report:resolve`, `audit:read` |
+| Bài viết & bình luận (8) | `post:read`, `post:create`, `post:update`, `post:submit`, `post:publish`, `post:reject`, `post:delete`, `comment:moderate` |
 | Đa ngôn ngữ & Đối tác (4) | `translation:read`, `translation:manage`, `apikey:read`, `apikey:manage` |
 
 Phân bổ mặc định theo `RoleKey` (`DEFAULT_ROLE_PERMISSIONS`):
-- **`admin`**: toàn bộ **31 quyền**.
-- **`moderator`** (9 quyền): `room:read`, `exhibit:read`, `revision:publish`, `revision:reject`, `revision:hide`, `report:read`, `report:resolve`, `audit:read`, `permission:read`.
-- **`editor`** (11 quyền): `room:read/create/update/delete`, `exhibit:read/create/update`, `revision:create/submit`, `media:upload/attach`.
+- **`admin`**: toàn bộ **39 quyền**.
+- **`moderator`** (13 quyền): `room:read`, `exhibit:read`, `revision:publish`, `revision:reject`, `revision:hide`, `report:read`, `report:resolve`, `audit:read`, `permission:read`, `post:read/publish/reject`, `comment:moderate`.
+- **`editor`** (15 quyền): `room:read/create/update/delete`, `exhibit:read/create/update`, `revision:create/submit`, `media:upload/attach`, `post:read/create/update/submit`.
+
+`translation:*`, `apikey:*` và `post:delete` mặc định chỉ có ở `admin`. Trợ lý AI dùng chung `apikey:read/manage`; bản tin dùng `revision:publish`.
 
 ## 7. DTO và Enum dùng chung
 

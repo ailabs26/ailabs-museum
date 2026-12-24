@@ -11,7 +11,7 @@ Phân hệ RBAC tách rạch ròi giữa **định danh người dùng (`users`)
   - `password_hash`, `display_name`, `status` (`active` | `locked`), `is_deleted`, `deleted_at`.
   - 4 cột 2FA (`totp_enabled_at`, `totp_secret_enc`, `totp_pending_enc`, `totp_last_step` — 3 cột nhạy cảm đặt `select: false`).
 - **`Role` (`roles`)**: `code` (`varchar(64)`), `name` (`varchar(120)`), `is_deleted`, `deleted_at`. Có partial unique index `UQ_roles_code_active (code) WHERE is_deleted = false` nên cho phép tái sử dụng `code` sau khi xóa mềm.
-- **`Permission` (`permissions`)**: `code` (`varchar(100)`, unique — khớp 31 khóa trong `PERMISSIONS`), `description`.
+- **`Permission` (`permissions`)**: `code` (`varchar(100)`, unique — khớp 39 khóa trong `PERMISSIONS`), `description`.
 - **Bảng nối**: `UserRole` (`user_roles`) và `RolePermission` (`role_permissions`).
 
 ## 2. Danh mục Endpoint quản trị

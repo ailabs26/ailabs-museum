@@ -15,7 +15,7 @@ Regression mới: `npm.cmd test -- museum-fullscreen.spec.ts museum-immersive-ui
 Sau khi backend được cấu hình Storage và seed bộ model đã xác minh (xem `../back-end/README.md`), chạy `npm run dev` và mở `http://localhost:5173/tour.html?room=bo-suu-tap-glb`. Nhấn **Mở phòng 3D**, chờ **Đã tải 5/5 mô hình 3D** rồi chọn hiện vật trực tiếp hoặc từ danh mục.
 
 - Chọn khung 3D rồi dùng **WASD** để đi, giữ **Shift** để đi nhanh. Kéo chuột hoặc dùng phím mũi tên để nhìn quanh. Dùng **+/−** hoặc cuộn chuột để tiến/lùi.
-- Giữ **E** hoặc **Space** để nâng góc nhìn, **Q** để hạ. Thả phím để giữ độ cao. Muốn xem từ trên xuống, nâng lên rồi kéo chuột xuống và dùng **WASD** để di chuyển ngang.
+- Giữ **E** hoặc **Space** để nâng góc nhìn, **Q** để hạ. Bấm **PageUp/PageDown** để lên/xuống từng nấc. Thả phím để giữ độ cao; **Thêm điều khiển → Về tầm mắt** đưa về độ cao người đứng. Muốn xem từ trên xuống, nâng lên rồi kéo chuột xuống và dùng **WASD** để di chuyển ngang.
 - Trên màn hình cảm ứng, dùng joystick trái để đi, vuốt vùng nhìn để xoay và giữ nút **Nâng góc nhìn** hoặc **Hạ góc nhìn**. Có thể dùng các thao tác này đồng thời. Chạm nhanh vào hiện vật hoặc điểm tương tác để chọn.
 - Dùng **F / Tập trung hiện vật** để xem gần, **Home / Góc nhìn ban đầu** để trở về lối vào. **Escape** đóng chi tiết, **Tab** rời khung.
 
@@ -38,7 +38,17 @@ Frontend của bảo tàng WebXR, dùng React, TypeScript và Vite. Three.js đ�
 
 Ứng dụng đã có router public/admin và các màn hình quản trị. Tour chạy tại `/tour` hoặc `/tour.html`: tải phòng và hiện vật đã xuất bản từ NestJS API, catalogue DOM, GLB/placeholder, hotspots, chi tiết và scene R3F render theo nhu cầu. Một controller quản lý đi bộ desktop/touch và focus hiện vật; không có orbit controller chạy song song. Collision dùng shell phòng đang render và proxy bảo thủ của bệ/hiện vật; mọi phòng dùng chung vỏ 35 × 36 × 12 m và chủ đề theo slug công khai. Ảnh/audio đã nối vào các view public; WebXR và giới hạn thiết bị được mô tả ở cuối README. Một số file museum khác vẫn là scaffold; không dùng file rỗng làm convention.
 
-Quy tắc đặt tên nằm tại [docs/coding-conventions.md](docs/coding-conventions.md). Thành viên và AI agent phải đọc tài liệu đó trước khi thêm code mới.
+Ngoài tham quan, trang khách có thêm:
+
+| Tính năng | Vị trí | CMS | Tài liệu |
+|---|---|---|---|
+| Bài viết, tim, bình luận | `/posts`, `/posts/:slug` | `/admin/posts`, `/admin/post-comments` | [be/15](../docs/architecture/be/15-posts-and-comments.md) |
+| Bản tin email | Cuối trang chủ | Dashboard → **Bản tin email** | [be/16](../docs/architecture/be/16-newsletter.md) |
+| Trợ lý AI | Nút hỏi đáp, chỉ hiện khi admin đã bật | `/admin/ai-assistant` | [be/17](../docs/architecture/be/17-ai-assistant.md) |
+
+Bảng route đầy đủ: [screens-and-demo.md](../docs/architecture/fe/screens-and-demo.md#route-đang-chạy). Bảng điều khiển 3D: [museum-experience.md](../docs/architecture/fe/museum-experience.md#điều-khiển-đang-chạy).
+
+Quy tắc đặt tên nằm tại [docs/architecture/fe/coding-conventions.md](../docs/architecture/fe/coding-conventions.md). Thành viên và AI agent phải đọc tài liệu đó trước khi thêm code mới.
 
 ## Chạy local
 
@@ -209,7 +219,7 @@ Kiến trúc, controller mapping, workaround khởi tạo Three r170, lệnh ki�
 - `tests/`: dành cho test ngoài source khi test strategy được chốt; không tạo placeholder.
 - `tools/`: script/tooling nội bộ khi có nhu cầu thật; không tạo placeholder.
 
-Xem [coding-conventions.md](docs/coding-conventions.md) để biết quy tắc đặt tên.
+Xem [coding-conventions.md](../docs/architecture/fe/coding-conventions.md) để biết quy tắc đặt tên.
 
 ## Phạm vi kiến trúc đã chốt
 

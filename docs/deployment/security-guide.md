@@ -17,6 +17,14 @@ Thêm hoặc gia hạn mục nào cũng phải qua review PR. Xem [báo cáo ki�
 - Chỉ CMS nhận GLB nhúng tài nguyên, MP3 tối đa 10 MB mỗi tệp, JPEG/PNG/WebP 2 MB, VTT 1 MB. Đuôi glTF và KTX2 có MIME tĩnh, CMS không hỗ trợ tải lên glTF rời. Không nới giới hạn nghiệp vụ theo giới hạn proxy 32 MiB.
 - Đặt secret vào Environment và file hạn chế quyền. Không để khóa seed trong image. Tạo khóa SSH riêng, xác minh host key ngoài băng, khóa branch và bật phê duyệt người thật. Ghim action theo [khuyến nghị GitHub](https://docs.github.com/en/actions/reference/security/secure-use). Kiểm tra runner và image định kỳ, giới hạn quyền GHCR, tránh dùng Docker socket trong ứng dụng.
 
+## Bản tin và trợ lý AI
+
+- Đặt AI_SECRET_KEY riêng, lưu trong két như khóa TOTP. API key của LLM nằm trong DB ở dạng mã hóa AES-256-GCM, nên bản sao lưu DB **không** đủ để dùng lại khóa nếu mất AI_SECRET_KEY.
+- Câu hỏi của khách được gửi tới Google và nhà cung cấp LLM. Nêu rõ trong chính sách riêng tư trước khi bật cho công chúng.
+- Đặt hạn mức chi tiêu ở phía nhà cung cấp LLM. Hạn mức ngày trong CMS bằng 0 nghĩa là **không giới hạn**.
+- Quyền `apikey:manage` cho phép đặt địa chỉ LLM bất kỳ, kể cả máy nội bộ. Chỉ cấp cho quản trị viên tin cậy.
+- Danh sách email bản tin là dữ liệu cá nhân: hạn chế quyền đọc DB và bản sao lưu. Hủy đăng ký xóa dòng khỏi DB nhưng không xóa khỏi bản sao lưu cũ.
+
 ## Kiểm tra lại
 
 ```bash

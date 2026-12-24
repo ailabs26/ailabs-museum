@@ -2,10 +2,10 @@
 
 Backend cho bảo tàng WebXR (3D-WEB-03): **NestJS + TypeScript + PostgreSQL + TypeORM**.
 Gồm hai phần: **nội dung công khai** (chỉ đọc, phục vụ client) và **phân hệ quản trị hệ thống**
-(xác thực, RBAC, quản lý người dùng/vai trò/quyền, nhật ký) — nền cho các module CMS tiếp theo.
+(xác thực, RBAC, quản lý người dùng/vai trò/quyền, nhật ký, nội dung, bài viết, bản tin, trợ lý AI).
 
 Quy ước đặt tên và tổ chức code: [../docs/architecture/be/coding-conventions.md](../docs/architecture/be/coding-conventions.md).
-Kiến trúc & chi tiết 14 module: [../docs/architecture/be/README.md](../docs/architecture/be/README.md), [../docs/architecture/](../docs/architecture/), [../docs/plans/admin-subsystem-plan.md](../docs/plans/admin-subsystem-plan.md).
+Kiến trúc & chi tiết 17 module: [../docs/architecture/be/README.md](../docs/architecture/be/README.md), [../docs/architecture/](../docs/architecture/), [../docs/plans/admin-subsystem-plan.md](../docs/plans/admin-subsystem-plan.md).
 **Thành viên và AI agent đọc coding-conventions trước khi thêm code.**
 
 ## 1. Yêu cầu & biến môi trường
@@ -29,6 +29,13 @@ Kiến trúc & chi tiết 14 module: [../docs/architecture/be/README.md](../docs
 | `REFRESH_RATE_LIMIT_PER_SESSION` / `REFRESH_RATE_LIMIT_PER_IP` / `REFRESH_RATE_LIMIT_INVALID_PER_IP` | Số `/auth/refresh` tối đa mỗi phút theo phiên (30) / theo IP (300) / theo IP khi không có hoặc sai cookie (20); xem `docs/architecture/05-security-rbac.md` §5.1.2 |
 | `BCRYPT_ROUNDS` | Cost factor hash mật khẩu (10–15) |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Tài khoản admin đầu tiên (chỉ dùng khi `npm run seed`) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | Gửi email bản tin (tùy chọn). Thiếu `SMTP_HOST` thì đăng ký bản tin trả 503 |
+| `MAIL_LOG_PREVIEW` | `true` để in email ra log thay vì gửi, chỉ có tác dụng ngoài production |
+| `AI_EMBEDDING_API_KEY` / `AI_EMBEDDING_MODEL` | Khóa Google AI Studio cho trợ lý AI (tùy chọn). Thiếu khóa thì trợ lý tắt |
+| `AI_SECRET_KEY` | Khóa mã hóa API key của LLM (≥32 ký tự); trống thì dùng `TOTP_ENCRYPTION_KEY` |
+| `PUBLIC_NEWSLETTER_RATE_LIMIT` / `PUBLIC_AI_RATE_LIMIT` | Giới hạn mỗi phút theo IP (mặc định 5 / 10) |
+
+Danh sách đầy đủ kèm chú thích: [.env.example](.env.example).
 
 ## 2. Chạy local
 
@@ -36,7 +43,7 @@ Kiến trúc & chi tiết 14 module: [../docs/architecture/be/README.md](../docs
 cd back-end
 cp .env.example .env     # rồi điền DATABASE_URL, JWT_ACCESS_SECRET, SEED_ADMIN_*
 npm install
-npm run migration:run    # tạo extension + toàn bộ lược đồ (17 migrations)
+npm run migration:run    # tạo extension + toàn bộ lược đồ (22 migrations)
 npm run seed             # tạo quyền + 3 vai trò + admin đầu tiên (idempotent)
 npm run dev              # chạy watch mode (tương đương npm run start)
 ```
@@ -81,6 +88,12 @@ quản trị chỉ để thêm nội dung. Task/design/plan tại `../docs/tasks
 - `GET /api/rooms`, `GET /api/rooms/:slug` — nội dung đã xuất bản.
 - `GET /api/rooms/:slug/exhibits/:id/model?version=<sha256>` — binary GLB của hiện vật đã xuất bản. Response `model/gltf-binary` không bọc JSON; lỗi vẫn dùng envelope chuẩn. Mỗi request kiểm tra lại phòng active, hiện vật visible/chưa xóa, revision approved và media ready/chưa xóa.
 
+- `GET /api/public/posts`, `GET /api/public/posts/:slug` — bài viết đã đăng; `POST .../like`, `.../view`, `.../comments` cho khách.
+- `POST /api/public/newsletter/subscribe|confirm|unsubscribe` — đăng ký, xác nhận, hủy bản tin.
+- `GET /api/public/ai/status`, `POST /api/public/ai/ask` — trợ lý AI.
+
+Danh mục đủ 132 path: [../docs/api/README.md](../docs/api/README.md).
+
 ### Storage private và bộ trưng bày GLB
 
 Trong `.env` **chỉ phía backend**, thêm `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (hoặc legacy `SUPABASE_SERVICE_ROLE_KEY`) và `SUPABASE_STORAGE_BUCKET=museum-assets`. Không đưa secret vào `VITE_*`, source hoặc commit. Publishable key không thay thế secret của server; các biến JWKS không thay thế JWT/RBAC hiện có của NestJS.
@@ -101,6 +114,9 @@ Mở `http://localhost:5173/tour.html?room=bo-suu-tap-glb` sau khi chạy cả b
 - **Users:** `GET/POST /api/users`, `GET/PATCH/DELETE /api/users/:id`, `POST/PUT /api/users/:id/roles`, `DELETE /api/users/:id/roles/:roleId`.
 - **Roles & Permissions:** `GET/POST /api/roles`, `PATCH/DELETE /api/roles/:id`, `GET|PUT /api/roles/:id/permissions`, `GET /api/permissions`.
 - **Audit:** `GET /api/audit`, `GET /api/audit/:id`.
+- **Bài viết & bình luận:** `/api/posts`, `/api/post-comments` — xem [be/15](../docs/architecture/be/15-posts-and-comments.md).
+- **Bản tin:** `GET /api/newsletter/stats`, `POST /api/newsletter/digest/send` — xem [be/16](../docs/architecture/be/16-newsletter.md).
+- **Trợ lý AI:** nhà cung cấp, cài đặt, chỉ mục, lịch sử — xem [be/17](../docs/architecture/be/17-ai-assistant.md).
 
 Mọi response theo envelope `ApiResponse<T>` (`{ success, data, message, meta? }`); endpoint list kèm `meta` phân trang.
 
@@ -145,11 +161,12 @@ src/
 │   ├── repository/ (BaseRepository)  database/ (TransactionManager)  security/ (PasswordService)
 ├── config/        # app.config / database.config / jwt.config (registerAs) + env.validation + data-source + index
 ├── database/      # migrations/ + seeds/ + database.module.ts
-└── modules/       # 14 feature module theo domain (18 entities, 17 migrations — xem ../docs/architecture/be/README.md)
+└── modules/       # 17 feature module theo domain (28 entities, 22 migrations — xem ../docs/architecture/be/README.md)
     ├── auth/ (refresh_session, user_recovery_code)   users/ (user, user_role)   roles/ (role, permission, role_permission)
     ├── audit/ (audit_log + interceptor/filter)   notifications/ (notification)
     ├── rooms/ (room)   exhibits/ (exhibit, exhibit_revision, hotspot)   media/ (media, media_upload_job)
     ├── moderation/   content-reports/ (content_report)   translations/ (translation)
+    ├── posts/ (bài viết, tim, bình luận)   newsletter/ (người đăng ký, hiện vật đã báo)   ai-assistant/ (RAG)
     └── partner-api-keys/ (partner_api_key)   stats/   health/
 ```
 
@@ -177,13 +194,17 @@ npm run lint        # eslint
 npm run build       # nest build
 npm test            # toàn bộ test back-end
 npm run test:core   # test lõi: common, config, auth, users, roles
+npm run test:newsletter  # bản tin email
+npm run test:ai     # trợ lý AI
+npm run test:reports  # báo cáo vi phạm và bài viết
 npm run test:coverage  # coverage phạm vi lõi, fail nếu < 80% (cần CORE_TEST_DATABASE_URL)
 ```
 
 Integration test trên PostgreSQL thật chỉ chạy khi `CORE_TEST_DATABASE_URL` trỏ tới DB **cục bộ**
+(bản tin dùng `NEWSLETTER_TEST_DATABASE_URL`, tự lưu bản nháp dùng `AUTOSAVE_TEST_DATABASE_URL`; CI chưa đặt hai biến này)
 (vd container `postgres:16-alpine`). An toàn DB: `tools/db/check-db-config.sh` (kiểm cấu hình, chỉ đọc)
 và `tools/db/backup-restore-drill.sh` (diễn tập backup/restore, đo RPO/RTO trên container tạm).
 Kết quả: [báo cáo coverage](../docs/plans/reports/core-backend-test-coverage-report.md),
 [biên bản kiểm thử DB](../docs/plans/reports/db-backup-restore-safety-report.md).
 
-Toàn bộ 14 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/ảnh thu nhỏ WebP/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n phân trang keyset, cổng đối tác, thống kê và health) đã triển khai kèm 105 file kiểm thử `*.spec.ts` và tiện ích `npm run media:variants`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
+Toàn bộ 17 module backend (quản trị RBAC + 2FA, nội dung rooms/exhibits/media/ảnh thu nhỏ WebP/upload-jobs, kiểm duyệt/báo cáo, nhật ký/thông báo, i18n phân trang keyset, cổng đối tác, bài viết và bình luận, bản tin email, trợ lý AI, thống kê và health) đã triển khai kèm 120 file kiểm thử `*.spec.ts` trong `src/` và tiện ích `npm run media:variants`. Xem sổ tay đầy đủ tại [../docs/architecture/be/README.md](../docs/architecture/be/README.md).
