@@ -65,7 +65,7 @@ const { api, login, state, check, tokenOf } = L;
   check('QU-10', 'tài khoản đã xóa không đăng nhập được', del.status < 300 && l1.status === 401, `${del.status} ${l1.status}`);
   const dup = await api('POST', '/users', {
     token: admin,
-    body: { email: k.email, password: 'Trongdong-Moi-4721', displayName: 'Trùng' },
+    body: { email: k.email, password: k.password, displayName: 'Trùng' },
   });
   check(
     'QU-10',
