@@ -18,6 +18,7 @@ import { LinkFeedback } from '@/features/navigation/LinkFeedback';
 import { useRoomLink } from '@/features/navigation/useRoomLink';
 import { toExhibitRef } from '@/features/saved/exhibitRef';
 import { useOptionalSaved } from '@/features/saved/SavedProvider';
+import { useOptionalGuidedTour } from '@/features/tour/GuidedTourProvider';
 import { useCompareToggle } from '@/features/compare/useCompareToggle';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
@@ -34,6 +35,7 @@ export function RoomCatalogue({ slug }: { slug: string }) {
   const query = useRoomQuery(slug);
   const { refreshing, onRefresh } = usePullRefresh(query.refetch);
   const compare = useCompareToggle();
+  const tour = useOptionalGuidedTour();
   const isSaved = saved?.isSaved;
   const [filter, setFilter] = useState<CatalogueFilter>('all');
   const [layout, setLayout] = useState<CatalogueLayout>('grid');
@@ -99,6 +101,12 @@ export function RoomCatalogue({ slug }: { slug: string }) {
       {ordered?.length ? (
         <View style={styles.bleed}>
           <ExhibitStage key={room.id} exhibits={ordered} roomSlug={room.slug} canVisit3d={isFeatureEnabled('scene3d')}
+            onStartTour={tour ? () => {
+              const first = ordered[0];
+              if (!first) return;
+              tour.start(room, first.id);
+              router.push({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: first.id, slug } });
+            } : undefined}
             isComparing={compare.isComparing}
             onToggleCompare={(exhibit) => compare.toggle(toExhibitRef(exhibit, slug, locale))} />
         </View>
