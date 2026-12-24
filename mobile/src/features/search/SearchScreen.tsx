@@ -209,7 +209,7 @@ export function SearchScreen() {
   );
 
   return (
-    <CatalogueSurface edges={['top', 'left', 'right']}>
+    <CatalogueSurface edges={['bottom', 'left', 'right']}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
