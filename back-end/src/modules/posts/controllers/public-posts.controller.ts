@@ -4,6 +4,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { IsOptional, Matches } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { Public } from '../../../common/decorators/public.decorator';
+import { PublicRateLimitGuard } from '../../../common/rate-limit/public-rate-limit.guard';
 import { CreateCommentDto, VISITOR_ID, VisitorDto } from '../dto/public-post.dto';
 import { PublicPostsService } from '../services/public-posts.service';
 
@@ -18,8 +19,10 @@ class PublicPostQuery {
   visitorId?: string;
 }
 
+/** Mọi route tính vào trần `api` theo IP; ghi (tim, lượt đọc, bình luận) còn có trần riêng thấp hơn của ThrottlerGuard. */
 @ApiTags('Public · Posts')
 @Public()
+@UseGuards(PublicRateLimitGuard)
 @Controller('public/posts')
 export class PublicPostsController {
   constructor(private readonly posts: PublicPostsService) {}

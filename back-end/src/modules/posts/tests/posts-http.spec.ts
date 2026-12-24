@@ -10,6 +10,7 @@ import { PERMISSIONS_KEY } from '../../../common/decorators/permissions.decorato
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../../../common/interceptors/response.interceptor';
+import { PublicRateLimiter } from '../../../common/rate-limit/public-rate-limiter';
 import { PostCommentsController } from '../controllers/post-comments.controller';
 import { PostsController } from '../controllers/posts.controller';
 import { PublicPostsController } from '../controllers/public-posts.controller';
@@ -20,10 +21,13 @@ import { PublicPostsService } from '../services/public-posts.service';
 const ID = 'a1111111-1111-4111-8111-111111111111';
 const VISITOR = 'visitor-0123456789abcdef';
 
-async function makeApp(publicMock: Partial<PublicPostsService>, adminMock: Partial<PostsService> = {}): Promise<INestApplication> {
+async function makeApp(
+  publicMock: Partial<PublicPostsService>, adminMock: Partial<PostsService> = {}, limiter = new PublicRateLimiter(),
+): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     controllers: [PostsController, PostCommentsController, PublicPostsController],
     providers: [
+      { provide: PublicRateLimiter, useValue: limiter },
       { provide: PostsService, useValue: adminMock },
       { provide: PostCommentsService, useValue: {} },
       { provide: PublicPostsService, useValue: publicMock },
@@ -75,6 +79,24 @@ describe('Posts HTTP', () => {
     await request(server).get('/public/posts/Bad%20Slug').expect(400);
     await request(server).get('/public/posts/trong-dong?visitorId=<script>').expect(400);
     assert.deepEqual(calls, [['get', 'trong-dong', VISITOR], ['like', 'trong-dong', VISITOR]]);
+  });
+
+  it('khách: danh sách, chi tiết và bình luận dùng chung trần đọc theo IP → vượt thì 429 kèm Retry-After', async () => {
+    const limiter = new PublicRateLimiter();
+    limiter.limits.api = 3;
+    let reads = 0;
+    const read = async () => { reads += 1; return { items: [], total: 0, page: 1, pageSize: 20 } as never; };
+    const app = await makeApp({ list: read, get: read, listComments: read }, {}, limiter);
+    apps.push(app);
+    const server = app.getHttpServer();
+    const paths = ['/public/posts', '/public/posts/trong-dong', '/public/posts/trong-dong/comments'];
+
+    for (const path of paths) await request(server).get(path).expect(200);
+    for (const path of paths) {
+      const limited = await request(server).get(path).expect(429);
+      assert.ok(Number(limited.headers['retry-after']) >= 1, path);
+    }
+    assert.equal(reads, 3, 'request bị chặn không chạm tới service');
   });
 
   it('khách: bình luận cần tên + nội dung; trường lạ bị từ chối', async () => {

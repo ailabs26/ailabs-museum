@@ -84,7 +84,7 @@ Quyền mặc định: `admin` có đủ; `editor` có `post:read/create/update/
 
 Bình luận gồm `visitorId`, `authorName` (tối đa 80 ký tự), `body` (tối đa 2.000 ký tự) và `website`. `website` là ô bẫy bot: người dùng thật không thấy nên luôn để trống.
 
-**Chống lạm dụng:** ba route POST giới hạn 30 lần/phút/IP (`ThrottlerGuard`); mỗi thiết bị gửi tối đa 3 bình luận trong 10 phút, vượt thì 429. Các route GET của bài viết hiện **chưa** gắn `PublicRateLimitGuard`.
+**Chống lạm dụng:** ba route POST giới hạn 30 lần/phút/IP (`ThrottlerGuard`); mỗi thiết bị gửi tối đa 3 bình luận trong 10 phút, vượt thì 429. Mọi route công khai của bài viết, kể cả đọc, còn tính chung vào trần API công khai theo IP (`PublicRateLimitGuard`, `PUBLIC_API_RATE_LIMIT`, mặc định 600 lần/phút).
 
 ## 6. Front-end
 
