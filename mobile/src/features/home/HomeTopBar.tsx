@@ -44,7 +44,8 @@ export function HomeTopBar({ scanHref, savedHref, savedCount = 0, children }: {
     : t('ui.mobile.home.saved', 'Hiện vật đã lưu');
   return (
     <View testID="home-top-bar" style={styles.row}>
-      <Text accessibilityRole="header" style={[styles.wordmark, theme.type.heading, { color: theme.ink }]}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+        style={[styles.wordmark, theme.type.heading, { color: theme.ink }]}>
         AURA MUSEUM
       </Text>
       <View style={styles.actions}>
@@ -65,7 +66,7 @@ export function HomeTopBar({ scanHref, savedHref, savedCount = 0, children }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48 },
-  wordmark: { fontSize: 18, lineHeight: 24, letterSpacing: 2.4, flexShrink: 1 },
+  wordmark: { fontSize: 16, lineHeight: 24, letterSpacing: 1.4, flex: 1 },
   actions: { flexDirection: 'row' },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   iconCircle: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
