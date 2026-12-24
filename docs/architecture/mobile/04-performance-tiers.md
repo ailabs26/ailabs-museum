@@ -19,8 +19,7 @@ Lớp TypeScript thuần, không phụ thuộc React/Three để test chính xá
 Khoảng nghỉ > 500 ms (app vào nền rồi quay lại) và timestamp không hợp lệ bị bỏ qua để không kéo
 tụt số liệu.
 
-Spike `SpinningCubeScene` (`/spike-3d`) hiển thị các số này để chứng minh r3f/native + `expo-gl`
-chạy được; `Scene3DErrorBoundary` bắt lỗi GL và đưa ra giao diện 2D kèm nút "Thử lại".
+Màn spike `/spike-3d` đã gỡ khỏi app (12/2026); `GalleryRoomView` dùng cùng bộ đo này. `Scene3DErrorBoundary` bắt lỗi GL và đưa ra giao diện 2D kèm nút "Thử lại".
 
 ## Ba tầng chất lượng (E6-08)
 

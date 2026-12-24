@@ -1,11 +1,16 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { IsOptional, Matches } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { PUBLIC_WRITE_TTL_MS } from '../../../common/rate-limit/public-throttle';
 import { Public } from '../../../common/decorators/public.decorator';
 import { CreateCommentDto, VISITOR_ID, VisitorDto } from '../dto/public-post.dto';
 import { PublicPostsService } from '../services/public-posts.service';
+
+/** Thả tim / đếm lượt đọc / gửi bình luận: tối đa ngần này yêu cầu mỗi phút mỗi IP, cho từng route. */
+export const PUBLIC_POST_WRITE_LIMIT = 30;
+const POST_WRITE_THROTTLE = { default: { limit: PUBLIC_POST_WRITE_LIMIT, ttl: PUBLIC_WRITE_TTL_MS } };
 
 class PostSlugParam {
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Đường dẫn không hợp lệ' })
@@ -40,6 +45,7 @@ export class PublicPostsController {
   @Post(':slug/like')
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)
+  @Throttle(POST_WRITE_THROTTLE)
   @ApiOperation({ summary: 'Thả/bỏ tim (mỗi thiết bị một tim)' })
   like(@Param() { slug }: PostSlugParam, @Body() dto: VisitorDto) {
     return this.posts.toggleLike(slug, dto.visitorId);
@@ -48,6 +54,7 @@ export class PublicPostsController {
   @Post(':slug/view')
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)
+  @Throttle(POST_WRITE_THROTTLE)
   @ApiOperation({ summary: 'Đếm một lượt đọc' })
   view(@Param() { slug }: PostSlugParam) {
     return this.posts.view(slug);
@@ -61,6 +68,7 @@ export class PublicPostsController {
 
   @Post(':slug/comments')
   @UseGuards(ThrottlerGuard)
+  @Throttle(POST_WRITE_THROTTLE)
   @ApiOperation({ summary: 'Gửi bình luận (vào hàng chờ duyệt)' })
   comment(@Param() { slug }: PostSlugParam, @Body() dto: CreateCommentDto) {
     return this.posts.comment(slug, dto);

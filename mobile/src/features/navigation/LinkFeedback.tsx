@@ -32,7 +32,7 @@ export function LinkFeedback({ kind, onRetry, fallback = 'rooms', location = fal
         onRetry={kind === 'error' ? onRetry : undefined}
       />
       {kind !== 'loading' ? (
-        <CatalogueAction label={label} href={fallback === 'home' ? '/' : '/rooms'} replace variant="outline" />
+        <CatalogueAction label={label} href={fallback === 'home' ? '/' : '/tour'} replace variant="outline" />
       ) : null}
     </ScrollView>
   );

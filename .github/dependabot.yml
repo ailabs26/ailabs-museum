@@ -1,14 +1,38 @@
 version: 2
+# Các mục ignore dùng update-types nên chỉ chặn nâng phiên bản định kỳ, không chặn bản vá bảo mật.
 updates:
   - package-ecosystem: npm
     directories: [/back-end, /front-end, /mobile]
     target-branch: dev
     schedule: { interval: weekly }
+    groups:
+      # plugin và parser phải cùng major, nâng lẻ thì npm ci báo ERESOLVE.
+      typescript-eslint:
+        patterns: ['@typescript-eslint/*', 'typescript-eslint']
+      nestjs:
+        patterns: ['@nestjs/*']
+    ignore:
+      # Theo major của Node đang chạy (24); nâng cùng .nvmrc, CI và Dockerfile.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Nâng major cả bộ Nest một lượt, không nâng lẻ từng gói.
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      # @nestjs/mapped-types của Nest 10 chỉ hỗ trợ class-validator đến 0.14.
+      - dependency-name: 'class-validator'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
   - package-ecosystem: docker
     directories: [/back-end, /front-end]
     target-branch: dev
     schedule: { interval: weekly }
+    ignore:
+      # Runtime back-end là distroless nodejs24; nâng Node đồng bộ mọi nơi.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ['*']

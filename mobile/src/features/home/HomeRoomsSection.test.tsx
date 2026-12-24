@@ -22,7 +22,7 @@ it('previews two rooms in API order and opens the correct slug even with duplica
   expect(screen.queryByText(/Tải để xem offline/)).toBeNull();
   expect(second.queryByText(firstRoom.description!)).toBeNull();
   fireEvent.press(screen.getByRole('link', { name: 'Xem tất cả phòng' }));
-  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/tour');
 });
 
 it('retries a failed room list without rendering room cards', () => {

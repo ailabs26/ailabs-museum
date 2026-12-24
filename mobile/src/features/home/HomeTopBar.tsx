@@ -1,4 +1,5 @@
 import { Link, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { formatNumber } from '@/core/i18n/format';
@@ -29,10 +30,12 @@ function TopBarIcon({ icon, href, label, badge, testID }: {
  * Header gọn của Trang chủ: wordmark AURA MUSEUM + nút tròn kính mờ Quét QR và Đã lưu (có badge số).
  * Nút chỉ hiện khi màn hình truyền đích đến tương ứng.
  */
-export function HomeTopBar({ scanHref, savedHref, savedCount = 0 }: {
+export function HomeTopBar({ scanHref, savedHref, savedCount = 0, children }: {
   scanHref?: Href;
   savedHref?: Href;
   savedCount?: number;
+  /** Nút phụ đặt trước nút quét. */
+  children?: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const theme = useCatalogueTheme();
@@ -41,10 +44,13 @@ export function HomeTopBar({ scanHref, savedHref, savedCount = 0 }: {
     : t('ui.mobile.home.saved', 'Hiện vật đã lưu');
   return (
     <View testID="home-top-bar" style={styles.row}>
-      <Text accessibilityRole="header" style={[styles.wordmark, theme.type.heading, { color: theme.ink }]}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+        style={[styles.wordmark, theme.type.heading, { color: theme.ink }]}>
         AURA MUSEUM
       </Text>
       <View style={styles.actions}>
+        {children}
+        <TopBarIcon testID="home-search" icon="search-outline" href="/search" label={t('ui.mobile.tabs.search', 'Tìm kiếm')} />
         {scanHref ? (
           <TopBarIcon testID="home-scan" icon="qr-code-outline" href={scanHref}
             label={t('ui.mobile.home.scan', 'Quét mã QR hiện vật')} />
@@ -60,8 +66,8 @@ export function HomeTopBar({ scanHref, savedHref, savedCount = 0 }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48 },
-  wordmark: { fontSize: 18, lineHeight: 24, letterSpacing: 3.2, flexShrink: 1 },
-  actions: { flexDirection: 'row', gap: 4 },
+  wordmark: { fontSize: 16, lineHeight: 24, letterSpacing: 1.4, flex: 1 },
+  actions: { flexDirection: 'row' },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   iconCircle: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: {

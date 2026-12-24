@@ -24,10 +24,10 @@ it('renders nothing without history', () => {
 });
 
 it('reopens recently viewed exhibits in their rooms', () => {
-  render(<HomeContinueSection items={items} allHref="/rooms" />);
+  render(<HomeContinueSection items={items} allHref="/tour" />);
   expect(screen.getByRole('header', { name: 'Tiếp tục khám phá' })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('link', { name: 'Xem chi tiết · Bình gốm' }));
   expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: 'y', slug: 'phong-b' } });
   fireEvent.press(screen.getByRole('link', { name: 'Xem tất cả' }));
-  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/tour');
 });

@@ -67,6 +67,10 @@ export interface PublicExhibitImage {
   mimeType: string;
   altText?: Partial<Record<'vi' | 'en', string | null>>;
   localizedAltText?: string | null;
+  width?: number | null;
+  height?: number | null;
+  /** Bề rộng các bản thu nhỏ, lấy bằng `?w=` (xem `pickImageUrl`). */
+  variantWidths?: readonly number[];
   rights?: Partial<MediaRights> | null;
 }
 
@@ -80,7 +84,7 @@ export interface PublicExhibitAudioTrack {
     id?: string;
     sizeBytes?: number;
   };
-  subtitle: { url: string; mimeType: string } | null;
+  subtitle: { url: string; mimeType: string; rights?: Partial<MediaRights> | null } | null;
   transcript: string | null;
 }
 

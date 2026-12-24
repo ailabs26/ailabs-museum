@@ -28,7 +28,7 @@ jest.mock('expo-router', () => {
   return { Tabs };
 });
 jest.mock('@/core/i18n/I18nProvider', () => ({
-  useT: () => (key: string, fallback: string) => (key === 'ui.mobile.tabs.settings' ? 'Paramètres' : fallback),
+  useT: () => (key: string, fallback: string) => (key === 'ui.mobile.tabs.me' ? 'Mon espace' : fallback),
 }));
 jest.mock('@/features/catalogue/catalogueTheme', () => {
   const actual = jest.requireActual('@/features/catalogue/catalogueTheme');
@@ -42,7 +42,7 @@ beforeEach(() => {
 
 it('keeps the five visitor route names in order', () => {
   render(<TabsLayout />);
-  expect(screens.map((s) => s.name)).toEqual(['index', 'rooms', 'search', 'saved', 'settings']);
+  expect(screens.map((s) => s.name)).toEqual(['index', 'collection', 'tour', 'posts', 'me']);
 });
 
 it('hides the tab bar while the keyboard is open', () => {
@@ -52,7 +52,7 @@ it('hides the tab bar while the keyboard is open', () => {
 
 it('passes translated titles to the floating bar as tab names', () => {
   render(<TabsLayout />);
-  const settings = screens.find((s) => s.name === 'settings')!;
-  expect(settings.options.title).toBe('Paramètres');
-  expect(settings.options.tabBarAccessibilityLabel).toBe('Paramètres');
+  const me = screens.find((s) => s.name === 'me')!;
+  expect(me.options.title).toBe('Mon espace');
+  expect(me.options.tabBarAccessibilityLabel).toBe('Mon espace');
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { metadataExhibitsRepository, distinctPaginationSql } from './metadata-datasource';
 import { AddExhibitPublicSearchText1794400000000 } from '../../../database/migrations/1794400000000-AddExhibitPublicSearchText';
+import { FoldExhibitPublicSearchText1794900000000 } from '../../../database/migrations/1794900000000-FoldExhibitPublicSearchText';
 import { PUBLIC_SEARCH_TEXT_EXPRESSION } from '../entities/exhibit-revision.entity';
 import { SUPPORTED_LOCALES } from '../../translations/constants/locales';
 
@@ -71,9 +72,9 @@ describe('VT-077 searchPublicExhibits — SQL sinh ra (metadata thật, không D
       sql,
       /"exhibit"\."published_revision_id" IN \(SELECT "r"\."id" FROM "exhibit_revisions" "r" WHERE "r"\."state" = 'approved' AND "r"\."public_search_text" LIKE lower\(:search\)/,
     );
-    // Tên phòng + bản dịch tên phòng.
-    assert.match(sql, /"exhibit"\."room_id" IN \(SELECT "rm"\."id" FROM "rooms" "rm" WHERE "rm"\."name" ILIKE :search/);
-    assert.match(sql, /"rm"\."translations"->'name'->>'ja' ILIKE :search/);
+    // Tên phòng + bản dịch tên phòng, gập dấu giống cột public_search_text (issue #391).
+    assert.match(sql, /"exhibit"\."room_id" IN \(SELECT "rm"\."id" FROM "rooms" "rm" WHERE translate\(lower\(normalize\("rm"\."name", NFC\)\), :foldFrom, :foldTo\) LIKE :search/);
+    assert.match(sql, /translate\(lower\(normalize\("rm"\."translations"->'name'->>'ja', NFC\)\), :foldFrom, :foldTo\) LIKE :search/);
     // Mọi mệnh đề LIKE/ILIKE đều kèm ESCAPE để %/_ không thành wildcard.
     const likeCount = (sql.match(/LIKE (lower\()?:search\)?/g) ?? []).length;
     const escapeCount = (sql.match(/LIKE (lower\()?:search\)? ESCAPE '\\'/g) ?? []).length;
@@ -85,10 +86,25 @@ describe('VT-077 searchPublicExhibits — SQL sinh ra (metadata thật, không D
     assert.equal(repo.buildPublicSearchIdQuery({ q: 'a\x1fb' }).getParameters().search, '%ab%');
   });
 
-  it('migration tạo cột public_search_text đúng PUBLIC_SEARCH_TEXT_EXPRESSION, phủ mọi ngôn ngữ', async () => {
-    const queries: { sql: string; params?: unknown[] }[] = [];
-    const runner = { query: async (sql: string, params?: unknown[]) => { queries.push({ sql, params }); } };
-    await new AddExhibitPublicSearchText1794400000000().up(runner as never);
+  it('gộp dấu cách thừa và gập dấu từ khóa giống cột public_search_text (issue #391)', async () => {
+    const repo = await metadataExhibitsRepository();
+    for (const q of ['Thạp đồng', 'THẠP ĐỒNG', 'thap dong', 'Thạp   đồng', ' thap\tdong ']) {
+      assert.equal(repo.buildPublicSearchIdQuery({ q }).getParameters().search, '%thap dong%', q);
+    }
+  });
+
+  it('migration mới tạo lại cột public_search_text đúng PUBLIC_SEARCH_TEXT_EXPRESSION, phủ mọi ngôn ngữ; down trả về biểu thức cũ', async () => {
+    const capture = async (run: (runner: never) => Promise<void>) => {
+      const queries: { sql: string; params?: unknown[] }[] = [];
+      await run({ query: async (sql: string, params?: unknown[]) => { queries.push({ sql, params }); } } as never);
+      return queries;
+    };
+    const queries = await capture((runner) => new FoldExhibitPublicSearchText1794900000000().up(runner));
+    const original = await capture((runner) => new AddExhibitPublicSearchText1794400000000().up(runner));
+    const reverted = await capture((runner) => new FoldExhibitPublicSearchText1794900000000().down(runner));
+    const metadataOf = (qs: typeof queries) => qs.find((q) => q.sql.includes('INSERT INTO "typeorm_metadata"'))?.params;
+    assert.deepEqual(metadataOf(reverted), metadataOf(original), 'down phải trả cột về đúng biểu thức của migration gốc');
+    assert.ok(queries.some((q) => q.sql.includes('CREATE INDEX "IDX_exhibit_revisions_public_search_trgm"')), 'phải tạo lại index trigram');
 
     const alter = queries.find((q) => q.sql.includes('ADD "public_search_text"'));
     assert.ok(alter?.sql.includes(`GENERATED ALWAYS AS (${PUBLIC_SEARCH_TEXT_EXPRESSION}) STORED`), 'biểu thức cột lệch entity');

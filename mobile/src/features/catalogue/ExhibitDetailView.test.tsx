@@ -1,15 +1,22 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { night } from '@/theme/tokens';
 import { ExhibitDetailView } from './ExhibitDetailView';
 import type { PublicRoomExhibitPayload } from '@/features/scene3d/museumTypes';
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/features/ai/aiApi', () => ({ aiApi: { status: async () => ({ enabled: false }) } }));
 // expo-image render thành View có accessibility để assert alt text.
 jest.mock('expo-image', () => {
   const { View } = require('react-native');
   return { Image: (props: Record<string, unknown>) => <View {...props} /> };
 });
 
-const wrap = (node: React.ReactNode) => <ThemeProvider>{node}</ThemeProvider>;
+const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+const wrap = (node: React.ReactNode) => (
+  <QueryClientProvider client={client}><ThemeProvider>{node}</ThemeProvider></QueryClientProvider>
+);
 
 const baseExhibit: PublicRoomExhibitPayload = {
   id: 'e1',
@@ -32,6 +39,8 @@ describe('ExhibitDetailView', () => {
   it('hiển thị tên, mô tả, transcript và ảnh có alt text', () => {
     render(wrap(<ExhibitDetailView exhibit={baseExhibit} loading={false} />));
     expect(screen.getByRole('header', { name: 'Trống đồng' })).toBeOnTheScreen();
+    // Tên nằm trong tủ kính nền đêm nên phải dùng chữ sáng, kể cả khi máy ở giao diện sáng.
+    expect(screen.getByRole('header', { name: 'Trống đồng' })).toHaveStyle({ color: night.ink });
     expect(screen.getByText('Hiện vật tiêu biểu.')).toBeOnTheScreen();
     expect(screen.getByText('Lời thuyết minh chi tiết.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Ảnh trống đồng')).toBeOnTheScreen();

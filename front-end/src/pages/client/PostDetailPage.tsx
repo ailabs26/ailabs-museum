@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { IconArrowLeft, IconCheck, IconHeart, IconHeartFilled, IconMessageCircle, IconShare3 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiException } from '@/core/api/api-error';
 import { usePublicErrorText, usePublicLocale } from '@/core/i18n/public-locale';
 import { usePageTitle, useSocialMeta } from '@/hooks/usePageTitle';
 import { PostContent } from '@/shared/components/posts/PostContent';
@@ -83,10 +84,19 @@ export function PostDetailPage() {
 
   if (post.isLoading) return <div className={classes.page}><div className={classes.articleSkeleton} aria-busy="true" /></div>;
   if (post.isError || !post.data) {
+    // Chỉ khi máy chủ trả lời là không có bài (404, hoặc 400 khi đường dẫn sai dạng) mới báo "không tìm thấy";
+    // mất mạng hay lỗi máy chủ thì báo không tải được kèm nút Thử lại (issue #384).
+    const notFound = !post.isError || (post.error instanceof ApiException && [400, 404].includes(post.error.status));
     return (
       <div className={classes.page}>
-        <div className={classes.state}>
-          <h1>{t('ui.posts.not-found', 'Không tìm thấy bài viết')}</h1>
+        <div className={classes.state} role={notFound ? undefined : 'alert'}>
+          <h1>{notFound ? t('ui.posts.not-found', 'Không tìm thấy bài viết') : t('ui.exhibit.load-error', 'Không tải được nội dung')}</h1>
+          {!notFound && post.error && <p>{errorText(post.error)}</p>}
+          {!notFound && (
+            <button type="button" className={classes.retry} disabled={post.isFetching} onClick={() => void post.refetch()}>
+              {t('ui.common.retry', 'Thử lại')}
+            </button>
+          )}
           <p><Link to="/posts">{t('ui.posts.back', 'Về danh sách bài viết')}</Link></p>
         </div>
       </div>

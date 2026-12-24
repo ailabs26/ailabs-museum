@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { MAX_IMAGE_DIMENSION } from '../inspection/media-formats';
 import { IMAGE_VARIANT_WIDTHS } from './image-variant.utils';
 import { imageVariantKey, MediaStorageService } from './media-storage.service';
@@ -16,7 +16,7 @@ export interface ImageVariantInfo {
 }
 
 /** Mở ảnh với cùng giới hạn chống decompression bomb như lúc kiểm tra upload. */
-function open(buffer: Buffer): sharp.Sharp {
+function open(buffer: Buffer): Sharp {
   return sharp(buffer, { limitInputPixels: MAX_IMAGE_DIMENSION * MAX_IMAGE_DIMENSION, failOn: 'error' });
 }
 

@@ -12,8 +12,9 @@ let active: Lenis | null = null;
  * kéo trôi tiếp theo đà của trang cũ.
  */
 export function jumpTo(top: number) {
-  if (active) active.scrollTo(top, { immediate: true, force: true });
-  else window.scrollTo({ top, behavior: 'instant' });
+  // Native scroll có thể đã thay đổi trước khi Lenis nhận sự kiện và cập nhật đích cuộn.
+  window.scrollTo({ top, behavior: 'instant' });
+  active?.reset();
 }
 
 /** Cuộn mượt về đầu trang; khi người dùng chọn giảm chuyển động (không có Lenis) thì nhảy thẳng. */

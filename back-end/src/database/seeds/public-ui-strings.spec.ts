@@ -11,52 +11,8 @@ import { dictionaryJson, FRONT_END_DICTIONARY_DIR, publicUiDictionaries } from '
 
 const FRONT_END_SRC = join(__dirname, '../../../../front-end/src');
 const MOBILE_ROOT = join(__dirname, '../../../../mobile');
-const MOBILE_VISITOR_FILES = [
-  'app/room/[slug].tsx',
-  'app/+not-found.tsx',
-  'src/features/navigation/LinkFeedback.tsx',
-  'app/(tabs)/_layout.tsx',
-  'src/features/home/HomeHero.tsx',
-  'src/features/home/HomeFeedback.tsx',
-  'src/features/home/HomeRoomsSection.tsx',
-  'src/features/home/HomeFeaturedSection.tsx',
-  'src/features/home/HomeExperienceSection.tsx',
-  'src/features/home/HomeTopBar.tsx',
-  'src/features/home/HomeContinueSection.tsx',
-  'app/_layout.tsx',
-  'app/(tabs)/rooms.tsx',
-  'app/(tabs)/settings.tsx',
-  'src/features/search/SearchScreen.tsx',
-  'src/features/search/SearchRoomFilter.tsx',
-  'src/features/search/SearchResultCard.tsx',
-  'src/features/settings/StorageSettings.tsx',
-  'src/features/settings/AppearanceSettings.tsx',
-  'src/features/settings/AboutSettings.tsx',
-  'app/catalogue/[slug].tsx',
-  'src/features/catalogue/CatalogueFeedback.tsx',
-  'src/features/catalogue/ExhibitCatalogueCard.tsx',
-  'src/features/catalogue/RoomCard.tsx',
-  'src/features/catalogue/CatalogueFilterBar.tsx',
-  'app/report/[exhibitId].tsx',
-  'src/features/catalogue/ExhibitDetailView.tsx',
-  'src/features/catalogue/ExhibitDetailMedia.tsx',
-  'src/features/catalogue/ExhibitStorySection.tsx',
-  'src/features/catalogue/AudioGuidePlayer.tsx',
-  'src/features/catalogue/ExhibitHeroActions.tsx',
-  'src/features/catalogue/ExhibitHotspotHighlights.tsx',
-  'src/features/catalogue/RelatedExhibits.tsx',
-  'src/features/audio/MiniAudioBar.tsx',
-  'src/features/qr/QrScannerScreen.tsx',
-  'src/features/saved/SavedScreen.tsx',
-  'src/features/settings/PreferencesSettings.tsx',
-  'src/features/settings/SavedShortcut.tsx',
-  'src/features/catalogue/ImageViewerModal.tsx',
-  'src/features/catalogue/ContentReportForm.tsx',
-  'src/features/tour/GuidedTourBar.tsx',
-  'src/features/scene3d/GalleryRoomView.tsx',
-  'src/features/offline/OfflineRoomButton.tsx',
-  'src/components/feedback/OfflineBanner.tsx',
-];
+/** Mọi file nguồn của app; quét tự động để màn mới không lọt khỏi kiểm tra seed. */
+const MOBILE_SOURCE_DIRS = ['app', 'src'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -133,10 +89,11 @@ describe('Mobile visitor UI seed coverage', () => {
     const seeded = new Map(PUBLIC_UI_STRINGS.map((entry) => [entry.namespace, entry.values]));
     assert.equal(seeded.size, PUBLIC_UI_STRINGS.length, 'duplicate seed key');
     const fallbacks = usedStrings();
-    for (const file of MOBILE_VISITOR_FILES) {
-      const source = readFileSync(join(MOBILE_ROOT, file), 'utf8');
+    let checked = 0;
+    for (const file of MOBILE_SOURCE_DIRS.flatMap((dir) => sourceFiles(join(MOBILE_ROOT, dir)))) {
+      const source = readFileSync(file, 'utf8');
       const strings = [...source.matchAll(/\b(?:t|latestT\.current)\(\s*'(ui\.[\w.-]+)'\s*,\s*'([^']*)'/g)];
-      assert.ok(strings.length > 0, `no literal UI labels found in ${file}`);
+      checked += strings.length;
       for (const [, key, value] of strings) {
         const fallback = value.replace(/\\n/g, '\n');
         if (fallbacks.has(key)) assert.equal(fallback, fallbacks.get(key), `${file}: conflicting fallback for ${key}`);
@@ -150,6 +107,7 @@ describe('Mobile visitor UI seed coverage', () => {
         }
       }
     }
+    assert.ok(checked > 0, 'no literal UI labels found in mobile');
   });
 });
 

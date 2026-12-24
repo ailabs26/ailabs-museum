@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Center, Code, Image, Loader, ScrollArea, Stack, Text } from '@mantine/core';
 import type { MediaKind } from '@/helpers/mediaLibrary';
+import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
 
 // three.js chỉ tải khi thật sự xem GLB — không làm nặng bundle trang admin.
 const ModelPreview = lazy(() => import('./ModelPreview'));
@@ -79,9 +80,15 @@ export function MediaPreview({ kind, url, altText, subtitleUrl, subtitleLang = '
       return <SubtitleText url={url} />;
     case 'model':
       return (
-        <Suspense fallback={<Center h={height}><Loader size="sm" /></Center>}>
-          <ModelPreview url={url} height={height} />
-        </Suspense>
+        <ErrorBoundary key={url} fallback={
+          <Center h={height}>
+            <Text role="alert" size="sm">Không thể tải bản xem trước 3D. Vui lòng kiểm tra kết nối mạng.</Text>
+          </Center>
+        }>
+          <Suspense fallback={<Center h={height}><Loader size="sm" /></Center>}>
+            <ModelPreview url={url} height={height} />
+          </Suspense>
+        </ErrorBoundary>
       );
   }
 }

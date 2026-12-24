@@ -12,6 +12,7 @@ export class PublicReportsController {
   constructor(private readonly reports: ContentReportsService) {}
 
   @Post()
+  // Giới hạn mặc định của PublicThrottlerModule: `reports.publicRateLimit` lượt/phút/IP.
   @UseGuards(ThrottlerGuard)
   @ApiOperation({ summary: 'Client gửi báo cáo nội dung sai (giới hạn cấu hình theo phút)' })
   create(@Body() dto: CreateReportDto) {

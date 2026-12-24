@@ -59,7 +59,7 @@ export function HomeContinueSection({ items, allHref }: { items: readonly Contin
 const styles = StyleSheet.create({
   section: { gap: 12 },
   row: { gap: 12, paddingRight: 16 },
-  card: { width: 148, borderRadius: 16, borderWidth: 1, overflow: 'hidden', minHeight: 48 },
+  card: { width: 148, borderRadius: 2, borderWidth: 1, overflow: 'hidden', minHeight: 48 },
   thumb: { width: '100%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
   name: { fontSize: 15, lineHeight: 20, padding: 10 },

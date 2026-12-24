@@ -35,6 +35,7 @@ const viewport = { width: 390, height: 700 };
 type FrameCallback = (state: unknown, delta: number) => void;
 let mockCameraFrame: FrameCallback | null = null;
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-three/fiber/native', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -219,17 +220,17 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
-    expect(screen.getByTestId('gallery-layout-badge')).toHaveTextContent(
-      /Bố cục chuẩn 5 bục \(2\/5 hiện vật\)/,
-    );
+    // Khách không cần thấy tên bố cục, tọa độ hay trạng thái tải GLB.
+    expect(screen.queryByText(/Bố cục|Tọa độ|GLB|Auto:/)).toBeNull();
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
 
-    // Đổi chế độ chất lượng 3D bằng nút pill (Auto -> Thấp -> Cân bằng).
+    // Đổi chế độ chất lượng 3D bằng nút pill (Tự động -> Thấp -> Trung bình).
     const qualityBtn = screen.getByTestId('gallery-quality-toggle');
+    expect(qualityBtn).toHaveTextContent('Chất lượng: Tự động');
     fireEvent.press(qualityBtn);
     expect(qualityBtn).toHaveTextContent(/Thấp/);
     fireEvent.press(qualityBtn);
-    expect(qualityBtn).toHaveTextContent(/Cân bằng/);
+    expect(qualityBtn).toHaveTextContent(/Trung bình/);
     expect(mockSetPixelRatio).not.toHaveBeenCalled();
 
     // Chuyển sang chế độ danh sách 2D dễ tiếp cận.
@@ -242,12 +243,12 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
   });
 
-  it('nhận diện chính xác bố cục legacy khi hiện vật đặt tọa độ tự do', async () => {
+  it('không lộ lý do bố cục khi hiện vật đặt tọa độ tự do', async () => {
     const legacyDisplays: MuseumDisplay[] = [
       {
         id: 'free-1',
         title: 'Hiện vật tự do',
-        description: 'Tọa độ tự do',
+        description: 'Đặt ngoài năm bục',
         position: [1.5, 0, 1.5],
         shape: 'cube',
         color: '#2563EB',
@@ -261,7 +262,8 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     );
     await act(async () => {});
 
-    expect(screen.getByTestId('gallery-layout-badge')).toHaveTextContent(/Bố cục tự do/);
+    expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    expect(screen.queryByText(/Bố cục tự do/)).toBeNull();
   });
 
   it('tap vùng nhìn raycast và chọn exhibit trước mặt đúng một lần', async () => {
@@ -1035,7 +1037,11 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
-    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+    const banner = within(screen.getByTestId('gallery-glb-error-banner'));
+    const alert = banner.getByRole('alert');
+    expect(alert).toHaveTextContent(/Không tải được mô hình 3D/);
+    expect(alert.props.accessibilityLiveRegion).toBe('polite');
+    expect(within(alert).queryByRole('button')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
     expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
@@ -1061,7 +1067,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       await act(async () => {});
 
       expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
-      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+      expect(within(screen.getByTestId('gallery-gl-fallback-notice')).getByRole('alert')).toHaveTextContent(
         /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
       );
       expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);

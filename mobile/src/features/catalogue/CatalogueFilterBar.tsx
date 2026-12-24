@@ -8,13 +8,15 @@ import { useCatalogueTheme } from './catalogueTheme';
  * Thanh công cụ của bộ sưu tập phòng: tìm nhanh trong phòng, chip lọc theo năng lực
  * (Tất cả / Có thuyết minh / Có 3D·AR / Điểm khám phá) và chuyển lưới ↔ danh sách. Mọi vùng chạm ≥ 48dp.
  */
-export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutChange, query, onQueryChange }: {
+export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutChange, query, onQueryChange, showSaved = false }: {
   filter: CatalogueFilter;
   onFilterChange: (filter: CatalogueFilter) => void;
   layout: CatalogueLayout;
   onLayoutChange: (layout: CatalogueLayout) => void;
   query: string;
   onQueryChange: (query: string) => void;
+  /** Hiện chip "Đã lưu" (chỉ khi app có kho lưu). */
+  showSaved?: boolean;
 }) {
   const t = useT();
   const theme = useCatalogueTheme();
@@ -23,6 +25,7 @@ export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutCha
     audio: t('ui.mobile.catalogue.filter-audio', 'Có thuyết minh'),
     model: t('ui.mobile.catalogue.filter-3d', 'Có 3D/AR'),
     hotspots: t('ui.mobile.catalogue.filter-hotspots', 'Điểm khám phá'),
+    saved: t('ui.mobile.saved.tab-saved', 'Đã lưu'),
   };
   const searchLabel = t('ui.mobile.catalogue.search-placeholder', 'Tìm trong phòng này');
   const layouts: { value: CatalogueLayout; icon: VisitorIconName; label: string }[] = [
@@ -33,7 +36,7 @@ export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutCha
   return (
     <View style={styles.bar}>
       <View style={styles.row}>
-        <View style={[styles.search, { backgroundColor: theme.paper, borderColor: theme.border }]}>
+        <View style={[styles.search, { backgroundColor: theme.paper, borderColor: theme.controlBorder }]}>
           <VisitorIcon name="search-outline" color={theme.muted} size={18} />
           <TextInput
             testID="catalogue-search"
@@ -83,7 +86,7 @@ export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutCha
         accessibilityLabel={t('ui.mobile.catalogue.filters', 'Bộ lọc hiện vật')}
         contentContainerStyle={styles.chips}
       >
-        {CATALOGUE_FILTERS.map((value) => {
+        {CATALOGUE_FILTERS.filter((value) => showSaved || value !== 'saved').map((value) => {
           const selected = value === filter;
           return (
             <Pressable
@@ -97,7 +100,7 @@ export function CatalogueFilterBar({ filter, onFilterChange, layout, onLayoutCha
             >
               <View style={[styles.chip, selected
                 ? { backgroundColor: theme.action, borderColor: theme.action }
-                : { backgroundColor: theme.paper, borderColor: theme.border }]}
+                : { backgroundColor: 'transparent', borderColor: theme.controlBorder }]}
               >
                 {selected ? <VisitorIcon name="checkmark" color={theme.onAction} size={14} /> : null}
                 <Text style={[styles.chipLabel, theme.type.label, { color: selected ? theme.onAction : theme.ink }]}>

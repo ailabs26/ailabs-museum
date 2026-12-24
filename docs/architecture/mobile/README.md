@@ -12,13 +12,13 @@ mà không phải dò từng file.
 
 | ID | Task | Code chính | Báo cáo |
 |---|---|---|---|
-| MOB-E6-01 | Spike r3f/native + expo-gl, đo FPS | `scene3d/SpinningCubeScene.tsx`, `fpsMeter.ts`, `Scene3DErrorBoundary.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E6-01/report.md) |
+| MOB-E6-01 | Spike r3f/native + expo-gl, đo FPS | `fpsMeter.ts`, `Scene3DErrorBoundary.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E6-01/report.md) |
 | MOB-E6-02 | Tải GLB + kiểm tra nhị phân + cache | `glbSchema.ts`, `glbValidation.ts`, `glbCache.ts`, `glbLoader.ts` | [report](../../tasks/mobile-visitor-app/MOB-E6-02/report.md) |
 | MOB-E6-04 | Render phòng + nhiều hiện vật (gallery slots) | `gallerySlots.ts`, `roomModelManager.ts`, `GalleryRoom*.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E6-04/report.md) |
 | MOB-E6-05 | Camera cảm ứng (port `museumNavigation`) | `museumNavigation.ts`, `TouchCameraController.tsx`, `TouchNavigationHud.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E6-05/report.md) |
 | MOB-E6-06 | Va chạm + tìm đường trong phòng | `museumCollision.ts` | [report](../../tasks/mobile-visitor-app/MOB-E6-06/report.md) |
 | MOB-E6-08 | Chất lượng 3D theo thiết bị | `performanceTier.ts`, `useSceneQuality.ts` | [report](../../tasks/mobile-visitor-app/MOB-E6-08/report.md) |
-| MOB-E9-01 | Spike AR (`@reactvision/react-viro`) | `ar/arCapability.ts`, `arBridge.ts`, `ArSpikeView.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E9-01/report.md) |
+| MOB-E9-01 | Spike AR (`@reactvision/react-viro`) | `ar/arCapability.ts`, `arBridge.ts` | [report](../../tasks/mobile-visitor-app/MOB-E9-01/report.md) |
 | MOB-E9-02 | Đặt hiện vật lên mặt phẳng + xoay/zoom | `arPlacementMath.ts`, `arModelSource.ts`, `ArArtifactPlacementView.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E9-02/report.md) |
 | MOB-E9-03 | Hotspot overlay trong AR | `arHotspots.ts`, `ArHotspotOverlay.tsx`, `ArExhibitExperienceView.tsx` | [report](../../tasks/mobile-visitor-app/MOB-E9-03/report.md) |
 
@@ -27,7 +27,7 @@ mà không phải dò từng file.
 ## Sơ đồ module
 
 ```text
-app/(tabs)/rooms.tsx ──► app/room/[slug].tsx ──► GalleryRoomView ──(nút "Xem trong AR")──► app/ar-exhibit.tsx
+app/(tabs)/tour.tsx ──► app/room/[slug].tsx ──► GalleryRoomView ──(nút "Xem trong AR")──► app/ar-exhibit.tsx
                                │                       │                                        │
                         usePublicRoom            RoomModelManager                     ArExhibitExperienceView
                         publicRoomApi            ├─ loadGlbModel (E6-02)                ├─ ArArtifactPlacementView (E9-02)

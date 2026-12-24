@@ -165,7 +165,7 @@ export function SearchScreen() {
               </View>
             </View>
           ) : null}
-          <CatalogueAction href="/(tabs)/rooms" variant="outline"
+          <CatalogueAction href="/tour" variant="outline"
             label={t('ui.mobile.home.all-rooms', 'Xem tất cả phòng')} />
         </View>
       ) : null}
@@ -209,7 +209,7 @@ export function SearchScreen() {
   );
 
   return (
-    <CatalogueSurface edges={['top', 'left', 'right']}>
+    <CatalogueSurface edges={['bottom', 'left', 'right']}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

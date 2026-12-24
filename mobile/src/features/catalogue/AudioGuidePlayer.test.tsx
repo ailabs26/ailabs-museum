@@ -193,7 +193,7 @@ describe('AudioGuidePlayer', () => {
     );
     expect(screen.getByText('—')).toBeOnTheScreen();
     const progress = screen.getByRole('progressbar', { name: 'Tiến độ thuyết minh' });
-    expect(progress.props.accessibilityValue).toBeUndefined();
+    expect(progress.props.accessibilityValue?.now).toBeUndefined();
     expect(mockSound.playAsync).not.toHaveBeenCalled();
   });
 

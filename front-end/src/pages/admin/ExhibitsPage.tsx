@@ -396,6 +396,7 @@ export function ExhibitsPage() {
   });
 
   const form = useForm<ExhibitFormValues>({
+    validateInputOnBlur: ['scaleX', 'scaleY', 'scaleZ'],
     initialValues: {
       roomId: '',
       nameVi: '',
@@ -1480,6 +1481,7 @@ export function ExhibitsPage() {
                         <NumberInput
                           label="Scale X"
                           min={0.01}
+                          clampBehavior="none"
                           step={0.1}
                           decimalScale={2}
                           {...form.getInputProps('scaleX')}
@@ -1489,6 +1491,7 @@ export function ExhibitsPage() {
                         <NumberInput
                           label="Scale Y"
                           min={0.01}
+                          clampBehavior="none"
                           step={0.1}
                           decimalScale={2}
                           {...form.getInputProps('scaleY')}
@@ -1498,6 +1501,7 @@ export function ExhibitsPage() {
                         <NumberInput
                           label="Scale Z"
                           min={0.01}
+                          clampBehavior="none"
                           step={0.1}
                           decimalScale={2}
                           {...form.getInputProps('scaleZ')}

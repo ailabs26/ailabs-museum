@@ -8,8 +8,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-BRAND = (15, 118, 110, 255)  # #0F766E — trùng backgroundColor trong app.config.ts
-WHITE = (255, 255, 255, 255)
+NIGHT = (11, 9, 7, 255)  # #0B0907, `night.bg` — trùng backgroundColor trong app.config.ts
+GOLD = (230, 181, 111, 255)  # #E6B56F, `night.gold`
+CREAM = (246, 239, 226, 255)  # #F6EFE2, `night.ink`
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 
@@ -33,20 +34,20 @@ def draw_museum(draw: ImageDraw.ImageDraw, cx: float, cy: float, size: float, co
 
 
 def icon() -> None:
-    img = Image.new("RGBA", (1024, 1024), BRAND)
-    draw_museum(ImageDraw.Draw(img), 512, 512, 560, WHITE)
+    img = Image.new("RGBA", (1024, 1024), NIGHT)
+    draw_museum(ImageDraw.Draw(img), 512, 512, 560, GOLD)
     img.convert("RGB").save(ASSETS / "icon.png", optimize=True)
 
 
 def adaptive_icon() -> None:
     # Foreground trong suốt; Android cắt mask ~66% giữa → giữ biểu tượng trong vùng an toàn.
     img = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    draw_museum(ImageDraw.Draw(img), 512, 512, 440, WHITE)
+    draw_museum(ImageDraw.Draw(img), 512, 512, 440, GOLD)
     img.save(ASSETS / "adaptive-icon.png", optimize=True)
 
 
 def load_font(px: int):
-    for name in ("arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf"):
+    for name in ("georgia.ttf", "Georgia.ttf", "DejaVuSerif.ttf"):
         try:
             return ImageFont.truetype(name, px)
         except OSError:
@@ -56,13 +57,13 @@ def load_font(px: int):
 
 def splash() -> None:
     w, h = 1284, 2778
-    img = Image.new("RGBA", (w, h), BRAND)
+    img = Image.new("RGBA", (w, h), NIGHT)
     draw = ImageDraw.Draw(img)
-    draw_museum(draw, w / 2, h / 2 - 120, 420, WHITE)
-    text = "Aura Museum"
-    font = load_font(110)
+    draw_museum(draw, w / 2, h / 2 - 120, 420, GOLD)
+    text = "AURA MUSEUM"
+    font = load_font(96)
     box = draw.textbbox((0, 0), text, font=font)
-    draw.text(((w - (box[2] - box[0])) / 2, h / 2 + 170), text, font=font, fill=WHITE)
+    draw.text(((w - (box[2] - box[0])) / 2, h / 2 + 170), text, font=font, fill=CREAM)
     img.convert("RGB").save(ASSETS / "splash.png", optimize=True)
 
 

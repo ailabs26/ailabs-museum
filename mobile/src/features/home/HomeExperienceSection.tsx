@@ -33,7 +33,7 @@ export function HomeExperienceSection({ firstRoom, audio, canVisit3d }: {
   const t = useT();
   return (
     <View style={styles.section}>
-      <SectionHeader
+      <SectionHeader index={3}
         eyebrow={t('ui.mobile.home.experience-eyebrow', 'Trải nghiệm')}
         title={canVisit3d
           ? t('ui.home.story.title', 'Hai cách khám phá di sản')
@@ -68,7 +68,7 @@ export function HomeExperienceSection({ firstRoom, audio, canVisit3d }: {
 const styles = StyleSheet.create({
   section: { gap: 14 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { flexGrow: 1, flexBasis: 220, borderWidth: 1, borderRadius: 16, padding: 18, gap: 8 },
+  card: { flexGrow: 1, flexBasis: 220, borderWidth: 1, borderRadius: 4, padding: 18, gap: 8 },
   iconRing: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   title: { fontSize: 18, lineHeight: 24 },
   body: { fontSize: 14, lineHeight: 21 },

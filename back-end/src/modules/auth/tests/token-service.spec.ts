@@ -52,6 +52,7 @@ class InMemorySessions {
         this.rows.set(row.id, row);
         return row;
       },
+      findByIdForUpdate: async (id: string) => this.rows.get(id) ?? null,
       markUsed: async (id: string, replacedById: string) => {
         Object.assign(this.rows.get(id)!, { usedAt: new Date(), replacedById });
       },
@@ -201,6 +202,62 @@ describe('TokenService', () => {
     assert.equal(store.rows.get(rotated.session.id)!.revokedAt, null);
     const next = await service.rotate(rotated.raw);
     assert.equal(next.session.familyId, issued.session.familyId);
+  });
+
+  describe('tải lại trang giữa lúc refresh (issue #378)', () => {
+    const browser = { userAgent: 'Mozilla/5.0 Edge', ip: '203.0.113.7' };
+
+    it('cùng IP + trình duyệt gửi lại token cũ trong ân hạn → cấp token mới cùng family, token bị mất được đánh dấu đã dùng', async () => {
+      const issued = await service.issueRefresh('user-1', undefined, undefined, browser);
+      const lost = await service.rotate(issued.raw, browser);
+      const again = await service.rotate(issued.raw, browser);
+
+      assert.equal(again.session.familyId, issued.session.familyId);
+      assert.notEqual(again.raw, lost.raw);
+      const lostRow = store.rows.get(lost.session.id)!;
+      assert.ok(lostRow.usedAt, 'token kế tiếp bị trình duyệt đánh mất phải được đánh dấu đã dùng');
+      assert.equal(lostRow.replacedById, again.session.id);
+      assert.equal(lostRow.revokedAt, null);
+      const payload = await jwt.verifyAsync<JwtAccessPayload>(again.accessToken, { secret: SECRET });
+      assert.equal(payload.sid, issued.session.familyId);
+      // Phiên vẫn chạy tiếp bình thường bằng token vừa cấp.
+      await service.rotate(again.raw, browser);
+    });
+
+    it('tải lại liên tiếp 15 lần (lần nào cũng mất cookie) vẫn giữ phiên', async () => {
+      const issued = await service.issueRefresh('user-1', undefined, undefined, browser);
+      for (let i = 1; i < 15; i++) await service.rotate(issued.raw, browser);
+      const third = await service.rotate(issued.raw, browser);
+      const live = [...store.rows.values()].filter((row) => !row.usedAt && !row.revokedAt);
+      assert.deepEqual(live.map((row) => row.id), [third.session.id], 'chỉ còn đúng một token sống trong family');
+    });
+
+    it('khác IP, khác trình duyệt hoặc thiếu thông tin thiết bị → vẫn 401 rotated_recently, không cấp token', async () => {
+      for (const other of [{ ...browser, ip: '198.51.100.9' }, { ...browser, userAgent: 'curl/8.0' }, { ip: browser.ip }, {}]) {
+        const issued = await service.issueRefresh('user-1', undefined, undefined, browser);
+        const rotated = await service.rotate(issued.raw, browser);
+        const before = store.rows.size;
+        await assert.rejects(service.rotate(issued.raw, other), failedWith('rotated_recently'));
+        assert.equal(store.rows.size, before, 'không được phát hành token nào');
+        assert.equal(store.rows.get(rotated.session.id)!.usedAt, null, 'token kế tiếp vẫn nguyên cho trình duyệt đã nhận nó');
+      }
+    });
+
+    it('token kế tiếp đã được trình duyệt dùng → token cũ gửi lại vẫn 401, không mở thêm nhánh', async () => {
+      const issued = await service.issueRefresh('user-1', undefined, undefined, browser);
+      const rotated = await service.rotate(issued.raw, browser);
+      const next = await service.rotate(rotated.raw, browser);
+      store.rows.get(next.session.id)!.revokedAt = new Date();
+      await assert.rejects(service.rotate(issued.raw, browser), failedWith('rotated_recently'));
+    });
+
+    it('hết ân hạn thì vẫn là dùng lại token (reuse): thu hồi cả family', async () => {
+      const issued = await service.issueRefresh('user-1', undefined, undefined, browser);
+      await service.rotate(issued.raw, browser);
+      store.rows.get(issued.session.id)!.usedAt = new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1);
+      await assert.rejects(service.rotate(issued.raw, browser), failedWith('reuse'));
+      for (const row of store.rows.values()) assert.ok(row.revokedAt);
+    });
   });
 
   it('rotate: ân hạn không áp dụng khi family đã bị thu hồi', async () => {

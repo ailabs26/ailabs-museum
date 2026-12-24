@@ -6,10 +6,11 @@ const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', '
 const ACTION_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'reset', KeyF: 'focus', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out', PageUp: 'raise', PageDown: 'lower' } as const;
 export type NavigationAction = typeof ACTION_KEYS[keyof typeof ACTION_KEYS] | 'eyeLevel';
 
-/** Only the focused canvas consumes keyboard input; global listeners only release it. */
+/** The tour title hands WASD back to the canvas. Other controls keep their own keys. */
 export function attachNavigationInput(canvas: HTMLCanvasElement, input: NavigationInput, gestures: NavigationGestures,
   onAction: (action: NavigationAction) => void, onActive: (isActive: boolean) => void, label = 'Phòng trưng bày 3D'): () => void {
   const doc = canvas.ownerDocument, view = doc.defaultView!;
+  const keyboardHost = canvas.closest<HTMLElement>('[data-immersive-tour]') ?? canvas;
   let pointer: { id: number; x: number; y: number; startX: number; startY: number; dragged: boolean } | null = null;
   const releasePointer = () => {
     const id = pointer?.id;
@@ -21,7 +22,13 @@ export function attachNavigationInput(canvas: HTMLCanvasElement, input: Navigati
     input.stop(); releasePointer(); gestures.cancel(); onActive(false);
   };
   const keydown = (event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || doc.activeElement !== canvas) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (doc.activeElement !== canvas) {
+      if (event.repeat || event.target !== doc.activeElement || !doc.activeElement?.matches('[data-exhibit-detail-title]')
+        || !/^Key[WASD]$/.test(event.code)) return;
+      canvas.focus({ preventScroll: true });
+      if (doc.activeElement !== canvas) return;
+    }
     if (MOVEMENT_KEYS.has(event.code)) {
       event.preventDefault(); input.keys.add(event.code); input.wake();
     } else {
@@ -64,7 +71,7 @@ export function attachNavigationInput(canvas: HTMLCanvasElement, input: Navigati
   canvas.setAttribute('aria-label', label);
   canvas.setAttribute('aria-describedby', 'museum-controls-help');
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('keydown', keydown); view.addEventListener('keyup', keyup);
+  keyboardHost.addEventListener('keydown', keydown); view.addEventListener('keyup', keyup);
   canvas.addEventListener('pointerdown', pointerdown); canvas.addEventListener('pointermove', pointermove);
   view.addEventListener('pointerup', pointerup); canvas.addEventListener('pointercancel', pointercancel);
   canvas.addEventListener('lostpointercapture', lostCapture);
@@ -74,7 +81,7 @@ export function attachNavigationInput(canvas: HTMLCanvasElement, input: Navigati
   canvas.focus({ preventScroll: true });
   return () => {
     clear();
-    canvas.removeEventListener('keydown', keydown); view.removeEventListener('keyup', keyup);
+    keyboardHost.removeEventListener('keydown', keydown); view.removeEventListener('keyup', keyup);
     canvas.removeEventListener('pointerdown', pointerdown); canvas.removeEventListener('pointermove', pointermove);
     view.removeEventListener('pointerup', pointerup); canvas.removeEventListener('pointercancel', pointercancel);
     canvas.removeEventListener('lostpointercapture', lostCapture);

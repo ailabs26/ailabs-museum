@@ -5,7 +5,7 @@ import { I18nProvider, useI18n } from '@/core/i18n/I18nProvider';
 import { fetchUiStrings, translationsQueryKey } from '@/core/i18n/translations-api';
 import { LOCALES } from '@/core/i18n/locales';
 import { ThemeProvider } from '@/theme/ThemeProvider';
-import RoomsScreen from '../../../app/(tabs)/rooms';
+import RoomsScreen from '../../../app/(tabs)/tour';
 import RoomCatalogueScreen from '../../../app/catalogue/[slug]';
 import ExhibitDetailScreen from '../../../app/exhibit/[exhibitId]';
 import { publicRoomApi } from '../scene3d/publicRoomApi';
@@ -168,7 +168,8 @@ it('uses localized catalogue feedback and retries without exposing server detail
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No published exhibits')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Gốm' })).toBeOnTheScreen();
-    expect(screen.getByRole('link', { name: 'Tham quan 3D' })).toBeOnTheScreen();
+    // Phòng chưa có hiện vật thì không mời vào tham quan 3D.
+    expect(screen.queryByRole('link', { name: 'Tham quan 3D' })).toBeNull();
     expect(request).toHaveBeenCalledTimes(2);
   } finally {
     onlineManager.setOnline(true);
