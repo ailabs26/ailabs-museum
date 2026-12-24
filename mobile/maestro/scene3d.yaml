@@ -95,10 +95,17 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
 - takeScreenshot: scene-with-story
 - tapOn:
     id: gallery-show-list
-- scrollUntilVisible:
-    element:
-      id: story-close
-    direction: DOWN
+# On narrow devices the story buttons wrap below the fold. A screen-wide
+# scroll starts in the separate exhibit list, so start on the story itself.
+- runFlow:
+    when:
+      notVisible:
+        id: story-close
+    commands:
+      - swipe:
+          from:
+            id: story-next
+          direction: UP
 - tapOn:
     id: story-close
 - assertVisible:
