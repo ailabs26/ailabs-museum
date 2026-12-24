@@ -86,7 +86,7 @@ export function ExhibitDetailView({
           {room?.slug ? (
             <CatalogueAction label={t('ui.mobile.rooms.open-catalogue', 'Xem danh sách hiện vật')}
               href={{ pathname: '/catalogue/[slug]', params: { slug: room.slug } }} variant="outline" />
-          ) : <CatalogueAction label={t('ui.mobile.rooms.heading', 'Danh sách phòng')} href="/rooms" variant="outline" />}
+          ) : <CatalogueAction label={t('ui.mobile.rooms.heading', 'Danh sách phòng')} href="/tour" variant="outline" />}
         </View>
       );
     }

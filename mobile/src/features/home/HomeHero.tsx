@@ -99,7 +99,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
               href={{ pathname: '/room/[slug]', params: { slug: firstRoom.slug } }} />
           ) : null}
           <EditorialButton grow variant={show3d ? 'glass' : 'champagne'} iconRight="arrow-forward"
-            label={explore} href="/rooms" />
+            label={explore} href="/tour" />
         </View>
         {hero && exhibit && uri && identity ? (
           <Link href={{ pathname: '/exhibit/[exhibitId]', params: { exhibitId: exhibit.id, slug: hero.roomSlug } }} asChild>

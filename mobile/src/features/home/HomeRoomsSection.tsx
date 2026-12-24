@@ -21,7 +21,7 @@ export function HomeRoomsSection({ rooms, state, onRetry, canVisit3d }: {
         title={t('ui.mobile.home.rooms-title', 'Phòng trưng bày')}
         actionLabel={rooms.length ? t('ui.mobile.common.see-all', 'Xem tất cả') : undefined}
         actionAccessibilityLabel={t('ui.mobile.home.all-rooms', 'Xem tất cả phòng')}
-        actionHref="/rooms"
+        actionHref="/tour"
       />
       <HomeFeedback section="rooms" state={state} onRetry={onRetry} />
       {rooms.slice(0, 2).map((room) => (

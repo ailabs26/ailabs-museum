@@ -84,7 +84,7 @@ export function SavedScreen({ initialTab = 'saved' }: { initialTab?: SavedTab })
               : t('ui.mobile.saved.empty-recent-hint', 'Hiện vật bạn mở sẽ xuất hiện ở đây để quay lại nhanh.')}
           </Text>
           <EditorialButton testID="saved-explore" variant="primary" iconRight="arrow-forward"
-            label={t('ui.mobile.saved.explore', 'Khám phá các phòng')} href="/rooms" />
+            label={t('ui.mobile.saved.explore', 'Khám phá các phòng')} href="/tour" />
         </View>
       ) : (
         <View style={styles.list}>

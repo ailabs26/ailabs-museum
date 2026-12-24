@@ -35,10 +35,10 @@ export default function HomeScreen() {
             title={t('ui.mobile.common.pull-refresh', 'Kéo để làm mới')} />
         )}
       >
-        <HomeTopBar scanHref="/scan" savedHref={saved ? '/saved' : undefined} savedCount={saved?.saved.length ?? 0} />
+        <HomeTopBar scanHref="/scan" savedHref={saved ? '/me' : undefined} savedCount={saved?.saved.length ?? 0} />
         <HomeHero hero={home.hero} firstRoom={home.firstRoom} canVisit3d={canVisit3d} />
         {saved ? (
-          <HomeContinueSection items={saved.recent} allHref={{ pathname: '/saved', params: { tab: 'recent' } }} />
+          <HomeContinueSection items={saved.recent} allHref={{ pathname: '/me', params: { tab: 'recent' } }} />
         ) : null}
         <HomeRoomsSection rooms={home.rooms} state={home.roomsState} onRetry={home.retryRooms} canVisit3d={canVisit3d} />
         {home.firstRoom ? (

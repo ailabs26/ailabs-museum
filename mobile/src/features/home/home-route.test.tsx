@@ -59,7 +59,7 @@ it('keeps a working rooms link during loading and shows a published poster when 
   expect(screen.queryByText(/Khung ứng dụng mobile|Môi trường/)).toBeNull();
   const browse = screen.getByRole('link', { name: 'Khám phá bộ sưu tập' });
   fireEvent.press(browse);
-  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/tour');
   await waitFor(() => expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen());
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);

@@ -17,7 +17,7 @@ it('makes invalid and missing links recoverable with a Rooms or Home replacement
   const rooms = screen.getByRole('link', { name: 'Danh sách phòng' });
   expect(rooms).toHaveStyle({ minHeight: 48 });
   fireEvent.press(rooms);
-  expect(mockReplace).toHaveBeenLastCalledWith('/rooms', true);
+  expect(mockReplace).toHaveBeenLastCalledWith('/tour', true);
 
   rerender(<LinkFeedback kind="not-found" fallback="home" />);
   fireEvent.press(screen.getByRole('link', { name: 'Trang chủ' }));

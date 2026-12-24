@@ -79,7 +79,7 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/rooms');
+      router.replace('/tour');
     }
   }, [router]);
 

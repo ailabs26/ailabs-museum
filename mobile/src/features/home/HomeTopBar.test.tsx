@@ -16,19 +16,19 @@ it('shows only the wordmark until destinations are provided', () => {
 });
 
 it('links to the QR scanner and the saved list with a count badge', () => {
-  render(<HomeTopBar scanHref="/" savedHref="/rooms" savedCount={3} />);
+  render(<HomeTopBar scanHref="/" savedHref="/tour" savedCount={3} />);
   fireEvent.press(screen.getByRole('link', { name: 'Quét mã QR hiện vật' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/');
   const saved = screen.getByRole('link', { name: 'Hiện vật đã lưu: 3' });
   expect(screen.getByText('3')).toBeOnTheScreen();
   fireEvent.press(saved);
-  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/tour');
 });
 
 it('caps the badge and drops it when nothing is saved', () => {
-  const { rerender } = render(<HomeTopBar savedHref="/rooms" savedCount={120} />);
+  const { rerender } = render(<HomeTopBar savedHref="/tour" savedCount={120} />);
   expect(screen.getByText('99+')).toBeOnTheScreen();
-  rerender(<HomeTopBar savedHref="/rooms" savedCount={0} />);
+  rerender(<HomeTopBar savedHref="/tour" savedCount={0} />);
   expect(screen.getByRole('link', { name: 'Hiện vật đã lưu' })).toBeOnTheScreen();
   expect(screen.queryByText('0')).toBeNull();
 });
