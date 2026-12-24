@@ -1,5 +1,11 @@
 # Kiến trúc frontend Aura Museum
 
+> **Đọc trước:** bộ tài liệu này là **thiết kế lập ngày 08/10/2026**, giữ lại để truy vết quyết định. Các câu "chưa có", "đề xuất" bên dưới nói về thời điểm đó. Hiện ứng dụng đã triển khai đầy đủ, xem:
+>
+> - [Trạng thái front-end hiện tại](../03-frontend-architecture.md#37-trạng-thái-triển-khai-hiện-tại): thư mục, route, menu CMS.
+> - [Route đang chạy](screens-and-demo.md#route-đang-chạy) và [điều khiển phòng 3D](museum-experience.md#điều-khiển-đang-chạy).
+> - [API và màn hình CMS bổ sung](data-api-and-cms.md#trạng-thái-hiện-tại).
+
 Ngày đối chiếu: **08/10/2026**. Trạng thái: **thiết kế để review**, chưa phải báo cáo chức năng đã triển khai. Bộ tài liệu này chỉ thay đổi tài liệu frontend.
 
 ## Cách đọc và nguồn đối chiếu
@@ -23,7 +29,7 @@ Nguồn đã đọc:
 
 Tên module/route chưa tồn tại là **đề xuất triển khai**. Không tạo file rỗng, thêm dependency hay đổi API chỉ vì tên có trong tài liệu. `test.md` cũ trong thư mục này là placeholder, không phải tài liệu kiến trúc hoặc bằng chứng test.
 
-## Hiện trạng đã xác minh
+## Hiện trạng tại ngày 08/10/2026
 
 | Thành phần | Hiện có | Chưa có |
 | --- | --- | --- |
