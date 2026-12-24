@@ -24,6 +24,10 @@ const imageSchema = z.object({
   altText: z.object({ vi: z.string().nullable(), en: z.string().nullable() }).partial().optional(),
   localizedAltText: z.string().nullable().optional(),
   rights: optionalMediaRights,
+  // Có từ khi API tạo bản thu nhỏ; giá trị hỏng chỉ làm mất tối ưu, không làm hỏng phòng.
+  width: z.number().int().positive().nullable().optional().catch(undefined),
+  height: z.number().int().positive().nullable().optional().catch(undefined),
+  variantWidths: z.array(z.number().int().positive()).optional().catch(undefined),
 }).passthrough();
 const audioTrackSchema = z.object({
   audio: mediaRefSchema, subtitle: mediaRefSchema.nullable(), transcript: z.string().nullable(),
