@@ -250,6 +250,9 @@ export function useGuidedTour(): GuidedTourContextValue {
   return ctx;
 }
 
+/** Như `useGuidedTour` nhưng trả null khi màn hình nằm ngoài provider. */
+export const useOptionalGuidedTour = (): GuidedTourContextValue | null => useContext(GuidedTourContext);
+
 /** Internal synchronous generation reader used by `useGuidedCameraTour` to reject same-tick stale callbacks. */
 export function useGuidedTourGeneration(): (() => number) | null {
   return useContext(GuidedTourGenerationContext);
