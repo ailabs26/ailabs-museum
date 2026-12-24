@@ -1,8 +1,9 @@
 import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
+import { NightStatusBar } from '@/components/layout/NightStatusBar';
 import { Screen } from '@/components/layout/Screen';
 import { isFeatureEnabled } from '@/config/env';
 import { useI18n, useT } from '@/core/i18n/I18nProvider';
@@ -18,6 +19,7 @@ import { useRoomLink } from '@/features/navigation/useRoomLink';
 import { GalleryRoomView } from '@/features/scene3d/GalleryRoomView';
 import { mapRoomDisplays } from '@/features/scene3d/gallerySlots';
 import { useTheme } from '@/theme/ThemeProvider';
+import { night } from '@/theme/tokens';
 
 export default function RoomDetailScreen() {
   const intent = parseRoomIntent(useVisitorLinkParams());
@@ -116,7 +118,8 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
 
   const rooms = roomList?.map((item) => localizeRoom(item, locale));
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} style={styles.scene}>
+      <NightStatusBar />
       {target.invalidTarget ? (
         <Text
           accessibilityRole="alert"
@@ -152,3 +155,5 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ scene: { padding: 0, backgroundColor: night.bg } });

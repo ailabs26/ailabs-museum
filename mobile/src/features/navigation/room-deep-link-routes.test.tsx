@@ -24,6 +24,7 @@ let mockCanGoBack = true;
 const mockRedirect = jest.fn();
 const mockGalleryMount = jest.fn();
 
+jest.mock('@/components/layout/NightStatusBar', () => ({ NightStatusBar: () => null }));
 jest.mock('@/features/navigation/useVisitorLinkParams', () => ({
   useVisitorLinkParams: () => jest.requireMock('expo-router').useLocalSearchParams(),
 }));
