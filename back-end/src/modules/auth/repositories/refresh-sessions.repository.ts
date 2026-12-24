@@ -43,6 +43,11 @@ export class RefreshSessionsRepository {
     return repository.save(repository.create(session));
   }
 
+  /** Session theo id, khóa ghi; gọi trong transaction đã khóa family. */
+  findByIdForUpdate(id: string, manager: EntityManager): Promise<RefreshSession | null> {
+    return this.getRepository(manager).findOne({ where: { id }, lock: { mode: 'pessimistic_write' as const } });
+  }
+
   /** Đánh dấu session đã được dùng để refresh và trỏ sang session kế tiếp. */
   async markUsed(id: string, replacedById: string, manager: EntityManager): Promise<void> {
     await this.getRepository(manager).update(id, { usedAt: new Date(), replacedById });
