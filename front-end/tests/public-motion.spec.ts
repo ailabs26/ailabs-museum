@@ -3,6 +3,23 @@ import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
 import { zoomedDetail } from './fixtures/museumUi';
 
+test('a footer link resets native scroll even before Lenis receives the scroll event', async ({ page }) => {
+  await installMuseumApi(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/\blenis\b/);
+  const footerLink = page.locator('footer a[href="/collection"]');
+  const previous = await footerLink.evaluate((link: HTMLAnchorElement) => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    const offset = window.scrollY;
+    link.click();
+    return offset;
+  });
+  expect(previous).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/collection$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('desktop portrait layer moves with scroll while the cover keeps its height', async ({ page }) => {
   await installMuseumApi(page);
   await page.setViewportSize({ width: 1440, height: 900 });
