@@ -83,7 +83,7 @@ function GlassButton({ testID, icon, label, selected, disabled, onPress }: {
       hitSlop={4}
       style={styles.target}
     >
-      <View style={[styles.circle, { backgroundColor: 'rgba(11, 18, 16, 0.56)', borderColor: theme.glassOnDarkBorder }]}>
+      <View style={[styles.circle, { backgroundColor: theme.scrimPill, borderColor: theme.glassOnDarkBorder }]}>
         <VisitorIcon name={icon} color={selected ? theme.champagne : theme.onCharcoal} size={20} />
       </View>
     </Pressable>

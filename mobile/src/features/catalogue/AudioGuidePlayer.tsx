@@ -341,7 +341,7 @@ function downloadErrorText(t: Translator, code: AudioDownloadError): string {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 14 },
+  panel: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   heading: { flexShrink: 1, fontSize: 22, lineHeight: 28 },
