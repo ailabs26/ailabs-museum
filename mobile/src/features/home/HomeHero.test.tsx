@@ -42,8 +42,8 @@ it('pairs a champagne primary CTA with a glass secondary CTA on one row over the
   expect(screen.getByTestId('home-hero-scrim', { includeHiddenElements: true })).toBeTruthy();
   const primary = StyleSheet.flatten(screen.getByRole('link', { name: 'Tham quan 3D' }).props.style);
   const secondary = StyleSheet.flatten(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' }).props.style);
-  expect(primary.backgroundColor).toBe('#F6E9D6');
-  expect(secondary.backgroundColor).toBe('rgba(255, 250, 242, 0.14)');
+  expect(primary.backgroundColor).toBe('#E6B56F');
+  expect(secondary.backgroundColor).toBe('rgba(246, 239, 226, 0.12)');
   expect(primary.flexGrow).toBe(1);
   expect(secondary.flexGrow).toBe(1);
 });
@@ -51,7 +51,7 @@ it('pairs a champagne primary CTA with a glass secondary CTA on one row over the
 it('promotes the collection link to the primary CTA without 3D', () => {
   render(<HomeHero canVisit3d={false} />);
   expect(StyleSheet.flatten(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' }).props.style).backgroundColor)
-    .toBe('#F6E9D6');
+    .toBe('#E6B56F');
 });
 
 it('always links to rooms and omits unrelated actions without a poster or 3D flag', () => {

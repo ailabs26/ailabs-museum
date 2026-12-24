@@ -73,7 +73,7 @@ export function HomeHero({ hero, firstRoom, canVisit3d }: {
       <LinearGradient
         testID="home-hero-scrim"
         pointerEvents="none"
-        colors={['rgba(11, 18, 16, 0.18)', 'rgba(11, 18, 16, 0.62)', 'rgba(11, 18, 16, 0.94)']}
+        colors={['rgba(11, 9, 7, 0.18)', 'rgba(11, 9, 7, 0.62)', 'rgba(11, 9, 7, 0.94)']}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -137,9 +137,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 4 },
   pick: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 14,
-    marginTop: 6, borderRadius: 16, borderWidth: 1, minHeight: 48,
+    marginTop: 6, borderRadius: 4, borderWidth: 1, minHeight: 48,
   },
-  thumb: { width: 56, height: 56, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: 56, height: 56, borderRadius: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   thumbImage: { width: '100%', height: '100%' },
   pickCopy: { flex: 1, gap: 2 },
   pickEyebrow: { fontSize: 10, lineHeight: 14, letterSpacing: 1.8 },
