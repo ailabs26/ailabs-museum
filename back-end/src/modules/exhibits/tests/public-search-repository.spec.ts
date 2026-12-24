@@ -103,7 +103,7 @@ describe('VT-077 ExhibitsRepository.searchPublicExhibits', () => {
     const calls: QbCalls = { joins: [], innerJoins: [], conditions: [], params: {}, order: [] };
     await makeRepo([], 0, calls).searchPublicExhibits({ roomId: 'room-uuid', q: '  Gốm  ' } as Partial<PublicSearchQueryDto>);
     assert.equal(calls.params.roomId, 'room-uuid');
-    assert.equal(calls.params.search, '%Gốm%', 'q phải được trim và bọc % cho ILIKE');
+    assert.equal(calls.params.search, '%gom%', 'q phải được trim, gập dấu (issue #391) và bọc % cho LIKE');
   });
 
   it('AC-4: sắp lại kết quả find theo đúng thứ tự id của QueryBuilder (ổn định qua 2 bước)', async () => {
