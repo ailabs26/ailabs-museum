@@ -13,7 +13,7 @@ import { StorageSettings } from '@/features/settings/StorageSettings';
 export default function SettingsScreen() {
   const t = useT();
   return (
-    <CatalogueSurface edges={['top', 'left', 'right']}>
+    <CatalogueSurface edges={['bottom', 'left', 'right']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 32 }}>
         <CataloguePageHeader testID="settings-heading" eyebrow="Aura Museum" title={t('ui.mobile.tabs.settings', 'Cài đặt')} />
         <SavedShortcut />
