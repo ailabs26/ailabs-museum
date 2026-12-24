@@ -69,6 +69,10 @@ motion=full
 if [[ "$platform" == android ]]; then
   motion=reduced
 fi
+# The hosted simulator can stall inside GL without any JS log. Periodic stacks show where.
+if [[ "$platform" == ios ]]; then
+  (for n in $(seq 1 12); do sleep 15; sample AuraMuseumDev 2 -file "$results/ios-sample-$n.txt" >/dev/null 2>&1 || true; done) &
+fi
 if maestro test -e MOTION="$motion" --debug-output "$results/debug" --test-output-dir "$results/artifacts" \
   --format junit --output "$results/junit.xml" maestro/ 2>&1 | tee "$results/maestro.log"; then
   exit 0
