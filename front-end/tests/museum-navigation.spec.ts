@@ -162,8 +162,15 @@ test('walking cannot pass through the central plinth; manual movement interrupts
   await page.keyboard.down('w'); await page.waitForTimeout(2600); await page.keyboard.up('w');
   expect((await cameraState(page))!.position[2]).toBeGreaterThan(1.45);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-  await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(200); await page.keyboard.up('d');
-  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'explore');
+  const mode = page.locator('[data-navigation-mode]');
+  await expect(page.locator('[data-exhibit-detail-title]')).toBeFocused();
+  await expect(mode).toHaveAttribute('data-navigation-mode', 'focusing');
+  await page.keyboard.press('s');
+  await expect(canvas).toBeFocused();
+  await expect(mode).toHaveAttribute('data-navigation-mode', 'explore');
+  const before = (await cameraState(page))!.position;
+  await holdKeysForFrames(page, ['d'], 5);
+  expect((await cameraState(page))!.position).not.toEqual(before);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
   await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
   await page.keyboard.press('Escape');
