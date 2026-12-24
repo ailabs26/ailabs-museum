@@ -16,7 +16,7 @@ import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { saveArReturnState } from '@/features/ar/arReturnState';
@@ -140,9 +140,11 @@ function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null
  */
 export function GalleryRoomView(props: GalleryRoomViewProps) {
   return (
-    <GuidedTourProvider>
-      <GalleryRoomContent {...props} />
-    </GuidedTourProvider>
+    <VitrineTone>
+      <GuidedTourProvider>
+        <GalleryRoomContent {...props} />
+      </GuidedTourProvider>
+    </VitrineTone>
   );
 }
 
@@ -799,7 +801,7 @@ const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0B0907' },
   viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
-  column: { flex: 1, gap: 12 },
+  column: { flex: 1, gap: 12, paddingHorizontal: 16 },
   topBar: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
