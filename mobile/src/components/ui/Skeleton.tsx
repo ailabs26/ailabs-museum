@@ -57,6 +57,6 @@ export function SkeletonCard({ imageRatio = 16 / 9, testID }: { imageRatio?: num
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  card: { borderWidth: 1, borderRadius: 4, overflow: 'hidden' },
   copy: { padding: 16, gap: 10 },
 });
