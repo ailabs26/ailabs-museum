@@ -2,9 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ConfigService } from '@nestjs/config';
-import { publicReportsThrottleOptions } from '../content-reports.module';
+import { publicThrottleOptions } from '../../../common/rate-limit/public-throttle';
 
-describe('publicReportsThrottleOptions', () => {
+describe('publicThrottleOptions', () => {
   it('uses the validated reports limit with a 60-second window', () => {
     const requestedKeys: string[] = [];
     const config = {
@@ -14,7 +14,7 @@ describe('publicReportsThrottleOptions', () => {
       },
     } as unknown as ConfigService;
 
-    assert.deepEqual(publicReportsThrottleOptions(config), [{ ttl: 60_000, limit: 23 }]);
+    assert.deepEqual(publicThrottleOptions(config), [{ ttl: 60_000, limit: 23 }]);
     assert.deepEqual(requestedKeys, ['reports.publicRateLimit']);
   });
 });
