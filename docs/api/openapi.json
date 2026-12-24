@@ -18,7 +18,7 @@
         },
         "responses": {
           "200": {
-            "description": "Access token và user trong ApiResponse; refresh token qua cookie HttpOnly."
+            "description": "Access token và user trong ApiResponse; refresh token qua cookie HttpOnly (client native `X-Client: mobile`: thêm `refreshToken` trong body, không set cookie)."
           },
           "401": {
             "description": "Sai thông tin đăng nhập hoặc tài khoản bị khóa."
@@ -49,7 +49,7 @@
         },
         "responses": {
           "200": {
-            "description": "Như /auth/login thành công: access token + user; refresh token qua cookie HttpOnly."
+            "description": "Như /auth/login thành công: access token + user; refresh token qua cookie HttpOnly (hoặc body với client native)."
           },
           "401": {
             "description": "Mã sai, token hết hạn (5 phút) hoặc tài khoản bị khóa."
@@ -66,11 +66,21 @@
     "/auth/refresh": {
       "post": {
         "operationId": "AuthController_refresh",
-        "summary": "Làm mới access token bằng refresh cookie (xoay vòng)",
+        "summary": "Làm mới access token bằng refresh cookie (xoay vòng); client native gửi token trong body",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Access token mới trong ApiResponse và refresh cookie đã xoay vòng."
+            "description": "Access token mới trong ApiResponse và refresh cookie đã xoay vòng (client native: `refreshToken` mới trong body)."
           },
           "401": {
             "description": "Cookie bị xóa khi phiên không hợp lệ, hết hạn hoặc bị tái sử dụng."
@@ -89,6 +99,16 @@
         "operationId": "AuthController_logout",
         "summary": "Đăng xuất: thu hồi refresh session và xóa cookie",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Không cần access token còn hạn. Thu hồi refresh session nếu có và xóa cookie; có thể gọi lại.",
@@ -2975,6 +2995,562 @@
         ]
       }
     },
+    "/posts": {
+      "get": {
+        "operationId": "PostsController_list",
+        "summary": "Danh sách bài viết (lọc trạng thái, đang hiển thị, tìm theo tiêu đề/đường dẫn)",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "in_review",
+                "rejected",
+                "published"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "live",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ bài đang hiển thị với khách",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "PostsController_create",
+        "summary": "Tạo bài viết nháp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/counts": {
+      "get": {
+        "operationId": "PostsController_counts",
+        "summary": "Số bài theo trạng thái + số bình luận chờ duyệt (cho tab/huy hiệu)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{id}": {
+      "get": {
+        "operationId": "PostsController_get",
+        "summary": "Chi tiết bản đang soạn (ảnh dùng URL ký để xem được cả ảnh của bản nháp)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "PostsController_update",
+        "summary": "Lưu bản đang soạn (bài đã đăng vẫn hiện bản cũ cho tới khi bản mới được duyệt)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "PostsController_remove",
+        "summary": "Xóa mềm bài viết",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{id}/submit": {
+      "post": {
+        "operationId": "PostsController_submit",
+        "summary": "Gửi duyệt (nháp/bị từ chối → chờ duyệt)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{id}/publish": {
+      "post": {
+        "operationId": "PostsController_publish",
+        "summary": "Duyệt & xuất bản bản đang soạn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{id}/reject": {
+      "post": {
+        "operationId": "PostsController_reject",
+        "summary": "Từ chối bài đang chờ duyệt, kèm lý do",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{id}/unpublish": {
+      "post": {
+        "operationId": "PostsController_unpublish",
+        "summary": "Gỡ bài khỏi trang khách (bản đang soạn giữ lại)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Posts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/post-comments": {
+      "get": {
+        "operationId": "PostCommentsController_list",
+        "summary": "Bình luận của khách (lọc trạng thái/bài viết)",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "postId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Post comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/post-comments/{id}/approve": {
+      "post": {
+        "operationId": "PostCommentsController_approve",
+        "summary": "Duyệt bình luận (hiện trên trang khách)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Post comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/post-comments/{id}/reject": {
+      "post": {
+        "operationId": "PostCommentsController_reject",
+        "summary": "Ẩn bình luận",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Post comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/post-comments/{id}": {
+      "delete": {
+        "operationId": "PostCommentsController_remove",
+        "summary": "Xóa hẳn bình luận (spam)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Post comments"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/public/posts": {
+      "get": {
+        "operationId": "PublicPostsController_list",
+        "summary": "Bài viết đã xuất bản, mới nhất trước",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      }
+    },
+    "/public/posts/{slug}": {
+      "get": {
+        "operationId": "PublicPostsController_get",
+        "summary": "Đọc một bài đã xuất bản",
+        "parameters": [
+          {
+            "name": "visitorId",
+            "required": false,
+            "in": "query",
+            "description": "Để biết thiết bị này đã thả tim chưa",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      }
+    },
+    "/public/posts/{slug}/like": {
+      "post": {
+        "operationId": "PublicPostsController_like",
+        "summary": "Thả/bỏ tim (mỗi thiết bị một tim)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      }
+    },
+    "/public/posts/{slug}/view": {
+      "post": {
+        "operationId": "PublicPostsController_view",
+        "summary": "Đếm một lượt đọc",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      }
+    },
+    "/public/posts/{slug}/comments": {
+      "get": {
+        "operationId": "PublicPostsController_comments",
+        "summary": "Bình luận đã duyệt, cũ trước mới sau",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      },
+      "post": {
+        "operationId": "PublicPostsController_comment",
+        "summary": "Gửi bình luận (vào hàng chờ duyệt)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Posts"
+        ]
+      }
+    },
     "/admin/stats/overview": {
       "get": {
         "operationId": "StatsController_overview",
@@ -3038,8 +3614,68 @@
     "/translations": {
       "get": {
         "operationId": "TranslationsController_list",
-        "summary": "Danh sách chuỗi dịch đa ngôn ngữ",
-        "parameters": [],
+        "summary": "Danh sách chuỗi dịch đa ngôn ngữ (phân trang keyset theo namespace)",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Giá trị `nextCursor` của trang trước",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "exhibit",
+                "room",
+                "ui",
+                "audio"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Tìm trong namespace, ngữ cảnh và nội dung nguồn tiếng Việt",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "missing",
+            "required": false,
+            "in": "query",
+            "description": "Chỉ lấy chuỗi chưa có bản dịch (rỗng) cho ngôn ngữ đích này",
+            "schema": {
+              "enum": [
+                "en",
+                "fr",
+                "zh",
+                "ko",
+                "ja"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -3070,6 +3706,26 @@
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Translations"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/translations/stats": {
+      "get": {
+        "operationId": "TranslationsController_stats",
+        "summary": "Tiến độ dịch: tổng số chuỗi và số chuỗi đã dịch theo ngôn ngữ đích",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -3471,6 +4127,681 @@
         ]
       }
     },
+    "/public/newsletter/subscribe": {
+      "post": {
+        "operationId": "PublicNewsletterController_subscribe",
+        "summary": "Đăng ký nhận bản tin hiện vật mới — gửi mail xác nhận (double opt-in)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribeNewsletterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Newsletter"
+        ]
+      }
+    },
+    "/public/newsletter/confirm": {
+      "post": {
+        "operationId": "PublicNewsletterController_confirm",
+        "summary": "Xác nhận đăng ký bằng token trong email",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsletterTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Newsletter"
+        ]
+      }
+    },
+    "/public/newsletter/unsubscribe": {
+      "post": {
+        "operationId": "PublicNewsletterController_unsubscribe",
+        "summary": "Hủy đăng ký (xóa email) bằng token trong email",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsletterTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · Newsletter"
+        ]
+      }
+    },
+    "/newsletter/stats": {
+      "get": {
+        "operationId": "NewsletterController_stats",
+        "summary": "Số người đăng ký và số hiện vật chờ vào bản tin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Newsletter"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/newsletter/digest/send": {
+      "post": {
+        "operationId": "NewsletterController_sendDigest",
+        "summary": "Gửi ngay bản tin hiện vật mới (không chờ lịch 8:00 hằng ngày)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · Newsletter"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/public/ai/status": {
+      "get": {
+        "operationId": "PublicAiController_status",
+        "summary": "Trợ lý AI có đang mở cho khách không",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · AI Assistant"
+        ]
+      }
+    },
+    "/public/ai/ask": {
+      "post": {
+        "operationId": "PublicAiController_ask",
+        "summary": "Hỏi trợ lý AI về hiện vật/bài viết — trả lời dựa trên nội dung công khai, kèm nguồn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAiDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Public · AI Assistant"
+        ]
+      }
+    },
+    "/ai/providers": {
+      "get": {
+        "operationId": "AiAdminController_listProviders",
+        "summary": "Danh sách nhà cung cấp LLM (không kèm khóa)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "AiAdminController_createProvider",
+        "summary": "Thêm nhà cung cấp LLM (khóa được mã hóa khi lưu)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiProviderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/providers/{id}": {
+      "patch": {
+        "operationId": "AiAdminController_updateProvider",
+        "summary": "Sửa nhà cung cấp; bỏ trống apiKey để giữ khóa cũ",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiProviderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "AiAdminController_deleteProvider",
+        "summary": "Xóa nhà cung cấp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/providers/{id}/activate": {
+      "post": {
+        "operationId": "AiAdminController_activateProvider",
+        "summary": "Dùng nhà cung cấp này để trả lời (tắt nhà cung cấp khác)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/providers/{id}/test": {
+      "post": {
+        "operationId": "AiAdminController_testProvider",
+        "summary": "Gửi câu hỏi thử để kiểm tra base URL, khóa và model",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/settings": {
+      "get": {
+        "operationId": "AiAdminController_getSettings",
+        "summary": "Cài đặt trợ lý AI",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "AiAdminController_updateSettings",
+        "summary": "Bật/tắt trợ lý, trần câu hỏi/ngày, số đoạn ngữ cảnh, ngưỡng liên quan, lời dặn thêm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/index": {
+      "get": {
+        "operationId": "AiAdminController_indexStatus",
+        "summary": "Tình trạng chỉ mục nội dung (số nguồn, số đoạn, lần lập gần nhất)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/index/rebuild": {
+      "post": {
+        "operationId": "AiAdminController_rebuildIndex",
+        "summary": "Lập lại chỉ mục ngay (chỉ embed đoạn thay đổi)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/stats": {
+      "get": {
+        "operationId": "AiAdminController_stats",
+        "summary": "Thống kê lưu lượng: tổng, theo ngày, theo model, theo ngôn ngữ, nguồn được hỏi nhiều",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/stats/export": {
+      "get": {
+        "operationId": "AiAdminController_exportStats",
+        "summary": "Xuất thống kê theo ngày ra CSV",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/report": {
+      "get": {
+        "operationId": "AiAdminController_report",
+        "summary": "Báo cáo đầy đủ (JSON): cài đặt, nhà cung cấp, chỉ mục, thống kê — không kèm khóa",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/questions": {
+      "get": {
+        "operationId": "AiAdminController_listQuestions",
+        "summary": "Lịch sử câu hỏi (mới nhất trước), lọc theo trạng thái/ngày/từ khóa",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "answered",
+                "no_context",
+                "error",
+                "limited",
+                "disabled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Tìm trong nội dung câu hỏi",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Từ ngày (YYYY-MM-DD, giờ Việt Nam)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Đến hết ngày (YYYY-MM-DD, giờ Việt Nam)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/ai/questions/export": {
+      "get": {
+        "operationId": "AiAdminController_exportQuestions",
+        "summary": "Xuất lịch sử câu hỏi ra CSV (cùng bộ lọc), tối đa 50.000 dòng",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "answered",
+                "no_context",
+                "error",
+                "limited",
+                "disabled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Tìm trong nội dung câu hỏi",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Từ ngày (YYYY-MM-DD, giờ Việt Nam)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Đến hết ngày (YYYY-MM-DD, giờ Việt Nam)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Admin · AI Assistant"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_getHealth",
@@ -3559,6 +4890,16 @@
         "required": [
           "mfaToken"
         ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token cho client native (`X-Client: mobile`); trình duyệt dùng cookie.",
+            "writeOnly": true
+          }
+        }
       },
       "UpdateProfileDto": {
         "type": "object",
@@ -3937,6 +5278,113 @@
           "message"
         ]
       },
+      "CreatePostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Trống đồng Đông Sơn qua lăng kính số"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Đường dẫn; bỏ trống = tạo từ tiêu đề",
+            "example": "trong-dong-dong-son"
+          },
+          "excerpt": {
+            "type": "object",
+            "nullable": true,
+            "description": "Đoạn trích; null = tự sinh từ nội dung"
+          },
+          "content": {
+            "type": "object",
+            "description": "Tài liệu JSON của trình soạn thảo ({ type: \"doc\", content: [...] })"
+          },
+          "coverMediaId": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdatePostDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Trống đồng Đông Sơn qua lăng kính số"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Đường dẫn; bỏ trống = tạo từ tiêu đề",
+            "example": "trong-dong-dong-son"
+          },
+          "excerpt": {
+            "type": "object",
+            "nullable": true,
+            "description": "Đoạn trích; null = tự sinh từ nội dung"
+          },
+          "content": {
+            "type": "object",
+            "description": "Tài liệu JSON của trình soạn thảo ({ type: \"doc\", content: [...] })"
+          },
+          "coverMediaId": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "RejectPostDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "example": "Cần bổ sung nguồn cho số liệu niên đại."
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "VisitorDto": {
+        "type": "object",
+        "properties": {
+          "visitorId": {
+            "type": "string",
+            "example": "7f3c1a2e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"
+          }
+        },
+        "required": [
+          "visitorId"
+        ]
+      },
+      "CreateCommentDto": {
+        "type": "object",
+        "properties": {
+          "visitorId": {
+            "type": "string",
+            "example": "7f3c1a2e-5b6d-4e8f-9a0b-1c2d3e4f5a6b"
+          },
+          "authorName": {
+            "type": "string",
+            "example": "Minh Anh"
+          },
+          "body": {
+            "type": "string",
+            "example": "Bài viết rất hay, cảm ơn bảo tàng!"
+          },
+          "website": {
+            "type": "string",
+            "description": "Để trống"
+          }
+        },
+        "required": [
+          "visitorId",
+          "authorName",
+          "body"
+        ]
+      },
       "CreateTranslationDto": {
         "type": "object",
         "properties": {
@@ -4025,6 +5473,215 @@
           "partnerName",
           "scopes"
         ]
+      },
+      "SubscribeNewsletterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "khach@example.com"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en"
+            ],
+            "description": "Ngôn ngữ email; mặc định vi"
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "Khách đã tích ô đồng ý nhận tin (bắt buộc true)"
+          },
+          "website": {
+            "type": "string",
+            "description": "Honeypot: người thật để trống; có giá trị → bỏ qua yêu cầu"
+          }
+        },
+        "required": [
+          "email",
+          "consent"
+        ]
+      },
+      "NewsletterTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AskScopeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "exhibit",
+              "post"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Id hiện vật (uuid) hoặc slug bài viết"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "AskAiDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "example": "Trống đồng Ngọc Lũ có gì đặc biệt?",
+            "maxLength": 500
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en",
+              "fr",
+              "zh",
+              "ko",
+              "ja"
+            ],
+            "description": "Ngôn ngữ trả lời; mặc định vi"
+          },
+          "scope": {
+            "description": "Trang khách đang xem — ưu tiên nội dung của trang đó",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AskScopeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "CreateAiProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Google AI Studio"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "google",
+              "openrouter",
+              "openai",
+              "groq",
+              "deepseek",
+              "ollama",
+              "custom"
+            ]
+          },
+          "baseUrl": {
+            "type": "string",
+            "example": "https://generativelanguage.googleapis.com/v1beta/openai"
+          },
+          "model": {
+            "type": "string",
+            "example": "gemini-flash-latest"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "API key; bỏ trống với nhà cung cấp không cần khóa (Ollama)"
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.3
+          },
+          "maxTokens": {
+            "type": "number",
+            "minimum": 64,
+            "maximum": 8192,
+            "default": 800
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "baseUrl",
+          "model"
+        ]
+      },
+      "UpdateAiProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "google",
+              "openrouter",
+              "openai",
+              "groq",
+              "deepseek",
+              "ollama",
+              "custom"
+            ]
+          },
+          "baseUrl": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Khóa mới; chuỗi rỗng = xóa khóa"
+          },
+          "temperature": {
+            "type": "number"
+          },
+          "maxTokens": {
+            "type": "number"
+          }
+        }
+      },
+      "UpdateAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "dailyLimit": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "0 = không giới hạn"
+          },
+          "topK": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "minScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "extraInstructions": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 2000
+          }
+        }
       }
     }
   }
