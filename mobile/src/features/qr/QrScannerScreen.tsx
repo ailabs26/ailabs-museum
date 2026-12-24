@@ -47,6 +47,11 @@ export function QrScannerScreen({
       setStatus({ kind: 'error', reason: 'invalid' });
       return;
     }
+    if (target.kind === 'post') {
+      busy.current = true;
+      router.replace({ pathname: '/posts/[slug]', params: { slug: target.slug } });
+      return;
+    }
     if (target.kind === 'room') {
       busy.current = true;
       router.replace({
