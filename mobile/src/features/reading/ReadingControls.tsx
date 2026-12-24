@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { VisitorIcon, type VisitorIconName } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
+import { night } from '@/theme/tokens';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { READING_SCALES, setReadingEnabled, stepReadingScale, useReading } from './readingStore';
 
@@ -23,7 +24,7 @@ export function ReadingControls() {
         </>
       ) : null}
       <Switch testID="reading-switch" accessibilityLabel={label} value={enabled} onValueChange={(value) => void setReadingEnabled(value)}
-        trackColor={{ false: theme.border, true: theme.bronze }} thumbColor={theme.surfaceElevated} />
+        trackColor={{ false: theme.border, true: theme.bronze }} thumbColor={night.ink} />
     </View>
   );
 }
