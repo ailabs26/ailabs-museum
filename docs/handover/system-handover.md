@@ -81,7 +81,7 @@ Các biến quan trọng (xem `back-end/.env.example` để biết đầy đủ 
 | Rate limit | `REFRESH_RATE_LIMIT_*`, `PUBLIC_API_RATE_LIMIT`, `PUBLIC_MEDIA_RATE_LIMIT`, `PUBLIC_REPORT_RATE_LIMIT` | Khách chung Wi-Fi bảo tàng dùng chung IP → đặt rộng |
 | Media | `MEDIA_STORAGE_DRIVER` (`local`\|`supabase`), `MEDIA_PUBLIC_BASE_URL`, `MEDIA_URL_SIGNING_SECRET`, `MEDIA_SIGNED_URL_TTL_SECONDS`, `MEDIA_ORPHAN_CLEANUP`, `MEDIA_TRASH_RETENTION_DAYS`, `MEDIA_UPLOAD_JOB_*` | Driver `supabase` cần `SUPABASE_URL` + `SUPABASE_SECRET_KEY` + `SUPABASE_STORAGE_BUCKET` |
 | Email (tùy chọn) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `MAIL_LOG_PREVIEW`, `PUBLIC_NEWSLETTER_RATE_LIMIT` | Thiếu `SMTP_HOST` thì đăng ký bản tin trả 503; `MAIL_LOG_PREVIEW` chỉ dùng khi phát triển |
-| Trợ lý AI (tùy chọn) | `AI_EMBEDDING_API_KEY`, `AI_EMBEDDING_MODEL`, `AI_SECRET_KEY`, `PUBLIC_AI_RATE_LIMIT` | `AI_SECRET_KEY` mã hóa API key của LLM; trống thì dùng `TOTP_ENCRYPTION_KEY` |
+| Trợ lý AI (tùy chọn) | `AI_EMBEDDING_API_KEY`, `AI_EMBEDDING_MODEL`, `AI_SECRET_KEY`, `AI_QUESTION_RETENTION_DAYS`, `PUBLIC_AI_RATE_LIMIT` | `AI_SECRET_KEY` mã hóa API key của LLM; trống thì dùng `TOTP_ENCRYPTION_KEY` |
 | Seed | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_RESET_RBAC` | Chỉ dùng khi chạy `npm run seed` |
 
 > **Bảo mật khi bàn giao:** không commit `.env`; cấp secret thật qua kênh an toàn; xoay
@@ -173,6 +173,7 @@ cả hai app.
 | Job | Lịch | Ghi chú |
 | --- | --- | --- |
 | Gửi bản tin hiện vật mới | 08:00 hằng ngày, giờ Việt Nam | Bỏ qua khi chưa có SMTP |
+| Xóa câu hỏi trợ lý AI quá hạn lưu | 03:45 hằng đêm, giờ Việt Nam | Giữ `AI_QUESTION_RETENTION_DAYS` ngày, mặc định 365; xóa vĩnh viễn |
 | Lập lại chỉ mục trợ lý AI | Sau khi nội dung thay đổi | Cần `AI_EMBEDDING_API_KEY` |
 
 ---
@@ -206,8 +207,8 @@ Workflow `.github/workflows/ci.yml` chạy trên PR:
 - **Security:** quét secret trong mã nguồn và audit các lockfile.
 - **Containers:** build và kiểm tra image Docker.
 
-Chi tiết: [hướng dẫn CI/CD](../deployment/ci-cd-guide.md). Integration test của bản tin cần
-`NEWSLETTER_TEST_DATABASE_URL`; CI hiện chưa đặt biến này nên chúng bị bỏ qua. Chạy tay trên DB cục bộ khi sửa module đó.
+Chi tiết: [hướng dẫn CI/CD](../deployment/ci-cd-guide.md). Integration test của bản tin và tự lưu
+bản nháp chạy trong CI trên hai database riêng; ở máy cá nhân cần đặt `NEWSLETTER_TEST_DATABASE_URL`, `AUTOSAVE_TEST_DATABASE_URL`.
 
 Quy ước Git: nhánh từ `dev`, commit nhỏ & chi tiết, luôn mở PR vào `dev` rồi merge; CI
 phải xanh trước khi merge.

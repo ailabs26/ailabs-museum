@@ -56,7 +56,7 @@ sequenceDiagram
 | `GET /api/newsletter/stats` | `revision:publish` | `{ activeSubscribers, pendingSubscribers, newExhibits, mailLive }` |
 | `POST /api/newsletter/digest/send` | `revision:publish` | 409 khi đang gửi; 503 khi thiếu SMTP và **không** đánh dấu hiện vật |
 
-`website` là ô bẫy bot. Gửi bản tin hiện **chưa ghi** audit log.
+`website` là ô bẫy bot. Gửi tay thành công ghi nhật ký `newsletter.digest_send` kèm người gửi và kết quả; gửi tự động theo lịch chỉ có trong log máy chủ.
 
 ## 4. Lược đồ
 
@@ -87,4 +87,4 @@ Khi thiếu SMTP, log không chứa email người nhận hay link.
 ## 7. Front-end và kiểm thử
 
 - Form ở cuối trang chủ; trang `/newsletter/confirm`, `/newsletter/unsubscribe`; thẻ **Bản tin email** ở Dashboard.
-- `npm run test:newsletter` chạy 5 file: mail service, HTTP, service, mẫu email và integration. File integration chỉ chạy khi `NEWSLETTER_TEST_DATABASE_URL` trỏ tới PostgreSQL cục bộ; CI chưa đặt biến này nên **bỏ qua** file đó.
+- `npm run test:newsletter` chạy 5 file: mail service, HTTP, service, mẫu email và integration. File integration chỉ chạy khi `NEWSLETTER_TEST_DATABASE_URL` trỏ tới PostgreSQL cục bộ; CI chạy file này trên database riêng `aura_newsletter_test`.
