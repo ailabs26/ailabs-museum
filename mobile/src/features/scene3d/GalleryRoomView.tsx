@@ -425,10 +425,11 @@ function GalleryRoomContent({
     else handleSelectHotspot(target.exhibitId, target.hotspotId);
   };
 
-  const layoutLabel =
-    layout.mode === 'slotted'
-      ? `Bố cục chuẩn 5 bục (${displays.length}/5 hiện vật)`
-      : `Bố cục tự do (${displays.length} hiện vật · ${layout.reason})`;
+  const qualityName = quality.mode === 'auto'
+    ? t('ui.mobile.settings.quality-auto', 'Tự động')
+    : quality.mode === 'high' ? t('ui.mobile.settings.quality-high', 'Cao')
+      : quality.mode === 'balanced' ? t('ui.mobile.settings.quality-balanced', 'Trung bình')
+        : t('ui.mobile.settings.quality-low', 'Thấp');
   const immersive = viewMode === '3d';
   const ink = immersive ? catalogue.ink : theme.colors.text;
   const muted = immersive ? catalogue.muted : theme.colors.textMuted;
@@ -518,21 +519,18 @@ function GalleryRoomContent({
             </Text>
           </View>
         </View>
-        <Text testID="gallery-layout-badge" numberOfLines={1} style={[catalogue.type.body, styles.layoutText, { color: catalogue.muted }]}>
-          {layoutLabel}
-        </Text>
       </View>
       <View style={styles.headerActions}>
         <Pressable
           testID="gallery-quality-toggle"
           accessibilityRole="button"
-          accessibilityLabel={`Đổi chất lượng 3D, hiện tại ${quality.profile.label}`}
+          accessibilityLabel={t('ui.mobile.room.quality-label', 'Đổi chất lượng 3D, hiện tại {quality}', { quality: qualityName })}
           onPress={quality.cycleMode}
           style={pillButton(false)}
         >
           <VisitorIcon name="speedometer-outline" color={catalogue.ink} size={16} />
           <Text style={pillText(false)}>
-            {quality.mode === 'auto' ? `Auto: ${quality.profile.tier}` : quality.profile.label}
+            {t('ui.mobile.room.quality', 'Chất lượng: {quality}', { quality: qualityName })}
           </Text>
         </Pressable>
         <Pressable
@@ -707,7 +705,6 @@ function GalleryRoomContent({
         contentContainerStyle={styles.listContent}
       >
         {displays.map((item) => {
-          const state = modelStates.get(item.id);
           const active = item.id === selectedId;
           const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
           return (
@@ -730,10 +727,6 @@ function GalleryRoomContent({
                 </Text>
                 <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
                   {item.description}
-                </Text>
-                <Text style={[catalogue.type.label, styles.listMeta, { color: catalogue.bronzeText }]}>
-                  Tọa độ: ({item.position[0]}, {item.position[1]}, {item.position[2]}) m
-                  {state ? ` · GLB: ${state.status}` : ' · Hình khối mẫu'}
                 </Text>
               </Pressable>
               {hotspots?.map((hotspot) => {
@@ -800,7 +793,6 @@ const styles = StyleSheet.create({
   roomTitle: { fontSize: 18, flexShrink: 1 },
   countBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   countText: { fontSize: 11, letterSpacing: 0.4 },
-  layoutText: { fontSize: 12 },
   headerActions: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
   pillBtn: {
     minHeight: 48,
@@ -839,7 +831,6 @@ const styles = StyleSheet.create({
   listCard: { borderRadius: 18, padding: 16, gap: 4 },
   listTitle: { fontSize: 18 },
   listBody: { fontSize: 14, lineHeight: 20 },
-  listMeta: { fontSize: 11, letterSpacing: 0.3 },
   hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
   selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
   selectedInDock: { gap: 4 },
