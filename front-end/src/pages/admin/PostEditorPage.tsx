@@ -24,6 +24,7 @@ import classes from './PostEditorPage.module.css';
 const EMPTY: PostDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
 const AUTOSAVE_MS = 2500;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const TITLE_REQUIRED = 'Bài viết cần có tiêu đề';
 const DRAFT_NOT_SAVED = new Error('Chưa lưu được bản nháp');
 const DRAFT_CHANGED = new Error('Bài vừa thay đổi trong khi lưu. Vui lòng thử lại.');
 
@@ -82,6 +83,8 @@ export function PostEditorPage() {
   const [preview, previewCtl] = useDisclosure(false);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
+  const [titleRequired, setTitleRequired] = useState(false);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
   const version = useRef(0);
   const saving = useRef<Promise<AdminPost | null> | null>(null);
   const draftRef = useRef(draft);
@@ -100,6 +103,7 @@ export function PostEditorPage() {
     setDraft(next ? null : { title: '', slug: '', excerpt: '', content: EMPTY, coverMediaId: null });
     setCoverUrl(null);
     setSlugTouched(false);
+    setTitleRequired(false);
     setStatus('idle');
     setEditorKey(routeId);
   }, [routeId]);
@@ -121,16 +125,23 @@ export function PostEditorPage() {
   const update = useCallback((patch: Partial<Draft>) => {
     version.current += 1;
     setDraft((d) => (d ? { ...d, ...patch } : d));
+    if (patch.title?.trim()) setTitleRequired(false);
     setStatus('dirty');
   }, []);
 
   /** Lưu ngay bản hiện tại (gộp các lần gọi chồng nhau). Trả về bài đã lưu hoặc null nếu chưa đủ điều kiện/lỗi. */
-  const save = useCallback(async (): Promise<AdminPost | null> => {
+  const save = useCallback(async ({ auto = false } = {}): Promise<AdminPost | null> => {
     if (!canEdit) return null;
     while (saving.current) await saving.current;
     const d = draftRef.current;
     if (!d) return null;
-    if (!d.title.trim()) { setStatus('dirty'); return null; }
+    if (!d.title.trim()) {
+      setTitleRequired(true);
+      setStatus((current) => (current === 'idle' ? current : 'error'));
+      // Tự lưu chỉ báo, không giật con trỏ của người đang gõ nội dung.
+      if (!auto) titleInput.current?.focus();
+      return null;
+    }
     const slugError = slugTouchedRef.current ? validateSlug(d.slug, !!postIdRef.current) : null;
     if (slugError) { setStatus('error'); notify.error(slugError); return null; }
     const sent = version.current;
@@ -170,7 +181,7 @@ export function PostEditorPage() {
   // Tự lưu sau khi ngừng gõ.
   useEffect(() => {
     if (status !== 'dirty') return;
-    const timer = window.setTimeout(() => void save(), AUTOSAVE_MS);
+    const timer = window.setTimeout(() => void save({ auto: true }), AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
   }, [status, draft, save]);
 
@@ -279,7 +290,7 @@ export function PostEditorPage() {
             <IconArrowLeft size={18} />
           </ActionIcon>
           {post && <PostStateBadge post={{ ...post, hasUnpublishedChanges: changed }} />}
-          <Text size="xs" c="dimmed" className={classes.saved} data-status={status} aria-live="polite">{savedLabel(status, savedAt)}</Text>
+          <Text size="xs" c={status === 'error' ? undefined : 'dimmed'} className={classes.saved} data-status={status} aria-live="polite">{titleRequired && status === 'error' ? 'Chưa lưu được: bài viết cần có tiêu đề' : savedLabel(status, savedAt)}</Text>
         </Group>
         <Group gap={8} wrap="nowrap">
           <Button variant="subtle" color="gray" leftSection={<IconEye size={16} />} onClick={previewCtl.open}>Xem trước</Button>
@@ -288,16 +299,16 @@ export function PostEditorPage() {
               leftSection={<IconExternalLink size={16} />}>Xem trên trang</Button>
           )}
           {canEdit && (
-            <Button variant="default" onClick={() => void save()} loading={status === 'saving'} disabled={busy || !draft.title.trim() || !!slugError}>
+            <Button variant="default" onClick={() => void save()} loading={status === 'saving'} disabled={busy || !!slugError}>
               Lưu nháp
             </Button>
           )}
           {hasPermission(PERMISSIONS.POST_SUBMIT) && (state === 'draft' || state === 'rejected') && !hasPermission(PERMISSIONS.POST_PUBLISH) && (
-            <Button leftSection={<IconSend size={16} />} loading={busy} disabled={!draft.title.trim() || !!slugError || (post?.live && !changed)}
+            <Button leftSection={<IconSend size={16} />} loading={busy} disabled={!!slugError || (post?.live && !changed)}
               onClick={() => transition.mutate('submit')}>Gửi duyệt</Button>
           )}
           {hasPermission(PERMISSIONS.POST_PUBLISH) && (state !== 'published' || changed) && (
-            <Button color="teal" leftSection={<IconChecks size={16} />} loading={busy} disabled={!draft.title.trim() || !!slugError}
+            <Button color="teal" leftSection={<IconChecks size={16} />} loading={busy} disabled={!!slugError}
               onClick={() => transition.mutate('publish')}>{post?.live ? 'Cập nhật bản đăng' : 'Xuất bản'}</Button>
           )}
         </Group>
@@ -318,6 +329,7 @@ export function PostEditorPage() {
       <div className={classes.layout}>
         <main className={classes.paper}>
           <Textarea
+            ref={titleInput}
             classNames={{ input: classes.title }}
             variant="unstyled"
             autosize
@@ -326,6 +338,7 @@ export function PostEditorPage() {
             placeholder="Tiêu đề bài viết"
             aria-label="Tiêu đề"
             value={draft.title}
+            error={titleRequired ? TITLE_REQUIRED : null}
             readOnly={!canEdit || busy}
             onChange={(event) => update({ title: event.currentTarget.value.replace(/\n/g, ' ') })}
           />

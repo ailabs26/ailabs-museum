@@ -21,6 +21,10 @@ export function getGuidedDuration(horizontalDuration: number, verticalDistance: 
 const distance = (a: NavigationVector, b: NavigationVector) => Math.hypot(b.x - a.x, b.y - a.y);
 const mix = (a: NavigationVector, b: NavigationVector, t: number): NavigationVector => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
+/** Artwork hangs closer to the wall than a visitor can stand, so sight lines may end there. */
+const SIGHT_REACH = 2 * (NAVIGATION.wallClearance - NAVIGATION.wallMargin);
+const SIGHT_ROOM = { ...MUSEUM_ROOM_SIZE, width: MUSEUM_ROOM_SIZE.width + SIGHT_REACH, depth: MUSEUM_ROOM_SIZE.depth + SIGHT_REACH };
+
 /** Use actual bounds for framing and reject a safe but occluded destination. */
 export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumDisplay[], bounds?: ModelFocusBounds, aspect = 1.7, fov = 60,
   hotspotTarget?: MuseumCameraView['target']): MuseumCameraView | null {
@@ -42,7 +46,7 @@ export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumD
   // Bục trống cũng che tầm nhìn/chắn chỗ đứng; chỉ bỏ vật cản của chính hiện vật đang ngắm.
   const colliders = getGalleryColliders(displays);
   const otherColliders = getGalleryColliders(displays, display.id);
-  if (hotspotTarget && !isNavigationPositionSafe(target[0], target[2], MUSEUM_ROOM_SIZE, otherColliders)) return null;
+  if (hotspotTarget && !isNavigationPositionSafe(target[0], target[2], SIGHT_ROOM, otherColliders)) return null;
   const mount = display.presentation;
   const safe = (position: MuseumCameraView['position']) => position.every(Number.isFinite)
     && position[1] >= NAVIGATION.wallMargin && position[1] <= MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin
@@ -52,7 +56,7 @@ export function getGuidedView(display: MuseumDisplay, displays: readonly MuseumD
     && (mount?.mode !== 'wall' || (position[0] - center[0]) * Math.sin(mount.yaw ?? 0)
       + (position[2] - center[2]) * Math.cos(mount.yaw ?? 0) >= 1)
     && isNavigationPositionSafe(position[0], position[2], MUSEUM_ROOM_SIZE, colliders)
-    && isNavigationSegmentSafe({ x: position[0], y: position[2] }, { x: target[0], y: target[2] }, MUSEUM_ROOM_SIZE, otherColliders);
+    && isNavigationSegmentSafe({ x: position[0], y: position[2] }, { x: target[0], y: target[2] }, SIGHT_ROOM, otherColliders);
   if (safe(preferred)) return { target, position: preferred };
   const candidates: MuseumCameraView['position'][] = [];
   const nearest = findSafeNavigationPoint({ x: preferred[0], y: preferred[2] }, MUSEUM_ROOM_SIZE, colliders);

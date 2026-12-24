@@ -10,11 +10,15 @@ import { isFeatureEnabled } from '@/config/env';
  */
 export interface AnalyticsEvents {
   room_view: { roomId: string };
-  exhibit_view: { exhibitId: string; mode: 'room' | 'ar' };
+  exhibit_view: { exhibitId: string; mode: ExhibitViewMode };
   tour_start: { roomId: string; steps: number };
+  /** Điểm tham quan vừa thành điểm hiện tại, đếm từ 1 như trên thanh tham quan. */
   tour_step: { roomId: string; step: number };
+  /** Tối đa một lần cho mỗi `tour_start`. */
   tour_complete: { roomId: string; steps: number };
 }
+/** Nơi khách xem hiện vật: phòng 3D, AR, hoặc trang chi tiết 2D. */
+export type ExhibitViewMode = 'room' | 'ar' | 'detail';
 export type AnalyticsEventName = keyof AnalyticsEvents;
 
 export interface AnalyticsRecord {
@@ -27,7 +31,7 @@ type Check = (value: unknown) => boolean;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id: Check = (value) => typeof value === 'string' && UUID.test(value);
 const count: Check = (value) => Number.isInteger(value) && (value as number) >= 0;
-const mode: Check = (value) => value === 'room' || value === 'ar';
+const mode: Check = (value) => value === 'room' || value === 'ar' || value === 'detail';
 
 const SCHEMA: { [K in AnalyticsEventName]: Record<keyof AnalyticsEvents[K], Check> } = {
   room_view: { roomId: id },
@@ -103,7 +107,7 @@ export function useTrackRoomView(roomId: string | undefined): void {
   }, [roomId]);
 }
 
-export function useTrackExhibitView(exhibitId: string | undefined, viewMode: 'room' | 'ar'): void {
+export function useTrackExhibitView(exhibitId: string | undefined, viewMode: ExhibitViewMode): void {
   useEffect(() => {
     if (exhibitId) analytics.track('exhibit_view', { exhibitId, mode: viewMode });
   }, [exhibitId, viewMode]);

@@ -1,7 +1,8 @@
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { Ionicons } from './ionicons';
+import type { VISITOR_GLYPHS } from './visitorGlyphs';
 
 const tabGlyphs = {
   home: 'home-outline',
@@ -13,19 +14,7 @@ const tabGlyphs = {
 
 type TabIcon = keyof typeof tabGlyphs;
 
-/** Glyph Ionicons dùng trong giao diện khách tham quan (Luxury Editorial 2.0). */
-export const VISITOR_GLYPHS = [
-  'language-outline', 'moon-outline', 'sunny-outline', 'accessibility-outline', 'archive-outline',
-  'information-circle-outline', 'checkmark', 'close', 'arrow-forward', 'arrow-back', 'image-outline',
-  'chevron-down', 'chevron-up', 'chevron-forward', 'qr-code-outline', 'heart', 'heart-outline',
-  'share-outline', 'cube-outline', 'headset-outline', 'sparkles-outline', 'grid-outline', 'list-outline',
-  'play', 'pause', 'play-back-outline', 'play-forward-outline', 'time-outline', 'compass-outline', 'expand-outline', 'flash', 'flash-outline',
-  'trash-outline', 'search-outline', 'close-circle', 'phone-portrait-outline', 'speedometer-outline',
-  'cloud-download-outline', 'cloud-done-outline', 'keypad-outline', 'camera-outline', 'albums-outline',
-  'location-outline', 'locate-outline', 'refresh', 'scan-outline', 'bookmark-outline', 'volume-high-outline',
-] as const;
-
-export type VisitorIconName = TabIcon | (typeof VISITOR_GLYPHS)[number];
+export type VisitorIconName = keyof typeof VISITOR_GLYPHS;
 
 let loading: Promise<boolean> | undefined;
 let fontReady = false;

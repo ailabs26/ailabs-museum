@@ -4,7 +4,7 @@ Ngưỡng đánh dấu "đề xuất" **chưa được lead duyệt**.
 
 | Chỉ số | Ngưỡng | Nguồn | Kết quả |
 |---|---|---|---|
-| Bundle Hermes mỗi nền tảng | ≤ 4 MB | đề xuất | 3,43 MB Android, 3,43 MB iOS (25/11/2026) — đạt |
+| Bundle Hermes mỗi nền tảng | ≤ 4 MB | đề xuất | 3,62 MB Android, 3,62 MB iOS (23/12/2026) — đạt |
 | Cold start, máy tầm trung | ≤ 3 s | test-plan §7 | chưa đo |
 | Phòng 3D, máy tầm trung | ≥ 30 fps | test-plan §7 | chưa đo |
 | RAM khi mở phòng 5 model (Android, TOTAL PSS) | ≤ 600 MB | đề xuất | chưa đo |
@@ -14,7 +14,12 @@ Ngưỡng đánh dấu "đề xuất" **chưa được lead duyệt**.
 
 `cd mobile && npm run perf:bundle` — vượt `scripts/bundle-budget.json` thì exit 1. Chạy trong job CI `Mobile`. Script luôn tách sourcemap; không tách thì file lớn hơn khoảng 65% và không so sánh được.
 
-Nguồn lớn nhất (chưa nén): react-native 2,1 MB, three 1,4 MB, Sentry hơn 1,2 MB.
+Bytecode theo thư viện, Android, 23/12/2026 (chưa gồm chuỗi và bảng hàm): three 486 KB, react-native 460 KB, Sentry 279 KB, React Navigation 168 KB, Viro 119 KB, expo-router 77 KB, react-reconciler 69 KB, zod 62 KB.
+
+Đã cắt ngày 23/12/2026 (3,76 → 3,62 MB), giữ khi nâng cấp thư viện:
+
+- `metro.config.js`: bỏ widget góp ý web của Sentry; `web-streams-polyfill` chỉ còn một bản.
+- `src/components/ui/visitorGlyphs.ts`: chỉ khai báo icon app dùng, thay cho bảng tên 1.338 icon Ionicons.
 
 ## Khởi động
 

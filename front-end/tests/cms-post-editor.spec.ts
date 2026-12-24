@@ -78,3 +78,34 @@ test('Đường dẫn không hợp lệ không được báo lưu thành công h
   await expect(page.getByText('Chưa lưu được', { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+for (const [permission, action] of [['post:submit', 'Gửi duyệt'], ['post:publish', 'Xuất bản']]) test(`Bài mới để trống tiêu đề: bấm Lưu nháp hoặc ${action} thì được báo và đưa về ô tiêu đề`, async ({ page }) => {
+  await installCmsSession(page, ['post:read', 'post:create', 'post:update', permission]);
+  const requests: string[] = [];
+  await page.route('**/api/posts', (route) => { requests.push(route.request().method()); return route.abort(); });
+  await page.goto('/admin/posts/new');
+  const title = page.getByLabel('Tiêu đề', { exact: true });
+  for (const name of ['Lưu nháp', action]) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByText('Bài viết cần có tiêu đề', { exact: true })).toBeVisible();
+    await expect(title).toHaveAttribute('aria-invalid', 'true');
+    await expect(title).toBeFocused();
+    await title.fill('A');
+    await expect(page.getByText('Bài viết cần có tiêu đề', { exact: true })).toBeHidden();
+    await title.fill('');
+  }
+  expect(requests).toEqual([]);
+});
+
+test('Xóa tiêu đề của bài đã lưu: tự lưu báo lý do chưa lưu, nhập lại tiêu đề thì lưu được', async ({ page }) => {
+  const writes = await installPostApi(page);
+  await page.goto(`/admin/posts/${POST_ID}`);
+  const title = page.getByLabel('Tiêu đề', { exact: true });
+  await title.fill('');
+  await expect(page.getByText('Chưa lưu được: bài viết cần có tiêu đề', { exact: true })).toBeVisible();
+  await expect(page.getByText('Bài viết cần có tiêu đề', { exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
+  await title.fill('Tiêu đề mới');
+  await expect(page.getByText(/^Đã lưu lúc/)).toBeVisible();
+  expect(writes).toEqual(['save']);
+});

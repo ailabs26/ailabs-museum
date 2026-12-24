@@ -159,7 +159,8 @@
 
 - `src/core/observability/analytics.ts`: `analytics.track` với `room_view`, `exhibit_view`, `tour_start/step/complete`; flag `analytics`; `addSink` để cắm nhà cung cấp. Hiện **chưa gửi ra ngoài** và không lưu đĩa: 100 sự kiện gần nhất trong bộ nhớ, bản dev in console.
 - Riêng tư: danh sách cho phép theo từng sự kiện, kiểm định dạng (UUID nội dung, số, giá trị cố định); sai thì bỏ cả sự kiện. Không có trường chuỗi tự do. Khác plan: không tạo ID cài đặt ẩn danh (chưa gửi đi đâu nên chưa cần).
-- Đã gắn: mở phòng, chọn hiện vật trong phòng, mở AR. Tour: khai báo sẵn, TV5 gọi `track` khi làm guided tour. Màn chi tiết 2D: TV3 gọi khi làm (thêm `mode`).
+- Đã gắn: mở phòng, chọn hiện vật trong phòng, mở AR, trang chi tiết 2D (`mode: 'detail'`, #278), tour có hướng dẫn (#278).
+- Tour ghi trong `GuidedTourProvider`: `tour_start` khi bắt đầu; `tour_step` mỗi khi đổi điểm hiện tại, gồm cả điểm đầu, đếm từ 1; `tour_complete` tối đa một lần mỗi lượt (lùi lại rồi tới cuối lần nữa không tính thêm). Tạm dừng, tiếp tục, thoát không ghi.
 - Kiểm chứng: typecheck, lint; 7 test mới; bundle Android + web. Trình duyệt (bản dev): mở phòng + chọn hiện vật ra đúng hai sự kiện, không có request ra ngoài; flag tắt thì không ghi.
 
 ## 15. Perf: bundle, startup, memory 3D

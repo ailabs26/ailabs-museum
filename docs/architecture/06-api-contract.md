@@ -34,7 +34,9 @@ Lỗi:
 **Phân trang:** `?page=1&pageSize=20&sort=createdAt:desc&q=keyword`.
 **Optimistic concurrency:** sửa revision gửi kèm `version`; lệch → 409.
 
-## 6.3 Danh mục endpoint (MVP)
+## 6.3 Danh mục endpoint
+
+Spec đầy đủ (132 path, 45 schema): [docs/api](../api/README.md).
 
 ### Auth & quản trị hệ thống (phân hệ dựng trước)
 ```
@@ -69,7 +71,7 @@ Cơ chế phiên, thu hồi và rate limit: [05 — Bảo mật](05-security-rba
 | `POST /auth/refresh` | cookie → `{ accessToken }` + cookie mới | xoay vòng; 401 thì xóa cookie; chặn Origin lạ (403); `X-Client: mobile`: body `{ refreshToken }` → `{ accessToken, refreshToken }`, bỏ qua cookie | — |
 | `POST /auth/logout` | cookie → `null` | thu hồi family hiện tại, xóa cookie; gọi lại vẫn 200; `X-Client: mobile`: body `{ refreshToken }` | — |
 | `PATCH /auth/me` | `{ displayName }` (trim, 1–160) → AuthUser | chỉ sửa tên hiển thị của chính mình; gửi kèm trường khác → 400 | `auth.profile_update` |
-| `POST /auth/change-password` | `{ currentPassword, newPassword }` → `{ id }` | mới 8–128 ký tự, khác cũ; sai mật khẩu hiện tại → **400** gắn field `currentPassword` (không dùng 401 để FE không đăng xuất); 409 nếu Admin vừa đặt lại; đăng xuất mọi thiết bị khác | `auth.password_change` |
+| `POST /auth/change-password` | `{ currentPassword, newPassword }` → `{ id }` | mới từ 10 ký tự, tối đa 72 byte, khác cũ; sai mật khẩu hiện tại → **400** gắn field `currentPassword` (không dùng 401 để FE không đăng xuất); 409 nếu Admin vừa đặt lại; đăng xuất mọi thiết bị khác | `auth.password_change` |
 | `GET /auth/sessions` | → `[{ id, userAgent, ip, signedInAt, lastActiveAt, expiresAt, current }]` | `id` = family; mỗi dòng một thiết bị còn đăng nhập | — |
 | `DELETE /auth/sessions/:id` | → `null` | 404 nếu không phải phiên của mình; là phiên hiện tại thì xóa cookie | `auth.session_revoke` |
 | `POST /auth/sessions/revoke-others` | → `{ id }` (userId) | giữ phiên hiện tại | `auth.session_revoke_others` |
@@ -147,7 +149,7 @@ body `{ ids }` (1–100), **tất cả hoặc không**, quyền như xóa, audit
 
 - 409 khi khôi phục: `"Không khôi phục được n mục đã chọn. Không mục nào được khôi phục."`, `errors[].code = "restore_blocked"`.
 - Tạo phòng với slug của phòng đã xóa → 409 gợi ý khôi phục phòng đó (slug unique toàn bảng); email của tài khoản đã xóa → 409 như cũ.
-- Chưa có xóa vĩnh viễn và tự dọn thùng rác theo thời gian.
+- Ngoài media, chưa có xóa vĩnh viễn hay tự dọn thùng rác theo thời gian.
 
 #### Stats (Dashboard Admin) — Task 21
 
@@ -175,15 +177,19 @@ body `{ ids }` (1–100), **tất cả hoặc không**, quyền như xóa, audit
 
 ### CMS nội dung
 ```
-GET/POST/PATCH/DELETE   /rooms
-GET/POST/PATCH/DELETE   /exhibits
-GET    /exhibits/:id/revisions            POST /exhibits/:id/revisions         # tạo draft
-POST   /revisions/:id/submit              # draft -> pending
-POST   /revisions/:id/publish             # pending -> published (moderator)
-POST   /revisions/:id/reject              # kèm lý do
-POST   /exhibits/:id/hide  |  /unhide
-POST   /media   (multipart)               GET /media/:id       DELETE /media/:id
-POST   /exhibits/:id/attach-media         # (thực tế Task 9: gắn qua PATCH /admin/exhibits/:id — modelId, imageId, audioViId, audioEnId, subtitleViId, subtitleEnId)
+GET/POST              /admin/rooms            GET/PATCH/DELETE /admin/rooms/:id
+GET/POST              /admin/exhibits         GET/PATCH/DELETE /admin/exhibits/:id
+PUT    /admin/exhibits/rooms/:roomId/reorder  # thứ tự tham quan
+GET    /admin/exhibits/:id/preview            # bản nháp như khách thấy, URL media có chữ ký
+GET    /admin/exhibits/:id/revisions          GET/DELETE /admin/exhibits/:id/revisions/:revId
+POST   /admin/exhibits/:id/submit-review      # draft -> in_review
+GET    /admin/media                           GET/PATCH/DELETE /admin/media/:id
+GET    /admin/media/:id/content               # nội dung tệp cho CMS
+POST   /admin/media/upload (multipart)        # tải đồng bộ
+POST   /admin/media/upload-jobs               GET /admin/media/upload-jobs/:id   # tải bất đồng bộ
+```
+Gắn media qua `PATCH /admin/exhibits/:id` với `modelId`, `imageId`, `audioViId`, `audioEnId`, `subtitleViId`, `subtitleEnId`; `null` là tháo.
+```
 GET    /admin/exhibits/export?format=csv|json&roomId&status&visibility&q   # Task 38: exhibit:read, tối đa 5.000, CSV UTF-8 có BOM
 POST   /admin/exhibits/import?dryRun=true|false (multipart field "file") # Task 38: exhibit:create, ≤ 2 MB/500 dòng, mỗi dòng → bản nháp mới, kết quả theo dòng
 ```
@@ -197,7 +203,8 @@ GET    /exhibits/:id/revisions            # lịch sử revision của hiện v�
 POST   /revisions/:id/publish             # in_review -> approved (moderator)
 POST   /revisions/:id/reject              # kèm lý do (bắt buộc)
 POST   /exhibits/:id/hide  |  /unhide     # tạm ẩn/hiện hiện vật
-GET/POST /reports                         # Admin xem; Client gửi (public, rate-limited)
+GET    /reports                           # Admin xem
+POST   /public/reports                    # khách gửi, có giới hạn tần suất
 POST   /reports/:id/resolve  | /dismiss
 ```
 
@@ -254,11 +261,79 @@ Ghi vết tự động qua `AuditInterceptor` + `@Audit(action, resourceType)`. 
 | auth.logout | user | — | đăng xuất có phiên; actor = chủ phiên |
 | auth.2fa_enable, auth.2fa_disable, auth.2fa_recovery_regenerate | user | — | tự bật/tắt 2FA, tạo lại mã khôi phục; actor = chính người đó |
 | user.2fa_reset | user | — | Admin tắt 2FA hộ (`POST /users/:id/2fa/reset`) |
+| post.create/update/submit/publish/reject/unpublish/delete | post | — | PostsController |
+| comment.approve/reject/delete | post_comment | — | PostCommentsController |
+| ai_provider.create/update/delete/activate | ai_provider | — | AiAdminController |
+| ai_settings.update | ai_settings | — | AiAdminController |
 | access.denied | access | — | 403 thiếu quyền; `resourceId` null |
 | audit.export | audit | — | xuất CSV nhật ký; actor = người xuất; `resourceId` null; `reason` `{"filter":{…},"rows":N}` |
 
 > Với `resourceType='revision'`, interceptor lưu thêm FK `revisionId` để join `audit_logs → exhibit_revisions`.
 > Response có mảng `ids` (xóa hàng loạt) hoặc `roleIds` → interceptor ghi **1 bản ghi cho mỗi ID**.
+
+### Bài viết và bình luận
+
+Chi tiết trạng thái, làm sạch nội dung và lỗi: [be/15](be/15-posts-and-comments.md).
+
+```
+GET    /posts?state&live&q&page&pageSize  # post:read
+GET    /posts/counts                      # post:read — số bài theo trạng thái, bình luận chờ duyệt
+GET    /posts/:id                         # post:read — bản đang soạn
+POST   /posts                             # post:create
+PATCH  /posts/:id                         # post:update — có thay đổi thì về draft, khách vẫn đọc bản đã đăng
+POST   /posts/:id/submit                  # post:submit
+POST   /posts/:id/publish                 # post:publish
+POST   /posts/:id/reject                  # post:reject, body { note }
+POST   /posts/:id/unpublish               # post:publish — chưa từng đăng → 409
+DELETE /posts/:id                         # post:delete — xóa mềm
+GET    /post-comments?status&postId       # comment:moderate
+POST   /post-comments/:id/approve | /reject   # comment:moderate
+DELETE /post-comments/:id                 # comment:moderate — xóa hẳn
+
+GET    /public/posts?page&pageSize        # công khai
+GET    /public/posts/:slug?visitorId=     # công khai
+POST   /public/posts/:slug/like           # { visitorId } — bật/tắt tim
+POST   /public/posts/:slug/view
+GET    /public/posts/:slug/comments       # chỉ bình luận đã duyệt
+POST   /public/posts/:slug/comments       # → { status: "pending" }
+```
+
+Các `POST` công khai giới hạn 30 lần/phút/IP. Các `GET` công khai của bài viết **chưa** có giới hạn.
+
+### Bản tin email
+
+```
+POST   /public/newsletter/subscribe       # { email, locale?, consent: true } → 202; 5 lần/phút/IP; thiếu SMTP → 503
+POST   /public/newsletter/confirm         # { token }
+POST   /public/newsletter/unsubscribe     # { token }
+GET    /newsletter/stats                  # revision:publish
+POST   /newsletter/digest/send            # revision:publish — 409 đang gửi, 503 thiếu SMTP
+```
+
+Chi tiết: [be/16](be/16-newsletter.md).
+
+### Trợ lý AI
+
+```
+GET    /public/ai/status                  # { enabled }
+POST   /public/ai/ask                     # { question, locale?, scope? } → { status, answer, sources }; 10 lần/phút/IP
+
+GET    /ai/providers                      # apikey:read
+POST   /ai/providers                      # apikey:manage
+PATCH  /ai/providers/:id                  # apikey:manage
+DELETE /ai/providers/:id                  # apikey:manage
+POST   /ai/providers/:id/activate         # apikey:manage
+POST   /ai/providers/:id/test             # apikey:manage → { ok, latencyMs, reply, error }
+GET    /ai/settings                       # apikey:read
+PATCH  /ai/settings                       # apikey:manage
+GET    /ai/index                          # apikey:read — trạng thái chỉ mục
+POST   /ai/index/rebuild                  # apikey:manage — 409 đang chạy, 502 lỗi embedding
+GET    /ai/stats?days=                    # apikey:read (thêm /ai/stats/export: CSV)
+GET    /ai/report                         # apikey:read — báo cáo JSON
+GET    /ai/questions                      # apikey:read (thêm /ai/questions/export: CSV)
+```
+
+`ask` trả HTTP 200 cho cả trường hợp không trả lời được; client đọc `status` để biết lý do. Chi tiết: [be/17](be/17-ai-assistant.md).
 
 ### Thông báo trong CMS (chuông)
 
@@ -286,9 +361,9 @@ Tiêu đề lấy tên hiện vật tiếng Việt (thiếu thì tiếng Anh), c
 
 ### Bản dịch giao diện cho khách
 
-`GET /public/translations?locale=vi|en|fr|ja|zh` (`@Public()`) → `{ "<namespace>": "<text>" }`, bỏ chuỗi chưa dịch; sai `locale` → 400.
+`GET /public/translations?locale=vi|en|fr|zh|ko|ja` (`@Public()`) → `{ "<namespace>": "<text>" }`, bỏ chuỗi chưa dịch; sai `locale` → 400.
 **Chỉ trả loại `ui`.** Chuỗi `exhibit`/`room` trong CMS có thể thuộc nội dung chưa duyệt nên không ra API công khai; nội dung
-hiện vật đa ngôn ngữ đi theo revision đã xuất bản (trường `i18n`, hiện có vi/en).
+hiện vật đa ngôn ngữ đi theo revision đã xuất bản (trường `i18n`, đủ 6 ngôn ngữ, thiếu thì `null`).
 
 ### Health check (`@Public()`, không audit)
 ```

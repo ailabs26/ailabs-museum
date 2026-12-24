@@ -169,7 +169,7 @@ erDiagram
 | Bảng | Mục đích |
 |---|---|
 | `API_KEY` → **đã có**: bảng `partner_api_keys` | `key_hash` (SHA-256), `scopes` (jsonb), `status`, `rate_limit_per_minute`, `expires_at`, `last_used_at`, `revoked_at`, xóa mềm `is_deleted`/`deleted_at` |
-| `TRANSLATION` | bản dịch hiện vật (en/zh/ko/ja) — hoặc dùng cột `translations` JSONB trong revision |
+| `TRANSLATION` → **đã có**: bảng `translations` | chuỗi giao diện 6 ngôn ngữ (`namespace`, `category`, `values` jsonb); bản dịch hiện vật nằm trong cột JSONB của revision |
 | `ANALYTICS_EVENT` | sự kiện truy cập để báo cáo + scheduled cleanup |
 
 ## 4.4 Trạng thái Revision (state machine)
@@ -196,3 +196,126 @@ stateDiagram-v2
 | `Media` tối giản | thêm `sizeBytes/status/checksum/uploadedBy` | upload pipeline + quarantine |
 
 > Migration & seed 5 hiện vật mẫu: `database/migrations`, `database/seeds` (task #1 của Thắng).
+
+## 4.6 Bảng bổ sung sau MVP
+
+```mermaid
+erDiagram
+    USERS ||--o{ POSTS : "viết"
+    USERS |o--o{ POSTS : "duyệt"
+    MEDIA |o--o{ POSTS : "ảnh bìa"
+    POSTS ||--o{ POST_MEDIA : "dùng ảnh"
+    MEDIA ||--o{ POST_MEDIA : ""
+    POSTS ||--o{ POST_LIKES : "được tim"
+    POSTS ||--o{ POST_COMMENTS : "có bình luận"
+    USERS |o--o{ POST_COMMENTS : "duyệt"
+    EXHIBITS ||--o| NEWSLETTER_ANNOUNCED_EXHIBITS : "đã báo trong bản tin"
+
+    POSTS {
+      uuid id PK
+      varchar slug "duy nhất trong bài chưa xóa"
+      varchar title
+      varchar excerpt "nullable"
+      jsonb content "bản đang soạn"
+      jsonb published "bản khách đọc, null = không đăng"
+      uuid cover_media_id FK "nullable"
+      varchar state "draft|in_review|rejected|published"
+      uuid author_id FK
+      uuid reviewer_id FK "nullable"
+      text review_note
+      timestamptz submitted_at
+      timestamptz published_at
+      int view_count
+      int like_count
+      int comment_count
+      boolean is_deleted
+      timestamptz deleted_at
+    }
+    POST_MEDIA {
+      uuid post_id PK
+      uuid media_id PK
+      boolean live "ảnh thuộc bản đang đăng"
+    }
+    POST_LIKES {
+      uuid post_id PK
+      char visitor_hash PK "SHA-256"
+      timestamptz created_at
+    }
+    POST_COMMENTS {
+      uuid id PK
+      uuid post_id FK
+      varchar author_name
+      text body
+      varchar status "pending|approved|rejected"
+      char visitor_hash
+      uuid moderated_by FK "nullable"
+      timestamptz moderated_at
+    }
+    NEWSLETTER_SUBSCRIBERS {
+      uuid id PK
+      varchar email UK
+      varchar locale "vi|en"
+      varchar status "pending|active"
+      char confirm_token_hash "nullable"
+      timestamptz confirm_expires_at
+      varchar unsubscribe_token UK
+      timestamptz consented_at
+      timestamptz confirmed_at
+    }
+    NEWSLETTER_ANNOUNCED_EXHIBITS {
+      uuid exhibit_id PK
+      timestamptz announced_at
+    }
+    AI_PROVIDERS {
+      uuid id PK
+      varchar name
+      varchar kind
+      varchar base_url
+      varchar model
+      text api_key_sealed "AES-256-GCM"
+      varchar api_key_last4
+      real temperature
+      int max_tokens
+      boolean is_active "tối đa một dòng true"
+    }
+    AI_SETTINGS {
+      int id PK "luôn là 1"
+      boolean enabled
+      int daily_limit
+      int top_k
+      real min_score
+      text extra_instructions
+    }
+    AI_CONTENT_CHUNKS {
+      uuid id PK
+      varchar source_type "exhibit|post"
+      uuid source_id
+      int chunk_index
+      varchar title
+      varchar url
+      text content
+      real_array embedding "768 chiều"
+      char content_hash
+    }
+    AI_QUESTIONS {
+      uuid id PK
+      text question
+      text answer
+      jsonb sources
+      varchar status "answered|no_context|error|limited|disabled"
+      varchar provider_name
+      varchar model
+      int prompt_tokens
+      int completion_tokens
+      int latency_ms
+      real top_score
+      varchar locale
+      timestamptz created_at
+    }
+```
+
+- `ai_content_chunks.source_id` **không có khóa ngoại** vì trỏ tới hai loại bảng; lần lập chỉ mục kế tiếp sẽ xóa đoạn của nội dung đã gỡ.
+- Xóa tài khoản là xóa mềm, nên tác giả bài viết vẫn còn (`author_id` dùng `RESTRICT`).
+- Lượt tim và bình luận chỉ lưu mã băm của thiết bị, không lưu IP. Email bản tin bị xóa hẳn khi khách hủy.
+
+Danh sách đủ 28 bảng và 22 migration: [be/03](be/03-database-migrations-and-seeds.md).

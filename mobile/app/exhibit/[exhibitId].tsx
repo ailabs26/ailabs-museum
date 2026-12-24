@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { saveArReturnState } from '@/features/ar/arReturnState';
 import { isFeatureEnabled } from '@/config/env';
+import { useTrackExhibitView } from '@/core/observability/analytics';
 import { useIsOnline } from '@/core/network/online-status';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
@@ -79,6 +80,7 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
   const viewed = status === 'ready' && exhibit ? exhibit : undefined;
   // Ghi lịch sử một lần cho mỗi hiện vật mở ra (không ghi lại khi đổi ngôn ngữ hay làm mới dữ liệu).
   const viewedId = viewed?.id;
+  useTrackExhibitView(viewedId, 'detail');
   const latestRef = useRef({ viewed, locale });
   latestRef.current = { viewed, locale };
   useEffect(() => {

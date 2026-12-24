@@ -48,6 +48,18 @@ Không đặt Cloudflare Tunnel trực tiếp trước cổng 8081 vì hợp đ�
 sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
+## Bật bản tin email và trợ lý AI
+
+Hai tính năng này tùy chọn; thiếu cấu hình thì phần còn lại vẫn chạy.
+
+1. Thêm khóa `SMTP_*`, `MAIL_FROM`, `AI_EMBEDDING_API_KEY`, `AI_SECRET_KEY` vào `.env.docker` theo [biến môi trường](environment-variables.md#email-và-trợ-lý-ai-tùy-chọn). Giữ quyền 600.
+2. Mở chiều ra từ VPS tới máy chủ SMTP (587 hoặc 465) và HTTPS 443. Một số nhà cung cấp VPS chặn cổng gửi mail, cần yêu cầu mở.
+3. Deploy lại để container nhận biến mới.
+4. Bản tin: vào Dashboard, thẻ **Bản tin email** không còn cảnh báo chưa cấu hình SMTP. Đăng ký thử một email của mình.
+5. Trợ lý AI: thêm nhà cung cấp, bấm **Thử**, bấm **Lập chỉ mục ngay**, rồi bật trợ lý. Các bước: [be/17 §10](../architecture/be/17-ai-assistant.md#10-bật-lần-đầu).
+
+Bản phát hành từ migration 18 trở đi: `AddExhibitPublicSearchText` ghi lại bảng `exhibit_revisions` và khóa ghi trong lúc chạy, nên deploy ngoài giờ biên tập.
+
 ## Cập nhật và rollback
 
 Dùng [CI/CD](ci-cd-guide.md). Nếu cần triển khai thủ công đã duyệt, nhập thông tin cùng một run xanh từ job summary trên VPS.

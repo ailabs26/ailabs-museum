@@ -1,6 +1,6 @@
 # 02 — Kiến trúc Backend (NestJS, Clean-inspired modular)
 
-> **Cập nhật đồng bộ với mã nguồn đang chạy trên `dev`:** Tài liệu này là bản thiết kế kiến trúc gốc. Trong triển khai thực tế, tầng hạ tầng dùng chung được gom vào `back-end/src/common/` (`CommonModule @Global`) và hệ thống đã mở rộng đủ **14 module nghiệp vụ** cùng **18 entity / 17 migration**. Xem bộ tài liệu chi tiết từng module tại **[be/README.md](be/README.md)**.
+> **Cập nhật đồng bộ với mã nguồn đang chạy trên `dev`:** Tài liệu này là bản thiết kế kiến trúc gốc. Trong triển khai thực tế, tầng hạ tầng dùng chung được gom vào `back-end/src/common/` (`CommonModule @Global`) và hệ thống đã mở rộng đủ **17 module nghiệp vụ** cùng **28 entity / 22 migration**. Xem bộ tài liệu chi tiết từng module tại **[be/README.md](be/README.md)**.
 
 ## 2.1 Triết lý
 
@@ -204,11 +204,13 @@ app.enableCors({ origin: env.FRONTEND_ORIGIN, credentials: true });
 - Migration bắt buộc (không `synchronize: true` ở production). Seed 5 hiện vật mẫu trong `database/seeds`.
 - Mọi endpoint ghi/sửa của admin → tạo `AuditLog` (qua service hoặc interceptor audit).
 
-## 2.9 Đồng bộ trạng thái triển khai hiện tại (14 Module)
+## 2.9 Đồng bộ trạng thái triển khai hiện tại (17 Module)
 
 So với khung ban đầu ở mục 2.2, `back-end/src/` hiện đã triển khai hoàn chỉnh:
 - **Hạ tầng `common/` (`CommonModule @Global`)**: gộp `repository/` (kèm `countRows`), `database/`, `dto/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `middleware/`, `rate-limit/`, `security/`, `constants/`, `enums/`, `types/` (kèm `CursorPage<T>`), `utils/`.
 - **Chuỗi bảo vệ toàn cục thực tế**: `RequestIdMiddleware` → `helmet` → `cookieParser` → `CORS` (`FRONTEND_ORIGIN` + tùy chọn `MOBILE_WEB_ORIGIN`) → `JwtAuthGuard` → `ActiveSessionGuard` → `PermissionsGuard` → `ValidationPipe` → `AuditInterceptor` → `ResponseInterceptor`; lỗi đi qua `PermissionDeniedFilter` rồi `AllExceptionsFilter`.
-- **14 module trong `src/modules/`**: `auth`, `users`, `roles`, `audit`, `rooms`, `exhibits`, `media` (kèm sinh/phân phối ảnh thu nhỏ WebP `?w=`), `moderation`, `content-reports`, `notifications`, `translations` (phân trang keyset + `/stats`), `partner-api-keys`, `stats`, `health`.
+- **17 module trong `src/modules/`**: `auth`, `users`, `roles`, `audit`, `rooms`, `exhibits`, `media` (kèm sinh/phân phối ảnh thu nhỏ WebP `?w=`), `moderation`, `content-reports`, `posts` (bài viết, bình luận), `newsletter` (bản tin email), `ai-assistant` (hỏi đáp RAG), `notifications`, `translations` (phân trang keyset + `/stats`), `partner-api-keys`, `stats`, `health`.
+- **Tích hợp ngoài**: SMTP (`MailService`), Google Gemini embedding và LLM kiểu OpenAI. Cả hai đều tùy chọn: thiếu cấu hình thì phần đó ngừng, phần còn lại của API vẫn chạy.
+- **Tác vụ nền (`@nestjs/schedule`)**: dọn phiên, dọn đăng ký bản tin, dọn media, lập chỉ mục AI, gửi bản tin. Giờ chạy: [be/14 §10](be/14-troubleshooting-and-operations.md#10-lịch-tác-vụ-nền).
 
 Xem tài liệu chi tiết từng module, bảng entity, danh sách endpoint và sơ đồ luồng tại [be/README.md](be/README.md).

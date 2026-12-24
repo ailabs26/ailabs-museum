@@ -25,7 +25,8 @@ rõ ràng (ví dụ: "xem thử .agents/rules/code-rules.md đang nói gì").
 
 - **Back-end:** NestJS 10 + TypeScript, PostgreSQL + TypeORM 0.3 (migration, `synchronize` luôn tắt). Auth: JWT access + refresh token (bcryptjs), RBAC. Swagger ở `/api/docs`.
 - **Front-end:** React 18 + TypeScript + Vite, Mantine 7 (UI) + `@tabler/icons-react`, React Router 6, TanStack Query 5, axios.
-- Monorepo 2 app: `back-end/`, `front-end/`. Tài liệu kiến trúc ở `docs/`.
+- **Mobile:** React Native + Expo SDK 52 (`mobile/`, project npm độc lập).
+- Monorepo 3 app: `back-end/`, `front-end/`, `mobile/`. Tài liệu kiến trúc ở `docs/`.
 
 ## Cấu trúc
 
@@ -33,11 +34,12 @@ rõ ràng (ví dụ: "xem thử .agents/rules/code-rules.md đang nói gì").
   - `common/` — hạ tầng global: `decorators/ guards/ filters/ interceptors/ middleware/ exceptions/ dto/ constants/ enums/ types/ repository/ database/ security/` + `CommonModule` (@Global).
   - `config/` — `app/database/jwt.config.ts` (registerAs) + `env.validation.ts` + `data-source.ts` + `index.ts`.
   - `database/` — `migrations/ seeds/ database.module.ts`.
-  - `modules/<domain>/` — `controllers/ services/ repositories/ entities/ dto/` (auth, users, roles, audit, exhibits, rooms, media, content-reports, health). Entity đặt theo DDD trong từng module.
+  - `modules/<domain>/` — `controllers/ services/ repositories/ entities/ dto/` (auth, users, roles, audit, notifications, rooms, exhibits, media, moderation, content-reports, translations, partner-api-keys, posts, newsletter, ai-assistant, stats, health). Entity đặt theo DDD trong từng module.
 - **`front-end/src/`**: `core/` (api, auth, config), `shared/components/` (data, form, feedback, layout), `services/` (gọi API theo domain), `app/` (router, theme), `pages/` (admin, client), `layouts/`.
 - **`docs/`** (tài liệu tập trung, nguồn duy nhất):
   - `architecture/` — tài liệu kiến trúc hệ thống (`01`–`09`, `README`) ở gốc; `architecture/be/` và `architecture/fe/` chứa docs + `coding-conventions.md` riêng của back-end / front-end.
   - `tasks/` — task dùng chung ở gốc; `tasks/be/` và `tasks/fe/` là nhật ký task riêng của back-end / front-end.
+  - `api/` (OpenAPI), `guides/` (hướng dẫn CMS), `handover/` (bàn giao, nghiệm thu), `deployment/` (Docker, VPS, env).
   - `plans/` (gồm các plan theo ngày + `reports/`), `Diagrams/` (ERD/RBAC/auth-flow + bản vẽ gốc), `supabase/`, `requirements.md`.
 
 ## Lệnh

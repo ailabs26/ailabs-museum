@@ -8,7 +8,15 @@ Tài liệu API của back-end (NestJS) được xuất bản ở hai dạng:
 | **Spec tĩnh (OpenAPI 3.0)** | [`openapi.json`](./openapi.json) | Chia sẻ, import vào công cụ, bản chốt theo commit |
 | **Trang xem tĩnh (Redoc)** | [`index.html`](./index.html) | Đọc tài liệu không cần chạy back-end |
 
-Spec hiện tại: **OpenAPI 3.0.0**, title `Aura Museum API`, version `0.1.0`, 96 path, 32 schema.
+Spec hiện tại: **OpenAPI 3.0.0**, title `Aura Museum API`, version `0.1.0`, 132 path, 45 schema.
+
+Các nhóm mới so với bản trước:
+
+| Tag trong Swagger | Đường dẫn | Tài liệu chi tiết |
+| --- | --- | --- |
+| `Public · Posts`, `Admin · Posts`, `Admin · Post comments` | `/public/posts*`, `/posts*`, `/post-comments*` | [Bài viết & bình luận](../architecture/be/15-posts-and-comments.md) |
+| `Public · Newsletter`, `Admin · Newsletter` | `/public/newsletter/*`, `/newsletter/*` | [Bản tin email](../architecture/be/16-newsletter.md) |
+| `Public · AI Assistant`, `Admin · AI Assistant` | `/public/ai/*`, `/ai/*` | [Trợ lý AI](../architecture/be/17-ai-assistant.md) |
 
 ## Xem tài liệu
 

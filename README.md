@@ -47,6 +47,15 @@ Dự án **Aura Museum** giải quyết bài toán xây dựng một không gian
 - Kết nối và đồng bộ nội dung từ CMS.
 - Đảm bảo các tiêu chuẩn về khả năng tiếp cận cơ bản và tối ưu hiệu năng web.
 
+### Chức năng bổ sung
+Đã phát triển thêm ngoài phạm vi ban đầu (danh sách đầy đủ: [requirements §15](docs/requirements.md#15-chức-năng-bổ-sung-sau-baseline)):
+
+- **Bài viết và bình luận:** soạn trong CMS, duyệt trước khi đăng; khách thả tim, bình luận không cần tài khoản.
+- **Bản tin email:** khách đăng ký, xác nhận qua email và nhận tin khi có hiện vật mới.
+- **Trợ lý AI:** trả lời câu hỏi từ nội dung bảo tàng đã xuất bản, có dẫn nguồn.
+- **Ứng dụng mobile:** React Native + Expo cho khách tham quan, có quét QR và AR ([`mobile/`](mobile/README.md)).
+- **Sáu ngôn ngữ**, nhập/xuất hiện vật và API key cho đối tác.
+
 ### Ngoài phạm vi (Out-of-Scope)
 - Tương tác đa người dùng trong cùng một phòng (Multiplayer / Realtime).
 - Hệ thống bán vé và thanh toán trực tuyến.
@@ -58,6 +67,8 @@ Dự án **Aura Museum** giải quyết bài toán xây dựng một không gian
 - **Hướng dẫn sử dụng CMS:** [`docs/guides/cms-user-guide.md`](docs/guides/cms-user-guide.md).
 - **Tài liệu API (Swagger/OpenAPI):** [`docs/api/`](docs/api/) — Swagger UI động tại `/api/docs`, spec tĩnh [`openapi.json`](docs/api/openapi.json), trang Redoc [`index.html`](docs/api/index.html).
 - **Yêu cầu & kiến trúc:** [`docs/requirements.md`](docs/requirements.md), [`docs/architecture/`](docs/architecture/).
+- **Tính năng mới:** [bài viết và bình luận](docs/architecture/be/15-posts-and-comments.md), [bản tin email](docs/architecture/be/16-newsletter.md), [trợ lý AI](docs/architecture/be/17-ai-assistant.md).
+- **Test chéo:** [`docs/tasks/cross-test/`](docs/tasks/cross-test/README.md).
 - **Chạy nhanh:** xem [bàn giao hệ thống §4](docs/handover/system-handover.md#4-cài-đặt--chạy-local) hoặc `./start.sh`.
 
 ## 5. Docker và triển khai
