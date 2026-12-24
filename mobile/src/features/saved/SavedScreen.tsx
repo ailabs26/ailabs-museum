@@ -63,7 +63,7 @@ export function SavedScreen({ initialTab = 'saved' }: { initialTab?: SavedTab })
               onPress={() => setTab(value)}
               style={[styles.segmentOption, selected && { backgroundColor: theme.action }]}
             >
-              <Text numberOfLines={1} style={[styles.segmentText, theme.type.bold, { color: selected ? theme.onAction : theme.ink }]}>
+              <Text numberOfLines={2} style={[styles.segmentText, theme.type.bold, { color: selected ? theme.onAction : theme.ink }]}>
                 {label} · {formatNumber(count, locale)}
               </Text>
             </Pressable>
@@ -151,9 +151,9 @@ function SavedRow({ item, removeLabel, onRemove }: { item: ExhibitRef; removeLab
 const styles = StyleSheet.create({
   top: { alignItems: 'flex-end', marginBottom: -18 },
   page: { gap: 18, padding: 16, paddingBottom: 40 },
-  segment: { flexDirection: 'row', borderWidth: 1, borderRadius: 999, padding: 3, gap: 2 },
+  segment: { flexDirection: 'row', borderWidth: 1, borderRadius: 28, padding: 3, gap: 2 },
   segmentOption: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  segmentText: { fontSize: 14, lineHeight: 20 },
+  segmentText: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
   toolbar: { alignItems: 'flex-end' },
   empty: { alignItems: 'center', gap: 12, padding: 24, borderRadius: 4, borderWidth: 1 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
