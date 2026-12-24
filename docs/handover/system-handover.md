@@ -3,9 +3,9 @@
 Tài liệu bàn giao kỹ thuật – vận hành cho đội tiếp nhận: kiến trúc, cấu hình môi
 trường, cách cài đặt – chạy – triển khai, migration/seed, và runbook vận hành.
 
-- **Repository:** `ailabs26/ailabs-museum` (monorepo: `back-end/`, `front-end/`, `docs/`).
+- **Repository:** `ailabs26/ailabs-museum` (monorepo: `back-end/`, `front-end/`, `mobile/`, `docs/`).
 - **Nhánh tích hợp:** `dev` (PR vào `dev` rồi merge; không merge thẳng `main`).
-- **Ngày bàn giao:** 2026-11-11.
+- **Ngày bàn giao:** 2026-11-11. **Cập nhật:** 2026-12-24 (bài viết, bình luận, bản tin email, trợ lý AI, ứng dụng mobile).
 
 ---
 
@@ -29,10 +29,20 @@ Visitor (trình duyệt)                 Admin/Moderator/Editor (trình duyệt)
         PostgreSQL (migrations)                     Lưu trữ media: local | Supabase Storage
 ```
 
+**Dịch vụ ngoài (tùy chọn).** Thiếu thì chỉ tính năng tương ứng tắt, phần còn lại vẫn chạy:
+
+| Dịch vụ | Dùng cho | Cấu hình |
+| --- | --- | --- |
+| SMTP | Xác nhận đăng ký và bản tin email | `SMTP_*`, `MAIL_FROM` |
+| Google Gemini Embedding | Lập chỉ mục và tìm nội dung cho trợ lý AI | `AI_EMBEDDING_API_KEY` |
+| LLM kiểu OpenAI | Viết câu trả lời của trợ lý AI | Nhập trong CMS → Trợ lý AI |
+
 - **Back-end:** NestJS 10, TypeScript, PostgreSQL + TypeORM 0.3 (`synchronize` luôn tắt,
   dùng migration). Auth JWT access + refresh (bcryptjs), RBAC theo `resource:action`,
   audit log bất biến. Swagger tại `/api/docs`.
 - **Front-end:** React 18 + TypeScript + Vite, Mantine 7, React Router 6, TanStack Query 5, axios.
+- **Mobile (`mobile/`):** ứng dụng khách tham quan bằng React Native + Expo SDK 52, project npm độc lập, dùng
+  cùng API công khai. Xem [`mobile/README.md`](../../mobile/README.md).
 - **Yêu cầu runtime:** **Node.js ≥ 20**, npm; PostgreSQL 14+.
 
 Chi tiết kiến trúc: [`docs/architecture/`](../architecture/) (`01`–`09`, `README`, thư mục `be/` và `fe/`).
@@ -44,7 +54,8 @@ Chi tiết kiến trúc: [`docs/architecture/`](../architecture/) (`01`–`09`, 
 - `back-end/src/`: `common/` (hạ tầng global), `config/` (app/database/jwt, env validation,
   data-source, **swagger.config.ts**), `database/` (migrations, seeds), `modules/<domain>/`
   (auth, users, roles, rooms, exhibits, media, moderation, content-reports, audit,
-  translations, partner-api-keys, notifications, health, stats).
+  translations, partner-api-keys, notifications, health, stats, **posts**, **newsletter**,
+  **ai-assistant**).
 - `back-end/scripts/`: công cụ ngoài runtime (vd `export-openapi.ts`).
 - `front-end/src/`: `core/` (api, auth, config), `services/`, `shared/components/`,
   `app/` (router, theme), `pages/` (admin, client), `layouts/`.
@@ -69,11 +80,13 @@ Các biến quan trọng (xem `back-end/.env.example` để biết đầy đủ 
 | Xác thực | `JWT_ACCESS_SECRET`, `TOTP_ENCRYPTION_KEY`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL_DAYS`, `REFRESH_COOKIE_NAME`, `BCRYPT_ROUNDS` | **Production bắt buộc tự đặt** secret ≥ 32 ký tự (`openssl rand -hex 32`); không dùng khóa mẫu |
 | Rate limit | `REFRESH_RATE_LIMIT_*`, `PUBLIC_API_RATE_LIMIT`, `PUBLIC_MEDIA_RATE_LIMIT`, `PUBLIC_REPORT_RATE_LIMIT` | Khách chung Wi-Fi bảo tàng dùng chung IP → đặt rộng |
 | Media | `MEDIA_STORAGE_DRIVER` (`local`\|`supabase`), `MEDIA_PUBLIC_BASE_URL`, `MEDIA_URL_SIGNING_SECRET`, `MEDIA_SIGNED_URL_TTL_SECONDS`, `MEDIA_ORPHAN_CLEANUP`, `MEDIA_TRASH_RETENTION_DAYS`, `MEDIA_UPLOAD_JOB_*` | Driver `supabase` cần `SUPABASE_URL` + `SUPABASE_SECRET_KEY` + `SUPABASE_STORAGE_BUCKET` |
+| Email (tùy chọn) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `MAIL_LOG_PREVIEW`, `PUBLIC_NEWSLETTER_RATE_LIMIT` | Thiếu `SMTP_HOST` thì đăng ký bản tin trả 503; `MAIL_LOG_PREVIEW` chỉ dùng khi phát triển |
+| Trợ lý AI (tùy chọn) | `AI_EMBEDDING_API_KEY`, `AI_EMBEDDING_MODEL`, `AI_SECRET_KEY`, `PUBLIC_AI_RATE_LIMIT` | `AI_SECRET_KEY` mã hóa API key của LLM; trống thì dùng `TOTP_ENCRYPTION_KEY` |
 | Seed | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_RESET_RBAC` | Chỉ dùng khi chạy `npm run seed` |
 
 > **Bảo mật khi bàn giao:** không commit `.env`; cấp secret thật qua kênh an toàn; xoay
 > (rotate) mọi khóa mẫu trước khi lên production. Đổi `TOTP_ENCRYPTION_KEY` = mọi người
-> phải thiết lập lại 2FA.
+> phải thiết lập lại 2FA, và phải nhập lại API key của LLM nếu không đặt `AI_SECRET_KEY` riêng.
 
 ### 3.2. Front-end (`front-end/.env`)
 
@@ -130,10 +143,12 @@ cả hai app.
 
 ## 6. Database: migration & seed
 
-- Schema **chỉ** thay đổi qua migration (`back-end/src/database/migrations/`, hiện có 13
+- Schema **chỉ** thay đổi qua migration (`back-end/src/database/migrations/`, hiện có 22
   migration). `synchronize` luôn tắt để tránh sửa schema ngoài kiểm soát.
 - Khi đổi entity: `npm run migration:generate` → review file sinh ra → commit → triển khai
-  bằng `npm run migration:run`. Có `migration:revert` để lùi một bước.
+  bằng `npm run db:deploy` (= `migration:run` rồi `seed:translations`). Có `migration:revert` để lùi một bước.
+- Migration tính năng mới tự thêm quyền bài viết, bình luận cho ba vai trò mặc định. Vai trò tự tạo phải
+  được cấp tay trong **Ma trận phân quyền**.
 - Seed:
   - `npm run seed` — RBAC (3 vai trò admin/moderator/editor + quyền) và tài khoản admin
     đầu tiên theo `SEED_ADMIN_EMAIL/PASSWORD`. Idempotent; đặt `SEED_RESET_RBAC=true` để
@@ -153,11 +168,23 @@ cả hai app.
 
 ---
 
+### Job nền khác
+
+| Job | Lịch | Ghi chú |
+| --- | --- | --- |
+| Gửi bản tin hiện vật mới | 08:00 hằng ngày, giờ Việt Nam | Bỏ qua khi chưa có SMTP |
+| Lập lại chỉ mục trợ lý AI | Sau khi nội dung thay đổi | Cần `AI_EMBEDDING_API_KEY` |
+
+---
+
 ## 8. Triển khai (deploy)
+
+> Cách chính thức trên VPS là Docker Compose: xem [hướng dẫn VPS](../deployment/vps-deployment.md) và
+> [biến môi trường](../deployment/environment-variables.md). Các bước dưới đây dùng khi chạy trực tiếp bằng Node.
 
 1. Chuẩn bị biến môi trường production (secret thật ≥ 32 ký tự, `NODE_ENV=production`,
    `DATABASE_SSL=true` nếu dùng Supabase, `TRUST_PROXY` đúng số proxy).
-2. Back-end: `npm ci && npm run build && npm run migration:run && npm run start:prod`
+2. Back-end: `npm ci && npm run build && npm run db:deploy && npm run start:prod`
    (chạy `node dist/main.js`). API bật shutdown hooks: nhận SIGTERM/SIGINT để dừng cron,
    đóng DB rồi mới thoát.
 3. Front-end: `npm ci && npm run build` → phục vụ thư mục `dist/` bằng web server tĩnh
@@ -174,7 +201,13 @@ cả hai app.
 Workflow `.github/workflows/ci.yml` chạy trên PR:
 
 - **Back-end:** `typecheck` → `lint` → `build` → `test` → `test:coverage`.
-- **Front-end:** `typecheck` → `lint` → `test:unit` → `build` (và E2E Playwright).
+- **Front-end:** `typecheck` → `lint` → `test:unit` → `build`, và E2E Playwright chia nhiều phần chạy song song.
+- **Mobile:** kiểm tra ứng dụng Expo.
+- **Security:** quét secret trong mã nguồn và audit các lockfile.
+- **Containers:** build và kiểm tra image Docker.
+
+Chi tiết: [hướng dẫn CI/CD](../deployment/ci-cd-guide.md). Integration test của bản tin cần
+`NEWSLETTER_TEST_DATABASE_URL`; CI hiện chưa đặt biến này nên chúng bị bỏ qua. Chạy tay trên DB cục bộ khi sửa module đó.
 
 Quy ước Git: nhánh từ `dev`, commit nhỏ & chi tiết, luôn mở PR vào `dev` rồi merge; CI
 phải xanh trước khi merge.
@@ -191,6 +224,10 @@ phải xanh trước khi merge.
 | Ảnh/model 3D không tải | Kiểm tra driver media, `MEDIA_PUBLIC_BASE_URL`, hạn URL ký; với Supabase kiểm tra bucket/khóa. |
 | Bị rate limit (429) ở trang công khai | Khách chung IP: tăng `PUBLIC_API_RATE_LIMIT`/`PUBLIC_MEDIA_RATE_LIMIT`. |
 | Cần điều tra hành động quản trị | Tra **Audit log** (`/admin/audit`, cần `audit:read`): ai, làm gì, khi nào. |
+| Đăng ký bản tin trả 503 | Thiếu `SMTP_HOST` hoặc SMTP từ chối đăng nhập. Xem log và thử lại thông tin SMTP. |
+| Trợ lý AI không hiện ở trang khách | Kiểm tra `AI_EMBEDDING_API_KEY`, nhà cung cấp đang dùng và công tắc trong CMS → Trợ lý AI. |
+| Trợ lý AI báo cần nhập lại khóa | `AI_SECRET_KEY` hoặc `TOTP_ENCRYPTION_KEY` đã đổi; nhập lại API key của nhà cung cấp. |
+| Trợ lý trả lời bằng nội dung cũ | CMS → Trợ lý AI → **Lập chỉ mục ngay**. |
 | Rò rỉ/nghi lộ secret | Xoay khóa (`JWT_ACCESS_SECRET`, `MEDIA_URL_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY`), buộc đăng nhập lại; lưu ý đổi TOTP key = reset 2FA toàn hệ thống. |
 
 ---
@@ -201,3 +238,6 @@ phải xanh trước khi merge.
 - CMS: [`docs/guides/cms-user-guide.md`](../guides/cms-user-guide.md).
 - Yêu cầu & nghiệm thu: [`docs/requirements.md`](../requirements.md), [`docs/handover/acceptance-report.md`](./acceptance-report.md).
 - Kiến trúc: [`docs/architecture/`](../architecture/).
+- Bài viết, bản tin, trợ lý AI: [be/15](../architecture/be/15-posts-and-comments.md),
+  [be/16](../architecture/be/16-newsletter.md), [be/17](../architecture/be/17-ai-assistant.md).
+- Triển khai: [`docs/deployment/`](../deployment/).
