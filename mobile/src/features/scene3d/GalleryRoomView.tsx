@@ -674,10 +674,10 @@ function GalleryRoomContent({
           {allGlbFailed ? (
             <View
               testID="gallery-glb-error-banner"
-              accessibilityRole="alert"
               style={[styles.banner, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
             >
-              <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+              <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+                style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
                 Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
               </Text>
               <Pressable
@@ -723,10 +723,10 @@ function GalleryRoomContent({
       {glFallbackNotice ? (
         <View
           testID="gallery-gl-fallback-notice"
-          accessibilityRole="alert"
           style={[styles.banner, { backgroundColor: catalogue.paper, borderColor: catalogue.hairline }]}
         >
-          <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+            style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
             Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
           </Text>
         </View>
