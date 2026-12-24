@@ -9,10 +9,12 @@ jest.mock('expo-router', () => {
     <Slot onPress={() => mockNavigate(href)}>{children}</Slot> };
 });
 
-it('shows only the wordmark until destinations are provided', () => {
+it('always offers search and hides the shortcuts without a destination', () => {
   render(<HomeTopBar />);
   expect(screen.getByRole('header', { name: 'AURA MUSEUM' })).toBeOnTheScreen();
-  expect(screen.queryByRole('link')).toBeNull();
+  fireEvent.press(screen.getByRole('link', { name: 'Tìm kiếm' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/search');
+  expect(screen.getAllByRole('link')).toHaveLength(1);
 });
 
 it('links to the QR scanner and the saved list with a count badge', () => {
