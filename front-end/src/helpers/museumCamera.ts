@@ -9,6 +9,7 @@ export interface MuseumCameraView { target: Point; position: Point }
 export interface ModelFocusBounds { center: Point; radius: number }
 export const INITIAL_CAMERA_POSITION: Point = [0, 1.7, 14.4];
 export const INITIAL_CAMERA_TARGET: Point = [0, 3.55, -1];
+export const CAMERA_NEAR = 0.1;
 /** Preserve architectural context in portrait without moving CMS/camera coordinates. */
 export function getMuseumFov(aspect: number): number {
   if (!Number.isFinite(aspect) || aspect >= 1 || aspect <= 0) return 60;
@@ -16,9 +17,9 @@ export function getMuseumFov(aspect: number): number {
 }
 export const CAMERA_MIN_POLAR = 1.25;
 export const CAMERA_MAX_POLAR = 1.55;
-const WALL_MARGIN = .45;
-const LIMIT_X = MUSEUM_ROOM_SIZE.width / 2 - WALL_MARGIN;
-const LIMIT_Z = MUSEUM_ROOM_SIZE.depth / 2 - WALL_MARGIN;
+const { wallMargin: WALL_MARGIN, wallClearance: WALL_CLEARANCE } = NAVIGATION;
+const LIMIT_X = MUSEUM_ROOM_SIZE.width / 2 - WALL_CLEARANCE;
+const LIMIT_Z = MUSEUM_ROOM_SIZE.depth / 2 - WALL_CLEARANCE;
 const LIMIT_Y = MUSEUM_ROOM_SIZE.height - WALL_MARGIN;
 
 /** Reject a wall-crossing orbit step; never shorten it below controls.minDistance. */
@@ -30,8 +31,8 @@ export function constrainCameraToRoom(position: Vector3, lastSafe: Vector3): voi
 
 /** A full orbit must fit, so mouse, touch and keyboard share the same envelope. */
 export function getOrbitLimit(target: Point): number {
-  return Math.min(6, MUSEUM_ROOM_SIZE.width / 2 - WALL_MARGIN - Math.abs(target[0]),
-    MUSEUM_ROOM_SIZE.depth / 2 - WALL_MARGIN - Math.abs(target[2]),
+  return Math.min(6, MUSEUM_ROOM_SIZE.width / 2 - WALL_CLEARANCE - Math.abs(target[0]),
+    MUSEUM_ROOM_SIZE.depth / 2 - WALL_CLEARANCE - Math.abs(target[2]),
     (MUSEUM_ROOM_SIZE.height - WALL_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR));
 }
 export function getExhibitView(display: MuseumDisplay, bounds?: ModelFocusBounds, aspect = 1.7, fov = 60): MuseumCameraView | null {

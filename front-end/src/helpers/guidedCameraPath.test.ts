@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGuidedPath, getGuidedView, sampleGuidedPath, advanceGuidedTime, getGuidedDuration, roundGuidedPathCorners, GUIDED_MOTION } from './guidedCameraPath';
-import { findNavigationPath, getDisplayColliders, isNavigationPositionSafe, isNavigationSegmentSafe, type NavigationCollider } from './museumNavigation';
+import { findNavigationPath, getDisplayColliders, isNavigationPositionSafe, isNavigationSegmentSafe, type NavigationCollider, NAVIGATION } from './museumNavigation';
 import { MUSEUM_ROOM_SIZE as room, type MuseumDisplay } from '@/interfaces/museumScene';
 import { roomA } from '../../tests/fixtures/museumContent';
 import { mapRoomDisplays } from './mapRoomDisplays';
@@ -77,7 +77,9 @@ describe('guided collision-safe arc-length motion', () => {
   });
 
   it('handles walls, coincident endpoints and rejects invalid or unreachable endpoints', () => {
-    expect(buildGuidedPath({ x: -17.05, y: 17.55 }, { x: 17.05, y: -17.55 }, room, [])).not.toBeNull();
+    const x = room.width / 2 - NAVIGATION.wallClearance, y = room.depth / 2 - NAVIGATION.wallClearance;
+    expect(buildGuidedPath({ x: -x, y }, { x, y: -y }, room, [])).not.toBeNull();
+    expect(buildGuidedPath({ x: -x - .01, y }, { x, y: -y }, room, [])).toBeNull();
     const still = buildGuidedPath({ x: 4, y: 0 }, { x: 4, y: 0 }, room, [])!;
     expect(still.length).toBe(0);
     expect(sampleGuidedPath(still, 10)).toMatchObject({ x: 4, y: 0 });
