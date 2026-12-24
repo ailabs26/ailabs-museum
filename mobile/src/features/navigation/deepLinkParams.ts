@@ -9,6 +9,10 @@ export function parseRoomSlug(value: unknown): string | undefined {
   return value;
 }
 
+export function parsePostSlug(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length <= 200 && roomSlug.test(value) ? value : undefined;
+}
+
 export function parseExhibitId(value: unknown): string | undefined {
   if (typeof value !== 'string' || value !== value.trim()) return undefined;
   const result = uuid.safeParse(value);
