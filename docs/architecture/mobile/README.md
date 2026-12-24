@@ -27,7 +27,7 @@ mà không phải dò từng file.
 ## Sơ đồ module
 
 ```text
-app/(tabs)/rooms.tsx ──► app/room/[slug].tsx ──► GalleryRoomView ──(nút "Xem trong AR")──► app/ar-exhibit.tsx
+app/(tabs)/tour.tsx ──► app/room/[slug].tsx ──► GalleryRoomView ──(nút "Xem trong AR")──► app/ar-exhibit.tsx
                                │                       │                                        │
                         usePublicRoom            RoomModelManager                     ArExhibitExperienceView
                         publicRoomApi            ├─ loadGlbModel (E6-02)                ├─ ArArtifactPlacementView (E9-02)
