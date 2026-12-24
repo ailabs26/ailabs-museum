@@ -12,13 +12,13 @@ jest.mock('expo-router', () => {
 
 it('renders the bronze eyebrow, heading and see-all link', () => {
   render(<SectionHeader eyebrow="Bộ sưu tập" title="Phòng trưng bày" actionLabel="Xem tất cả"
-    actionHref="/rooms" actionAccessibilityLabel="Xem tất cả phòng" />);
+    actionHref="/tour" actionAccessibilityLabel="Xem tất cả phòng" />);
   expect(screen.getByText('BỘ SƯU TẬP')).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Phòng trưng bày' })).toBeOnTheScreen();
   const link = screen.getByRole('link', { name: 'Xem tất cả phòng' });
   expect(StyleSheet.flatten(link.props.style).minHeight).toBe(48);
   fireEvent.press(link);
-  expect(mockNavigate).toHaveBeenCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenCalledWith('/tour');
 });
 
 it('omits the link without a destination', () => {
