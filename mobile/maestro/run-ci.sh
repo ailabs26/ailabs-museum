@@ -64,8 +64,13 @@ case "$platform" in
     ;;
 esac
 
-if maestro test --debug-output "$results/debug" --test-output-dir "$results/artifacts" \
-  --format junit --output "$results/junit.xml" maestro/smoke.yaml 2>&1 | tee "$results/maestro.log"; then
+# The Android emulator runs with animations disabled. iOS uses its default setting.
+motion=full
+if [[ "$platform" == android ]]; then
+  motion=reduced
+fi
+if maestro test -e MOTION="$motion" --debug-output "$results/debug" --test-output-dir "$results/artifacts" \
+  --format junit --output "$results/junit.xml" maestro/ 2>&1 | tee "$results/maestro.log"; then
   exit 0
 fi
 

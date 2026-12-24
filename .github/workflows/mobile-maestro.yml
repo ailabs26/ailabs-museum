@@ -5,6 +5,9 @@ on:
     branches: [dev]
     paths:
       - 'mobile/maestro/**'
+      - 'mobile/src/features/scene3d/GalleryRoomView.tsx'
+      - 'mobile/src/features/scene3d/HotspotStoryPanel.tsx'
+      - 'mobile/src/features/tour/GuidedTourBar.tsx'
       - '.github/workflows/mobile-maestro.yml'
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
       EXPO_PUBLIC_FLAG_ANALYTICS: 'false'
       EXPO_PUBLIC_FLAG_AR: 'false'
       EXPO_PUBLIC_FLAG_OFFLINE_PREFETCH: 'false'
-      EXPO_PUBLIC_FLAG_SCENE3D: 'false'
+      EXPO_PUBLIC_FLAG_SCENE3D: 'true'
       EXPO_PUBLIC_SENTRY_DSN: ''
       MAESTRO_2D_SMOKE: '1'
       MAESTRO_CLI_NO_ANALYTICS: 'true'
