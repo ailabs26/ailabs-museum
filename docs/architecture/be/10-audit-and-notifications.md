@@ -24,6 +24,17 @@
   - `GET /api/audit/export`: xuất tệp CSV (`audit-csv.util.ts` + `csv.util.ts` chống formula injection), trả kèm header `Content-Disposition` (đã mở trong CORS `exposedHeaders`).
   - `GET /api/audit/:id`: chi tiết 1 dòng nhật ký.
 
+### Sự kiện của các module mới
+
+| Module | `action` | `resource_type` |
+|---|---|---|
+| Bài viết | `post.create`, `post.update`, `post.submit`, `post.publish`, `post.reject`, `post.unpublish`, `post.delete` | `post` |
+| Bình luận | `comment.approve`, `comment.reject`, `comment.delete` | `post_comment` |
+| Trợ lý AI | `ai_provider.create`, `ai_provider.update`, `ai_provider.delete`, `ai_provider.activate` | `ai_provider` |
+| Trợ lý AI | `ai_settings.update` | `ai_settings` |
+
+Gửi bản tin, lập chỉ mục AI và thử khóa nhà cung cấp **chưa** ghi audit.
+
 ## 2. Module Thông báo trong CMS (`NotificationsModule`)
 
 Phục vụ biểu tượng chuông thông báo theo từng tài khoản đăng nhập (không cần quyền RBAC riêng — chỉ cần JWT + phiên sống vì mọi truy vấn đều lọc cứng theo `userId = currentUser.id`).
@@ -42,6 +53,8 @@ Phục vụ biểu tượng chuông thông báo theo từng tài khoản đăng 
 | `report.assigned` | Phân công xử lý báo cáo | Người được phân công (`assignedTo`) |
 
 Mọi lệnh phát thông báo đi qua hàm `safely()` trong `NotificationsService`: lỗi tạo thông báo chỉ ghi log cảnh báo, **không bao giờ làm rollback hay thất bại luồng nghiệp vụ chính** (như gửi duyệt hoặc gửi báo cáo công khai).
+
+Gửi duyệt bài viết và bình luận mới **không** phát thông báo chuông; người duyệt xem số đang chờ ở trang Bài viết và Bình luận.
 
 ### Endpoint (`NotificationsController` — `/api/notifications`)
 - `GET /api/notifications`: danh sách thông báo phân trang của chính người dùng.
