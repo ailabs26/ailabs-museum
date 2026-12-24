@@ -159,7 +159,7 @@ erDiagram
         uuid id
         varchar source_type
         uuid source_id
-        real[] embedding
+        real_array embedding
     }
     ai_questions {
         uuid id
