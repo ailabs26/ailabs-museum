@@ -57,6 +57,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
       >
         <Stack direction="row" align="center" justify="space-between" gap="sm" wrap>
           <Button
+            testID="guided-tour-start"
             label={messages.start}
             accessibilityLabel={messages.start}
             disabled={!ready || !canStart}
@@ -89,6 +90,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
       style={[styles.container, frame, { gap: theme.spacing.xs }]}
     >
       <Text
+        testID={`guided-tour-${phase}-${tour.currentIndex + 1}`}
         accessibilityLiveRegion="polite"
         accessibilityRole="text"
         style={{ color: theme.colors.text, fontSize: theme.fontSize.xs, fontWeight: '600' }}
@@ -97,6 +99,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
       </Text>
       <Stack direction="row" gap="xs" wrap>
         <Button
+          testID="guided-tour-previous"
           label={messages.previous}
           accessibilityLabel={messages.previous}
           disabled={!tour.canPrevious}
@@ -105,6 +108,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
         />
         {tour.status !== 'completed' ? (
           <Button
+            testID={isPaused ? 'guided-tour-resume' : 'guided-tour-pause'}
             label={isPaused ? messages.resume : messages.pause}
             accessibilityLabel={isPaused ? messages.resume : messages.pause}
             onPress={isPaused ? tour.resume : pause}
@@ -112,6 +116,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
           />
         ) : null}
         <Button
+          testID="guided-tour-next"
           label={messages.next}
           accessibilityLabel={messages.next}
           disabled={!tour.canNext}
@@ -119,6 +124,7 @@ export function GuidedTourBar({ controller, embedded = false }: {
           variant="secondary"
         />
         <Button
+          testID="guided-tour-exit"
           label={messages.exit}
           accessibilityLabel={messages.exit}
           onPress={tour.exit}
