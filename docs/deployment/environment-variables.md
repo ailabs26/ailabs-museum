@@ -42,7 +42,7 @@ SMTP_USER=mailer
 SMTP_PASS=app-password
 MAIL_FROM=Aura Museum <no-reply@museum.example.com>
 AI_EMBEDDING_API_KEY=khoa-google-ai-studio
-AI_SECRET_KEY=chuoi-ngau-nhien-it-nhat-32-ky-tu
+AI_SECRET_KEY=<dán kết quả lệnh: openssl rand -hex 32>
 ```
 
 Sửa xong phải tạo lại container backend thì giá trị mới có hiệu lực. API key của LLM trả lời **không** đặt ở đây mà nhập trong CMS → Trợ lý AI.
