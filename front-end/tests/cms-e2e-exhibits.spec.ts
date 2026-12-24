@@ -10,6 +10,32 @@ test.describe('E2E: Quản lý Hiện vật & Phiên bản (Exhibits & Revisions
     await expect(page.getByRole('table').getByText('Súng Trường K54')).toBeVisible();
   });
 
+  test('báo lỗi từng trục scale thay vì tự đổi số 0 khi rời ô', async ({ page }) => {
+    const { writes } = await installCmsExhibitsApi(page);
+    await page.goto('/admin/exhibits');
+    await page.getByRole('button', { name: 'Thêm hiện vật' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Thêm hiện vật mới' });
+    await drawer.getByLabel('Tên hiện vật (Tiếng Việt)').fill('Bình gốm');
+    await drawer.getByRole('tab', { name: /Vị trí 3D/ }).click();
+    for (const axis of ['X', 'Y', 'Z']) {
+      const field = drawer.getByLabel(`Scale ${axis}`, { exact: true });
+      await field.fill('0');
+      await field.blur();
+      await expect(field).toHaveValue('0');
+      await expect(drawer.getByText(`Scale ${axis} phải lớn hơn 0`)).toBeVisible();
+    }
+    const submit = drawer.getByRole('button', { name: 'Tạo bản nháp' });
+    await submit.click();
+    await expect(drawer).toBeVisible();
+    expect(writes.filter(write => write.method === 'POST')).toHaveLength(0);
+    await drawer.getByLabel('Scale X', { exact: true }).fill('0.01');
+    await drawer.getByLabel('Scale Y', { exact: true }).fill('1');
+    await drawer.getByLabel('Scale Z', { exact: true }).fill('2');
+    await submit.click();
+    await expect(drawer).toHaveCount(0);
+    expect(writes.find(write => write.method === 'POST')?.data).toMatchObject({ scale: { x: 0.01, y: 1, z: 2 } });
+  });
+
   test('Tạo bản nháp hiện vật mới với thông tin song ngữ', async ({ page }) => {
     const { writes } = await installCmsExhibitsApi(page);
     await page.goto('/admin/exhibits');
