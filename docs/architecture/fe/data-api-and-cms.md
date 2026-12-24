@@ -1,6 +1,21 @@
 # Dữ liệu, API và CMS
 
-Đây là thiết kế mục tiêu theo [nguồn và phạm vi](README.md), không phải đặc tả endpoint đã triển khai. FE/CMS không truy cập trực tiếp PostgreSQL, Supabase hay Storage. Mọi migration thuộc người phụ trách DB; tài liệu FE không cấp phép tạo/chạy migration.
+## Trạng thái hiện tại
+
+Mọi nhóm API trong thiết kế đã chạy. Nguồn đúng là [hợp đồng API](../06-api-contract.md) và [OpenAPI](../../api/README.md). Phần bổ sung sau thiết kế:
+
+| Nhóm | Front-end dùng ở | Tài liệu |
+| --- | --- | --- |
+| `/public/posts*`, `/posts*`, `/post-comments*` | Trang bài viết, trình soạn bài, duyệt bình luận | [be/15](../be/15-posts-and-comments.md) |
+| `/public/newsletter/*`, `/newsletter/*` | Form cuối trang chủ, hai trang xác nhận/hủy, thẻ Dashboard | [be/16](../be/16-newsletter.md) |
+| `/public/ai/*`, `/ai/*` | Nút **Hỏi trợ lý**, trang Trợ lý AI | [be/17](../be/17-ai-assistant.md) |
+
+- Workflow đang dùng là **revision có duyệt** (`draft → in_review → approved/rejected`), không phải baseline Draft/Published trực tiếp.
+- Refresh token nằm trong cookie `HttpOnly`; access token chỉ giữ trong bộ nhớ.
+
+## Thiết kế gốc
+
+Phần dưới là thiết kế mục tiêu theo [nguồn và phạm vi](README.md), không phải đặc tả endpoint đã triển khai. FE/CMS không truy cập trực tiếp PostgreSQL, Supabase hay Storage. Mọi migration thuộc người phụ trách DB; tài liệu FE không cấp phép tạo/chạy migration.
 
 ## Contract hiện có và khoảng trống
 
