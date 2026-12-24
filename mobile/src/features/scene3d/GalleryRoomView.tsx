@@ -765,8 +765,8 @@ function GalleryRoomContent({
 const DOCK_GAP = 12;
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, backgroundColor: '#14181D' },
-  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#14181D' },
+  stage: { flex: 1, backgroundColor: '#0B0907' },
+  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12 },
   topBar: {

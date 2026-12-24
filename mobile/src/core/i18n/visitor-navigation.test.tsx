@@ -45,5 +45,5 @@ it('updates visitor stack titles after switching locale inside the mounted stack
   expect(screen.getByText('Salles')).toBeOnTheScreen();
   expect(screen.getByText('Détails de l’objet')).toBeOnTheScreen();
   expect(screen.getByText('Signaler un contenu')).toBeOnTheScreen();
-  expect(screen.getByText('Spike 3D (MOB-E6-01)')).toBeOnTheScreen();
+  expect(screen.getByText('Xem trong không gian thực')).toBeOnTheScreen();
 });

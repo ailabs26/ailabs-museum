@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   smallBtn: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   wideBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
