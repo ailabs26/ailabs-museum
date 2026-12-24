@@ -33,7 +33,7 @@ export function HomeExperienceSection({ firstRoom, audio, canVisit3d }: {
   const t = useT();
   return (
     <View style={styles.section}>
-      <SectionHeader
+      <SectionHeader index={3}
         eyebrow={t('ui.mobile.home.experience-eyebrow', 'Trải nghiệm')}
         title={canVisit3d
           ? t('ui.home.story.title', 'Hai cách khám phá di sản')
