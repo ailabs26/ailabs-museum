@@ -73,6 +73,18 @@ describe('Tìm hiện vật theo bản dịch (PostgreSQL thật)', { skip }, ()
     assert.deepEqual(await ids(`비밀${tag}`), []);
   });
 
+  it('tìm không dấu, viết hoa hay thừa dấu cách đều ra cùng hiện vật (issue #391)', async () => {
+    const published = await createExhibit({ vi: `Thạp đồng ${tag}`, ja: `ガラス${tag}` }, RevisionState.APPROVED, true);
+    const ids = async (q: string) => (await repo.searchPublicExhibits({ q, roomId })).items.map((item) => item.id);
+    for (const q of [`Thạp đồng ${tag}`, `THẠP ĐỒNG ${tag}`, `thap dong ${tag}`, `Thạp   đồng   ${tag}`, `Thạp đồng ${tag}`.normalize('NFD')]) {
+      assert.deepEqual(await ids(q), [published], q);
+    }
+    assert.deepEqual(await ids(`ガラス${tag}`), [published], 'tiếng Nhật có dakuten vẫn tìm được');
+    const byRoom = await ids('Phòng i18n');
+    assert.ok(byRoom.length > 0);
+    assert.deepEqual(await ids('phong i18n'), byRoom, 'tên phòng tìm không dấu như có dấu');
+  });
+
   it('vị trí công khai cho mã QR: chỉ hiện vật đã xuất bản, đang hiển thị, thuộc phòng active', async () => {
     const published = await createExhibit({ vi: 'Công khai' }, RevisionState.APPROVED, true);
     const draft = await createExhibit({ vi: 'Nháp' }, RevisionState.DRAFT, false);
