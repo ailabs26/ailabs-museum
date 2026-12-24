@@ -285,6 +285,7 @@ describe('registerAs config', () => {
       assert.match(invalidFields({ ...BASE, AI_QUESTION_RETENTION_DAYS: days }), /AI_QUESTION_RETENTION_DAYS/, days);
     }
     assert.match(invalidFields({ ...BASE, AI_SECRET_KEY: 'short' }), /AI_SECRET_KEY/);
+    assert.equal(invalidFields({ ...BASE, AI_SECRET_KEY: '' }), '', 'để trống như .env.example vẫn khởi động được');
     assert.match(invalidFields({ ...BASE, PUBLIC_AI_RATE_LIMIT: '0' }), /PUBLIC_AI_RATE_LIMIT/);
   });
 });

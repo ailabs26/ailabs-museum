@@ -161,7 +161,7 @@ class Environment {
   AI_EMBEDDING_MODEL?: string;
 
   /** Khóa mã hóa API key nhà cung cấp LLM lưu trong DB; để trống → dùng TOTP_ENCRYPTION_KEY. */
-  @IsOptional()
+  @ValidateIf((env: Environment) => Boolean(env.AI_SECRET_KEY))
   @IsString()
   @MinLength(32)
   AI_SECRET_KEY?: string;
