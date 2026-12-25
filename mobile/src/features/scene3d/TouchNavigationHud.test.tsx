@@ -172,8 +172,12 @@ it('chạm để nâng một bước và giữ để nâng liên tục trong lú
   const moved = touch(1, 60, 510);
   send('Start', [origin]);
   send('Start', [origin, finger], [finger]);
+  jest.mocked(input.wake).mockClear();
   act(() => jest.advanceTimersByTime(150));
+  expect(input.wake).toHaveBeenCalled();
+  jest.mocked(input.wake).mockClear();
   send('Move', [moved, finger]);
+  expect(input.wake).toHaveBeenCalled();
   expect(input.lift).toBe(1);
   expect(input.joystick.y).toBe(1);
   expect(input.dolly).toBe(0);

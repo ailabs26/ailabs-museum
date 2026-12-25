@@ -52,8 +52,8 @@ jest.mock('@react-three/fiber/native', () => {
   const React = require('react');
   const { View } = require('react-native');
   return {
-    Canvas: ({ children }: { children: React.ReactNode }) =>
-      React.createElement(View, { testID: 'mock-gallery-canvas' }, children),
+    Canvas: ({ children, frameloop }: { children: React.ReactNode; frameloop: string }) =>
+      React.createElement(View, { testID: 'mock-gallery-canvas', frameloop }, children),
     useFrame: (callback: FrameCallback) => {
       mockCameraFrame = callback;
     },
@@ -1553,9 +1553,19 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       );
       await act(async () => {});
 
+      expect(screen.getByTestId('mock-gallery-canvas').props.frameloop).toBe('demand');
+      function advanceUntilIdle() {
+        expect(mockInvalidate).toHaveBeenCalled();
+        for (let i = 0; i < 180 && mockInvalidate.mock.calls.length; i++) {
+          mockInvalidate.mockClear();
+          advanceCameraFrame();
+        }
+        expect(mockInvalidate).not.toHaveBeenCalled();
+      }
+      mockInvalidate.mockClear();
       // Bắt đầu tour -> bước 1 phải là 'ex-first' (displayOrder = 2), không phải 'ex-outside' ở index 0!
       fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
-      for (let i = 0; i < 180; i++) advanceCameraFrame();
+      advanceUntilIdle();
 
       expect(screen.getByText('1/3 hiện vật · Đang xem')).toBeOnTheScreen();
       expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
@@ -1565,7 +1575,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
         jest.advanceTimersByTime(15_000);
       });
       expect(screen.getByText('2/3 hiện vật · Đang di chuyển')).toBeOnTheScreen();
-      for (let i = 0; i < 180; i++) advanceCameraFrame();
+      advanceUntilIdle();
 
       expect(screen.getByText('2/3 hiện vật · Đang xem')).toBeOnTheScreen();
       expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);

@@ -21,6 +21,7 @@ import {
 import { TouchNavigationHud } from './TouchNavigationHud';
 
 type FrameFn = (state: unknown, delta: number) => void;
+const mockInvalidate = jest.fn();
 let mockFrameCb: FrameFn | null = null;
 const mockCamera = new PerspectiveCamera(60, 0.5, 0.1, 100);
 let mockSize = { width: 390, height: 844 };
@@ -32,6 +33,7 @@ jest.mock('@react-three/fiber/native', () => ({
   useThree: () => ({
     camera: mockCamera,
     size: mockSize,
+    invalidate: mockInvalidate,
   }),
 }));
 
@@ -69,6 +71,32 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
     commandRef.current?.('left');
     commandRef.current?.('reset');
     expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);
+  });
+
+  it('wakes for controls, runs through inertia and stops scheduling frames at rest', () => {
+    const input = createNavigationInput();
+    const commandHandler: TouchCameraControllerProps['commandHandler'] = { current: null };
+    render(<TouchCameraController {...{ input, commandHandler }} />);
+    mockInvalidate.mockClear();
+    mockFrameCb?.({}, 1 / 60);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+
+    input.wake();
+    input.joystick.y = 1;
+    expect(mockInvalidate).toHaveBeenCalled();
+    mockInvalidate.mockClear();
+    mockFrameCb?.({}, 1 / 60);
+    expect(mockInvalidate).toHaveBeenCalled();
+    input.joystick.y = 0;
+    const before = mockCamera.position.z;
+    for (let i = 0; i < 120 && mockInvalidate.mock.calls.length; i++) {
+      mockInvalidate.mockClear();
+      mockFrameCb?.({}, 1 / 60);
+    }
+    expect(mockCamera.position.z).toBeLessThan(before);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    commandHandler.current?.('reset');
+    expect(mockInvalidate).toHaveBeenCalled();
   });
 
   it('flies over the centre plinth, holds height while moving and descends only in free space', () => {

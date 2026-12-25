@@ -111,7 +111,7 @@ function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) =>
 
   useFrame((_state, deltaSec) => {
     const ms = deltaSec * 1000;
-    meterRef.current.recordDelta(ms);
+    if (!meterRef.current.recordDelta(ms)) return;
     elapsedRef.current += ms;
     if (elapsedRef.current >= 1000) {
       elapsedRef.current = 0;
@@ -631,6 +631,7 @@ function GalleryRoomContent({
             <GalleryPrints displays={displays} selectedId={selectedId} publish={publish}
               theme={galleryTheme} low={quality.profile.tier === 'low'} />
             <Canvas
+              frameloop="demand"
               pointerEvents="none"
               camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: .1, far: 56 }}
               shadows={quality.profile.enableShadows}

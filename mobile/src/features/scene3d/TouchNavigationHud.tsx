@@ -120,6 +120,7 @@ export function TouchNavigationHud({
         // Chạm nhanh đi một bước, giữ để di chuyển liên tục.
         const timer = setTimeout(() => {
           input.lift = action === 'raise' ? 1 : -1;
+          input.wake();
         }, 120);
         lift.current = { id: touch.identifier, action, timer };
       } else if (!stick.current && contains(stickBounds.current, touch)) {
@@ -141,6 +142,7 @@ export function TouchNavigationHud({
         const dx = finger.pageX - origin.pageX;
         const dy = finger.pageY - origin.pageY;
         const vector = getJoystickVector(dx, dy, JOYSTICK_RADIUS);
+        if (!input.joystick.x && !input.joystick.y && (vector.x || vector.y)) input.wake();
         input.joystick.x = vector.x;
         input.joystick.y = vector.y;
         knob.setValue({ x: vector.x * 23, y: -vector.y * 23 });
