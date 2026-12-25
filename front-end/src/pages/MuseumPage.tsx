@@ -208,7 +208,7 @@ export function MuseumPage() {
   const handleSelectRoom = (slug: string) => {
     searchNavigation.cancel();
     setStorySelection(null);
-    setIsZoomed(true); // Bấm Back về đường dẫn có hiện vật cũng mở khung nổi.
+    setIsZoomed(!isSceneOpen); // Bấm Back về đường dẫn có hiện vật cũng mở khung nổi; đổi phòng trong 3D thì không bật khung lúc thoát.
     guided.tour.exit();
     const next = new URLSearchParams(searchParams);
     next.set('room', slug);
