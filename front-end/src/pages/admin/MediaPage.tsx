@@ -1,37 +1,10 @@
 import { useRef, useState } from 'react';
-import {
-  ActionIcon,
-  Badge,
-  Card,
-  Center,
-  Grid,
-  Group,
-  Image,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-} from '@mantine/core';
 import { useForm } from '@mantine/form';
-import {
-  IconBadgeCc,
-  IconCube,
-  IconEdit,
-  IconEye,
-  IconMusic,
-  IconSearch,
-  IconTrash,
-} from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiException } from '@/core/api/api-error';
-import { formatBytes, hasMediaRights, uploadSizeError } from '@/helpers/mediaLibrary';
+import { uploadSizeError } from '@/helpers/mediaLibrary';
 import type { MediaItem, MediaKind, MediaProcessingState } from '@/services/media.service';
-import { MEDIA_KIND_LABEL, MEDIA_STATE_LABEL, mediaService } from '@/services/media.service';
-import {
-  BulkActionBar, BulkDeleteFailures, Column, DataTable, RestoreRowButton, TrashToggle,
-} from '@/shared/components/data';
-import { formatDeletedAt } from '@/helpers/bulkDelete';
+import { mediaService } from '@/services/media.service';
 import { useBulkDelete, useBulkRestore } from '@/shared/hooks/useBulkDelete';
 import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { confirmAction, notify } from '@/shared/components/feedback';
@@ -41,44 +14,13 @@ import {
   buildMediaListParams,
   buildMediaUpdateInput,
   createInitialMediaMetadataValues,
-  KIND_OPTIONS,
   MEDIA_METADATA_VALIDATORS,
-  MEDIA_PAGE_SIZE,
-  resolveMediaThumbnailUrl,
-  STATE_COLOR,
-  STATE_OPTIONS,
   toMediaMetadataValues,
   type MetadataFormValues,
 } from './media/mediaHelpers';
+import { MediaListSection } from './media/MediaListSection';
 import { MediaModals } from './media/MediaModals';
 import { MediaUploadCard } from './media/MediaUploadCard';
-
-function KindIcon({ kind }: { kind: MediaKind }) {
-  switch (kind) {
-    case 'model':
-      return <IconCube size={22} />;
-    case 'audio':
-      return <IconMusic size={22} />;
-    case 'subtitle':
-      return <IconBadgeCc size={22} />;
-    default:
-      return null;
-  }
-}
-
-function Thumbnail({ media }: { media: MediaItem }) {
-  const thumbnail = resolveMediaThumbnailUrl(media);
-  if (thumbnail) {
-    // Bản thu nhỏ nhỏ nhất (≥ 48 px × mật độ màn hình) thay vì ảnh gốc; lazy + async decode: bảng 20–100 dòng không
-    // tải/giải mã mọi ảnh ngay khi mở trang.
-    return <Image loading="lazy" decoding="async" src={thumbnail} alt="" w={48} h={48} fit="cover" radius="xs" />;
-  }
-  return (
-    <Center w={48} h={48} bg="gray.1" c="gray.7" style={{ borderRadius: 4 }} aria-hidden>
-      <KindIcon kind={media.kind} />
-    </Center>
-  );
-}
 
 /** Thư viện media CMS: upload qua pipeline kiểm định dạng, sửa quyền sử dụng, xem trước, xóa theo BR-21. */
 export function MediaPage() {
@@ -199,103 +141,6 @@ export function MediaPage() {
     });
   };
 
-  const columns: Column<MediaItem>[] = [
-    {
-      key: 'preview',
-      header: '',
-      width: 64,
-      // Media đã xóa không còn được phân phối: hiện biểu tượng loại thay cho ảnh.
-      render: (m) => <Thumbnail media={trash ? { ...m, url: null } : m} />,
-    },
-    {
-      key: 'name',
-      header: 'Tệp',
-      render: (m) => (
-        <Stack gap={2}>
-          <Text size="sm" fw={600} lineClamp={1}>
-            {m.originalName ?? 'Không rõ tên'}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {m.mimeType} · {formatBytes(m.sizeBytes)}
-          </Text>
-        </Stack>
-      ),
-    },
-    {
-      key: 'kind',
-      header: 'Loại',
-      render: (m) => (
-        <Badge variant="light" size="sm">
-          {MEDIA_KIND_LABEL[m.kind]}
-        </Badge>
-      ),
-    },
-    {
-      key: 'state',
-      header: 'Trạng thái',
-      render: (m) => (
-        <Badge color={STATE_COLOR[m.processingState]} variant="light" size="sm">
-          {MEDIA_STATE_LABEL[m.processingState]}
-        </Badge>
-      ),
-    },
-    {
-      key: 'rights',
-      header: 'Quyền sử dụng',
-      render: (m) =>
-        hasMediaRights(m) ? (
-          <Badge color="teal" variant="dot" size="sm">Đủ</Badge>
-        ) : (
-          <Tooltip label="Cần nguồn, tác giả và giấy phép trước khi gửi duyệt hiện vật dùng media này">
-            <Badge color="orange" variant="dot" size="sm">Thiếu</Badge>
-          </Tooltip>
-        ),
-    },
-    {
-      key: 'createdAt',
-      header: 'Ngày tải lên',
-      render: (m) => (
-        <Text size="xs" c="dimmed">
-          {new Date(m.createdAt).toLocaleString('vi-VN')}
-        </Text>
-      ),
-    },
-    ...(trash ? [{
-      key: 'deletedAt',
-      header: 'Ngày xóa',
-      render: (m: MediaItem) => <Text size="xs" c="dimmed">{formatDeletedAt(m.deletedAt)}</Text>,
-    }] : []),
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (m) => trash ? (
-        <Group gap={6} justify="flex-end" wrap="nowrap">
-          <RestoreRowButton label={`Khôi phục media ${m.originalName ?? m.id}`} disabled={restore.isPending}
-            onClick={() => restore.confirmRestore([m.id])} />
-        </Group>
-      ) : (
-        <Group gap={6} justify="flex-end" wrap="nowrap">
-          <Tooltip label="Xem trước">
-            <ActionIcon variant="subtle" color="blue" aria-label="Xem trước" onClick={() => setPreviewing(m)}>
-              <IconEye size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Sửa mô tả & quyền sử dụng">
-            <ActionIcon variant="subtle" aria-label="Sửa thông tin" onClick={() => openEdit(m)}>
-              <IconEdit size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Xóa media">
-            <ActionIcon variant="subtle" color="red" aria-label="Xóa" onClick={() => handleDelete(m)}>
-              <IconTrash size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      ),
-    },
-  ];
-
   return (
     <>
       <PageHeader
@@ -317,77 +162,35 @@ export function MediaPage() {
         onDismissError={() => setUploadError(null)}
       />
 
-      <Card withBorder p="md" mb="md" radius="sm">
-        <Grid gutter="md" align="flex-end">
-          <Grid.Col span={{ base: 12, sm: 6 }}>
-            <TextInput
-              leftSection={<IconSearch size={16} />}
-              placeholder="Tìm theo tên tệp, mô tả, nguồn, tác giả..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.currentTarget.value);
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-          <Grid.Col span={{ base: 6, sm: 3 }}>
-            <Select
-              placeholder="Tất cả loại"
-              data={KIND_OPTIONS}
-              value={kindFilter}
-              clearable
-              onChange={(value) => {
-                setKindFilter(value as MediaKind | null);
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-          <Grid.Col span={{ base: 6, sm: 3 }}>
-            <Select
-              placeholder="Tất cả trạng thái"
-              data={STATE_OPTIONS}
-              value={stateFilter}
-              clearable
-              onChange={(value) => {
-                setStateFilter(value as MediaProcessingState | null);
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-        </Grid>
-        <Group mt="sm">
-          <TrashToggle trash={trash} onChange={(value) => { setTrash(value); setPage(1); }} />
-          {trash && (
-            <Text size="xs" c="dimmed">
-              Media đã xóa quá 30 ngày và không còn hiện vật nào dùng sẽ bị xóa vĩnh viễn (kể cả file).
-            </Text>
-          )}
-        </Group>
-      </Card>
-
-      <BulkActionBar count={selection.selectedIds.length} onClear={selection.clear}
-        action={trash ? 'restore' : 'delete'} loading={bulkAction.isPending}
-        onDelete={() => (trash ? restore.confirmRestore : bulk.confirmDelete)(selection.selectedIds)} />
-      <BulkDeleteFailures failures={bulkAction.failures} onClose={bulkAction.dismissFailures}
-        action={trash ? 'restore' : 'delete'} />
-      <Card withBorder p={0} radius="sm">
-        <DataTable
-          columns={columns}
-          data={mediaQuery.data?.items ?? []}
-          rowKey={(m) => m.id}
-          selection={{
-            selectedIds: selection.selectedIds,
-            onChange: selection.setSelectedIds,
-            rowLabel: (m) => m.originalName ?? m.id,
-          }}
-          total={mediaQuery.data?.total ?? 0}
-          page={page}
-          pageSize={MEDIA_PAGE_SIZE}
-          onPageChange={setPage}
-          loading={mediaQuery.isLoading}
-          emptyText={trash ? 'Không có media đã xóa phù hợp với bộ lọc.' : 'Chưa có media nào phù hợp với bộ lọc.'}
-        />
-      </Card>
+      <MediaListSection
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        kindFilter={kindFilter}
+        onKindFilterChange={(value) => { setKindFilter(value); setPage(1); }}
+        stateFilter={stateFilter}
+        onStateFilterChange={(value) => { setStateFilter(value); setPage(1); }}
+        trash={trash}
+        onTrashChange={(value) => { setTrash(value); setPage(1); }}
+        items={mediaQuery.data?.items ?? []}
+        total={mediaQuery.data?.total ?? 0}
+        page={page}
+        loading={mediaQuery.isLoading}
+        onPageChange={setPage}
+        actions={{
+          onPreview: setPreviewing,
+          onEdit: openEdit,
+          onDelete: handleDelete,
+          onRestoreSingle: (id) => restore.confirmRestore([id]),
+        }}
+        selectedIds={selection.selectedIds}
+        onSelectedIdsChange={selection.setSelectedIds}
+        onClearSelection={selection.clear}
+        bulkPending={bulkAction.isPending}
+        bulkFailures={bulkAction.failures}
+        onDismissBulkFailures={bulkAction.dismissFailures}
+        onBulkAction={() => (trash ? restore.confirmRestore : bulk.confirmDelete)(selection.selectedIds)}
+        isRestorePending={restore.isPending}
+      />
 
       <MediaModals
         previewing={previewing}
