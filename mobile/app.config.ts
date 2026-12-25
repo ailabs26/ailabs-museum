@@ -110,7 +110,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'aura-museum-mobile',
   ...(EAS_OWNER ? { owner: EAS_OWNER } : {}),
   scheme: 'auramuseum',
-  version: '0.2.0',
+  version: '0.3.0',
   ...updatesConfig(),
   orientation: 'portrait',
   icon: './assets/icon.png',
@@ -192,6 +192,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       cameraPermission:
         'Aura Museum cần quyền camera để quét mã QR hiện vật và đặt hiện vật 3D trong không gian thực (AR).',
       recordAudioAndroid: false,
+    }],
+    // Cảm biến xoay cho chế độ VR (kính lắp điện thoại).
+    ['expo-sensors', {
+      motionPermission: 'Aura Museum dùng cảm biến chuyển động để hướng nhìn trong VR xoay theo đầu bạn.',
     }],
     ...sentryPlugin(),
   ],

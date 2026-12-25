@@ -32,6 +32,7 @@ import type { MuseumDisplay, PublicRoomPayload } from './museumTypes';
 import type { RoomModelState } from './roomModelManager';
 import { TouchCameraController, type TouchCameraControllerProps } from './TouchCameraController';
 import { NAVIGATION } from './museumNavigation';
+import { VrRig } from '@/features/vr/VrRig';
 
 const mockCamera = new PerspectiveCamera(60, 0.56, 0.1, 100);
 const mockScene = new Scene();
@@ -1684,4 +1685,46 @@ it('renders floating glass top bar and bottom dock with back, exhibit count, and
 
   fireEvent.press(screen.getByTestId('gallery-open-detail'));
   expect(onOpenDetail).toHaveBeenCalledWith(displays[0]);
+});
+
+describe('Chế độ VR trong phòng 3D', () => {
+  const gallery = (props: { sceneActive?: boolean } = {}) => (
+    <ThemeProvider>
+      <GalleryRoomView roomId={roomId} roomName="Phòng Đông Sơn" displays={mapRoomDisplays(room)} {...props} />
+    </ThemeProvider>
+  );
+  const renderGallery = () => render(gallery());
+
+  it('vào VR thì thay điều khiển cảm ứng, giữ nguyên Canvas; thoát thì trả lại giao diện phòng', () => {
+    renderGallery();
+    const canvas = screen.getByTestId('mock-gallery-canvas');
+    fireEvent.press(screen.getByTestId('gallery-enter-vr'));
+    expect(screen.getByTestId('vr-overlay')).toBeTruthy();
+    expect(screen.queryByTestId('gallery-dock')).toBeNull();
+    expect(screen.queryByTestId('touch-look-surface')).toBeNull();
+    expect(screen.UNSAFE_queryByType(TouchCameraController)).toBeNull();
+    expect(screen.getByTestId('mock-gallery-canvas')).toBe(canvas);
+
+    fireEvent.press(screen.getByTestId('vr-exit'));
+    expect(screen.queryByTestId('vr-overlay')).toBeNull();
+    expect(screen.getByTestId('gallery-dock')).toBeTruthy();
+    expect(screen.UNSAFE_getByType(TouchCameraController)).toBeTruthy();
+  });
+
+  it('chọn hiện vật trong VR hiện nội dung cho hai mắt và không bay camera sau khi thoát', () => {
+    renderGallery();
+    fireEvent.press(screen.getByTestId('gallery-enter-vr'));
+    act(() => screen.UNSAFE_getByType(VrRig).props.onSelect('bronze', 'edge'));
+    expect(within(screen.getByTestId('vr-card-top')).getByText('Nội dung Viền')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('vr-exit'));
+    expect(cameraFocusRequest()).toBeNull();
+  });
+
+  it('chuyển ứng dụng xuống nền thì kết thúc phiên VR', () => {
+    const { rerender } = renderGallery();
+    fireEvent.press(screen.getByTestId('gallery-enter-vr'));
+    rerender(gallery({ sceneActive: false }));
+    rerender(gallery({ sceneActive: true }));
+    expect(screen.queryByTestId('vr-overlay')).toBeNull();
+  });
 });

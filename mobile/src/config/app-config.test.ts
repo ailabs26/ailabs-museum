@@ -33,6 +33,12 @@ describe('app.config', () => {
     expect(loadConfig({ EXPO_PUBLIC_API_URL: 'http://10.0.2.2:3001/api' }).extra?.apiUrl).toBe('http://10.0.2.2:3001/api');
   });
 
+  it('khai báo lý do dùng cảm biến chuyển động cho VR', () => {
+    const config = loadConfig({ EXPO_PUBLIC_API_URL: 'https://api.test' });
+    const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-sensors');
+    expect(plugin?.[1]).toMatchObject({ motionPermission: expect.stringContaining('VR') });
+  });
+
   it('từ chối APP_ENV lạ', () => {
     expect(() => loadConfig({ APP_ENV: 'prod', EXPO_PUBLIC_API_URL: 'https://x.test/api' })).toThrow(/APP_ENV không hợp lệ/);
   });
