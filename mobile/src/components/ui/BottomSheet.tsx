@@ -22,7 +22,7 @@ export function BottomSheet({ visible, onClose, title, children, height = 'auto'
   onClose: () => void;
   title: string;
   children: ReactNode;
-  /** `auto` ôm nội dung (tối đa 85% màn hình); `tall` luôn cao 90%. */
+  /** `auto` ôm nội dung (tối đa 85% màn hình); `tall` cao 90%, co lại khi mở bàn phím. */
   height?: 'auto' | 'tall';
   testID?: string;
 }) {
@@ -77,7 +77,7 @@ export function BottomSheet({ visible, onClose, title, children, height = 'auto'
             backgroundColor: theme.paper,
             borderColor: theme.hairline,
             paddingBottom: Math.max(insets.bottom, 16),
-            maxHeight: window.height * (height === 'tall' ? 0.92 : 0.85),
+            maxHeight: height === 'tall' ? '100%' : window.height * 0.85,
             transform: [{ translateY: offset }],
           }, height === 'tall' && { height: window.height * 0.9 }]}
         >
@@ -103,7 +103,8 @@ const styles = StyleSheet.create({
   scrim: { backgroundColor: 'rgba(11, 9, 7, 0.6)' },
   sheet: {
     width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: 6, borderTopRightRadius: 6,
-    borderTopWidth: 1, overflow: 'hidden',
+    // Bàn phím mở thì chỗ trống nhỏ lại: bảng phải co theo để tiêu đề và nút Đóng không trôi khỏi màn hình.
+    borderTopWidth: 1, overflow: 'hidden', flexShrink: 1,
   },
   header: { paddingTop: 10, paddingHorizontal: 20 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2 },
