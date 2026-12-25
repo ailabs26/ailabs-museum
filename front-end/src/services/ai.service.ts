@@ -198,7 +198,7 @@ export const aiService = {
   },
   async exportReport(days: number): Promise<{ blob: Blob; filename: string }> {
     const report = await http.get<unknown>('/ai/report', { params: { days } });
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     return { blob: new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), filename: `ai-report-${stamp}.json` };
   },
 };

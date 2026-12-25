@@ -1,5 +1,5 @@
 import { isValidElement, type ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { http } from '@/core/api/http-client';
 import { renderAnswer, scopeOf } from '@/layouts/AskAssistant';
 import { AI_PROVIDER_PRESETS, aiService } from './ai.service';
@@ -88,6 +88,16 @@ describe('aiService — nhà cung cấp, báo cáo và hỏi đáp', () => {
     expect(stub.seen[0]).toMatchObject({ url: '/ai/report', params: { days: 30 } });
     expect([blob.type, JSON.parse(await blob.text())]).toEqual(['application/json', report]);
     expect(filename).toMatch(/^ai-report-\d{4}-\d{2}-\d{2}\.json$/);
+  });
+
+  it('tên file báo cáo theo ngày Việt Nam, kể cả lúc rạng sáng khi giờ UTC còn là hôm trước', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T18:30:00Z') }); // 01:30 ngày 26/12 ở Việt Nam
+    try {
+      stub = stubHttp(() => ({ body: envelope({}) }));
+      expect((await aiService.exportReport(7)).filename).toBe('ai-report-2026-12-26.json');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('xuất thống kê: thiếu header tên file thì dùng tên mặc định', async () => {
