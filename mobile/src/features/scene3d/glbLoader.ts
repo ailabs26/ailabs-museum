@@ -77,7 +77,7 @@ export function configureExpoGlContext(glContext: unknown): void {
   if (!ctx || typeof ctx.pixelStorei !== 'function') return;
   const original = ctx.pixelStorei.bind(ctx);
   const UNSUPPORTED_PARAMS = new Set([
-    0x9240, // UNPACK_FLIP_Y_WEBGL
+    // Expo GL supports UNPACK_FLIP_Y_WEBGL. R3F uses it for native image uploads.
     0x9241, // UNPACK_PREMULTIPLY_ALPHA_WEBGL
     0x9243, // UNPACK_COLORSPACE_CONVERSION_WEBGL
   ]);
