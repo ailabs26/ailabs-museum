@@ -1,7 +1,10 @@
 import { physicalFootprint } from './galleryFootprint';
 import { GALLERY_PLINTHS, presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS, isDisplayOutsideRoom } from './gallerySlots';
-import type { MuseumDisplay } from './museumTypes';
+import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
+import { getFlightColliders, isNavigationPositionSafe, planHotspotFocusRoute } from './museumCollision';
+import { getGuidedView } from './guidedCameraView';
+import { getMuseumFov, INITIAL_CAMERA_POSITION } from './museumNavigation';
 
 // The web team's measured gallery inventory is an independent oracle, never bundled in the app.
 type Exhibit = {
@@ -70,5 +73,28 @@ it('returns changed, rotated and unknown assets to the published coordinates', (
     const d = presentGallery([item], room.slug).displays[0]!;
     expect(d.position).toEqual(painting.position);
     expect(d.presentation?.mode).toBeUndefined();
+  }
+});
+
+it.each(rooms)('can visit every mount in $slug in portrait and landscape', ({ slug, exhibits }) => {
+  const { displays } = presentGallery(exhibits.map(fixture), slug);
+  const obstacles = getFlightColliders(displays);
+  for (const aspect of [9 / 16, 16 / 9]) {
+    let from = INITIAL_CAMERA_POSITION;
+    for (const display of displays) {
+      const view = getGuidedView(display, displays, undefined, aspect, getMuseumFov(aspect));
+      if (!view) throw Error('No view for ' + display.id);
+      const route = planHotspotFocusRoute(from, view, obstacles);
+      if (!route) throw Error('No path to ' + display.id);
+      const [x, , z] = display.position;
+      expect(view.target[0]).toBeCloseTo(x);
+      expect(view.target[2]).toBeCloseTo(z);
+      if (display.presentation?.mode === 'wall') expect(Math.abs(view.position[0])).toBeLessThan(Math.abs(x));
+      if (display.presentation?.mode === 'suspended') {
+        expect(isNavigationPositionSafe(x, z, MUSEUM_ROOM_SIZE, obstacles, 1.7)).toBe(true);
+        expect(isNavigationPositionSafe(x, z, MUSEUM_ROOM_SIZE, obstacles, view.target[1])).toBe(false);
+      }
+      from = view.position;
+    }
   }
 });

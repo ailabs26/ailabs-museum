@@ -20,6 +20,7 @@ import {
   type Vec3Tuple,
 } from './museumNavigation';
 import {
+  blocksHeight,
   findSafeNavigationPoint,
   moveWithCollisions,
   planExhibitFocusRoute,
@@ -56,6 +57,7 @@ export interface TouchCameraControllerProps {
   focusRequest?: FocusExhibitRequest | FocusHotspotRequest | null;
   guidedCamera?: GuidedCameraBinding;
   displays?: readonly MuseumDisplay[];
+  modelBounds?: ReadonlyMap<string, ModelFocusBounds>;
 }
 
 interface ActiveFocusTransition {
@@ -101,6 +103,7 @@ export function TouchCameraController({
   focusRequest = null,
   guidedCamera,
   displays = [],
+  modelBounds,
 }: TouchCameraControllerProps) {
   const { camera, size } = useThree();
   const transitionRef = useRef<ActiveFocusTransition | null>(null);
@@ -165,7 +168,7 @@ export function TouchCameraController({
     const safe = findSafeNavigationPoint(
       { x: camera.position.x, y: camera.position.z },
       MUSEUM_ROOM_SIZE,
-      colliders.filter(box => camera.position.y < (box.maxY ?? Infinity)),
+      colliders.filter(box => blocksHeight(box, camera.position.y)),
     );
     if (safe && (safe.x !== camera.position.x || safe.y !== camera.position.z)) {
       clearTransition();
@@ -274,7 +277,7 @@ export function TouchCameraController({
       return;
     }
 
-    const view = getGuidedView(exhibit, displays, undefined, aspect, camera.fov);
+    const view = getGuidedView(exhibit, displays, modelBounds?.get(exhibit.id), aspect, camera.fov);
     const route = view && planHotspotFocusRoute(
       [camera.position.x, camera.position.y, camera.position.z],
       view,
@@ -312,7 +315,7 @@ export function TouchCameraController({
       durationSec: focusDuration(route),
       guidedRequest: request,
     };
-  }, [aspect, camera, colliders, displays, guidedCamera, reducedMotion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, colliders, displays, guidedCamera, modelBounds, reducedMotion, runtime, syncLookFromCamera]);
 
   // Native layout can deliver the story panel's aspect after the first reduced-motion frame.
   // Recheck that attempt once. Normal completion and manual cancellation stay settled.
@@ -387,12 +390,14 @@ export function TouchCameraController({
     if (!exhibitFocus || exhibitFocus.issuedAt === lastHandledExhibitRef.current) return;
     lastHandledExhibitRef.current = exhibitFocus.issuedAt;
 
-    const route = planExhibitFocusRoute(
-      [camera.position.x, camera.position.y, camera.position.z],
-      exhibitFocus.exhibit,
-      exhibitFocus.displays,
-      MUSEUM_ROOM_SIZE,
-    );
+    const { exhibit, displays: roomDisplays } = exhibitFocus;
+    const from: Vec3Tuple = [camera.position.x, camera.position.y, camera.position.z];
+    const view = exhibit.presentation && camera instanceof PerspectiveCamera
+      ? getGuidedView(exhibit, roomDisplays, modelBounds?.get(exhibit.id), aspect, camera.fov)
+      : null;
+    const route = exhibit.presentation
+      ? view && planHotspotFocusRoute(from, view, colliders)
+      : planExhibitFocusRoute(from, exhibit, roomDisplays);
     if (!route) return;
 
     runtime.velocity.set(0, 0, 0);
@@ -419,7 +424,7 @@ export function TouchCameraController({
       elapsed: 0,
       durationSec: focusDuration(route),
     };
-  }, [camera, exhibitFocus, reducedMotion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, colliders, exhibitFocus, modelBounds, reducedMotion, runtime, syncLookFromCamera]);
 
   useFrame((_state, rawDelta) => {
     const delta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(NAVIGATION.maxDelta, rawDelta)) : 0;

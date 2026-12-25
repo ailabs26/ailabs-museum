@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS } from './gallerySlots';
 import { getGuidedView, type MuseumCameraView } from './guidedCameraView';
 import {
@@ -6,6 +7,7 @@ import {
   findSafeNavigationPoint,
   getDisplayColliders,
   getGalleryColliders,
+  getFlightColliders,
   getGallerySlotColliders,
   isNavigationPositionSafe,
   isNavigationSegmentSafe,
@@ -72,7 +74,7 @@ describe('museumCollision — chống xuyên tường/hiện vật & tìm đư�
     // Kiểm tra tọa độ biên bục trung tâm S01 khớp từng số lẻ với web.
     const hero = colliders[0]!;
     expect([hero.minX, hero.maxX, hero.minZ, hero.maxZ].map((v) => +v.toFixed(6))).toEqual([
-      -1.47, 1.47, -3.47, -0.53,
+      -2.97, 2.97, -4.57, 1.37,
     ]);
 
     // 5 bục không chồng lấn nhau.
@@ -143,7 +145,7 @@ describe('museumCollision — chống xuyên tường/hiện vật & tìm đư�
   });
 
   it('planExhibitFocusRoute dẫn camera từ lối vào vòng qua S01 đến tận S02 mà mọi điểm mẫu đều an toàn', () => {
-    const displays = GALLERY_SLOTS.map((_, idx) => onSlot(`ex-${idx}`, idx));
+    const { displays } = presentGallery(GALLERY_SLOTS.map((_, idx) => onSlot(`ex-${idx}`, idx)));
     const colliders = getGalleryColliders(displays);
     const route = planExhibitFocusRoute(INITIAL_CAMERA_POSITION, displays[1]!, displays, ROOM);
     expect(route).not.toBeNull();
@@ -156,7 +158,7 @@ describe('museumCollision — chống xuyên tường/hiện vật & tìm đư�
 
   it('cả Đến gần và hotspot rời bục ở cùng một điểm trước khi hạ độ cao', () => {
     const displays = [centerDisplay];
-    const colliders = getGalleryColliders(displays);
+    const colliders = getFlightColliders(displays);
     const above: Vec3Tuple = [0, 4.2, 0];
     const view: MuseumCameraView = { position: [4, 2.25, 0], target: [0, 2, 0] };
     const exhibit = planExhibitFocusRoute(above, centerDisplay, displays);
@@ -264,7 +266,7 @@ describe('planHotspotFocusRoute', () => {
   it('avoids empty plinths and accepts the existing recovery result for a trapped pose', () => {
     const exhibit = onSlot('occupied', 1);
     const colliders = getGalleryColliders([exhibit]);
-    const overEmptyPlinth: Vec3Tuple = [0, 2.6, -2];
+    const overEmptyPlinth: Vec3Tuple = [0, 1.7, -1.6];
     const chosenView: MuseumCameraView = { position: [0, 1.9, -5.2], target: [-3.8, 1.9, -4.2] };
     expect(
       isNavigationSegmentSafe(

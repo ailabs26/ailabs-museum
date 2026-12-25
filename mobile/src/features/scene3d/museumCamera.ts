@@ -85,6 +85,14 @@ export function getExhibitView(
     if (!Number.isFinite(distance)) return null;
 
     const target: Vec3Tuple = [center[0], center[1], center[2]];
+    const mount = display.presentation;
+    if (mount?.mode) {
+      const yaw = mount.yaw ?? 0;
+      const height = NAVIGATION.eyeHeight;
+      const vertical = target[1] - height;
+      const run = Math.max(2.6, Math.abs(vertical) * .94, Math.sqrt(Math.max(0, distance ** 2 - vertical ** 2)));
+      return { target, position: [target[0] + Math.sin(yaw) * run, height, target[2] + Math.cos(yaw) * run] };
+    }
     const length = Math.hypot(target[0], target[2]);
     const dx = length ? -target[0] / length : 0;
     const dz = length ? -target[2] / length : 1;

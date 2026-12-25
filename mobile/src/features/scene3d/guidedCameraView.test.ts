@@ -1,3 +1,4 @@
+import { presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS } from './gallerySlots';
 import { getGuidedView as getGuidedViewFromPath } from './guidedCameraPath';
 import { getGuidedView, type ModelFocusBounds } from './guidedCameraView';
@@ -110,9 +111,9 @@ describe('native getGuidedView', () => {
   });
 
   it('keeps empty pedestals in the slotted gallery visibility model', () => {
-    const slotted: MuseumDisplay = { ...display, position: [...GALLERY_SLOTS[1]!.position] };
-    const target: Vec3Tuple = [-3.85, 1.73, -3.97];
-    const model: ModelFocusBounds = { center: [-4.3, 1.73, -4.2], radius: 2.8 };
+    const slotted = presentGallery([{ ...display, position: [...GALLERY_SLOTS[1]!.position] }]).displays[0]!;
+    const target: Vec3Tuple = [-7.4, 1.73, -9];
+    const model: ModelFocusBounds = { center: [-7.8, 1.73, -9.4], radius: 6.7 };
     const fallback = getExhibitView(slotted, model, 1.7, 60)!;
     const offset = (model.radius * 1.15) / Math.sin(Math.PI / 6);
     const dx = target[0] - model.center[0];

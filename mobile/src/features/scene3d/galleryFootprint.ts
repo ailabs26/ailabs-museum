@@ -1,5 +1,5 @@
 import { NAVIGATION, type NavigationCollider } from './museumNavigation';
-import { EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from './museumTypes';
+import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, type ExhibitPresentation, type MuseumDisplay } from './museumTypes';
 
 export function getPlinthRadius(display: Pick<MuseumDisplay, 'model' | 'shape'>) {
   if (display.model || display.shape === 'torus') return EXHIBIT_PLINTH_SIZE.centerpieceRadius;
@@ -35,4 +35,14 @@ export function walkingFootprints(displays: readonly MuseumDisplay[]): Navigatio
     return { minX: display.position[0] - x, maxX: display.position[0] + x,
       minZ: display.position[2] - z, maxZ: display.position[2] + z };
   });
+}
+
+export function getDisplayPhysicalBounds(display: Pick<MuseumDisplay, 'position' | 'shape' | 'model' | 'presentation'>) {
+  const [x, y, z] = display.position;
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
+  const half = physicalFootprint(display);
+  const p = display.presentation;
+  const top = display.model ? baseY + (p?.size?.[1] ?? 2.2 * scale) : baseY + (display.shape === 'torus' ? 2 : 1.28);
+  return { minX: x - half.x, maxX: x + half.x, minZ: z - half.z, maxZ: z + half.z,
+    minY: p?.mode === 'suspended' ? y + baseY - CRADLE_DEPTH : y, maxY: y + top };
 }

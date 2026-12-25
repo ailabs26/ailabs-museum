@@ -16,6 +16,13 @@ import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 export type { ModelFocusBounds, MuseumCameraView } from './museumCamera';
 
 const SIDE_OFFSET = 0.08;
+// A painting can be closer to the wall than the camera.
+const SIGHT_REACH = 2 * (NAVIGATION.wallClearance - NAVIGATION.wallMargin);
+const SIGHT_ROOM = {
+  width: MUSEUM_ROOM_SIZE.width + SIGHT_REACH,
+  depth: MUSEUM_ROOM_SIZE.depth + SIGHT_REACH,
+  height: MUSEUM_ROOM_SIZE.height,
+};
 
 function distance(a: Vec3Tuple, b: Vec3Tuple): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -49,6 +56,14 @@ export function getGuidedView(
     return null;
   }
 
+  const mount = display.presentation;
+  if (!bounds && mount?.size) {
+    const [x, y, z] = display.position;
+    bounds = {
+      center: [x, y + mount.baseY + mount.size[1] / 2, z],
+      radius: Math.hypot(...mount.size) / 2,
+    };
+  }
   const view = getExhibitView(display, bounds, aspect, fov);
   if (!view) return null;
 
@@ -82,7 +97,7 @@ export function getGuidedView(
 
   const colliders = getGalleryColliders(displays);
   const visibilityColliders = getGalleryColliders(displays, display.id);
-  if (!isNavigationPositionSafe(target[0], target[2], room, visibilityColliders)) return null;
+  if (!isNavigationPositionSafe(target[0], target[2], SIGHT_ROOM, visibilityColliders)) return null;
 
   const targetXZ = { x: target[0], y: target[2] };
   const minimumHotspotDistance = Math.max(0.65, minimumDistance - radius);
@@ -97,11 +112,14 @@ export function getGuidedView(
       (distance(position, target) >= minimumHotspotDistance &&
         (side <= SIDE_OFFSET ||
           ((position[0] - target[0]) * dx + (position[2] - target[2]) * dz) / side > 0.1))) &&
+    (mount?.mode !== 'wall' ||
+      (position[0] - center[0]) * Math.sin(mount.yaw ?? 0) +
+      (position[2] - center[2]) * Math.cos(mount.yaw ?? 0) >= 1) &&
     isNavigationPositionSafe(position[0], position[2], room, colliders) &&
     isNavigationSegmentSafe(
       { x: position[0], y: position[2] },
       targetXZ,
-      room,
+      SIGHT_ROOM,
       visibilityColliders,
     );
 

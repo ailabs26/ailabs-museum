@@ -8,9 +8,10 @@ import {
   getMuseumFov,
   type CameraAction,
 } from './museumNavigation';
+import { presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS } from './gallerySlots';
 import { getGuidedView } from './guidedCameraView';
-import { getGalleryColliders, isNavigationPositionSafe, isNavigationSegmentSafe } from './museumCollision';
+import { getFlightColliders, getGalleryColliders, isNavigationPositionSafe, isNavigationSegmentSafe } from './museumCollision';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 import {
   TouchCameraController,
@@ -73,7 +74,7 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
   it('flies over the centre plinth, holds height while moving and descends only in free space', () => {
     const input = createNavigationInput();
     const commandHandler: TouchCameraControllerProps['commandHandler'] = { current: null };
-    const colliders = getGalleryColliders([]);
+    const colliders = getFlightColliders([]);
     render(<TouchCameraController {...{ input, commandHandler, colliders }} />);
     const frames = (count: number) => {
       for (let i = 0; i < count; i++) mockFrameCb?.({}, 1 / 60);
@@ -141,15 +142,15 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
   it('chạy lộ trình focus vòng quanh bục và tự giải thoát nếu camera khởi tạo trong bục (MOB-E6-06)', () => {
     const input = createNavigationInput();
     const commandRef: { current: ((action: CameraAction) => void) | null } = { current: null };
-    const displays: MuseumDisplay[] = GALLERY_SLOTS.map((slot, idx) => ({
+    const { displays } = presentGallery(GALLERY_SLOTS.map((slot, idx): MuseumDisplay => ({
       id: `ex-${idx}`,
       title: slot.label,
       description: '',
       shape: 'cube',
       color: '#0F766E',
       position: [slot.position[0], slot.position[1], slot.position[2]],
-    }));
-    const colliders = getGalleryColliders(displays);
+    })));
+    const colliders = getFlightColliders(displays);
 
     // Đặt camera cố ý kẹt giữa tâm bục S01 (0, -2) -> controller phải tự đẩy ra biên an toàn.
     mockCamera.position.set(0, 1.7, -2);
@@ -198,6 +199,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
     shape: 'cube',
     color: '#0F766E',
     position: [0, 0, -2],
+    presentation: { footprintRadius: 1.22, baseY: 1.14, scale: 1 },
   };
   const displays = [exhibit];
   const colliders = getGalleryColliders(displays);
