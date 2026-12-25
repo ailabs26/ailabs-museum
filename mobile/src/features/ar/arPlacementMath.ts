@@ -1,5 +1,5 @@
 import type { ModelNormalization } from '@/features/scene3d/glbValidation';
-import type { ArTrackingQuality } from './arBridge';
+import type { ArTrackingHint, ArTrackingQuality } from './arBridge';
 
 export type ArPlacementStatus = 'scanning' | 'plane_detected' | 'placed';
 export type Vec3 = [number, number, number];
@@ -7,7 +7,7 @@ export type Vec3 = [number, number, number];
 export interface ArPlacementState {
   status: ArPlacementStatus;
   trackingQuality: ArTrackingQuality;
-  trackingMessage: string;
+  trackingHint: ArTrackingHint;
   planeCount: number;
   anchorPosition: Vec3 | null;
   scale: number;
@@ -21,7 +21,7 @@ export interface ArPlacementState {
 }
 
 export type ArPlacementAction =
-  | { type: 'TRACKING_UPDATED'; quality: ArTrackingQuality; message: string }
+  | { type: 'TRACKING_UPDATED'; quality: ArTrackingQuality; hint: ArTrackingHint }
   | { type: 'PLANE_DETECTED' }
   | { type: 'PLACE_AT'; position: Vec3 }
   | { type: 'REPOSITION' }
@@ -53,7 +53,7 @@ export function createInitialArPlacementState(options: {
   return {
     status: 'scanning',
     trackingQuality: 'initializing',
-    trackingMessage: 'Di chuyển chậm điện thoại để quét mặt phẳng ngang...',
+    trackingHint: 'scanning',
     planeCount: 0,
     anchorPosition: null,
     scale,
@@ -128,7 +128,7 @@ export function arPlacementReducer(
       return {
         ...state,
         trackingQuality: action.quality,
-        trackingMessage: action.message,
+        trackingHint: action.hint,
       };
 
     case 'PLANE_DETECTED':

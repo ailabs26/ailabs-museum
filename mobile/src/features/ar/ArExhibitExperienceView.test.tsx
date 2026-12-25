@@ -128,7 +128,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
 
     // Nhấn Tiếp -> sang Điểm 2 / 3.
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot tiếp theo' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
     expect(
       screen.getByText('Chim Lạc bay ngược chiều kim đồng hồ quanh mặt trống.'),
@@ -139,7 +139,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 3 / 3');
 
     // Đóng thẻ thuyết minh.
-    fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh hotspot' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh' }));
     expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
     // Chạm marker, Tiếp, chip → 3 lần rung; đóng thẻ không rung (MOB-E7-05).
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
@@ -183,7 +183,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
 
     // Bấm lại chip đang active và nút Trước đang disabled ở đầu danh sách -> +0 lần rung.
     fireEvent.press(screen.getByTestId('ar-hotspot-chip-hs-sun'));
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
     expect(hapticsSpy).toHaveBeenCalledTimes(1);
 
     // Chạm lại chính marker 3D đang mở -> TOGGLE đóng thẻ thuyết minh, +0 lần rung.
@@ -224,7 +224,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     expect(screen.getByTestId('ar-hotspot-story-card')).toHaveTextContent(/Di sản Đông Sơn/);
     expect(hapticsSpy).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh hotspot' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Đóng thẻ thuyết minh' }));
     expect(screen.queryByTestId('ar-hotspot-story-card')).toBeNull();
     expect(hapticsSpy).not.toHaveBeenCalled();
   });
@@ -262,7 +262,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     // Reduce Motion = ON -> chọn marker, Tiếp, chip đều 0 lần rung nhưng thẻ story vẫn cập nhật đầy đủ.
     fireEvent.press(screen.getByTestId('ar-hotspot-marker-hs-sun'));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot tiếp theo' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
     fireEvent.press(screen.getByTestId('ar-hotspot-chip-hs-handles'));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 3 / 3');
@@ -270,13 +270,13 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
 
     // Runtime tắt Reduce Motion = OFF -> bấm Trước phát rung ngay.
     act(() => emitReduceMotion(false));
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
     expect(hapticsSpy).toHaveBeenCalledTimes(1);
 
     // Runtime bật lại Reduce Motion = ON -> bấm Trước im lặng ngay.
     act(() => emitReduceMotion(true));
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot trước' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm trước' }));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
     expect(hapticsSpy).toHaveBeenCalledTimes(1);
   });
@@ -306,7 +306,7 @@ describe('ArExhibitExperienceView — chạm hotspot trong AR & duyệt story (M
     await act(async () => {});
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 1 / 3');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Xem hotspot tiếp theo' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Điểm tiếp theo' }));
     expect(screen.getByTestId('ar-hotspot-progress')).toHaveTextContent('Điểm 2 / 3');
     expect(hapticsSpy).toHaveBeenCalledTimes(2);
   });
