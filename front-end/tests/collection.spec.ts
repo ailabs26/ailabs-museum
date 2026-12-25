@@ -99,6 +99,24 @@ test('room and exhibit loading states remain readable until responses arrive', a
   await expect(page.locator('ul[aria-hidden="true"]')).toHaveCount(0);
 });
 
+test('tìm trong phòng: gõ không dấu, chữ hoa hoặc thừa dấu cách đều cho cùng kết quả', async ({ page }) => {
+  const namedExhibits = roomA.exhibits.map((item, index) => index === 0
+    ? { ...item, name: 'Thạp đồng', description: 'Hoa văn Đông Sơn' } : item);
+  await page.route('**/api/rooms/sculpture', (route) => fulfillMuseum(route, envelope({ ...roomA, exhibits: namedExhibits })));
+  await page.goto('/collection');
+  const input = page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' });
+  const cards = page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('listitem');
+  await expect(cards).toHaveCount(5);
+
+  for (const query of ['Thạp đồng', 'THẠP ĐỒNG', 'thap dong', '  Thạp   đồng  ', 'hoa van dong son']) {
+    await input.fill(query);
+    await expect(cards, query).toHaveCount(1);
+    await expect(cards.getByRole('heading', { name: 'Thạp đồng' }), query).toBeVisible();
+  }
+  await input.fill('thap bac');
+  await expect(page.getByText('0/5 hiện vật khớp tìm kiếm')).toBeVisible();
+});
+
 test('search filters names and descriptions locally, reports counts, clears and resets on room change', async ({ page }) => {
   const namedExhibits = roomA.exhibits.map((item, index) => index === 0
     ? { ...item, name: 'Tượng Đồng', description: 'Hoa văn cổ đại' } : item);
