@@ -15,11 +15,13 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
     direction: DOWN
 - tapOn:
     id: open-3d-smoke-gallery
+# The hosted iOS simulator draws GL on the CPU: the first room frame took 30 s in one run
+# and more than 54 s in another. These limits only allow for slow drawing; every check stays.
 - extendedWaitUntil:
     visible:
       id: guided-tour-start
       enabled: true
-    timeout: 45000
+    timeout: 180000
 - assertVisible:
     id: gallery-3d-viewport
 - assertVisible:
@@ -69,8 +71,10 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
 - pressKey: Home
 - launchApp:
     stopApp: false
-- assertVisible:
-    id: guided-tour-paused-2
+- extendedWaitUntil:
+    visible:
+      id: guided-tour-paused-2
+    timeout: 240000
 - tapOn:
     id: guided-tour-exit
 - assertVisible:
@@ -137,7 +141,7 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
 - extendedWaitUntil:
     visible:
       id: gallery-glb-fallback
-    timeout: 45000
+    timeout: 180000
 - takeScreenshot: glb-error
 - tapOn:
     id: gallery-glb-fallback
