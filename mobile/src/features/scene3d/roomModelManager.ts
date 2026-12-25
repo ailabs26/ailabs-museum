@@ -53,6 +53,7 @@ export class RoomModelManager {
   private controller: AbortController | null = null;
   /** Mỗi phần tử là các hiện vật dùng chung một tệp GLB. */
   private queue: MuseumDisplay[][] = [];
+  private groups: MuseumDisplay[][] = [];
   private active = 0;
   private onUpdate: ((states: ReadonlyMap<string, RoomModelState>) => void) | undefined;
   private onIdle: (() => void)[] = [];
@@ -98,7 +99,8 @@ export class RoomModelManager {
       this.statesByExhibit.set(display.id, { status: 'loading', progress: 0 });
     }
 
-    this.queue = Array.from(groups.values());
+    this.groups = Array.from(groups.values());
+    this.queue = [...this.groups];
     if (firstExhibitId) this.prioritize(firstExhibitId);
     this.notify();
     if (this.queue.length === 0) return this.getStates();
@@ -106,6 +108,24 @@ export class RoomModelManager {
     this.pump();
     await idle;
     return this.getStates();
+  }
+
+  /** Tải lại các mô hình đang lỗi; có `exhibitId` thì chỉ tải lại tệp của hiện vật đó. */
+  retryFailed(exhibitId?: string): void {
+    const failed = this.groups.filter((group) =>
+      group.some(({ id }) => {
+        const state = this.statesByExhibit.get(id);
+        // Góc đặt sai là lỗi dữ liệu, tải lại cùng một tệp không giúp gì.
+        return state?.status === 'error' && state.category !== 'normalize';
+      }) && (!exhibitId || group.some(({ id }) => id === exhibitId)),
+    );
+    if (failed.length === 0) return;
+    for (const group of failed) {
+      for (const { id } of group) this.statesByExhibit.set(id, { status: 'loading', progress: 0 });
+    }
+    this.queue.push(...failed);
+    this.notify();
+    this.pump();
   }
 
   private notify(): void {
@@ -190,6 +210,7 @@ export class RoomModelManager {
     this.controller?.abort();
     this.controller = null;
     this.queue = [];
+    this.groups = [];
     this.active = 0;
     this.onUpdate = undefined;
     for (const asset of this.assetsByChecksum.values()) {

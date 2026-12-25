@@ -176,3 +176,29 @@ it('mô hình của phòng trước về muộn thì bỏ, không lẫn vào ph�
   manager.dispose();
   disposeSpy.mockRestore();
 });
+
+it('thử lại chỉ tải các mô hình lỗi, có thể chọn một hiện vật; góc đặt sai thì không tải lại', async () => {
+  const { calls, loaderImpl, keys } = manualLoader();
+  const tilted = { ...createExhibitWithModel('d', 'd'), rotation: [Infinity, 0, 0] as [number, number, number] };
+  const manager = new RoomModelManager({ maxConcurrent: 4, loaderImpl });
+  const done = manager.loadRoomDisplays([
+    createExhibitWithModel('a', 'a'), createExhibitWithModel('b', 'b'), createExhibitWithModel('c', 'c'), tilted,
+  ]);
+  calls[0]!.finish();
+  calls[1]!.fail(new GlbLoadError('download', 'missing', ''));
+  calls[2]!.fail(new GlbLoadError('download', 'missing', ''));
+  calls[3]!.finish();
+  await done;
+  expect(manager.getStates().get('d')).toMatchObject({ status: 'error', category: 'normalize' });
+
+  manager.retryFailed('c');
+  expect(keys()).toEqual(['a', 'b', 'c', 'd', 'c']);
+  expect(manager.getStates().get('c')?.status).toBe('loading');
+  calls[4]!.finish();
+  await flush();
+  expect(manager.getStates().get('c')?.status).toBe('ready');
+
+  manager.retryFailed();
+  expect(keys()).toEqual(['a', 'b', 'c', 'd', 'c', 'b']);
+  manager.dispose();
+});

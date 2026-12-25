@@ -204,7 +204,11 @@ function GalleryRoomContent({
     () => ({ roomId, displays, managerOptions }),
     [roomId, displays, managerOptions],
   );
-  const modelStates = useRoomModels(modelContext, quality.profile.maxConcurrentGlbLoads, selectedId);
+  const { states: modelStates } = useRoomModels(
+    modelContext,
+    quality.profile.maxConcurrentGlbLoads,
+    selectedId,
+  );
 
   useEffect(() => {
     setSelectedId((current) => {

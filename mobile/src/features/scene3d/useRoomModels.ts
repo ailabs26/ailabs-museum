@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RoomModelManager,
   type RoomModelManagerOptions,
@@ -23,7 +23,10 @@ export function useRoomModels(
   context: RoomModelContext,
   maxConcurrent: number,
   selectedId: string | null,
-): ReadonlyMap<string, RoomModelState> {
+): {
+  states: ReadonlyMap<string, RoomModelState>;
+  retryFailed: (exhibitId?: string) => void;
+} {
   const managerRef = useRef<RoomModelManager | null>(null);
   const maxConcurrentRef = useRef(maxConcurrent);
   const selectedIdRef = useRef(selectedId);
@@ -60,6 +63,9 @@ export function useRoomModels(
     if (selectedId) managerRef.current?.prioritize(selectedId);
   }, [selectedId]);
 
+  const retryFailed = useCallback((exhibitId?: string) => managerRef.current?.retryFailed(exhibitId), []);
+
   // A refetch can render a new revision before its model manager effect starts.
-  return snapshot?.context === context ? snapshot.states : EMPTY_MODEL_STATES;
+  const states = snapshot?.context === context ? snapshot.states : EMPTY_MODEL_STATES;
+  return { states, retryFailed };
 }

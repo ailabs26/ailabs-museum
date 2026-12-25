@@ -27,12 +27,12 @@ it('đổi mức chất lượng trong phòng giữ nguyên mô hình đã tải
   const loaderImpl = jest.fn(async ({ model }: LoadGlbOptions) => asset(model.checksumSha256));
   const { result, rerender } = setup([display('a', 'a'), display('b', 'b')], loaderImpl);
   await act(async () => {});
-  expect(result.current.get('a')?.status).toBe('ready');
+  expect(result.current.states.get('a')?.status).toBe('ready');
 
   rerender({ max: 1, selected: null });
-  expect(result.current.get('a')?.status).toBe('ready');
+  expect(result.current.states.get('a')?.status).toBe('ready');
   await act(async () => {});
-  expect(result.current.get('b')?.status).toBe('ready');
+  expect(result.current.states.get('b')?.status).toBe('ready');
   expect(loaderImpl).toHaveBeenCalledTimes(2);
 });
 
