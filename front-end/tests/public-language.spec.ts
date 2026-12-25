@@ -78,3 +78,21 @@ test('320px: không tràn ngang; ô ngôn ngữ nằm trong menu và vẫn đổ
   await page.getByRole('dialog').getByRole('combobox', { name: LANGUAGE_LABEL }).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
+
+test('danh sách ngôn ngữ tự vẽ: chọn được bằng chuột và bằng bàn phím', async ({ page }) => {
+  await install(page);
+  await page.goto('/collection');
+  test.skip(!await page.evaluate(() => CSS.supports('appearance', 'base-select')), 'Trình duyệt dùng danh sách native');
+  const select = language(page);
+  await select.click();
+  await page.getByRole('option', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('option', { name: 'English' })).toBeHidden();
+
+  await select.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('option', { name: 'Français' })).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+});
