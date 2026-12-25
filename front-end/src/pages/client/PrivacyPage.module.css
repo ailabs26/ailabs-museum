@@ -1,0 +1,17 @@
+.page {
+  width: min(100%, calc(68ch + 2 * var(--public-gutter)));
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) var(--public-gutter) clamp(64px, 9vw, 120px);
+  color: var(--public-ink);
+  font: 400 16px/1.7 var(--public-font-body);
+}
+.page h1 { margin: 0 0 12px; font: 400 clamp(2.4rem, 5vw, 3.8rem)/1.05 var(--public-font-display); letter-spacing: -.03em; text-wrap: balance; }
+.page h2 { margin: 48px 0 12px; font: 400 clamp(1.5rem, 2.4vw, 1.9rem)/1.2 var(--public-font-display); }
+.page p { margin: 0 0 14px; }
+.page dl { margin: 0; }
+.page dt { margin-top: 18px; font-weight: 600; }
+.page dd { margin: 4px 0 0; }
+.page ul { margin: 0; padding-left: 1.2em; }
+.page li { margin-bottom: 8px; }
+.page a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.page .updated { color: var(--public-muted); font-size: 14px; }
