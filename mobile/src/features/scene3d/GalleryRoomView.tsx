@@ -30,6 +30,7 @@ import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
 import { GalleryPrintContext, GalleryPrints, useGalleryPrints } from './GalleryPrints';
 import { GallerySurfaces } from './GallerySurfaces';
+import { RoomDrawnSignal } from './RoomDrawnSignal';
 import { MuseumLighting } from './MuseumLighting';
 import { MuseumRoom } from './MuseumRoom';
 import { getGalleryTheme } from './galleryTheme';
@@ -175,6 +176,7 @@ function GalleryRoomContent({
   const { displays } = layout;
   const galleryTheme = getGalleryTheme(roomSlug);
   const { prints, publish } = useGalleryPrints();
+  const [roomDrawn, setRoomDrawn] = useState(false);
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
@@ -662,9 +664,11 @@ function GalleryRoomContent({
                 guidedCamera={guidedTour.camera}
                 displays={displays}
                 modelBounds={modelBounds}
+                roomReady={roomDrawn}
               />
               <GalleryPrintContext.Provider value={prints}>
-                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
+                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}
+                  detailed={quality.profile.tier !== 'low'}>
                   <MuseumLighting quality={quality.profile} layout={layout} />
                   <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
                   <GalleryRoomDisplays3D
@@ -674,6 +678,7 @@ function GalleryRoomContent({
                     activeHotspotSelection={activeHotspotSelection}
                     quality={quality.profile}
                   />
+                  <RoomDrawnSignal onChange={setRoomDrawn} />
                 </GallerySurfaces>
               </GalleryPrintContext.Provider>
             </Canvas>

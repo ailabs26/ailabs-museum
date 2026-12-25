@@ -58,6 +58,8 @@ export interface TouchCameraControllerProps {
   guidedCamera?: GuidedCameraBinding;
   displays?: readonly MuseumDisplay[];
   modelBounds?: ReadonlyMap<string, ModelFocusBounds>;
+  /** Phòng đã vẽ khung đầu; trước đó JS thread còn bận biên dịch shader nên chưa nhận tour. */
+  roomReady?: boolean;
 }
 
 interface ActiveFocusTransition {
@@ -104,6 +106,7 @@ export function TouchCameraController({
   guidedCamera,
   displays = [],
   modelBounds,
+  roomReady = true,
 }: TouchCameraControllerProps) {
   const { camera, size, invalidate } = useThree();
   const transitionRef = useRef<ActiveFocusTransition | null>(null);
@@ -261,12 +264,12 @@ export function TouchCameraController({
   }, []);
 
   useEffect(() => {
-    if (!hasGuidedCamera) return;
+    if (!hasGuidedCamera || !roomReady) return;
     guidedCameraRef.current?.onReady(true);
     return () => {
       guidedCameraRef.current?.onReady(false);
     };
-  }, [hasGuidedCamera]);
+  }, [hasGuidedCamera, roomReady]);
 
   useLayoutEffect(() => {
     const request = guidedCamera?.request ?? null;

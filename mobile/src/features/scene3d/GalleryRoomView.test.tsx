@@ -67,6 +67,27 @@ jest.mock('@react-three/fiber/native', () => {
   };
 });
 
+// Ảnh vật liệu tải xong ngay và phòng coi như đã vẽ; hai cơ chế này có test riêng.
+jest.mock('./RoomDrawnSignal', () => {
+  const React = require('react');
+  return {
+    RoomDrawnSignal: ({ onChange }: { onChange: (drawn: boolean) => void }) => {
+      React.useEffect(() => {
+        onChange(true);
+        return () => onChange(false);
+      }, [onChange]);
+      return null;
+    },
+  };
+});
+beforeEach(() => {
+  jest.spyOn(TextureLoader.prototype, 'load').mockImplementation((_url, onLoad) => {
+    const texture = new Texture();
+    onLoad?.(texture);
+    return texture;
+  });
+});
+
 function tapViewport(x: number, y: number) {
   const surface = screen.getByTestId('touch-look-surface');
   const touch = { identifier: 1, pageX: x + 4, pageY: y + 24, locationX: x, locationY: y };
