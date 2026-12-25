@@ -14,7 +14,7 @@ describe('publicThrottleOptions', () => {
       },
     } as unknown as ConfigService;
 
-    assert.deepEqual(publicThrottleOptions(config), [{ ttl: 60_000, limit: 23 }]);
+    assert.deepEqual(publicThrottleOptions(config).throttlers, [{ ttl: 60_000, limit: 23 }]);
     assert.deepEqual(requestedKeys, ['reports.publicRateLimit']);
   });
 });
