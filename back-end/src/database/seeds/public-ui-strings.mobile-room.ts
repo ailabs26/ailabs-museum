@@ -605,4 +605,52 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "展示物を置く別の平面を選択",
     },
   },
+  {
+    namespace: "ui.mobile.ar.story-progress",
+    context: "Vị trí điểm đang xem trong AR",
+    values: {
+      vi: "Điểm {current} / {total}",
+      en: "Point {current} / {total}",
+      fr: "Point {current} / {total}",
+      zh: "第 {current} / {total} 点",
+      ko: "지점 {current} / {total}",
+      ja: "ポイント {current} / {total}",
+    },
+  },
+  {
+    namespace: "ui.mobile.ar.story-close",
+    context: "Nút đóng thẻ thuyết minh trong AR",
+    values: {
+      vi: "Đóng",
+      en: "Close",
+      fr: "Fermer",
+      zh: "关闭",
+      ko: "닫기",
+      ja: "閉じる",
+    },
+  },
+  {
+    namespace: "ui.mobile.ar.story-close-label",
+    context: "Nút đóng thẻ thuyết minh trong AR, trình đọc màn hình đọc",
+    values: {
+      vi: "Đóng thẻ thuyết minh",
+      en: "Close the description card",
+      fr: "Fermer la fiche descriptive",
+      zh: "关闭讲解卡片",
+      ko: "설명 카드 닫기",
+      ja: "解説カードを閉じる",
+    },
+  },
+  {
+    namespace: "ui.mobile.ar.chip-label",
+    context: "Nút chọn điểm khám phá trong AR",
+    values: {
+      vi: "Điểm {number}: {label}",
+      en: "Point {number}: {label}",
+      fr: "Point {number} : {label}",
+      zh: "第 {number} 点：{label}",
+      ko: "지점 {number}: {label}",
+      ja: "ポイント{number}：{label}",
+    },
+  },
 ];
