@@ -22,9 +22,11 @@ const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
 export function useRoomModels(
   context: RoomModelContext,
   maxConcurrent: number,
+  selectedId: string | null,
 ): ReadonlyMap<string, RoomModelState> {
   const managerRef = useRef<RoomModelManager | null>(null);
   const maxConcurrentRef = useRef(maxConcurrent);
+  const selectedIdRef = useRef(selectedId);
   const [snapshot, setSnapshot] = useState<{
     context: RoomModelContext;
     states: ReadonlyMap<string, RoomModelState>;
@@ -36,7 +38,11 @@ export function useRoomModels(
       ...context.managerOptions,
     });
     managerRef.current = manager;
-    void manager.loadRoomDisplays(context.displays, (states) => setSnapshot({ context, states }));
+    void manager.loadRoomDisplays(
+      context.displays,
+      (states) => setSnapshot({ context, states }),
+      selectedIdRef.current,
+    );
     return () => {
       managerRef.current = null;
       manager.dispose();
@@ -48,6 +54,11 @@ export function useRoomModels(
     maxConcurrentRef.current = maxConcurrent;
     managerRef.current?.setMaxConcurrent(maxConcurrent);
   }, [maxConcurrent]);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+    if (selectedId) managerRef.current?.prioritize(selectedId);
+  }, [selectedId]);
 
   // A refetch can render a new revision before its model manager effect starts.
   return snapshot?.context === context ? snapshot.states : EMPTY_MODEL_STATES;

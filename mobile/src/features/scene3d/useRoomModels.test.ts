@@ -12,9 +12,15 @@ const display = (id: string, char: string): MuseumDisplay => {
 };
 const asset = (checksumSha256: string) => ({ checksumSha256, scenes: [] }) as unknown as LoadedGlbAsset;
 
-function setup(displays: MuseumDisplay[], loaderImpl: (options: LoadGlbOptions) => Promise<LoadedGlbAsset>) {
+function setup(
+  displays: MuseumDisplay[],
+  loaderImpl: (options: LoadGlbOptions) => Promise<LoadedGlbAsset>,
+  initial: { max?: number; selected?: string } = {},
+) {
   const context = { roomId: 'room', displays, managerOptions: { loaderImpl } };
-  return renderHook(({ max }: { max: number }) => useRoomModels(context, max), { initialProps: { max: 3 } });
+  return renderHook(({ max, selected }: { max: number; selected: string | null }) => useRoomModels(context, max, selected), {
+    initialProps: { max: 3, selected: null as string | null, ...initial },
+  });
 }
 
 it('đổi mức chất lượng trong phòng giữ nguyên mô hình đã tải, không tải lại', async () => {
@@ -23,7 +29,7 @@ it('đổi mức chất lượng trong phòng giữ nguyên mô hình đã tải
   await act(async () => {});
   expect(result.current.get('a')?.status).toBe('ready');
 
-  rerender({ max: 1 });
+  rerender({ max: 1, selected: null });
   expect(result.current.get('a')?.status).toBe('ready');
   await act(async () => {});
   expect(result.current.get('b')?.status).toBe('ready');
@@ -39,4 +45,23 @@ it('rời phòng thì hủy các lượt tải đang chạy', () => {
   expect(signals[0]?.aborted).toBe(false);
   unmount();
   expect(signals[0]?.aborted).toBe(true);
+});
+
+it('tải hiện vật đang chọn trước, rồi tới hiện vật khách vừa chọn', async () => {
+  const order: string[] = [];
+  const finish: (() => void)[] = [];
+  const { rerender } = setup(
+    ['a', 'b', 'c', 'd'].map((id) => display(id, id)),
+    ({ model }) => new Promise((resolve) => {
+      order.push(model.checksumSha256[0]!);
+      finish.push(() => resolve(asset(model.checksumSha256)));
+    }),
+    { max: 1, selected: 'c' },
+  );
+  expect(order).toEqual(['c']);
+  rerender({ max: 1, selected: 'd' });
+  await act(async () => finish[0]!());
+  expect(order).toEqual(['c', 'd']);
+  await act(async () => finish[1]!());
+  expect(order).toEqual(['c', 'd', 'a']);
 });

@@ -72,9 +72,16 @@ export class RoomModelManager {
     this.pump();
   }
 
+  /** Đưa hiện vật khách đang chọn lên đầu hàng chờ; mô hình đang tải dở vẫn tải tiếp. */
+  prioritize(exhibitId: string): void {
+    const index = this.queue.findIndex((group) => group.some(({ id }) => id === exhibitId));
+    if (index > 0) this.queue.unshift(...this.queue.splice(index, 1));
+  }
+
   async loadRoomDisplays(
     displays: readonly MuseumDisplay[],
     onUpdate?: (states: ReadonlyMap<string, RoomModelState>) => void,
+    firstExhibitId?: string | null,
   ): Promise<ReadonlyMap<string, RoomModelState>> {
     this.dispose();
     this.controller = new AbortController();
@@ -92,6 +99,7 @@ export class RoomModelManager {
     }
 
     this.queue = Array.from(groups.values());
+    if (firstExhibitId) this.prioritize(firstExhibitId);
     this.notify();
     if (this.queue.length === 0) return this.getStates();
     const idle = new Promise<void>((resolve) => this.onIdle.push(resolve));
