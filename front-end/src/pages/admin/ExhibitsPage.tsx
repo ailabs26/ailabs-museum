@@ -58,21 +58,16 @@ import { Link } from 'react-router-dom';
 import { ApiException } from '@/core/api/api-error';
 import type { Page } from '@/core/api/api-response';
 import { firstTabWithError, mapExhibitErrors } from '@/helpers/exhibitFormErrors';
-import { resolveBilingualText, toHotspotFormValues, toHotspotPayload, validateHotspots } from '@/helpers/exhibitHotspots';
-import type { HotspotFormValue } from '@/helpers/exhibitHotspots';
+import { resolveBilingualText } from '@/helpers/exhibitHotspots';
 import type { ExhibitFormTab } from '@/helpers/exhibitFormErrors';
-import { hasMediaRights } from '@/helpers/mediaLibrary';
 import { createDraftAutosaver, type AutosaveStatus, type DraftAutosaver } from '@/helpers/draftAutosave';
 import { PERMISSIONS } from '@/core/auth/permissions';
 import { useAuth } from '@/core/auth/use-auth';
 import type {
-  BilingualText,
   CreateExhibitInput,
   ExhibitDetail,
   ExhibitRow,
-  ExhibitStatus,
   RevisionMediaSlot,
-  RevisionState,
   UpdateExhibitInput,
 } from '@/services/exhibits.service';
 import { exhibitsService } from '@/services/exhibits.service';
@@ -92,171 +87,40 @@ import { confirmAction, notify } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { ExhibitTranslationsPanel } from '@/components/cms/ExhibitTranslationsPanel';
 import { ExhibitQrModal, type ExhibitQrTarget } from '@/components/cms/ExhibitQrModal';
-import { toExhibitTranslations, translatedField, type ExhibitTranslations } from '@/helpers/exhibitTranslations';
 import { MediaPreview } from '@/shared/components/media/MediaPreview';
 import { MediaSlotSelect } from '@/shared/components/media/MediaSlotSelect';
 import { GallerySlotPicker } from '@/components/cms/GallerySlotPicker';
-
-interface ExhibitFormValues {
-  roomId: string;
-  nameVi: string;
-  nameEn: string;
-  descriptionVi: string;
-  descriptionEn: string;
-  displayOrder: number;
-  positionX: number;
-  positionY: number;
-  positionZ: number;
-  rotationX: number;
-  rotationY: number;
-  rotationZ: number;
-  scaleX: number;
-  scaleY: number;
-  scaleZ: number;
-  placeholderShape: string;
-  placeholderColor: string;
-  modelId: string | null;
-  imageId: string | null;
-  audioViId: string | null;
-  audioEnId: string | null;
-  subtitleViId: string | null;
-  subtitleEnId: string | null;
-  altTextVi: string;
-  altTextEn: string;
-  transcriptVi: string;
-  transcriptEn: string;
-  translations: ExhibitTranslations;
-  hotspots: HotspotFormValue[];
-}
-
-type EditLoadState = 'ready' | 'loading' | 'error';
-
-function deletionBlock(exhibit: ExhibitRow, revisions: ExhibitDetail['revisions'] = []): string | null {
-  if (exhibit.publishedRevisionId || exhibit.visibility === 'visible' || exhibit.revisionState === 'approved' || revisions.some(r => r.state === 'approved')) {
-    return 'Hiện vật có lịch sử xuất bản hoặc phê duyệt nên không thể xóa. Có thể ẩn hiện vật đang công khai khỏi bảo tàng.';
-  }
-  return exhibit.revisionState === 'in_review' || revisions.some(r => r.state === 'in_review')
-    ? 'Hiện vật có phiên bản đang chờ kiểm duyệt, không thể xóa.' : null;
-}
-
-type MediaSlotField = 'modelId' | 'imageId' | 'audioViId' | 'audioEnId' | 'subtitleViId' | 'subtitleEnId';
-
-/** Thứ tự & nhãn slot trong panel xem trước (khớp 6 slot của revision). */
-const PREVIEW_SLOTS: { slot: RevisionMediaSlot; label: string }[] = [
-  { slot: 'model', label: 'Model 3D' },
-  { slot: 'image', label: 'Hình ảnh' },
-  { slot: 'audioVi', label: 'Audio thuyết minh (Tiếng Việt)' },
-  { slot: 'audioEn', label: 'Audio thuyết minh (English)' },
-  { slot: 'subtitleVi', label: 'Phụ đề (Tiếng Việt)' },
-  { slot: 'subtitleEn', label: 'Phụ đề (English)' },
-];
-
-/** Mọi ô trống → `null` (xóa trên server); ngược lại gửi bản đã trim, bỏ ngôn ngữ rỗng. */
-function toBilingual(vi: string, en: string, translated: BilingualText): BilingualText | null {
-  const value = { vi: vi.trim() || undefined, en: en.trim() || undefined, ...translated };
-  return Object.values(value).some(Boolean) ? value : null;
-}
-
-/** Payload lưu bản nháp từ giá trị form — dùng chung cho nút Lưu và autosave (VT-079). */
-function buildExhibitPayload(values: ExhibitFormValues): CreateExhibitInput {
-  return {
-    roomId: values.roomId,
-    name: {
-      vi: values.nameVi.trim(),
-      en: values.nameEn.trim() || undefined,
-      ...translatedField(values.translations, 'name'),
-    },
-    description: {
-      vi: values.descriptionVi.trim(),
-      en: values.descriptionEn.trim() || undefined,
-      ...translatedField(values.translations, 'description'),
-    },
-    displayOrder: values.displayOrder,
-    position: {
-      x: values.positionX,
-      y: values.positionY,
-      z: values.positionZ,
-    },
-    rotation: {
-      x: values.rotationX,
-      y: values.rotationY,
-      z: values.rotationZ,
-    },
-    scale: {
-      x: values.scaleX,
-      y: values.scaleY,
-      z: values.scaleZ,
-    },
-    placeholderShape: values.placeholderShape,
-    placeholderColor: values.placeholderColor,
-    // Slot: id = gắn/thay, null = tháo (file không bị xóa).
-    modelId: values.modelId,
-    imageId: values.imageId,
-    audioViId: values.audioViId,
-    audioEnId: values.audioEnId,
-    subtitleViId: values.subtitleViId,
-    subtitleEnId: values.subtitleEnId,
-    altText: toBilingual(values.altTextVi, values.altTextEn, translatedField(values.translations, 'altText')),
-    transcript: toBilingual(values.transcriptVi, values.transcriptEn, translatedField(values.translations, 'transcript')),
-    hotspots: toHotspotPayload(values.hotspots),
-  };
-}
-
-const STATUS_FILTER_OPTIONS = [
-  { value: 'all', label: 'Tất cả xuất bản' },
-  { value: 'draft', label: 'Bản nháp (draft)' },
-  { value: 'published', label: 'Đã xuất bản (published)' },
-];
-
-const SHAPE_OPTIONS = [
-  { value: 'box', label: 'Khối hộp chữ nhật (Box)' },
-  { value: 'sphere', label: 'Khối cầu (Sphere)' },
-  { value: 'cylinder', label: 'Khối trụ (Cylinder)' },
-  { value: 'cone', label: 'Khối nón (Cone)' },
-  { value: 'torus', label: 'Khối xuyến (Torus)' },
-];
-
-const REVISION_STATE_COLOR: Record<RevisionState, string> = {
-  draft: 'gray',
-  in_review: 'yellow',
-  approved: 'teal',
-  rejected: 'red',
-};
-
-const REVISION_STATE_LABEL: Record<RevisionState, string> = {
-  draft: 'Bản nháp',
-  in_review: 'Chờ duyệt',
-  approved: 'Đã duyệt',
-  rejected: 'Bị từ chối',
-};
-
-function getDisplayText(val: unknown, lang: 'vi' | 'en' = 'vi'): string {
-  if (!val) return '';
-  if (typeof val === 'string') return val;
-  if (typeof val === 'object' && val !== null) {
-    const obj = val as Record<string, string>;
-    return obj[lang] || obj.vi || obj.en || '';
-  }
-  return String(val);
-}
-
-/** Lấy đúng một ngôn ngữ (không lấy ngôn ngữ kia thay thế) — chuỗi thuần coi là tiếng Việt. */
-function getLocalizedText(val: unknown, lang: 'vi' | 'en'): string {
-  if (typeof val === 'string') return lang === 'vi' ? val : '';
-  if (val && typeof val === 'object') {
-    const text = (val as Record<string, unknown>)[lang];
-    return typeof text === 'string' ? text : '';
-  }
-  return '';
-}
+import {
+  buildExhibitPayload,
+  buildExhibitQrTarget,
+  buildExhibitsExportParams,
+  buildExhibitsListParams,
+  createInitialExhibitFormValues,
+  deletionBlock,
+  EXHIBITS_PAGE_SIZE,
+  formatRoomLabel,
+  getDisplayText,
+  getExhibitPublishBadge,
+  getPreviewSlotMeta,
+  PREVIEW_SLOTS,
+  REVISION_STATE_COLOR,
+  REVISION_STATE_LABEL,
+  SHAPE_OPTIONS,
+  sortExhibitHotspots,
+  STATUS_FILTER_OPTIONS,
+  toExhibitFormValues,
+  validateExhibitFormValues,
+  type EditLoadState,
+  type ExhibitFormValues,
+  type ExhibitViewMode,
+  type MediaSlotField,
+} from './exhibits/exhibitHelpers';
 
 /** Một slot media trong panel xem trước của drawer chi tiết. */
 function PreviewSlot({ detail, slot, label }: { detail: ExhibitDetail; slot: RevisionMediaSlot; label: string }) {
-  const media = detail.media?.[slot] ?? null;
-  if (!media) return null;
-  const subtitle =
-    slot === 'audioVi' ? detail.media?.subtitleVi : slot === 'audioEn' ? detail.media?.subtitleEn : null;
-  const altText = slot === 'image' ? getLocalizedText(detail.content.altText, 'vi') || media.altText : null;
+  const meta = getPreviewSlotMeta(detail, slot);
+  if (!meta) return null;
+  const { media, subtitle, altText, unavailable, hasRights } = meta;
   return (
     <Card withBorder p="xs" radius="xs">
       <Group justify="space-between" mb={6} wrap="nowrap">
@@ -265,11 +129,11 @@ function PreviewSlot({ detail, slot, label }: { detail: ExhibitDetail; slot: Rev
           <Text size="xs" c="dimmed" lineClamp={1}>{media.originalName ?? media.id}</Text>
         </Stack>
         <Group gap={4} wrap="nowrap">
-          {(media.isDeleted || media.processingState !== 'ready') && (
+          {unavailable && (
             <Badge size="xs" color="red" variant="light">Không khả dụng</Badge>
           )}
-          <Badge size="xs" variant="dot" color={hasMediaRights(media) ? 'teal' : 'orange'}>
-            {hasMediaRights(media) ? 'Đủ quyền sử dụng' : 'Thiếu quyền sử dụng'}
+          <Badge size="xs" variant="dot" color={hasRights ? 'teal' : 'orange'}>
+            {hasRights ? 'Đủ quyền sử dụng' : 'Thiếu quyền sử dụng'}
           </Badge>
         </Group>
       </Group>
@@ -294,7 +158,7 @@ export function ExhibitsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [roomFilter, setRoomFilter] = useState<string>('all');
-  const [view, setView] = useState<'table' | 'card'>('table');
+  const [view, setView] = useState<ExhibitViewMode>('table');
   // Mục Đã xóa (thùng rác): xem và khôi phục hiện vật đã xóa mềm.
   const [trash, setTrash] = useState(false);
 
@@ -332,13 +196,7 @@ export function ExhibitsPage() {
   });
 
   const openQr = (exhibit: ExhibitRow) => {
-    const roomStatus = roomsQuery.data?.items.find(room => room.id === exhibit.roomId)?.status;
-    setQrTarget({
-      id: exhibit.id,
-      name: getDisplayText(exhibit.content.name, 'vi'),
-      isPublic: exhibit.status === 'published' && exhibit.visibility === 'visible' && roomStatus === 'active',
-      roomStatus,
-    });
+    setQrTarget(buildExhibitQrTarget(exhibit, roomsQuery.data?.items));
   };
 
   const roomOptions = [
@@ -359,31 +217,22 @@ export function ExhibitsPage() {
     roomsQuery.data?.items.map((r) => [r.id, r.name]) ?? [],
   );
   // Danh sách phòng chỉ gồm phòng chưa xóa: hiện vật trong thùng rác có thể thuộc phòng đã xóa.
-  const roomLabel = (roomId: string) => roomMap.get(roomId) ?? (trash ? 'Phòng đã xóa' : roomId.slice(0, 8));
+  const roomLabel = (roomId: string) => formatRoomLabel(roomId, roomMap, trash);
 
-  const queryStatus =
-    statusFilter !== 'all' ? (statusFilter as ExhibitStatus) : undefined;
-  const queryRoomId = roomFilter !== 'all' ? roomFilter : undefined;
+  const listParams = buildExhibitsListParams({ page, search, statusFilter, roomFilter, trash });
+  const queryRoomId = listParams.roomId;
 
   // Danh sách hiện vật
   const exhibitsQuery = useQuery({
-    queryKey: ['admin-exhibits', page, search, queryStatus, queryRoomId, trash],
-    queryFn: () =>
-      exhibitsService.list({
-        page,
-        pageSize: 15,
-        q: search.trim() || undefined,
-        status: queryStatus,
-        roomId: queryRoomId,
-        deleted: trash || undefined,
-      }),
+    queryKey: ['admin-exhibits', page, search, listParams.status, queryRoomId, trash],
+    queryFn: () => exhibitsService.list(listParams),
     placeholderData: keepPreviousData,
   });
 
   // Task 38: xuất theo đúng bộ lọc đang xem (không phân trang, không gồm thùng rác).
   const exportMutation = useMutation({
     mutationFn: (format: 'csv' | 'json') =>
-      exhibitsService.exportFile({ format, q: search.trim() || undefined, status: queryStatus, roomId: queryRoomId }),
+      exhibitsService.exportFile(buildExhibitsExportParams({ format, search, statusFilter, roomFilter })),
     onSuccess: ({ blob, filename }) => saveBlob(blob, filename),
     onError: (error: Error) => notify.error(error.message),
   });
@@ -397,46 +246,8 @@ export function ExhibitsPage() {
 
   const form = useForm<ExhibitFormValues>({
     validateInputOnBlur: ['scaleX', 'scaleY', 'scaleZ'],
-    initialValues: {
-      roomId: '',
-      nameVi: '',
-      nameEn: '',
-      descriptionVi: '',
-      descriptionEn: '',
-      displayOrder: 1,
-      positionX: 0,
-      positionY: 0,
-      positionZ: 0,
-      rotationX: 0,
-      rotationY: 0,
-      rotationZ: 0,
-      scaleX: 1,
-      scaleY: 1,
-      scaleZ: 1,
-      placeholderShape: 'box',
-      placeholderColor: '#8b7355',
-      modelId: null,
-      imageId: null,
-      audioViId: null,
-      audioEnId: null,
-      subtitleViId: null,
-      subtitleEnId: null,
-      altTextVi: '',
-      altTextEn: '',
-      transcriptVi: '',
-      transcriptEn: '',
-      translations: toExhibitTranslations(),
-      hotspots: [],
-    },
-    validate: (values) => {
-      const errors: Record<string, string> = validateHotspots(values.hotspots);
-      if (values.roomId.trim().length === 0) errors.roomId = 'Vui lòng chọn phòng trưng bày';
-      if (values.nameVi.trim().length === 0) errors.nameVi = 'Tên tiếng Việt không được để trống';
-      if (values.scaleX <= 0) errors.scaleX = 'Scale X phải lớn hơn 0';
-      if (values.scaleY <= 0) errors.scaleY = 'Scale Y phải lớn hơn 0';
-      if (values.scaleZ <= 0) errors.scaleZ = 'Scale Z phải lớn hơn 0';
-      return errors;
-    },
+    initialValues: createInitialExhibitFormValues(),
+    validate: validateExhibitFormValues,
   });
 
   // Mở "Thêm hiện vật" trước khi danh sách phòng tải xong: chọn phòng đầu tiên khi có dữ liệu.
@@ -757,42 +568,7 @@ export function ExhibitsPage() {
   };
 
   function hydrateEditForm(detail: ExhibitDetail): ExhibitFormValues {
-    const content = detail.content;
-    const pos = content.position || { x: 0, y: 0, z: 0 };
-    const rot = content.rotation || { x: 0, y: 0, z: 0 };
-    const scale = content.scale || { x: 1, y: 1, z: 1 };
-
-    const values: ExhibitFormValues = {
-      roomId: detail.roomId,
-      nameVi: getLocalizedText(content.name, 'vi'),
-      nameEn: getLocalizedText(content.name, 'en'),
-      descriptionVi: getLocalizedText(content.description, 'vi'),
-      descriptionEn: getLocalizedText(content.description, 'en'),
-      displayOrder: detail.displayOrder ?? 1,
-      positionX: pos.x,
-      positionY: pos.y,
-      positionZ: pos.z,
-      rotationX: rot.x,
-      rotationY: rot.y,
-      rotationZ: rot.z,
-      scaleX: scale.x,
-      scaleY: scale.y,
-      scaleZ: scale.z,
-      placeholderShape: content.placeholderShape || 'box',
-      placeholderColor: content.placeholderColor || '#8b7355',
-      modelId: content.modelId ?? null,
-      imageId: content.imageId ?? null,
-      audioViId: content.audioViId ?? content.audioId ?? null,
-      audioEnId: content.audioEnId ?? null,
-      subtitleViId: content.subtitleViId ?? null,
-      subtitleEnId: content.subtitleEnId ?? null,
-      altTextVi: getLocalizedText(content.altText, 'vi'),
-      altTextEn: getLocalizedText(content.altText, 'en'),
-      transcriptVi: getLocalizedText(content.transcript, 'vi'),
-      transcriptEn: getLocalizedText(content.transcript, 'en'),
-      translations: toExhibitTranslations(content),
-      hotspots: toHotspotFormValues(detail.hotspots),
-    };
+    const values = toExhibitFormValues(detail);
     form.setValues(values);
     form.clearErrors();
     return values;
@@ -883,19 +659,14 @@ export function ExhibitsPage() {
     {
       key: 'status',
       header: 'Xuất bản',
-      render: (r) => (
-        <Badge
-          color={r.status === 'published' ? 'teal' : 'gray'}
-          variant={r.status === 'published' ? 'filled' : 'light'}
-          size="sm"
-        >
-          {r.status === 'published'
-            ? 'Đã xuất bản'
-            : r.visibility === 'hidden' && r.publishedRevisionId
-              ? 'Đã xuất bản · Đang ẩn'
-              : 'Bản nháp'}
-        </Badge>
-      ),
+      render: (r) => {
+        const badge = getExhibitPublishBadge(r);
+        return (
+          <Badge color={badge.color} variant={badge.variant} size="sm">
+            {badge.label}
+          </Badge>
+        );
+      },
     },
     {
       key: 'revisionState',
@@ -1168,7 +939,7 @@ export function ExhibitsPage() {
             } : undefined}
             total={exhibitsQuery.data?.total ?? 0}
             page={page}
-            pageSize={15}
+            pageSize={EXHIBITS_PAGE_SIZE}
             onPageChange={setPage}
             loading={exhibitsQuery.isLoading}
             emptyText={trash ? 'Không có hiện vật đã xóa phù hợp với bộ lọc.' : 'Không tìm thấy hiện vật nào phù hợp với bộ lọc.'}
@@ -1200,9 +971,14 @@ export function ExhibitsPage() {
                   </Group>
                   <Group gap={6} mb="xs">
                     <Badge variant="light" color="blue" size="xs">{roomLabel(r.roomId)}</Badge>
-                    <Badge color={r.status === 'published' ? 'teal' : 'gray'} variant={r.status === 'published' ? 'filled' : 'light'} size="xs">
-                      {r.status === 'published' ? 'Đã xuất bản' : r.visibility === 'hidden' && r.publishedRevisionId ? 'Đã XB · Ẩn' : 'Bản nháp'}
-                    </Badge>
+                    {(() => {
+                      const badge = getExhibitPublishBadge(r, true);
+                      return (
+                        <Badge color={badge.color} variant={badge.variant} size="xs">
+                          {badge.label}
+                        </Badge>
+                      );
+                    })()}
                     <Badge variant="subtle" color="indigo" size="xs">{r.hotspotsCount} hotspot</Badge>
                     <Badge size="xs" variant="outline" color="dark">#{r.displayOrder}</Badge>
                   </Group>
@@ -1246,9 +1022,9 @@ export function ExhibitsPage() {
               {trash ? 'Không có hiện vật đã xóa phù hợp với bộ lọc.' : 'Không tìm thấy hiện vật nào phù hợp với bộ lọc.'}
             </Text>
           )}
-          {exhibitsQuery.data && exhibitsQuery.data.total > 15 && (
+          {exhibitsQuery.data && exhibitsQuery.data.total > EXHIBITS_PAGE_SIZE && (
             <Group justify="center" mt="md">
-              <Pagination value={page} total={Math.ceil(exhibitsQuery.data.total / 15)} onChange={setPage} />
+              <Pagination value={page} total={Math.ceil(exhibitsQuery.data.total / EXHIBITS_PAGE_SIZE)} onChange={setPage} />
             </Group>
           )}
         </>
@@ -1826,7 +1602,7 @@ export function ExhibitsPage() {
                   </Text>
                 ) : (
                   <Stack gap="xs">
-                    {[...detailQuery.data.hotspots].sort((a, b) => a.displayOrder - b.displayOrder).map((hs, index) => (
+                    {sortExhibitHotspots(detailQuery.data.hotspots).map((hs, index) => (
                       <Card key={hs.id} withBorder p="xs" radius="xs">
                         <Group justify="space-between" mb={2}>
                           <Text size="xs" fw={600}>
