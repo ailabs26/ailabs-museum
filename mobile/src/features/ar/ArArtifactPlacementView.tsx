@@ -314,7 +314,7 @@ export function ArArtifactPlacementView({
       <View style={styles.controlsGrid}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Thu nhỏ hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.shrink', 'Thu nhỏ hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_SCALE', delta: -0.15 })}
           style={[
@@ -330,7 +330,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Phóng to hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.enlarge', 'Phóng to hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_SCALE', delta: 0.15 })}
           style={[
@@ -346,7 +346,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xoay trái hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.rotate-left', 'Xoay trái hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_ROTATE', deltaDeg: -30 })}
           style={[
@@ -362,7 +362,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xoay phải hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.rotate-right', 'Xoay phải hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_ROTATE', deltaDeg: 30 })}
           style={[
@@ -378,7 +378,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Đặt lại kích thước và góc xoay AR"
+          accessibilityLabel={t('ui.mobile.ar.reset-label', 'Đặt lại kích thước và góc xoay AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'RESET_TRANSFORM' })}
           style={[
@@ -391,12 +391,12 @@ export function ArArtifactPlacementView({
           ]}
         >
           <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Đặt lại
+            {t('ui.mobile.ar.reset', 'Đặt lại')}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Chọn mặt phẳng đặt lại hiện vật"
+          accessibilityLabel={t('ui.mobile.ar.move-label', 'Chọn mặt phẳng đặt lại hiện vật')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'REPOSITION' })}
           style={[
@@ -409,7 +409,7 @@ export function ArArtifactPlacementView({
           ]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Đổi chỗ
+            {t('ui.mobile.ar.move', 'Đổi chỗ')}
           </Text>
         </Pressable>
       </View>
