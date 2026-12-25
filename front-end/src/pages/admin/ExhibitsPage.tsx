@@ -3,38 +3,24 @@ import {
   ActionIcon,
   Badge,
   Box,
-  Button,
   Card,
   Checkbox,
-  Center,
   Code,
-  Grid,
   Group,
-  Menu,
   Pagination,
-  SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Tooltip,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import {
-  IconDownload,
-  IconFileImport,
   IconEdit,
   IconEye,
   IconQrcode,
   IconEyeOff,
-  IconLayoutGrid,
-  IconListNumbers,
-  IconPlus,
-  IconSearch,
   IconSend,
-  IconTable,
   IconTrash,
 } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,20 +38,17 @@ import type {
   UpdateExhibitInput,
 } from '@/services/exhibits.service';
 import { exhibitsService } from '@/services/exhibits.service';
-import { TourOrderModal } from '@/components/cms/TourOrderModal';
-import { ExhibitImportModal } from '@/components/cms/ExhibitImportModal';
 import { saveBlob } from '@/helpers/saveBlob';
 import { roomsService } from '@/services/rooms.service';
 import { moderationService } from '@/services/moderation.service';
 import {
-  BulkActionBar, BulkDeleteFailures, Column, DataTable, RestoreRowButton, TrashToggle,
+  BulkActionBar, BulkDeleteFailures, Column, DataTable, RestoreRowButton,
 } from '@/shared/components/data';
 import { formatDeletedAt } from '@/helpers/bulkDelete';
 import { useBulkDelete, useBulkRestore } from '@/shared/hooks/useBulkDelete';
 import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { confirmAction, notify } from '@/shared/components/feedback';
-import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { ExhibitQrModal, type ExhibitQrTarget } from '@/components/cms/ExhibitQrModal';
+import type { ExhibitQrTarget } from '@/components/cms/ExhibitQrModal';
 import {
   buildExhibitPayload,
   buildExhibitQrTarget,
@@ -79,7 +62,6 @@ import {
   getExhibitPublishBadge,
   REVISION_STATE_COLOR,
   REVISION_STATE_LABEL,
-  STATUS_FILTER_OPTIONS,
   toExhibitFormValues,
   validateExhibitFormValues,
   type EditLoadState,
@@ -88,6 +70,7 @@ import {
 } from './exhibits/exhibitHelpers';
 import { ExhibitDetailDrawer } from './exhibits/ExhibitDetailDrawer';
 import { ExhibitFormDrawer } from './exhibits/ExhibitFormDrawer';
+import { buildExhibitRoomSelectOptions, ExhibitToolbar } from './exhibits/ExhibitToolbar';
 
 export function ExhibitsPage() {
   const { hasPermission } = useAuth();
@@ -116,8 +99,6 @@ export function ExhibitsPage() {
 
   useEffect(() => () => { editSessionRef.current++; actionRequestRef.current++; autosaveRef.current?.dispose(); }, []);
 
-  const [tourOrderOpened, tourOrder] = useDisclosure(false);
-  const [importOpened, importModal] = useDisclosure(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [qrTarget, setQrTarget] = useState<ExhibitQrTarget | null>(null);
   const [detailOpened, detailDrawer] = useDisclosure(false);
@@ -139,19 +120,9 @@ export function ExhibitsPage() {
     setQrTarget(buildExhibitQrTarget(exhibit, roomsQuery.data?.items));
   };
 
-  const roomOptions = [
-    { value: 'all', label: 'Tất cả phòng trưng bày' },
-    ...(roomsQuery.data?.items.map((r) => ({
-      value: r.id,
-      label: `${r.name} (${r.slug})`,
-    })) ?? []),
-  ];
-
-  const formRoomOptions =
-    roomsQuery.data?.items.map((r) => ({
-      value: r.id,
-      label: `${r.name} (${r.slug})`,
-    })) ?? [];
+  const { filterOptions: roomOptions, formOptions: formRoomOptions } = buildExhibitRoomSelectOptions(
+    roomsQuery.data?.items,
+  );
 
   const roomMap = new Map<string, string>(
     roomsQuery.data?.items.map((r) => [r.id, r.name]) ?? [],
@@ -753,100 +724,30 @@ export function ExhibitsPage() {
 
   return (
     <>
-      <PageHeader
+      <ExhibitToolbar
         titleRef={titleRef}
-        title="Hiện vật"
-        description="Quản lý hiện vật 3D, tọa độ không gian, phiên bản nội dung song ngữ và điểm tương tác"
-        actions={
-          <Group gap="xs">
-            {canUpdate && (
-              <Button variant="default" leftSection={<IconListNumbers size={16} />} onClick={tourOrder.open}>
-                Thứ tự tour
-              </Button>
-            )}
-            {!trash && (
-              <Menu position="bottom-end" withinPortal>
-                <Menu.Target>
-                  <Button variant="default" leftSection={<IconDownload size={16} />} loading={exportMutation.isPending}>
-                    Xuất
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Label>Theo bộ lọc đang xem</Menu.Label>
-                  <Menu.Item onClick={() => exportMutation.mutate('csv')}>CSV (mở bằng Excel)</Menu.Item>
-                  <Menu.Item onClick={() => exportMutation.mutate('json')}>JSON</Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            )}
-            {canCreate && !trash && (
-              <Button variant="default" leftSection={<IconFileImport size={16} />} onClick={importModal.open}>
-                Nhập
-              </Button>
-            )}
-            {canCreate && !trash && (
-              <Button leftSection={<IconPlus size={16} />} onClick={openCreate}>
-                Thêm hiện vật
-              </Button>
-            )}
-          </Group>
-        }
+        canCreate={canCreate}
+        canUpdate={canUpdate}
+        canDelete={canDelete}
+        trash={trash}
+        onTrashChange={(value) => { setTrash(value); setPage(1); }}
+        exporting={exportMutation.isPending}
+        onExport={(format) => exportMutation.mutate(format)}
+        onCreate={openCreate}
+        qrTarget={qrTarget}
+        onCloseQr={() => setQrTarget(null)}
+        formRoomOptions={formRoomOptions}
+        initialTourRoomId={queryRoomId}
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        roomFilter={roomFilter}
+        onRoomFilterChange={(value) => { setRoomFilter(value); setPage(1); }}
+        roomOptions={roomOptions}
+        statusFilter={statusFilter}
+        onStatusFilterChange={(value) => { setStatusFilter(value); setPage(1); }}
+        view={view}
+        onViewChange={setView}
       />
-
-      <ExhibitQrModal target={qrTarget} onClose={() => setQrTarget(null)} />
-
-      <ExhibitImportModal opened={importOpened} onClose={importModal.close} />
-
-      <TourOrderModal
-        opened={tourOrderOpened}
-        onClose={tourOrder.close}
-        rooms={formRoomOptions}
-        initialRoomId={queryRoomId}
-      />
-
-      <Card withBorder p="md" mb="md" radius="sm">
-        <Grid gutter="md" align="flex-end">
-          <Grid.Col span={{ base: 12, sm: 5 }}>
-            <TextInput
-              leftSection={<IconSearch size={16} />}
-              placeholder="Tìm kiếm hiện vật theo tên tiếng Việt / Anh..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.currentTarget.value);
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 4 }}>
-            <Select
-              data={roomOptions}
-              value={roomFilter}
-              onChange={(val) => {
-                setRoomFilter(val || 'all');
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 3 }}>
-            <Select
-              data={STATUS_FILTER_OPTIONS}
-              value={statusFilter}
-              onChange={(val) => {
-                setStatusFilter(val || 'all');
-                setPage(1);
-              }}
-            />
-          </Grid.Col>
-        </Grid>
-      </Card>
-
-      <Group justify={canDelete ? 'space-between' : 'flex-end'} mb="sm">
-        {canDelete && <TrashToggle trash={trash} onChange={(value) => { setTrash(value); setPage(1); }} />}
-        <SegmentedControl size="xs" value={view} onChange={(v) => setView(v as 'table' | 'card')}
-          data={[
-            { value: 'table', label: <Center style={{ gap: 6 }}><IconTable size={14} /> Bảng</Center> },
-            { value: 'card', label: <Center style={{ gap: 6 }}><IconLayoutGrid size={14} /> Thẻ</Center> },
-          ]} />
-      </Group>
 
       {canDelete && (
         <>
