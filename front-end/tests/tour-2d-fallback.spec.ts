@@ -83,7 +83,7 @@ test('[F03] leaving fullscreen after a 3D failure is not mistaken for the visito
   await page.route('**/*MuseumScene*', (route) => route.abort());
   const item = roomA.exhibits[1];
   await page.goto(`/tour?room=sculpture&exhibit=${item.id}`);
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
   await expect(page.getByRole('link', { name: 'Tiếp tục đọc trong giao diện 2D', exact: true }))

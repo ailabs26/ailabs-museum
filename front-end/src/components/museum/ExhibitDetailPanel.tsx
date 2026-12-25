@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Badge, Button, Stack, Text, Title } from '@mantine/core';
-import { IconCube, IconX } from '@tabler/icons-react';
+import { IconCube, IconRotate360, IconX } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
@@ -10,12 +10,13 @@ import { availableAudioLocales, selectAudioTrack, type AudioTrackLocale } from '
 import { LOCALES } from '@/services/translations.service';
 import { MediaCreditList } from './MediaCreditList';
 import { HotspotStory } from './HotspotStory';
+import { ObjectViewer } from './ObjectViewer';
 import type { resolveHotspotStory, SelectHotspot } from '@/helpers/hotspotStory';
 import classes from './ExhibitDetailPanel.module.css';
 import { usePublicT } from '@/core/i18n/public-locale';
 
 /** Nonmodal so the scene and room selector stay usable. CMS preview omits the 2D link (drafts have no public page). */
-export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, onReport, onOpen3d, story, onSelectHotspot, onCloseStory }: {
+export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, onReport, onOpen3d, objects, onSelectObject, story, onSelectHotspot, onCloseStory }: {
   display: MuseumDisplay;
   onClose: () => void;
   detail2dHref?: string;
@@ -23,6 +24,9 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
   onReport?: () => void;
   /** Có thì hiện nút vào phòng 3D ngay trong khung chi tiết. */
   onOpen3d?: () => void;
+  /** Có thì hiện nút xem riêng mô hình; danh sách dùng để chuyển hiện vật ngay trong đó. */
+  objects?: readonly MuseumDisplay[];
+  onSelectObject?: (id: string) => void;
   story?: ReturnType<typeof resolveHotspotStory>;
   onSelectHotspot?: SelectHotspot;
   onCloseStory?: () => void;
@@ -31,6 +35,15 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
   const titleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const hasStory = !!story;
+  const [isObjectOpen, setIsObjectOpen] = useState(false);
+  const viewObjectRef = useRef<HTMLButtonElement>(null);
+  const canViewObject = !!display.model && !!objects && !!onSelectObject;
+  const isViewingObject = canViewObject && isObjectOpen;
+  const wasViewingObjectRef = useRef(false);
+  useEffect(() => {
+    if (wasViewingObjectRef.current && !isViewingObject) viewObjectRef.current?.focus({ preventScroll: true });
+    wasViewingObjectRef.current = isViewingObject;
+  }, [isViewingObject]);
   const [imageRatio, setImageRatio] = useState(4 / 3);
   const displayLocale = display.displayLocale ?? display.audioLocale ?? 'vi';
   const audioScopeKey = `${display.roomId ?? ''}:${display.id}:${displayLocale}`;
@@ -56,7 +69,9 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
   useEffect(() => { if (hasStory && panelRef.current) panelRef.current.scrollTop = 0; }, [hasStory]);
   return (
     <aside ref={panelRef} aria-label={t('ui.panel.aria', 'Chi tiết hiện vật')} className={classes.panel}>
-      <Stack gap="lg">
+      {isViewingObject && <ObjectViewer display={display} objects={objects} onSelect={onSelectObject} onBack={() => setIsObjectOpen(false)} />}
+      {/* Ẩn chứ không gỡ phần thông tin: thuyết minh đang phát vẫn nghe tiếp khi xem riêng hiện vật. */}
+      <Stack gap="lg" className={isViewingObject ? classes.behindObject : undefined}>
         <div className={classes.header}>
           <Badge color="teal.9" variant="light">{t('ui.panel.viewing', 'Đang xem')}</Badge>
           <Button variant="subtle" color="dark" onClick={onClose} aria-label={t('ui.panel.close-aria', 'Đóng chi tiết hiện vật')}>
@@ -68,6 +83,7 @@ export function ExhibitDetailPanel({ display, onClose, detail2dHref, onRead2d, o
           onSelect={id => onSelectHotspot(display.id, id)} onClose={onCloseStory} />}
         <div className={classes.actions}>
           {onOpen3d && <Button className={classes.open3d} leftSection={<IconCube size={20} stroke={1.5} aria-hidden="true" />} onClick={onOpen3d}>{t('ui.tour.open', 'Mở phòng 3D')}</Button>}
+          {canViewObject && <Button ref={viewObjectRef} className={classes.viewObject} leftSection={<IconRotate360 size={20} stroke={1.5} aria-hidden="true" />} onClick={() => setIsObjectOpen(true)}>{t('ui.object.view', 'Xem riêng hiện vật')}</Button>}
           {detail2dHref && <Link to={detail2dHref} onClick={onRead2d}>{t('ui.panel.read-2d', 'Đọc chi tiết 2D')}</Link>}
         </div>
         {onReport && <Button variant="default" className={classes.report} onClick={onReport}>{t('ui.common.report-content', 'Báo nội dung')}</Button>}

@@ -1,4 +1,4 @@
-import { sceneReady } from './fixtures/museumUi';
+import { openMuseumScene, sceneReady, zoomedDetail } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA } from './fixtures/museumContent';
@@ -13,7 +13,7 @@ test('the public 3D navigation carries the current step and pauses a 2D tour', a
   await page.getByRole('link', { name: 'Tham quan 3D', exact: true }).click();
 
   await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${first.id}`);
-  await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
+  await expect(zoomedDetail(page).getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true })).toHaveCount(0);
 });
 
@@ -28,7 +28,7 @@ test('the collection 3D link transfers a running tour at its current CMS step', 
   await expect(transfer).toHaveAttribute('href', `/tour?room=sculpture&exhibit=${roomA.exhibits[1].id}`);
   await transfer.click();
   await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${roomA.exhibits[1].id}`);
-  await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
+  await expect(zoomedDetail(page).getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true })).toHaveCount(0);
 });
 
@@ -40,7 +40,7 @@ test('a blocked 3D step transfers to its matching paused 2D detail', async ({ pa
   await page.goto(`/collection/sculpture/exhibits/${exhibits[0].id}`);
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
@@ -63,7 +63,7 @@ test('a moving 3D camera is cancelled before transferring to 2D', async ({ page 
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
   await page.getByRole('button', { name: 'Hiện vật tiếp theo', exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
@@ -82,7 +82,7 @@ test('repeated WebGL loss falls back to the current paused tour step in 2D', asy
   await page.goto(`/collection/sculpture/exhibits/${first.id}`);
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
 
   for (let loss = 0; loss < 2; loss++) {
@@ -114,7 +114,7 @@ test('a hidden tab pauses the current dwell without advancing the tour', async (
   await page.goto(`/collection/sculpture/exhibits/${first.id}`);
   await page.getByRole('button', { name: 'Bắt đầu từ hiện vật này', exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
 
   const controls = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
@@ -140,10 +140,10 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
 
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
   await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${first.id}`);
-  await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
+  await expect(zoomedDetail(page).getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   const controls3d = page.getByRole('region', { name: 'Tham quan có hướng dẫn', exact: true });
   async function resumeIn3d() {
     await expect(controls3d).toHaveAttribute('data-status', 'paused');
@@ -175,7 +175,7 @@ test('keeps one paused tour and its remaining 3D dwell across 2D ↔ 3D routes',
   await expect(controls2d).toContainText('1/5');
 
   await page.getByRole('button', { name: 'Tiếp tục trong 3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
   await resumeIn3d();
   await page.clock.fastForward(9_000);
   await expect(controls3d).toHaveAttribute('data-exhibit', first.id);

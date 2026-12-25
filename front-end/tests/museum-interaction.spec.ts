@@ -1,4 +1,4 @@
-import { chooseTourRoom, museumExhibitButton, refreshMuseum, sceneReady, selectMuseumExhibit, zoomedDetail } from './fixtures/museumUi';
+import { chooseTourRoom, closeZoomedDetail, museumExhibitButton, sceneReady, selectMuseumExhibit, zoomedDetail } from './fixtures/museumUi';
 import { expect, test } from '@playwright/test';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
@@ -64,16 +64,16 @@ test('detail zooms from its card with published text and Escape restores its tri
 });
 
 test('room changes and failed refresh remove selected details', async ({ page }) => {
-  // Vào bằng đường dẫn: chi tiết nằm ngay trong trang (không khóa trang như khung phóng to), nên vẫn đổi phòng
-  // và làm mới được trong lúc đang xem.
   await page.goto(`/tour?room=sculpture&exhibit=${roomA.exhibits[0].id}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
+  await closeZoomedDetail(page);
   await chooseTourRoom(page, 'ceramics');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
   await page.goto(`/tour?room=ceramics&exhibit=${roomB.exhibits[0].id}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toContainText('Bình gốm');
   await page.route('**/api/rooms/ceramics', (route) => fulfillMuseum(route, { success: false, data: null, message: 'Unavailable' }, 503));
-  await refreshMuseum(page);
+  // Khung nổi che trang: gọi thẳng nút phía sau, như khi dữ liệu tự tải lại lúc đang xem.
+  await page.locator('#public-content').getByRole('button', { name: 'Làm mới', exact: true }).dispatchEvent('click');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
 });
