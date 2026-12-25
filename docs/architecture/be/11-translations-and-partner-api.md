@@ -22,10 +22,10 @@ Quản lý toàn bộ chuỗi giao diện đa ngôn ngữ cho trang khách và C
 
 ## 2. Module API Key & Cổng Đối tác (`PartnerApiKeysModule`)
 
-Cho phép đối tác tích hợp đọc dữ liệu bảo tàng đã xuất bản qua một cổng riêng `/api/partner/v1/*` mà không dùng JWT admin.
+Cho phép đối tác tích hợp đọc dữ liệu bảo tàng đã xuất bản qua một cổng riêng `/api/partner/v1/*` mà không dùng JWT admin. Tài liệu gửi đối tác: [hướng dẫn tích hợp](../../guides/partner-api-guide.md).
 
 ### Entity `PartnerApiKey` (`partner_api_keys`)
-- Lưu `partner_name`, `description`, `scopes` (JSONB mảng string), `status` (`active` / `revoked`), `key_prefix` (hiển thị định danh), **`key_hash`** (`char(64)` SHA-256 unique — không bao giờ lưu plaintext key), `last4` / `env`, `expires_at`, `last_used_at`, `revoked_at`, `rate_limit_per_minute` (mặc định `60`), `is_deleted`, `deleted_at`.
+- Lưu `partner_name`, `label`, `scopes` (JSONB mảng string), `status` (`active` / `revoked`), `key_prefix` (hiển thị định danh), **`key_hash`** (`char(64)` SHA-256 unique — không bao giờ lưu plaintext key), `last4` / `env`, `expires_at`, `last_used_at`, `revoked_at`, `rate_limit_per_minute` (mặc định `60`), `is_deleted`, `deleted_at`.
 
 ### Phạm vi quyền (`constants/scopes.ts`)
 6 scope hợp lệ: `public:read`, `exhibits:read`, `rooms:read`, `media:read`, `tour:embed`, `analytics:read`.
@@ -39,7 +39,7 @@ Cho phép đối tác tích hợp đọc dữ liệu bảo tàng đã xuất b�
 | `PartnerApiKeysController` | `POST /api/partner-api-keys/:id/revoke` | `apikey:manage`, `@Audit('apikey.revoke')` | Thu hồi ngay lập tức API key |
 | `PartnerApiKeysController` | `DELETE /api/partner-api-keys/:id` | `apikey:manage`, `@Audit('apikey.delete')` | Xóa mềm API key |
 | `PartnerApiController` | `GET /api/partner/v1/rooms` | `@Public()`, `PartnerApiKeyGuard` (`rooms:read`) | Danh sách phòng công khai |
-| `PartnerApiController` | `GET /api/partner/v1/rooms/:slug` | `@Public()`, `PartnerApiKeyGuard` (`rooms:read`) | Chi tiết phòng & hiện vật đã xuất bản |
+| `PartnerApiController` | `GET /api/partner/v1/rooms/:slug` | `@Public()`, `PartnerApiKeyGuard` (`exhibits:read`) | Chi tiết phòng & hiện vật đã xuất bản |
 | `PartnerApiController` | `GET /api/partner/v1/rooms/:slug/tour` | `@Public()`, `PartnerApiKeyGuard` (`tour:embed`) | Danh sách điểm dừng tour theo `displayOrder` |
 | `PartnerApiController` | `GET /api/partner/v1/rooms/:slug/exhibits/:exhibitId/model` | `@Public()`, `PartnerApiKeyGuard` (`media:read`) | Stream GLB `model/gltf-binary` với `AbortController` hủy đọc Storage khi đối tác ngắt kết nối |
 
