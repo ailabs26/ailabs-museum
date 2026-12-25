@@ -4,7 +4,7 @@ Mỗi môi trường dùng DB, bucket, khóa, thư mục và tên miền riêng.
 
 ## Cấp phát
 
-1. Đặt DNS A và chỉ đặt AAAA khi IPv6 hoạt động. Mở TCP 80/443 cho Caddy. Không công khai 8080, 3001 hoặc DB. Dùng Supabase session pooler, bucket private giới hạn tối thiểu 10 MB, cho phép upload application/octet-stream. Chặn anon truy cập trực tiếp. DB phải đã có schema do chủ DB cấp, bảng public.migrations và tài khoản CMS thật. Không chạy seed demo trên máy thật.
+1. Đặt DNS A và chỉ đặt AAAA khi IPv6 hoạt động. Mở TCP 80/443 cho Caddy. Không công khai 8080, 3001 hoặc DB. Dùng Supabase session pooler, bucket private giới hạn tối thiểu 10 MB, cho phép upload application/octet-stream. Chặn anon truy cập trực tiếp. DB phải có schema, bảng public.migrations và tài khoản CMS thật trước lần deploy đầu; nếu DB còn trống thì làm xong mục này rồi theo [khởi tạo production lần đầu](first-time-setup.md). Không chạy seed demo trên máy thật.
 2. Từ bản checkout đã review, cấp thư mục cho tài khoản deploy. Sao chép đúng phiên bản file vận hành trên máy trước khi bật workflow. Sao lưu phiên bản file cũ trước khi thay. SSH chỉ chuyển SHA và digest.
 
 ```bash
