@@ -53,3 +53,24 @@ it('refuses a note beyond the limit but still edits existing ones', async () => 
   await act(async () => { expect(saveNote(ref(0), 'sửa')).toBe(true); });
   expect(notesStore.get()).toHaveLength(NOTE_LIMIT);
 });
+
+it('offers a retry when the stored notes cannot be read, then shows the old note', async () => {
+  await act(async () => { saveNote(ref(1), 'Men lam'); });
+  act(() => notesStore.resetForTests());
+  jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('bận'));
+  render(<NoteEditor exhibit={ref(1)} />);
+  const retry = await screen.findByTestId('note-load-retry');
+  expect(screen.queryByTestId('note-input')).toBeNull();
+  await act(async () => { fireEvent.press(retry); });
+  expect(screen.getByTestId('note-input')).toHaveProp('value', 'Men lam');
+});
+
+it('follows the store when the note changes elsewhere, but never over unsaved typing', async () => {
+  await act(async () => { saveNote(ref(1), 'A'); });
+  render(<NoteEditor exhibit={ref(1)} />);
+  await act(async () => { saveNote(ref(1), 'B'); });
+  expect(screen.getByTestId('note-input')).toHaveProp('value', 'B');
+  fireEvent.changeText(screen.getByTestId('note-input'), 'đang gõ');
+  await act(async () => { saveNote(ref(1), 'C'); });
+  expect(screen.getByTestId('note-input')).toHaveProp('value', 'đang gõ');
+});

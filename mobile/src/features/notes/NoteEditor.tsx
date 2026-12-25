@@ -20,9 +20,19 @@ export function confirmDeleteNote(t: Translator, name: string, onDelete: () => v
 
 /** Ghi chú riêng cho một hiện vật, tự lưu khi ngừng gõ. */
 export function NoteEditor({ exhibit }: { exhibit: Pick<ExhibitRef, 'exhibitId' | 'roomSlug' | 'name'> }) {
+  const t = useT();
+  const theme = useCatalogueTheme();
   const { value: notes, status, ready } = notesStore.useStore();
   // Chờ đọc xong để không ghi đè ghi chú cũ bằng ô trống.
-  if (!ready) return null;
+  if (!ready) {
+    return status === 'error' ? (
+      <View style={styles.section}>
+        <Text accessibilityRole="alert" style={[theme.type.body, { color: theme.error }]}>{t('ui.exhibit.load-error', 'Không tải được nội dung')}</Text>
+        <EditorialButton testID="note-load-retry" size="compact" variant="outline" iconLeft="refresh"
+          label={t('ui.common.retry', 'Thử lại')} onPress={() => void notesStore.retry()} />
+      </View>
+    ) : null;
+  }
   return <Editor key={exhibit.exhibitId} exhibit={exhibit} status={status}
     initial={notes.find((note) => note.exhibitId === exhibit.exhibitId)?.text ?? ''} />;
 }
@@ -50,6 +60,11 @@ function Editor({ exhibit, initial, status }: {
     clearTimeout(timer.current);
     if (pending.current !== null) saveNote(target.current, pending.current);
   }, []);
+
+  // Ghi chú có thể vừa được sửa ở màn khác đang mở chồng; chữ đang gõ dở thì được giữ.
+  useEffect(() => {
+    if (pending.current === null) setText(initial);
+  }, [initial]);
 
   const change = (next: string) => {
     setText(next);
