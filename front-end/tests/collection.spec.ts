@@ -147,13 +147,14 @@ test('search filters names and descriptions locally, reports counts, clears and 
   await expect(cards).toHaveCount(5);
   await expect(page.getByText('5 hiện vật đã xuất bản')).toBeVisible();
   await input.fill('tượng');
+  await expect(cards).toHaveCount(1);
+  expect(requests).toEqual(initialRequests);
   await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(input).toHaveValue('');
   await expect(page.getByRole('heading', { name: roomB.exhibits[0].name, exact: true })).toBeVisible();
   await expect(page.getByText('1 hiện vật đã xuất bản')).toBeVisible();
-  expect(requests.filter((path) => path === '/api/rooms/sculpture').length).toBe(1);
-  expect(requests.filter((path) => path === '/api/rooms/ceramics').length).toBe(1);
-  expect(requests).toEqual([...initialRequests, '/api/rooms/ceramics']);
+  // Mở bảng chọn phòng nạp các phòng còn lại để lấy ảnh bìa; mỗi phòng chỉ tải một lần, chọn xong không tải lại.
+  expect([...requests].sort()).toEqual([...initialRequests, '/api/rooms/ceramics', '/api/rooms/empty'].sort());
 });
 
 test('empty public rooms and empty exhibit collections have distinct states', async ({ page }) => {
@@ -351,7 +352,9 @@ test('room pills support Tab, Enter and Space and the tour link keeps the select
   await tourLink.focus();
   await tourLink.press('Enter');
   await expect(page).toHaveURL(/\/tour\?room=sculpture$/);
-  await expect(page.getByRole('heading', { name: roomA.name, exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: roomA.name, exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Danh sách phòng trưng bày' }).getByRole('button', { name: roomA.name, exact: true }))
+    .toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
