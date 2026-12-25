@@ -51,6 +51,20 @@ test('failed report keeps the entered values and shows the API error', async ({ 
   await expect(dialog.getByLabel('Nội dung bổ sung')).toHaveValue('Thông tin cần kiểm tra');
 });
 
+test('closing the report form returns focus to the button that opened it', async ({ page }) => {
+  await page.goto(`/collection/sculpture/exhibits/${roomA.exhibits[1].id}`);
+  const opener = page.getByRole('button', { name: 'Báo nội dung' });
+  const dialog = page.getByRole('dialog', { name: 'Báo cáo nội dung' });
+  for (const close of [() => page.keyboard.press('Escape'), () => dialog.getByRole('button', { name: 'Hủy' }).press('Enter')]) {
+    await opener.press('Enter');
+    await expect(dialog.getByLabel('Danh mục')).toBeVisible();
+    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await close();
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});
+
 test('detail page and tour panel both open the shared report form', async ({ page }) => {
   const exhibit = roomA.exhibits[1];
   await page.goto(`/collection/sculpture/exhibits/${exhibit.id}`);
