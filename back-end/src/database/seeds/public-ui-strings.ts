@@ -8,6 +8,7 @@ import { AI_UI_STRINGS } from './public-ui-strings.ai';
 import { POSTS_UI_STRINGS } from './public-ui-strings.posts';
 import { HOME_GALLERY_UI_STRINGS } from './public-ui-strings.home';
 import { TOUR_UI_STRINGS } from './public-ui-strings.tour';
+import { PRIVACY_UI_STRINGS } from './public-ui-strings.privacy';
 
 export interface PublicUiString {
   namespace: string;
@@ -5857,4 +5858,5 @@ export const PUBLIC_UI_STRINGS: PublicUiString[] = [
   ...AI_UI_STRINGS,
   ...HOME_GALLERY_UI_STRINGS,
   ...TOUR_UI_STRINGS,
+  ...PRIVACY_UI_STRINGS,
 ];

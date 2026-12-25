@@ -52,7 +52,7 @@ Quy tắc đặt tên nằm tại [docs/architecture/fe/coding-conventions.md](.
 
 ## Chạy local
 
-Yêu cầu Node.js 20+.
+Yêu cầu Node.js 24 (phiên bản CI và Docker dùng).
 
 ```sh
 cd front-end

@@ -1,6 +1,6 @@
 # 02 — Kiến trúc Backend (NestJS, Clean-inspired modular)
 
-> **Cập nhật đồng bộ với mã nguồn đang chạy trên `dev`:** Tài liệu này là bản thiết kế kiến trúc gốc. Trong triển khai thực tế, tầng hạ tầng dùng chung được gom vào `back-end/src/common/` (`CommonModule @Global`) và hệ thống đã mở rộng đủ **17 module nghiệp vụ** cùng **28 entity / 22 migration**. Xem bộ tài liệu chi tiết từng module tại **[be/README.md](be/README.md)**.
+> **Cập nhật đồng bộ với mã nguồn đang chạy trên `dev`:** Tài liệu này là bản thiết kế kiến trúc gốc. Trong triển khai thực tế, tầng hạ tầng dùng chung được gom vào `back-end/src/common/` (`CommonModule @Global`) và hệ thống đã mở rộng đủ **17 module nghiệp vụ** cùng **28 entity / 23 migration**. Xem bộ tài liệu chi tiết từng module tại **[be/README.md](be/README.md)**.
 
 ## 2.1 Triết lý
 

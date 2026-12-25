@@ -231,6 +231,7 @@
 .backToTop:hover { border-color: #f6cf94; color: #f6cf94; }
 .backToTop:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .backToTop { translate: none; transition: none; } }
+.systemLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .adminLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; transition: color .2s ease; }
 .adminLink:hover { color: #f6cf94; }
 /* Chưa có chuột: tường tranh xoay theo nhịp cuộn tới cuối trang. */

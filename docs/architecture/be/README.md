@@ -58,7 +58,7 @@ AppModule
 | — | [public-exhibit-search.md](public-exhibit-search.md) | Chi tiết thiết kế API tìm kiếm hiện vật công khai (`GET /api/rooms/search`, VT-077) |
 | 01 | [01-bootstrap-and-config.md](01-bootstrap-and-config.md) | Khởi động NestJS (`main.ts`, `AppModule`), pipeline HTTP, namespace cấu hình và kiểm định biến môi trường |
 | 02 | [02-common-infrastructure.md](02-common-infrastructure.md) | `CommonModule`, `BaseRepository`, `countRows`, `CursorPage`, `TransactionManager`, `ApiResponse`, ngoại lệ, bảo mật và 39 quyền RBAC |
-| 03 | [03-database-migrations-and-seeds.md](03-database-migrations-and-seeds.md) | `DatabaseModule`, 28 entity TypeORM, lịch sử 22 migration và các script seed/Supabase/`media:variants` |
+| 03 | [03-database-migrations-and-seeds.md](03-database-migrations-and-seeds.md) | `DatabaseModule`, 28 entity TypeORM, lịch sử 23 migration và các script seed/Supabase/`media:variants` |
 | 04 | [04-auth-and-sessions.md](04-auth-and-sessions.md) | JWT access, `RefreshSession` xoay vòng, `ActiveSessionGuard`, rate limit và 2FA TOTP |
 | 05 | [05-users-and-roles-rbac.md](05-users-and-roles-rbac.md) | Quản lý tài khoản, vai trò, 39 quyền RBAC, xóa mềm/khôi phục và thu hồi phiên |
 | 06 | [06-rooms-module.md](06-rooms-module.md) | CRUD phòng quản trị, API public chỉ đọc, bản dịch JSONB đa ngôn ngữ và bảo vệ xóa mềm |

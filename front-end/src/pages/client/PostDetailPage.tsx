@@ -170,7 +170,7 @@ export function PostDetailPage() {
             Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.currentTarget.value)} />
           </label>
           <div className={classes.formFoot}>
-            <small>{t('ui.posts.moderation-note', 'Bình luận sẽ hiển thị sau khi được bảo tàng duyệt.')}</small>
+            <small>{t('ui.posts.moderation-note', 'Bình luận sẽ hiển thị sau khi được bảo tàng duyệt.')} <Link to="/privacy">{t('ui.privacy.title', 'Chính sách riêng tư')}</Link></small>
             <button type="submit" disabled={!name.trim() || !body.trim() || send.isPending}>
               {send.isPending ? t('ui.posts.sending', 'Đang gửi…') : t('ui.posts.send', 'Gửi bình luận')}
             </button>

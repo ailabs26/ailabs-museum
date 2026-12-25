@@ -10,7 +10,7 @@ Kiến trúc & chi tiết 17 module: [../docs/architecture/be/README.md](../docs
 
 ## 1. Yêu cầu & biến môi trường
 
-- Node.js 20+, PostgreSQL 14+ (bật được extension `uuid-ossp`, `citext` — migration tự tạo).
+- Node.js 24 (phiên bản CI và Docker dùng), PostgreSQL 14+ (bật được extension `uuid-ossp`, `citext` — migration tự tạo).
 - Sao chép `.env.example` → `.env` và điền:
 
 | Biến | Mô tả |
@@ -43,7 +43,7 @@ Danh sách đầy đủ kèm chú thích: [.env.example](.env.example).
 cd back-end
 cp .env.example .env     # rồi điền DATABASE_URL, JWT_ACCESS_SECRET, SEED_ADMIN_*
 npm install
-npm run migration:run    # tạo extension + toàn bộ lược đồ (22 migrations)
+npm run migration:run    # tạo extension + toàn bộ lược đồ (23 migrations)
 npm run seed             # tạo quyền + 3 vai trò + admin đầu tiên (idempotent)
 npm run dev              # chạy watch mode (tương đương npm run start)
 ```
@@ -161,7 +161,7 @@ src/
 │   ├── repository/ (BaseRepository)  database/ (TransactionManager)  security/ (PasswordService)
 ├── config/        # app.config / database.config / jwt.config (registerAs) + env.validation + data-source + index
 ├── database/      # migrations/ + seeds/ + database.module.ts
-└── modules/       # 17 feature module theo domain (28 entities, 22 migrations — xem ../docs/architecture/be/README.md)
+└── modules/       # 17 feature module theo domain (28 entities, 23 migrations — xem ../docs/architecture/be/README.md)
     ├── auth/ (refresh_session, user_recovery_code)   users/ (user, user_role)   roles/ (role, permission, role_permission)
     ├── audit/ (audit_log + interceptor/filter)   notifications/ (notification)
     ├── rooms/ (room)   exhibits/ (exhibit, exhibit_revision, hotspot)   media/ (media, media_upload_job)

@@ -164,6 +164,7 @@ nhận và số hiện vật mới chờ gửi.
 ### 4.8. API Keys — Khóa API đối tác (`/admin/api-keys`) · cần `apikey:read`
 - Tạo/thu hồi **partner API key** cho đối tác gọi nhóm API `partner/v1` (cần `apikey:manage`).
 - Khóa chỉ hiện **một lần** khi tạo — sao chép và lưu ngay, hệ thống không lưu bản rõ.
+- Gửi kèm cho đối tác [hướng dẫn tích hợp API](partner-api-guide.md).
 
 ### 4.9. Users — Người dùng (`/admin/users`) · cần `user:read`
 - Tạo/sửa/khóa tài khoản (`user:create/update/delete`), **gán vai trò** (`role:assign`).

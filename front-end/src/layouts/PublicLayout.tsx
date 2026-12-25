@@ -170,7 +170,8 @@ function PublicLayoutContent() {
         <NewsletterSignup />
         <div className={classes.footerBottom}>
           <small>{t('ui.footer.copyright', '© 2026 Aura Museum · Dự án bảo tàng số · Nhóm ailabs26')}</small>
-          <nav aria-label={t('ui.footer.system', 'Hệ thống')}>
+          <nav aria-label={t('ui.footer.system', 'Hệ thống')} className={classes.systemLinks}>
+            <Link to="/privacy" className={classes.adminLink}>{t('ui.privacy.title', 'Chính sách riêng tư')}</Link>
             <Link to="/admin" className={classes.adminLink}>
               <IconShieldLock size={16} aria-hidden="true" /> {t('ui.footer.admin', 'Cổng Quản trị viên')}
             </Link>

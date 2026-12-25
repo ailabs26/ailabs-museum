@@ -318,4 +318,4 @@ erDiagram
 - Xóa tài khoản là xóa mềm, nên tác giả bài viết vẫn còn (`author_id` dùng `RESTRICT`).
 - Lượt tim và bình luận chỉ lưu mã băm của thiết bị, không lưu IP. Email bản tin bị xóa hẳn khi khách hủy.
 
-Danh sách đủ 28 bảng và 22 migration: [be/03](be/03-database-migrations-and-seeds.md).
+Danh sách đủ 28 bảng và 23 migration: [be/03](be/03-database-migrations-and-seeds.md).
