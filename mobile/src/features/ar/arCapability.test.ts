@@ -79,15 +79,15 @@ describe('arCapability & arBridge (MOB-E9-01)', () => {
     ).toMatchObject({ supported: false, reason: 'native_module_missing' });
   });
 
-  it('ánh xạ đầy đủ các trạng thái ViroTrackingStateConstants sang thông báo tiếng Việt', () => {
+  it('ánh xạ đầy đủ các trạng thái ViroTrackingStateConstants sang mã hướng dẫn', () => {
     expect(mapViroTrackingState(3).quality).toBe('normal');
     expect(mapViroTrackingState(2, 2)).toMatchObject({
       quality: 'limited',
-      label: expect.stringMatching(/Di chuyển máy chậm lại/),
+      hint: 'slow-down',
     });
     expect(mapViroTrackingState(2, 3)).toMatchObject({
       quality: 'limited',
-      label: expect.stringMatching(/thiếu ánh sáng/),
+      hint: 'low-detail',
     });
     expect(mapViroTrackingState(1).quality).toBe('unavailable');
     expect(mapViroTrackingState(0).quality).toBe('initializing');

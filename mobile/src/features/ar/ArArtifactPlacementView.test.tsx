@@ -121,7 +121,7 @@ describe('ArArtifactPlacementView — tích hợp cache GLB thật + mặt phẳ
 
     // Xác nhận lấy thẳng từ cache cục bộ với 0 request mạng.
     await waitFor(() =>
-      expect(screen.getByTestId('ar-model-source')).toHaveTextContent(/Bộ nhớ đệm cục bộ/),
+      expect(screen.getByTestId('ar-model-from-cache')).toBeOnTheScreen(),
     );
     expect(fetchSpy).not.toHaveBeenCalled();
 

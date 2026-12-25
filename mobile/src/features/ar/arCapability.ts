@@ -20,7 +20,6 @@ export type ArCapabilityResult =
       supported: false;
       engine: 'none';
       reason: ArUnsupportedReason;
-      userMessage: string;
       technicalHint: string;
     };
 
@@ -53,7 +52,6 @@ export function evaluateArCapability(probe: ArDeviceProbe): ArCapabilityResult {
       supported: false,
       engine: 'none',
       reason: 'unsupported_platform',
-      userMessage: 'Chế độ AR chỉ khả dụng trên điện thoại iOS (ARKit) và Android (ARCore).',
       technicalHint: `Platform hiện tại "${probe.os}" không hỗ trợ ViroReact AR.`,
     };
   }
@@ -63,7 +61,6 @@ export function evaluateArCapability(probe: ArDeviceProbe): ArCapabilityResult {
       supported: false,
       engine: 'none',
       reason: 'emulator_not_supported',
-      userMessage: 'Chế độ AR cần camera thực trên thiết bị thật (không chạy trên máy ảo/simulator).',
       technicalHint: 'Device.isDevice === false; hãy cài EAS Development Build trên máy thật.',
     };
   }
@@ -74,7 +71,6 @@ export function evaluateArCapability(probe: ArDeviceProbe): ArCapabilityResult {
       supported: false,
       engine: 'none',
       reason: 'os_too_old',
-      userMessage: `Thiết bị cần iOS ${MIN_IOS_AR_VERSION} trở lên để sử dụng ARKit.`,
       technicalHint: `Phát hiện iOS ${version} < ${MIN_IOS_AR_VERSION}.`,
     };
   }
@@ -84,7 +80,6 @@ export function evaluateArCapability(probe: ArDeviceProbe): ArCapabilityResult {
       supported: false,
       engine: 'none',
       reason: 'os_too_old',
-      userMessage: 'Thiết bị cần Android 8.0 (API 26) trở lên có hỗ trợ Google Play Services for AR.',
       technicalHint: `Phát hiện Android API ${version} < ${MIN_ANDROID_AR_API}.`,
     };
   }
@@ -94,8 +89,6 @@ export function evaluateArCapability(probe: ArDeviceProbe): ArCapabilityResult {
       supported: false,
       engine: 'none',
       reason: 'native_module_missing',
-      userMessage:
-        'Bản chạy hiện tại chưa tích hợp module AR native. Vui lòng mở bằng EAS Development Build.',
       technicalHint:
         'Thiếu native module Viro (Expo Go không hỗ trợ native ARKit/ARCore; cần prebuild / EAS dev build).',
     };
