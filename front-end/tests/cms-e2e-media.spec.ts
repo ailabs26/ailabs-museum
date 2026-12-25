@@ -17,6 +17,22 @@ test.describe('E2E: Quản lý Thư viện Media & Quy tắc xóa BR-21', () => 
     await expect(page.getByText('anh-hien-vat-dong-son.png')).toHaveCount(0);
   });
 
+  test('lỗi tải trình xem GLB không làm mất form sửa thông tin media', async ({ page }) => {
+    const { writes } = await installCmsMediaApi(page);
+    await page.route(/\/ModelPreview(?:\.tsx|-[\w-]+\.js)(?:\?.*)?$/, route => route.abort('internetdisconnected'));
+    await page.goto('/admin/media');
+
+    const row = page.getByRole('row').filter({ hasText: 'trong_dong_dong_son.glb' });
+    await row.getByRole('button', { name: 'Sửa thông tin' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Thông tin media' });
+    await expect(drawer.getByRole('alert').filter({ hasText: 'Không thể tải bản xem trước 3D' })).toBeVisible();
+    await drawer.getByRole('textbox', { name: 'Tác giả' }).fill('Bảo tàng');
+    await drawer.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+    expect(writes.find(write => write.method === 'PATCH')?.data).toMatchObject({ author: 'Bảo tàng' });
+    await expect(row).toBeVisible();
+  });
+
   test('Chỉnh sửa quyền sử dụng và siêu dữ liệu bản quyền (FR-97)', async ({ page }) => {
     const { writes } = await installCmsMediaApi(page);
     await page.goto('/admin/media');

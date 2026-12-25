@@ -27,7 +27,10 @@ test('comparison limits to three, supports room switching, keyboard dialog and r
   await page.getByRole('button', { name: `Bỏ so sánh ${roomA.exhibits[0].name}`, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Mở so sánh (2)', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Xóa lựa chọn so sánh' }).click();
-  await expect(page.getByRole('button', { name: 'Mở so sánh (0)', exact: true })).toBeDisabled();
+  // Khay trống thì ẩn hẳn, focus về tiêu đề trang vì nút vừa bấm không còn.
+  await expect(page.getByRole('region', { name: 'Lựa chọn so sánh' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Mở so sánh/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Bộ sưu tập', exact: true, level: 1 })).toBeFocused();
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 

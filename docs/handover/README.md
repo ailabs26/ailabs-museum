@@ -9,6 +9,10 @@ Thư mục tập hợp tài liệu bàn giao hệ thống và nghiệm thu dự 
 
 **Liên quan:**
 
+- Khởi tạo production lần đầu: [`../deployment/first-time-setup.md`](../deployment/first-time-setup.md)
+- Hướng dẫn cho khách tham quan: [`../guides/visitor-guide.md`](../guides/visitor-guide.md)
+- Hướng dẫn tích hợp cho đối tác: [`../guides/partner-api-guide.md`](../guides/partner-api-guide.md)
+- Phiên bản và quyền sở hữu: [`CHANGELOG.md`](../../CHANGELOG.md) · [`LICENSE`](../../LICENSE)
 - Hướng dẫn sử dụng CMS: [`../guides/cms-user-guide.md`](../guides/cms-user-guide.md)
 - Tài liệu API (Swagger/OpenAPI): [`../api/README.md`](../api/README.md)
 - Yêu cầu: [`../requirements.md`](../requirements.md) · Kiến trúc: [`../architecture/`](../architecture/)

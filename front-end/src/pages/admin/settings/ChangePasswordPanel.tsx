@@ -49,7 +49,7 @@ export function ChangePasswordPanel() {
         form.setErrors(fieldErrors);
         setError(null);
       } else {
-        setError(apiError?.message ?? 'Đổi mật khẩu thất bại');
+        setError(apiError?.detailMessage ?? 'Đổi mật khẩu thất bại');
       }
     },
   });

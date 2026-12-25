@@ -11,7 +11,7 @@ import {
   type NativeTouchEvent,
 } from 'react-native';
 import { useT } from '@/core/i18n/I18nProvider';
-import { palette, radius } from '@/theme/tokens';
+import { night, radius } from '@/theme/tokens';
 import {
   NAVIGATION,
   computePinchStep,
@@ -120,6 +120,7 @@ export function TouchNavigationHud({
         // Chạm nhanh đi một bước, giữ để di chuyển liên tục.
         const timer = setTimeout(() => {
           input.lift = action === 'raise' ? 1 : -1;
+          input.wake();
         }, 120);
         lift.current = { id: touch.identifier, action, timer };
       } else if (!stick.current && contains(stickBounds.current, touch)) {
@@ -141,6 +142,7 @@ export function TouchNavigationHud({
         const dx = finger.pageX - origin.pageX;
         const dy = finger.pageY - origin.pageY;
         const vector = getJoystickVector(dx, dy, JOYSTICK_RADIUS);
+        if (!input.joystick.x && !input.joystick.y && (vector.x || vector.y)) input.wake();
         input.joystick.x = vector.x;
         input.joystick.y = vector.y;
         knob.setValue({ x: vector.x * 23, y: -vector.y * 23 });
@@ -217,8 +219,7 @@ export function TouchNavigationHud({
       >
         <View
           testID="virtual-joystick"
-          accessible
-          accessibilityLabel="Cần di chuyển trong phòng 3D"
+          accessible={false}
           onLayout={({ nativeEvent }) => { stickBounds.current = nativeEvent.layout; }}
           style={[styles.joystickBase, { left: insetLeft + 12, bottom: insetBottom + 12 }]}
         >
@@ -296,9 +297,9 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: 'rgba(17, 24, 39, 0.65)',
+    backgroundColor: 'rgba(11, 9, 7, 0.6)',
     borderWidth: 1.5,
-    borderColor: 'rgba(204, 251, 241, 0.5)',
+    borderColor: 'rgba(230, 181, 111, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: palette.teal600,
+    backgroundColor: night.gold,
   },
   dpad: {
     flexDirection: 'row',
@@ -319,17 +320,17 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(17, 24, 39, 0.78)',
+    backgroundColor: night.glass,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: night.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resetBtn: {
-    backgroundColor: 'rgba(15, 118, 110, 0.88)',
+    backgroundColor: 'rgba(26, 20, 15, 0.94)',
   },
   hudBtnLabel: {
-    color: palette.white,
+    color: night.ink,
     fontSize: 16,
     fontWeight: '700',
   },

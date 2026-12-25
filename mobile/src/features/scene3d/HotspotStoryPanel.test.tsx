@@ -47,6 +47,9 @@ it('renders the exhibit, headings, accessible progress and the complete multilin
   expect(screen.getByRole('header', { name: 'Khám phá chi tiết hiện vật' })).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Vành ngoài' })).toBeOnTheScreen();
   expect(screen.getByLabelText('1 trên 3 điểm khám phá')).toHaveTextContent('1/3 điểm khám phá');
+  expect(screen.getByTestId('story-progress-1-of-3')).toHaveTextContent('1/3 điểm khám phá');
+  expect(screen.getByTestId('story-hotspot-z')).toHaveTextContent('Vành ngoài');
+  expect(screen.getByTestId('story-next')).toBe(next());
   const body = screen.getByText('Đường khắc trên đồng.', { exact: false });
   expect(body.props.children).toBe(longBody);
   expect(body.props.numberOfLines).toBeUndefined();

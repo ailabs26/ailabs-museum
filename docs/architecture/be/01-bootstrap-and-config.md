@@ -31,6 +31,7 @@ Hàm `bootstrap()` dựng `NestExpressApplication` và cấu hình theo đúng t
 - **Quản trị & bảo mật**: `AuthModule`, `UsersModule`, `RolesModule`, `AuditModule`.
 - **Nội dung bảo tàng**: `RoomsModule`, `ExhibitsModule`, `MediaModule`.
 - **Kiểm duyệt & báo cáo**: `ModerationModule`, `ContentReportsModule`.
+- **Bài viết & tương tác khách**: `PostsModule`, `NewsletterModule`, `AiAssistantModule`.
 - **Hỗ trợ & tích hợp**: `StatsModule`, `TranslationsModule`, `PartnerApiKeysModule`, `NotificationsModule`, `HealthModule`.
 
 ## 3. Các namespace cấu hình (`src/config/`)
@@ -39,11 +40,13 @@ Mỗi nhóm cấu hình dùng `registerAs('<namespace>', ...)` và được nạ
 
 | Namespace | File | Biến môi trường chính & mặc định |
 |---|---|---|
-| `app` | `app.config.ts` | `NODE_ENV` (`development`), `PORT` (`3001`), `FRONTEND_ORIGIN` (`http://localhost:5173`), `MOBILE_WEB_ORIGIN` (tùy chọn cho Expo web, đọc trực tiếp tại `main.ts`), `API_PREFIX` (`api`), `TRUST_PROXY` (`false`), `PUBLIC_API_RATE_LIMIT` (`600`/phút), `PUBLIC_MEDIA_RATE_LIMIT` (`3000`/phút) |
+| `app` | `app.config.ts` | `NODE_ENV` (`development`), `PORT` (`3001`), `FRONTEND_ORIGIN` (`http://localhost:5173`), `MOBILE_WEB_ORIGIN` (tùy chọn cho Expo web, đọc trực tiếp tại `main.ts`), `API_PREFIX` (`api`), `TRUST_PROXY` (`false`), `PUBLIC_API_RATE_LIMIT` (`600`/phút), `PUBLIC_MEDIA_RATE_LIMIT` (`3000`/phút), `PUBLIC_NEWSLETTER_RATE_LIMIT` (`5`/phút, 1–100), `PUBLIC_AI_RATE_LIMIT` (`10`/phút, 1–1000) |
 | `database` | `database.config.ts` | `DATABASE_URL` (bắt buộc), `DATABASE_SSL` (`true`/`false`), `DATABASE_SSL_CA` (đường dẫn chứng chỉ CA) |
 | `jwt` | `jwt.config.ts` | `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL` (`15m`), `JWT_REFRESH_TTL_DAYS` (`7`), `REFRESH_COOKIE_NAME` (`aura_rt`), `BCRYPT_ROUNDS` (`12`), `TOTP_ENCRYPTION_KEY`, `REFRESH_RATE_LIMIT_PER_SESSION` (`30`), `REFRESH_RATE_LIMIT_PER_IP` (`300`), `REFRESH_RATE_LIMIT_INVALID_PER_IP` (`20`) |
 | `media` | `media.config.ts` | `MEDIA_PUBLIC_BASE_URL` (`http://localhost:3001`), `MEDIA_URL_SIGNING_SECRET`, `MEDIA_SIGNED_URL_TTL_SECONDS` (`900`), `MEDIA_STORAGE_DRIVER` (`local` \| `supabase`), `MEDIA_ORPHAN_CLEANUP` (`dry-run`), `MEDIA_TRASH_RETENTION_DAYS` (`30`), `MEDIA_UPLOAD_JOB_CONCURRENCY` (`3`), `MEDIA_UPLOAD_JOB_RETENTION_DAYS` (`7`), `SUPABASE_URL`, `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` (`museum-assets`) |
 | `reports` | `reports.config.ts` | `PUBLIC_REPORT_RATE_LIMIT` (`5` request/phút) |
+| `mail` | `mail.config.ts` | `SMTP_HOST` (trống → không gửi được email), `SMTP_PORT` (`587`), `SMTP_SECURE` (`false`; `true` cho cổng 465), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (`Aura Museum <no-reply@aura-museum.local>`), `MAIL_LOG_PREVIEW` (`false`; chỉ có tác dụng ngoài production) |
+| `ai` | `ai.config.ts` | `AI_EMBEDDING_API_KEY` (trống → trợ lý tắt), `AI_EMBEDDING_MODEL` (`gemini-embedding-001`), `AI_SECRET_KEY` (trống → dùng `TOTP_ENCRYPTION_KEY`), `AI_QUESTION_RETENTION_DAYS` (`365`, 1–3650) |
 | `swagger` | `swagger.config.ts` | Hằng số `OPENAPI_DOCS_PATH = 'api/docs'`, `OPENAPI_VERSION = '0.1.0'`, `buildOpenApiConfig()`, `createOpenApiDocument()` |
 
 ## 4. Kiểm định biến môi trường (`env.validation.ts`)

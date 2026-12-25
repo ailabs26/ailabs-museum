@@ -1,4 +1,4 @@
-import { palette } from '@/theme/tokens';
+import { night } from '@/theme/tokens';
 import type { ArtifactHotspot } from './artifactHotspots';
 import { GALLERY_PICK_TARGET } from './galleryPicking';
 
@@ -23,7 +23,7 @@ export function ArtifactHotspot3D({
       }}
     >
       <sphereGeometry args={[0.16, 12, 8]} />
-      <meshBasicMaterial color={active ? palette.teal600 : '#F7F3EA'} />
+      <meshBasicMaterial color={active ? night.gold : '#F7F3EA'} />
     </mesh>
   );
 }

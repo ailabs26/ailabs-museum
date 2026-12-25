@@ -245,7 +245,8 @@ export function AskAssistant() {
               </button>
             </div>
             <p className={classes.disclaimer}>
-              {t('ui.ai.disclaimer', 'Câu trả lời do AI tạo từ nội dung của bảo tàng và có thể chưa chính xác. Đừng nhập thông tin cá nhân.')}
+              {t('ui.ai.disclaimer', 'Câu trả lời do AI tạo từ nội dung của bảo tàng và có thể chưa chính xác. Đừng nhập thông tin cá nhân.')}{' '}
+              <Link to="/privacy" onClick={close}>{t('ui.privacy.title', 'Chính sách riêng tư')}</Link>
             </p>
           </form>
         </section>

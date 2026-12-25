@@ -147,9 +147,9 @@ Tài khoản có vai trò `admin` không xóa được (phải bỏ vai trò tr�
 
 | Role | Quyền chính |
 |---|---|
-| **admin** | toàn quyền: `user:*`, `role:*`, `permission:*`, `audit:read`, + mọi quyền của moderator |
-| **moderator** | `revision:read/publish/reject/hide`, `report:read/resolve`, `room:read`, `exhibit:read` |
-| **editor** | `room:*`, `exhibit:create/update`, `revision:create/submit`, `media:upload/attach` |
+| **admin** | đủ 39 quyền; riêng admin mới có `user:*`, `role:*`, `translation:*`, `apikey:*`, `post:delete` |
+| **moderator** | `room:read`, `exhibit:read`, `revision:publish/reject/hide`, `report:read/resolve`, `audit:read`, `permission:read`, `post:read/publish/reject`, `comment:moderate` |
+| **editor** | `room:*`, `exhibit:read/create/update`, `revision:create/submit`, `media:upload/attach`, `post:read/create/update/submit` |
 
 ### Ma trận phân quyền (trích)
 
@@ -164,6 +164,13 @@ Tài khoản có vai trò `admin` không xóa được (phải bỏ vai trò tr�
 | `media:upload` / `media:attach` | ✅ | ❌ | ✅ |
 | `report:read` / `report:resolve` | ✅ | ✅ | ❌ |
 | `audit:read` | ✅ | ✅(ro) | ❌ |
+| `post:read` | ✅ | ✅ | ✅ |
+| `post:create` / `post:update` / `post:submit` | ✅ | ❌ | ✅ |
+| `post:publish` / `post:reject` | ✅ | ✅ | ❌ |
+| `post:delete` | ✅ | ❌ | ❌ |
+| `comment:moderate` | ✅ | ✅ | ❌ |
+| `translation:read` / `translation:manage` | ✅ | ❌ | ❌ |
+| `apikey:read` / `apikey:manage` (cả Trợ lý AI) | ✅ | ❌ | ❌ |
 
 > UI dùng `RequirePermission` để ẩn nút; **BE guard mới là chốt chặn thật** (UI chỉ hỗ trợ UX).
 
@@ -196,14 +203,14 @@ flowchart LR
 | MIME giả mạo | kiểm **magic bytes** thực tế, không tin `Content-Type` |
 | SVG XSS | **cấm SVG** cho media hiện vật, hoặc sanitize; ưu tiên PNG/JPEG/WebP |
 | GLB chứa script độc | parse/validate cấu trúc GLB, giới hạn kích thước, tải trong sandbox FE |
-| File quá lớn | giới hạn: GLB 20MB, ảnh 5MB, audio 20MB |
+| File quá lớn | giới hạn: GLB 10 MB, ảnh 2 MB, audio MP3 10 MB, phụ đề VTT 1 MB |
 | Lọt file độc | **quarantine** → chỉ `ready` mới được gắn/hiển thị |
 
 ## 5.5 Bảo mật chung
 
 - Header bảo mật: `helmet` cho mọi response của API, kể cả lỗi và Swagger (`common/security/security-headers.ts`). CORP đặt
   `cross-origin` vì front-end và API có thể khác site; file media tự đặt CSP/CORP chặt hơn ở `MediaDeliveryController`.
-- Mật khẩu: hash **argon2id** (hoặc bcrypt), không log plaintext.
+- Mật khẩu: hash **bcrypt** (`BCRYPT_ROUNDS`, mặc định 12), không log plaintext.
 - Chính sách độ mạnh (`common/security/password-policy.ts`, theo hướng NIST SP 800-63B), áp dụng khi **đặt** mật khẩu
   (Admin tạo hoặc đặt lại, người dùng tự đổi). Mật khẩu cũ yếu vẫn đăng nhập được. Seed không qua chính sách.
   - Tối thiểu **10 ký tự**, tối đa **72 byte UTF-8**: bcrypt bỏ qua phần sau 72 byte, nên dài hơn thì từ chối thay vì cắt âm thầm.
@@ -215,7 +222,7 @@ flowchart LR
     `password_common`, `password_personal`. FE (`helpers/passwordPolicy.ts` + `PasswordStrength`) báo ngay khi gõ, trừ
     danh sách mật khẩu phổ biến (phần này chỉ kiểm ở BE).
 - Rate limit: login/refresh/đổi mật khẩu qua `AuthRateLimiter` (mục 5.1.2); báo cáo public qua `@nestjs/throttler` (5 lần/phút).
-- Rate limit API công khai (khách tham quan): `PublicRateLimitGuard` + `PublicRateLimiter` (`common/rate-limit`), đếm theo IP trong cửa sổ cố định 1 phút, 2 nhóm: **api** (`/rooms*`, `/public/exhibits/:id/location`, `/public/translations`, `/public/sitemap.xml`; `PUBLIC_API_RATE_LIMIT`, mặc định 600) và **media** (tệp media công khai, GLB `/rooms/:slug/exhibits/:id/model`; `PUBLIC_MEDIA_RATE_LIMIT`, mặc định 3000). Ngưỡng rộng vì cả đoàn khách chung một IP Wi-Fi bảo tàng; mục tiêu là chặn bot cào/dội request. Vượt → **429** + `Retry-After`; mọi response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`. `/health` không giới hạn. Bộ nhớ trong tiến trình — nhiều instance cần store chung (Redis).
+- Rate limit API công khai (khách tham quan): `PublicRateLimitGuard` + `PublicRateLimiter` (`common/rate-limit`), đếm theo IP trong cửa sổ cố định 1 phút, 4 nhóm: **api** (`/rooms*`, `/public/exhibits/:id/location`, `/public/translations`, `/public/sitemap.xml`, `/public/posts*`; `PUBLIC_API_RATE_LIMIT`, mặc định 600) và **media** (tệp media công khai, GLB `/rooms/:slug/exhibits/:id/model`; `PUBLIC_MEDIA_RATE_LIMIT`, mặc định 3000), **newsletter** (đăng ký bản tin; `PUBLIC_NEWSLETTER_RATE_LIMIT`, mặc định 5) và **ai** (hỏi trợ lý; `PUBLIC_AI_RATE_LIMIT`, mặc định 10). Hai nhóm đầu có ngưỡng rộng vì cả đoàn khách chung một IP Wi-Fi bảo tàng; mục tiêu là chặn bot cào/dội request. Vượt → **429** + `Retry-After`; mọi response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`. `/health` không giới hạn. Bộ nhớ trong tiến trình — nhiều instance cần store chung (Redis).
 - CORS giới hạn `FRONTEND_ORIGIN`; Helmet headers.
 - Validate mọi input bằng `class-validator`; chống SQLi nhờ TypeORM parameterized.
 - Secret qua env, không commit `.env` (đã trong `.gitignore`). Khi `NODE_ENV=production`, `validateEnvironment`
@@ -227,3 +234,21 @@ flowchart LR
   dùng chung một bộ đếm 20 request/phút). Không đặt `true`/số hop khi API nhận request trực tiếp: client tự giả được
   `X-Forwarded-For`.
 - Audit append-only cho mọi hành động admin nhạy cảm.
+
+## 5.6 Bài viết, bản tin và trợ lý AI
+
+| Rủi ro | Biện pháp |
+|---|---|
+| XSS qua nội dung bài viết | Lưu JSON TipTap, `sanitizePostContent` chỉ giữ node và liên kết trong danh sách cho phép; front-end không chèn HTML thô |
+| Spam bình luận | Mọi bình luận chờ duyệt; tối đa 30 lần ghi/phút/IP cho thích, xem, bình luận |
+| Dò email đã đăng ký bản tin | Phản hồi đăng ký luôn giống nhau |
+| Đăng ký hộ người khác | Xác nhận hai bước; token chỉ lưu SHA-256, dùng một lần, hạn 48 giờ |
+| Lộ API key của LLM | Mã hóa AES-256-GCM (`AI_SECRET_KEY`), API chỉ trả 4 ký tự cuối, đổi máy chủ phải nhập lại khóa |
+| Prompt injection | Ngữ cảnh và câu hỏi được khai là dữ liệu; LLM không có công cụ và không truy cập DB. Biện pháp này **giảm** chứ không loại bỏ rủi ro |
+| Lộ nội dung nháp qua trợ lý | Chỉ lập chỉ mục nội dung công khai, kiểm lại nguồn ngay trước khi trả lời |
+| Chi phí LLM tăng vọt | 10 câu/phút/IP và hạn mức mỗi ngày, giữ chỗ nguyên tử trước khi gọi |
+| SSRF qua `baseUrl` | Chỉ người có `apikey:manage` đặt được; cho phép địa chỉ nội bộ để dùng Ollama nên không chặn IP riêng |
+
+**Dữ liệu ra ngoài hệ thống:** câu hỏi của khách và đoạn nội dung công khai được gửi tới Google và nhà cung cấp LLM. Chi tiết: [be/17 §8](be/17-ai-assistant.md#8-quyền-riêng-tư-và-bảo-mật).
+
+**Thời hạn lưu:** lịch sử câu hỏi (`ai_questions`) bị xóa sau `AI_QUESTION_RETENTION_DAYS` ngày, mặc định 365.

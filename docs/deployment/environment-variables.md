@@ -15,6 +15,39 @@
 | WEB_PORT, API_MEMORY, API_CPUS, WEB_MEMORY, WEB_CPUS | Biến shell của Compose mặc định 8080, 1g, 1.5, 128m, 0.5. VPS đọc cổng từ .deploy/target. |
 | BACKEND_DIGEST, FRONTEND_DIGEST | Chuỗi sha256 kèm 64 chữ số hex từ workflow, không lưu trong .env.docker. |
 
+## Email và trợ lý AI (tùy chọn)
+
+File mẫu `.env.example` ở gốc có sẵn các khóa này dưới dạng ghi chú. Cần tính năng nào thì **bỏ dấu `#`** ở dòng của tính năng đó trong `.env.docker` rồi điền giá trị; không dùng thì để nguyên. File `.env.docker` tạo từ trước chưa có các dòng này, hãy chép thêm từ file mẫu.
+
+| Khóa | Cách thiết lập |
+|---|---|
+| SMTP_HOST | Máy chủ gửi mail. Thiếu thì form đăng ký bản tin trả 503 và bản tin không gửi. |
+| SMTP_PORT, SMTP_SECURE | `587` với `false` (STARTTLS), hoặc `465` với `true`. **Không để trống `SMTP_PORT=`**, API sẽ không khởi động. |
+| SMTP_USER, SMTP_PASS | Gmail cần App Password, không dùng mật khẩu tài khoản. |
+| MAIL_FROM | `Aura Museum <no-reply@tên-miền>`, **không bọc dấu nháy** trong `.env.docker`. Tên miền cần SPF/DKIM để mail không vào thư rác. |
+| MAIL_LOG_PREVIEW | Chỉ dùng khi phát triển; production luôn bỏ qua. |
+| AI_EMBEDDING_API_KEY | Khóa Google AI Studio. Thiếu thì trợ lý AI tắt. |
+| AI_EMBEDDING_MODEL | Mặc định `gemini-embedding-001`. Đổi model thì phải lập lại chỉ mục. |
+| AI_SECRET_KEY | Khóa mã hóa API key của nhà cung cấp LLM, từ 32 ký tự. Nên đặt riêng: bỏ trống thì hệ thống dùng TOTP_ENCRYPTION_KEY, và đổi khóa đó sẽ mất luôn các API key đã lưu. |
+| AI_QUESTION_RETENTION_DAYS | Số ngày giữ lịch sử câu hỏi của khách, 1–3650, mặc định 365. Quá hạn bị xóa vĩnh viễn lúc 03:45 hằng đêm. |
+| PUBLIC_API_RATE_LIMIT, PUBLIC_MEDIA_RATE_LIMIT | Mặc định 600 và 3000 request/phút/IP. |
+| PUBLIC_NEWSLETTER_RATE_LIMIT, PUBLIC_AI_RATE_LIMIT | Mặc định 5 và 10 lần/phút/IP. |
+
+Ví dụ:
+
+```dotenv
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=mailer
+SMTP_PASS=app-password
+MAIL_FROM=Aura Museum <no-reply@museum.example.com>
+AI_EMBEDDING_API_KEY=khoa-google-ai-studio
+AI_SECRET_KEY=<dán kết quả lệnh: openssl rand -hex 32>
+```
+
+Sửa xong phải tạo lại container backend thì giá trị mới có hiệu lực. API key của LLM trả lời **không** đặt ở đây mà nhập trong CMS → Trợ lý AI.
+
 Các biến điều chỉnh TTL, rate limit, bcrypt, số job và thời gian giữ media ở [mẫu backend](../../back-end/.env.example). Không đặt biến SEED_* trên VPS đang chạy. Để tạo khóa mới trong file mẫu trống, chạy một lần trước khi điền các trường còn lại.
 
 ```bash

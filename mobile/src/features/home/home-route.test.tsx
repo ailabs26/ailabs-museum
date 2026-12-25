@@ -23,11 +23,14 @@ jest.mock('expo-router', () => {
     useRouter: () => ({ push: mockNavigate }),
   };
 });
+jest.mock('@/components/layout/NightStatusBar', () => ({ NightStatusBar: () => null }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/config/env', () => ({
   ...jest.requireActual('@/config/env'), isFeatureEnabled: () => mockScene,
 }));
 jest.mock('@/features/scene3d/publicRoomApi', () => ({ publicRoomApi: { list: jest.fn(), detail: jest.fn() } }));
+jest.mock('@/features/ai/aiApi', () => ({ aiApi: { status: async () => ({ enabled: false }) } }));
+jest.mock('@/features/posts/postsApi', () => ({ postsApi: { list: async () => ({ items: [], meta: { page: 1, limit: 3, total: 0, totalPages: 0 } }) } }));
 jest.mock('@/core/i18n/translations-api', () => ({
   ...jest.requireActual('@/core/i18n/translations-api'), fetchUiStrings: jest.fn(),
 }));
@@ -59,7 +62,7 @@ it('keeps a working rooms link during loading and shows a published poster when 
   expect(screen.queryByText(/Khung ứng dụng mobile|Môi trường/)).toBeNull();
   const browse = screen.getByRole('link', { name: 'Khám phá bộ sưu tập' });
   fireEvent.press(browse);
-  expect(mockNavigate).toHaveBeenLastCalledWith('/rooms');
+  expect(mockNavigate).toHaveBeenLastCalledWith('/collection');
   await waitFor(() => expect(screen.getByRole('link', { name: /Xem chi tiết.*Hiện vật c/ })).toBeOnTheScreen());
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);
   expect(publicRoomApi.detail).toHaveBeenCalledTimes(1);
@@ -198,7 +201,7 @@ it('keeps the request and render budgets with nine rooms of 150 exhibits each', 
   renderHome();
   expect(await screen.findByRole('button', { name: 'Hiện vật item-2' })).toBeOnTheScreen();
   expect(screen.getAllByTestId(/^room-card-/)).toHaveLength(2);
-  expect(screen.getAllByRole('button')).toHaveLength(3);
+  expect(screen.getAllByRole('button', { name: /^Hiện vật item-/ })).toHaveLength(3);
   expect(screen.getAllByTestId('home-hero-frame')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'Hiện vật item-3' })).toBeNull();
   expect(publicRoomApi.list).toHaveBeenCalledTimes(1);

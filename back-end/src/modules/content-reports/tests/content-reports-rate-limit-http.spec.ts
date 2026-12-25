@@ -10,7 +10,7 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../../../common/interceptors/response.interceptor';
 import { reportsConfig } from '../../../config/reports.config';
-import { publicReportsThrottleOptions } from '../content-reports.module';
+import { publicThrottleOptions } from '../../../common/rate-limit/public-throttle';
 import { PublicReportsController } from '../controllers/public-reports.controller';
 import { ContentReportsService } from '../services/content-reports.service';
 
@@ -35,7 +35,7 @@ describe('Public report rate limit HTTP', () => {
           ThrottlerModule.forRootAsync({
             imports: [ConfigModule],
             inject: [ConfigService],
-            useFactory: publicReportsThrottleOptions,
+            useFactory: publicThrottleOptions,
           }),
         ],
         controllers: [PublicReportsController],

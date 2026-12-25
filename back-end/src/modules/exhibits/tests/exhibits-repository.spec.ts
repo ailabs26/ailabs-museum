@@ -68,6 +68,16 @@ class MockSelectQueryBuilder<T> {
   takeValue: number = 0;
   mockResult: [T[], number] = [[], 0];
   mockRawOneResult: unknown = null;
+  distinctFields: string[] = [];
+
+  distinctOn(fields: string[]) {
+    this.distinctFields = fields;
+    return this;
+  }
+
+  async getMany(): Promise<T[]> {
+    return this.mockResult[0];
+  }
 
   leftJoinAndSelect(relation: string, alias: string) {
     this.joinedRelations.push(`${relation} as ${alias}`);
@@ -924,6 +934,29 @@ describe('Task 7.2 — ExhibitsRepository Comprehensive Test Suite (105 Test Cas
       const res = await repo.findActiveRevision(EXHIBIT_ID);
       assert.equal(res, null);
     });
+  });
+
+  it('nạp hotspot theo các revision mới nhất đã chọn, kể cả bản nháp và bản không có điểm', async () => {
+    const revisions = new MockRepository(ExhibitRevision);
+    const hotspots = new MockRepository(Hotspot);
+    const repo = new ExhibitsRepository(
+      new MockRepository(Exhibit) as unknown as Repository<Exhibit>,
+      revisions as unknown as Repository<ExhibitRevision>,
+      hotspots as unknown as Repository<Hotspot>,
+    );
+    revisions.mockQb.mockResult = [[
+      createSampleRevision({ exhibitId: 'a', id: 'draft', state: RevisionState.DRAFT }),
+      createSampleRevision({ exhibitId: 'b', id: 'published' }),
+    ], 2];
+    hotspots.mockFindResult = ['one', 'two'].map((id) => Object.assign(new Hotspot(), { id, revisionId: 'draft' }));
+
+    const result = await repo.findLatestRevisionsByExhibitIds(['a', 'b']);
+    assert.deepEqual(revisions.mockQb.distinctFields, ['rev.exhibitId']);
+    assert.deepEqual(revisions.mockQb.orderList.at(-1), { sort: 'rev.revisionNo', dir: 'DESC' });
+    const where = hotspots.lastFindOptions?.where as unknown as { revisionId: { value: string[] } };
+    assert.deepEqual(where.revisionId.value, ['draft', 'published']);
+    assert.deepEqual(result.get('a')?.hotspots.map((point) => point.id), ['one', 'two']);
+    assert.deepEqual(result.get('b')?.hotspots, []);
   });
 
   // ===========================================================================

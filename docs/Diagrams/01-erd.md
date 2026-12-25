@@ -1,5 +1,7 @@
 # 01 — ERD 13 bảng MVP
 
+> Sơ đồ chỉ gồm các bảng MVP. Danh sách đủ 28 bảng: [be/03](../architecture/be/03-database-migrations-and-seeds.md).
+
 Phản ánh đúng entity TypeORM + migration `AlignMuseumMvpSchema`. Mọi khóa chính là `uuid`;
 thời điểm dùng `timestamptz`. Soft-delete (`is_deleted` + `deleted_at`) ở `rooms`, `exhibits`,
 `media`, `users`. Mọi FK dùng `ON DELETE RESTRICT`.

@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { LoadingManager, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GalleryDracoLoader } from './galleryDraco';
 import { appConfig } from '@/config/env';
 import {
   MAX_GLB_BYTES,
@@ -77,7 +78,7 @@ export function configureExpoGlContext(glContext: unknown): void {
   if (!ctx || typeof ctx.pixelStorei !== 'function') return;
   const original = ctx.pixelStorei.bind(ctx);
   const UNSUPPORTED_PARAMS = new Set([
-    0x9240, // UNPACK_FLIP_Y_WEBGL
+    // Expo GL supports UNPACK_FLIP_Y_WEBGL. R3F uses it for native image uploads.
     0x9241, // UNPACK_PREMULTIPLY_ALPHA_WEBGL
     0x9243, // UNPACK_COLORSPACE_CONVERSION_WEBGL
   ]);
@@ -215,6 +216,32 @@ async function parseSelfContainedGlb(buffer: ArrayBuffer, signal?: AbortSignal):
   });
 
   const loader = new GLTFLoader(manager);
+  loader.setDRACOLoader(new GalleryDracoLoader(manager, signal));
+  if (globalThis.navigator?.product === 'ReactNative') {
+    // Three r166 uses a 4x MSAA framebuffer for transmission. EXGL cannot allocate it.
+    // Approximate glass with alpha blending, retaining its tint and a faint surface reflection.
+    loader.register(parser => ({
+      name: 'KHR_materials_transmission',
+      extendMaterialParams(index, params) {
+        const material = parser.json.materials[index];
+        const factor = material.extensions?.KHR_materials_transmission?.transmissionFactor;
+        if (Number.isFinite(factor) && factor > 0 && factor <= 1) {
+          // GLTFLoader resolves alphaMode after extension hooks on this parsed copy.
+          material.alphaMode = 'BLEND';
+          params.opacity = (params.opacity ?? 1) * (1 - .85 * factor);
+        }
+        return null;
+      },
+    }));
+    // On native, Expo GL decodes embedded WebP. Three's default probe requires a DOM Image.
+    loader.register(parser => ({
+      name: 'EXT_texture_webp',
+      loadTexture(index) {
+        const source = parser.json.textures[index].extensions?.EXT_texture_webp?.source;
+        return Number.isInteger(source) ? parser.loadTextureImage(index, source, parser.textureLoader) : null;
+      },
+    }));
+  }
   const gltf = await parseWithNativeNavigator(loader, buffer);
   if (signal?.aborted) {
     disposeModel(gltf.scenes);

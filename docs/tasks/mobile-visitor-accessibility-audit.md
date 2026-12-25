@@ -1,6 +1,16 @@
 # Audit trợ năng Mobile Visitor (#282)
 
-Rà soát source trên `dev@9115b00e`, với regression Jest cho các bản sửa bên dưới. `PENDING_DEVICE` đánh dấu phần cần xác nhận bằng VoiceOver hoặc TalkBack, gồm cả focus và font scale. Test UI bằng fixture có thể hỗ trợ tái hiện sau khi có [Maestro #273](https://github.com/ailabs26/ailabs-museum/issues/273). Nghiệm thu native cần build cài được từ [#268](https://github.com/ailabs26/ailabs-museum/issues/268) và thiết bị Android/iOS có trình đọc màn hình.
+Tiếp nối [PR #295](https://github.com/ailabs26/ailabs-museum/pull/295), đợt rà soát này dùng `dev@314a4b79` làm mốc. Các ca Jest kiểm tra thuộc tính và hành động của giao diện. `PENDING_DEVICE` đánh dấu phần cần nghe và thao tác trực tiếp trên bản cài [#268](https://github.com/ailabs26/ailabs-museum/issues/268). Chưa có kết quả VoiceOver hoặc TalkBack cho đợt này.
+
+## Kiểm tra lại theo WCAG 2.2 AA
+
+| Tiêu chí | Cách tái hiện và kết quả cục bộ | Kiểm tra còn thiếu trên thiết bị |
+| --- | --- | --- |
+| 1.4.4, 4.1.2 · Cỡ chữ, tên và trạng thái | Mở Catalogue dạng lưới với một tên dài và hiện vật đã lưu. [Test danh sách](../../mobile/src/features/catalogue/ExhibitCatalogueList.test.tsx) xác nhận hai cột ở 1× và 1,3×, một cột và bỏ giới hạn dòng tên ở 2×. Tên đầy đủ và trạng thái đã lưu có ở cả ba mức. | Kiểm tra kích thước hiển thị, cắt chữ và thứ tự focus trên từng OS. |
+| 2.4.3, 2.5.7 · Thứ tự focus và thao tác kéo | Trong phòng 3D, joystick từng có nhãn nhưng chỉ nhận kéo. Đã bỏ điểm focus này. [Test điều hướng](../../mobile/src/features/scene3d/TouchNavigationHud.test.tsx) xác nhận bảy nút có tên riêng và gửi đúng lệnh nâng, hạ, quay trái, tiến, lùi, quay phải và đặt lại. | Duyệt từng nút bằng vuốt, kích hoạt bằng chạm hai lần, kiểm tra camera và đường ra khỏi phòng. |
+| 4.1.3 · Thông báo trạng thái | Làm lỗi toàn bộ GLB hoặc lỗi renderer. [Test phòng](../../mobile/src/features/scene3d/GalleryRoomView.test.tsx) xác nhận vai trò alert trên nội dung lỗi. Nút chuyển 2D nằm ngoài nội dung được đọc và mở đúng danh sách. | Nghe thông báo một lần, xác nhận nút chuyển 2D nhận focus độc lập và Back về đúng màn. |
+
+Các ca trên được kiểm tra trong nhóm 21 bộ Jest, 191 test đạt, kèm typecheck và lint. Chưa chấm đạt WCAG cho toàn ứng dụng. TV5 ghi riêng kết quả TalkBack và VoiceOver vào [ma trận thiết bị](mobile-native-device-matrix.md) theo SHA bản cài, kèm clip và mã lỗi nếu có.
 
 ## Kết quả theo luồng
 
@@ -29,7 +39,7 @@ Rà soát source trên `dev@9115b00e`, với regression Jest cho các bản sử
 
 Ảnh Home trên iOS 18.5 cho thấy giờ và biểu tượng status bar màu trắng trên nền sáng. Root layout giờ dùng `style="auto"` của Expo để dùng nội dung tối trong theme sáng và nội dung sáng trong theme tối. Xác nhận lại ở cả hai theme trên máy thật. [Ảnh trong artifact Maestro](https://github.com/ailabs26/ailabs-museum/actions/runs/48834262946/job/150156607801)
 
-Vùng chạm của `Button` dùng chung có `minHeight: 48` và `minWidth: 64`. `GalleryRoomView` khai báo chiều cao tối thiểu 32dp cho nút **Đến gần** và 40dp cho nút đổi chế độ. `TouchNavigationHud` khai báo 44×44dp cho nút điều hướng. Khi retest, đo kích thước thực tế và khoảng cách khi text wrap. Đối chiếu [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum) cùng mức 48dp dùng chung của app. Chuyển kết quả 3D/HUD cho TV4 và kết quả tab cho TV1 sau khi có phép đo native.
+Vùng chạm của `Button` dùng chung có `minHeight: 48` và `minWidth: 64`. Trong `GalleryRoomView`, nút **Đến gần** và nút đổi chế độ đều dùng `pillBtn` có chiều cao tối thiểu 48dp. `TouchNavigationHud` khai báo 44×44dp cho nút điều hướng. Khi retest, đo kích thước thực tế và khoảng cách khi text wrap. Đối chiếu [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum) cùng mức 48dp dùng chung của app. Chuyển kết quả 3D/HUD cho TV4 và kết quả tab cho TV1 sau khi có phép đo native.
 
 ## Cách nghiệm thu VoiceOver và TalkBack
 

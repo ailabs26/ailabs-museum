@@ -15,11 +15,57 @@ const exhibit = {
   placeholderShape: 'sphere',
   placeholderColor: '#785644',
 };
+const vase = {
+  ...exhibit,
+  id: 'e24a7a40-169e-44fc-97f5-5f9501baa122',
+  displayOrder: 1,
+  name: 'Blue Vase',
+  description: 'Two details of a glazed vase.',
+  placeholderShape: 'cylinder',
+  placeholderColor: '#345890',
+  hotspots: [
+    {
+      id: '8b90400c-4a57-4882-a87c-a083876f1911',
+      label: 'Rim', body: 'A rounded rim.',
+      positionX: 0, positionY: 0.4, positionZ: 0.3, displayOrder: 0,
+    },
+    {
+      id: '1d9e0ae4-22ad-4544-9a12-a78997eae222',
+      label: 'Glaze', body: 'A blue glaze.',
+      positionX: 0, positionY: 0, positionZ: 0.3, displayOrder: 1,
+    },
+  ],
+};
+const missingRoom = {
+  ...room,
+  id: 'a4973afe-e39a-4f7a-979f-d9c237f45330',
+  slug: 'missing-model',
+  name: 'Missing Model',
+};
+const missingId = '6dc3cc93-9899-4bc5-880f-a95eadd55100';
+const checksum = 'a'.repeat(64);
+// Valid public metadata, but the binary route deliberately returns HTTP 404.
+const missingExhibit = {
+  ...exhibit,
+  roomId: missingRoom.id,
+  id: missingId,
+  name: 'Missing Bowl',
+  model: {
+    id: '16124836-48a7-4317-9642-ab25b7310044',
+    storageKey: 'fixtures/missing.glb',
+    sizeBytes: 128,
+    checksumSha256: checksum,
+    url: `/rooms/${missingRoom.slug}/exhibits/${missingId}/model?version=${checksum}`,
+  },
+};
 
 const routes = new Map([
   ['/api/public/translations', {}],
-  ['/api/rooms', [room]],
-  [`/api/rooms/${room.slug}`, { ...room, exhibits: [exhibit] }],
+  ['/api/rooms', [room, missingRoom]],
+  ['/api/public/posts', []],
+  ['/api/public/ai/status', { enabled: false }],
+  [`/api/rooms/${room.slug}`, { ...room, exhibits: [exhibit, vase] }],
+  [`/api/rooms/${missingRoom.slug}`, { ...missingRoom, exhibits: [missingExhibit] }],
 ]);
 
 const server = createServer((request, response) => {
@@ -33,7 +79,7 @@ const server = createServer((request, response) => {
   });
   response.end(JSON.stringify(data === undefined
     ? { success: false, message: 'Fixture route not found' }
-    : { success: true, data }));
+    : { success: true, data, meta: { page: 1, pageSize: 12, total: Array.isArray(data) ? data.length : 1, totalPages: 1 } }));
 });
 
 server.listen(8765, '127.0.0.1', () => console.info('Maestro fixture listening on http://127.0.0.1:8765/api'));

@@ -25,6 +25,8 @@
 .preview { --public-surface: var(--public-sand, #eee8dc); }
 .ambient, .closeIcon { display: none; }
 .actions { display: contents; }
+/* Con cháu có animation hoặc visibility riêng cũng phải ẩn, để không nhận focus phía sau khung xem hiện vật. */
+.behindObject, .behindObject * { visibility: hidden !important; }
 
 /*
  * Trong khung phóng to: như một tủ trưng bày. Ảnh làm mờ phủ kín khung thành ánh sáng nền, ảnh thật tan viền
@@ -49,6 +51,9 @@
 :global([data-zoom-dialog]) .actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--public-ink); text-underline-offset: 5px; text-decoration: underline; text-decoration-color: rgba(246, 239, 226, .4); }
 :global([data-zoom-dialog]) .actions a:hover { text-decoration-color: currentColor; }
 :global([data-zoom-dialog]) .open3d { min-height: 52px; padding-inline: 26px; border-radius: 999px; background: var(--public-action-bg); color: var(--public-action-text); }
+/* Nút phụ cạnh "Mở phòng 3D": cùng cỡ, chỉ viền mảnh. */
+:global([data-zoom-dialog]) .viewObject { min-height: 52px; padding-inline: 24px; border: 1px solid rgba(246, 239, 226, .38); border-radius: 999px; background: rgba(246, 239, 226, .06); color: var(--public-ink); }
+:global([data-zoom-dialog]) .viewObject:hover { border-color: var(--public-action-bg); background: rgba(246, 239, 226, .14); }
 :global([data-zoom-dialog]) .open3d:hover { background: var(--public-action-hover); }
 :global([data-zoom-dialog]) .panel section > h3 { font: 400 1.45rem/1.2 var(--public-font-display); letter-spacing: -.02em; }
 :global([data-zoom-dialog]) .panel section > .body { font: 400 1.1rem/1.65 var(--public-font-display); color: #e9dfce; }

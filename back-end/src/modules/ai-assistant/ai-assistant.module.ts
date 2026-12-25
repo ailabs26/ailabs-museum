@@ -14,6 +14,7 @@ import { AiAdminService } from './services/ai-admin.service';
 import { AiAssistantService } from './services/ai-assistant.service';
 import { AiContentChangeInterceptor } from './services/ai-content-change.interceptor';
 import { AiIndexService } from './services/ai-index.service';
+import { AiQuestionCleanupService } from './services/ai-question-cleanup.service';
 import { AiReindexScheduler } from './services/ai-reindex.scheduler';
 import { AiSecretService } from './services/ai-secret.service';
 import { EmbeddingClient } from './services/embedding.client';
@@ -25,6 +26,7 @@ import { LlmClient } from './services/llm.client';
   controllers: [PublicAiController, AiAdminController],
   providers: [
     AiRepository, AiIndexService, AiAssistantService, AiAdminService, AiSecretService, EmbeddingClient, LlmClient, AiReindexScheduler,
+    AiQuestionCleanupService,
     // Lưu hiện vật/bài viết/phòng → tự hẹn lập chỉ mục lại.
     { provide: APP_INTERCEPTOR, useClass: AiContentChangeInterceptor },
   ],

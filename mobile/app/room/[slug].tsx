@@ -1,21 +1,25 @@
 import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
+import { NightStatusBar } from '@/components/layout/NightStatusBar';
 import { Screen } from '@/components/layout/Screen';
 import { isFeatureEnabled } from '@/config/env';
-import { useT } from '@/core/i18n/I18nProvider';
+import { useI18n, useT } from '@/core/i18n/I18nProvider';
 import { analytics, useTrackRoomView } from '@/core/observability/analytics';
 import { consumeArReturnState, peekArReturnState } from '@/features/ar/arReturnState';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { LinkFeedback } from '@/features/navigation/LinkFeedback';
+import { localizeRoom } from '@/features/catalogue/localizeContent';
+import { useRoomsQuery } from '@/features/catalogue/room-queries';
 import { parseRoomIntent } from '@/features/navigation/deepLinkParams';
 import { resolveRoomTarget, type ValidRoomIntent } from '@/features/navigation/roomLinkTarget';
 import { useRoomLink } from '@/features/navigation/useRoomLink';
 import { GalleryRoomView } from '@/features/scene3d/GalleryRoomView';
 import { mapRoomDisplays } from '@/features/scene3d/gallerySlots';
 import { useTheme } from '@/theme/ThemeProvider';
+import { night } from '@/theme/tokens';
 
 export default function RoomDetailScreen() {
   const intent = parseRoomIntent(useVisitorLinkParams());
@@ -58,7 +62,8 @@ function RoomFallback({ slug, exhibitId, invalidTarget }: {
 function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEnabled: boolean }) {
   const router = useRouter();
   const theme = useTheme();
-  const t = useT();
+  const { locale, t } = useI18n();
+  const roomList = useRoomsQuery().data;
   const invalidTargetMessage = useInvalidTargetMessage();
   const state = useRoomLink(intent.slug);
   const room = state.status === 'ready' ? state.room : undefined;
@@ -79,7 +84,7 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/rooms');
+      router.replace('/tour');
     }
   }, [router]);
 
@@ -111,8 +116,10 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
   }, state.room);
   const initialExhibitId = target.exhibitId ?? (target.invalidTarget ? null : snapshotTarget?.exhibitId);
 
+  const rooms = roomList?.map((item) => localizeRoom(item, locale));
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} style={styles.scene}>
+      <NightStatusBar />
       {target.invalidTarget ? (
         <Text
           accessibilityRole="alert"
@@ -133,6 +140,8 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
         initialHotspotId={target.exhibitId ? target.hotspotId : snapshotTarget?.hotspotId}
         sceneActive={sceneActive}
         onBack={handleBack}
+        rooms={rooms}
+        onSwitchRoom={(slug) => router.replace({ pathname: '/room/[slug]', params: { slug } })}
         onSelectExhibit={(exhibit) => analytics.track('exhibit_view', { exhibitId: exhibit.id, mode: 'room' })}
         onOpenDetail={(exhibit) => router.push({
           pathname: '/exhibit/[exhibitId]',
@@ -146,3 +155,5 @@ function RoomBySlug({ intent, sceneEnabled }: { intent: ValidRoomIntent; sceneEn
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ scene: { padding: 0, backgroundColor: night.bg } });

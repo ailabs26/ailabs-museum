@@ -1,7 +1,9 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Keyboard, StyleSheet, Text } from 'react-native';
-import { FloatingTabBar, NAV_PALETTE } from './FloatingTabBar';
+import { contrast } from '@/theme/contrast';
+import { museumColors, night } from '@/theme/tokens';
+import { FloatingTabBar } from './FloatingTabBar';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 20 }) }));
 jest.mock('@/features/catalogue/catalogueTheme', () => {
@@ -11,10 +13,10 @@ jest.mock('@/features/catalogue/catalogueTheme', () => {
 
 const ROUTES = [
   { key: 'index-1', name: 'index', title: 'Trang chủ', testID: 'tab-home' },
-  { key: 'rooms-1', name: 'rooms', title: 'Phòng', testID: 'tab-rooms' },
-  { key: 'search-1', name: 'search', title: 'Tìm kiếm', testID: 'tab-search' },
-  { key: 'saved-1', name: 'saved', title: 'Đã lưu', testID: 'tab-saved' },
-  { key: 'settings-1', name: 'settings', title: 'Cài đặt', testID: 'tab-settings' },
+  { key: 'collection-1', name: 'collection', title: 'Bộ sưu tập', testID: 'tab-collection' },
+  { key: 'tour-1', name: 'tour', title: 'Tham quan', testID: 'tab-tour' },
+  { key: 'posts-1', name: 'posts', title: 'Bài viết', testID: 'tab-posts' },
+  { key: 'me-1', name: 'me', title: 'Của tôi', testID: 'tab-me' },
 ];
 
 function props(index: number, { prevented = false, hideOnKeyboard = false } = {}) {
@@ -41,40 +43,41 @@ function layout(width = 335) {
 it('renders five evenly spread tabs with the selected state on the focused route', () => {
   render(<FloatingTabBar {...props(0).value} />);
   const tabs = screen.getAllByRole('tab');
-  expect(tabs.map((tab) => tab.props.testID)).toEqual(['tab-home', 'tab-rooms', 'tab-search', 'tab-saved', 'tab-settings']);
+  expect(tabs.map((tab) => tab.props.testID)).toEqual(['tab-home', 'tab-collection', 'tab-tour', 'tab-posts', 'tab-me']);
   expect(screen.getByRole('tab', { name: 'Trang chủ' }).props.accessibilityState).toMatchObject({ selected: true });
-  expect(screen.getByRole('tab', { name: 'Đã lưu' }).props.accessibilityState).toMatchObject({ selected: false });
+  expect(screen.getByRole('tab', { name: 'Của tôi' }).props.accessibilityState).toMatchObject({ selected: false });
   expect(screen.getByText('index:true')).toBeOnTheScreen();
-  expect(screen.getByText('saved:false')).toBeOnTheScreen();
-  tabs.forEach((tab) => expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ flex: 1, minHeight: 48 }));
+  expect(screen.getByText('me:false')).toBeOnTheScreen();
+  tabs.forEach((tab) => expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ flex: 1, minHeight: 62 }));
 });
 
-it('colours the active label in primary green and inactive labels in the accessible grey', () => {
+it('marks the active label in gold and keeps labels on one line', () => {
   render(<FloatingTabBar {...props(1).value} />);
-  expect(StyleSheet.flatten(screen.getByText('Phòng').props.style).color).toBe(NAV_PALETTE.light.active);
-  expect(StyleSheet.flatten(screen.getByText('Cài đặt').props.style).color).toBe(NAV_PALETTE.light.inactive);
-  const label = screen.getByText('Phòng');
+  const label = screen.getByText('Bộ sưu tập');
+  expect(StyleSheet.flatten(label.props.style).color).toBe(night.gold);
+  expect(StyleSheet.flatten(screen.getByText('Của tôi').props.style).color).toBe(night.muted);
   expect(label.props.numberOfLines).toBe(1);
   expect(label.props.adjustsFontSizeToFit).toBe(true);
 });
 
-it('draws the floating circle and the indicator once the bar width is known', () => {
-  render(<FloatingTabBar {...props(0).value} />);
-  expect(screen.queryByTestId('tab-floating-circle')).toBeNull();
+it('floats a gold circle in a page-coloured notch over the active tab once the width is known', () => {
+  render(<FloatingTabBar {...props(2).value} />);
+  expect(screen.queryByTestId('tab-indicator')).toBeNull();
   layout();
-  const circle = StyleSheet.flatten(screen.getByTestId('tab-floating-circle').props.style);
-  expect(circle).toMatchObject({ backgroundColor: NAV_PALETTE.light.activeBg, borderColor: '#FFFFFF', borderRadius: 32 });
-  expect(circle.width).toBeGreaterThanOrEqual(64);
-  expect(circle.width).toBeLessThanOrEqual(76);
-  expect(StyleSheet.flatten(screen.getByTestId('tab-indicator').props.style).backgroundColor).toBe(NAV_PALETTE.light.active);
+  expect(StyleSheet.flatten(screen.getByTestId('tab-indicator').props.style)).toMatchObject({
+    // Thanh 335, đệm 14: tab rộng 61,4 nên tâm tab thứ ba ở 167,5; cụm lõm rộng 76.
+    transform: [{ translateX: 129.5 }],
+  });
+  expect(StyleSheet.flatten(screen.getByTestId('tab-circle').props.style).backgroundColor).toBe(night.gold);
+  expect(StyleSheet.flatten(screen.getByTestId('tab-notch').props.style).backgroundColor).toBe(museumColors.light.background);
 });
 
 it('navigates to an unfocused tab after emitting tabPress', () => {
   const { navigation, value } = props(0);
   render(<FloatingTabBar {...value} />);
-  fireEvent.press(screen.getByTestId('tab-saved'));
-  expect(navigation.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'saved-1', canPreventDefault: true });
-  expect(navigation.navigate).toHaveBeenCalledWith('saved', undefined);
+  fireEvent.press(screen.getByTestId('tab-me'));
+  expect(navigation.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'me-1', canPreventDefault: true });
+  expect(navigation.navigate).toHaveBeenCalledWith('me', undefined);
 });
 
 it('does not navigate when the focused tab is pressed or the press is prevented', () => {
@@ -86,7 +89,7 @@ it('does not navigate when the focused tab is pressed or the press is prevented'
 
   const prevented = props(0, { prevented: true });
   render(<FloatingTabBar {...prevented.value} />);
-  fireEvent.press(screen.getAllByTestId('tab-rooms').at(-1)!);
+  fireEvent.press(screen.getAllByTestId('tab-tour').at(-1)!);
   expect(prevented.navigation.navigate).not.toHaveBeenCalled();
 });
 
@@ -109,22 +112,7 @@ it('hides itself while the keyboard is open when the focused screen asks for it'
   }
 });
 
-function luminance(hex: string) {
-  const channel = (offset: number) => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-it.each(['light', 'dark'] as const)('keeps every label colour at WCAG AA contrast in %s mode', (scheme) => {
-  const palette = NAV_PALETTE[scheme];
-  expect(contrast(palette.active, palette.surface)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(palette.inactive, palette.surface)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(palette.active, palette.activeBg)).toBeGreaterThanOrEqual(3);
+it('keeps every label colour at WCAG AA contrast on the night bar', () => {
+  expect(contrast(night.gold, '#241C15')).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(night.muted, '#241C15')).toBeGreaterThanOrEqual(4.5);
 });

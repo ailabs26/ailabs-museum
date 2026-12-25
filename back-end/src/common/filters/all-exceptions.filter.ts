@@ -9,6 +9,22 @@ import {
 import { Request, Response } from 'express';
 import { ApiError, ApiResponse } from '../dto/api-response';
 
+/** Thông báo cho lỗi 4xx do Express/body-parser ném ra (không phải HttpException); không lộ câu tiếng Anh của thư viện. */
+const CLIENT_ERROR_MESSAGES: Record<number, string> = {
+  413: 'Nội dung gửi lên quá lớn',
+  415: 'Kiểu nội dung không được hỗ trợ',
+};
+
+/**
+ * Lỗi theo chuẩn http-errors (body-parser dùng): có `status` 4xx và `expose === true`, vd body vượt giới hạn → 413.
+ * Chỉ tin lỗi tự đánh dấu `expose` để một Error bất kỳ có thuộc tính `status` không đổi được mã trả về.
+ */
+function clientErrorStatus(exception: unknown): number | null {
+  if (!exception || typeof exception !== 'object') return null;
+  const { status, expose } = exception as { status?: unknown; expose?: unknown };
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+}
+
 /**
  * Bắt MỌI exception -> chuẩn hóa thành ApiResponse lỗi với HTTP status đúng.
  * (Tương ứng ExceptionHandlingMiddleware bên .NET tham khảo.)
@@ -35,6 +51,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const body = res as Record<string, unknown>;
         message = this.pickMessage(body) ?? exception.message;
         errors = this.toErrors(body);
+      }
+    } else {
+      const clientStatus = clientErrorStatus(exception);
+      if (clientStatus) {
+        status = clientStatus;
+        message = CLIENT_ERROR_MESSAGES[clientStatus] ?? 'Yêu cầu không hợp lệ';
       }
     }
 

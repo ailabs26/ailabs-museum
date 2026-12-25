@@ -22,6 +22,7 @@ function palette(theme: Theme, variant: ButtonVariant) {
  * và luôn phát accessibilityRole="button" kèm state busy/disabled.
  */
 export function Button({
+  testID,
   label,
   onPress,
   variant = 'primary',
@@ -31,6 +32,7 @@ export function Button({
   accessibilityLabel,
   style,
 }: {
+  testID?: string;
   label: string;
   onPress?: () => void;
   variant?: ButtonVariant;
@@ -46,6 +48,7 @@ export function Button({
 
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading }}

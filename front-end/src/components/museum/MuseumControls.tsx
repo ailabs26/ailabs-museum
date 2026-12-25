@@ -5,7 +5,7 @@ import { useReducedMotion } from '@mantine/hooks';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { MUSEUM_ROOM_SIZE } from '@/interfaces/museumScene';
 import { getMuseumFov, INITIAL_CAMERA_POSITION, INITIAL_CAMERA_TARGET, type ModelFocusBounds, type MuseumCameraView } from '@/helpers/museumCamera';
-import { applyLook, blocksHeight, findNavigationPath, findSafeNavigationPoint, isNavigationSegmentSafe, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
+import { applyLook, blocksHeight, findNavigationPath, findSafeNavigationPoint, isNavigationSegmentSafe, moveToEyeLevel, moveWithCollisions, NAVIGATION, stepMovement, type NavigationCollider, type NavigationInput, type NavigationVector } from '@/helpers/museumNavigation';
 import { getFlightColliders, getGalleryColliders } from '@/helpers/gallerySlots';
 import { ROTUNDA_CLEARANCE } from '@/helpers/rotundaClearance';
 import { attachNavigationInput, type NavigationAction } from '@/helpers/attachNavigationInput';
@@ -185,11 +185,13 @@ export function MuseumControls({ enabled = true, commandHandler, selectionIssued
         if (action === 'in' || action === 'out') {
           const step = action === 'in' ? 0.55 : -0.55;
           moveWithCollisions(camera.position, -Math.sin(runtime.look.yaw) * step, -Math.cos(runtime.look.yaw) * step, FLIGHT_ROOM, flightRef.current);
-        } else if (action === 'raise' || action === 'lower' || action === 'eyeLevel') {
-          // Swept like flight, so descending over an exhibit stops on top of it.
-          const step = action === 'eyeLevel' ? NAVIGATION.eyeHeight - camera.position.y : action === 'raise' ? NAVIGATION.liftStep : -NAVIGATION.liftStep;
+        } else if (action === 'eyeLevel') {
           runtime.velocity.y = 0;
-          moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flightRef.current, step);
+          moveToEyeLevel(camera.position, FLIGHT_ROOM, flightRef.current);
+        } else if (action === 'raise' || action === 'lower') {
+          // Swept like flight, so descending over an exhibit stops on top of it.
+          runtime.velocity.y = 0;
+          moveWithCollisions(camera.position, 0, 0, FLIGHT_ROOM, flightRef.current, action === 'raise' ? NAVIGATION.liftStep : -NAVIGATION.liftStep);
         } else {
           applyLook(runtime.goal, action === 'left' ? -40 : action === 'right' ? 40 : 0, action === 'up' ? -20 : action === 'down' ? 20 : 0, NAVIGATION.mouseSensitivity);
           // Discrete accessible commands finish in this action. Only continuous

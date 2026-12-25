@@ -122,7 +122,38 @@ sequenceDiagram
 - Append-only: chỉ INSERT. Không cho sửa/xóa bản ghi audit.
 - Các hành động nhạy cảm cũng ghi khi **thất bại quyền** (403) để truy vết truy cập trái phép.
 
-## 7.7 Thứ tự dựng khung (gợi ý trong 1–2 PR đầu)
+## 7.7 Màn hình CMS bổ sung
+
+| Màn hình | Route | Quyền xem | Thao tác chính |
+|---|---|---|---|
+| Bài viết | `/admin/posts` | `post:read` | Tab theo trạng thái, tìm kiếm, **Viết bài mới** |
+| Soạn bài | `/admin/posts/:id` | `post:read` | Lưu, xem trước, gửi duyệt, xuất bản, trả về, gỡ, xóa; nút hiện theo quyền |
+| Bình luận | `/admin/post-comments` | `comment:moderate` | Duyệt, từ chối, xóa hẳn |
+| Trợ lý AI | `/admin/ai-assistant` | `apikey:read` | Tổng quan, Nhà cung cấp, Cài đặt & chỉ mục, Lịch sử câu hỏi |
+| Thẻ Bản tin email | `/admin` (Dashboard) | `revision:publish` | Số người nhận, số hiện vật mới, **Gửi bản tin ngay** |
+| Bản dịch đa ngôn ngữ | `/admin/translations` | `translation:read` | Sửa chuỗi giao diện, xem tiến độ dịch |
+| API Key đối tác | `/admin/api-keys` | `apikey:read` | Tạo, thu hồi, xóa |
+
+```mermaid
+sequenceDiagram
+    participant E as Biên tập viên
+    participant M as Kiểm duyệt viên
+    participant API as PostsController
+    participant K as Khách
+
+    E->>API: POST /posts (bản nháp)
+    E->>API: POST /posts/:id/submit
+    M->>API: GET /posts?state=in_review
+    alt Đạt
+        M->>API: POST /posts/:id/publish
+        K->>API: GET /public/posts/:slug
+    else Cần sửa
+        M->>API: POST /posts/:id/reject {note}
+        E->>API: PATCH /posts/:id rồi gửi lại
+    end
+```
+
+## 7.8 Thứ tự dựng khung (gợi ý trong 1–2 PR đầu)
 
 1. BE `core` (BaseRepository, ApiResponse, filter, interceptor, guards) + `common` (enums, dto).
 2. Entities + migration: `User, Role, Permission, UserRole, RolePermission, AuditLog`.

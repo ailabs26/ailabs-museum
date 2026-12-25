@@ -34,7 +34,7 @@ export function HomeFeaturedSection({ items, firstRoom, state, onRetry, onSelect
   const cardWidth = carouselCardWidth(width);
   return (
     <View style={styles.section}>
-      <SectionHeader
+      <SectionHeader index={2}
         eyebrow={t('ui.mobile.home.featured-eyebrow', 'Tuyển tập')}
         title={t('ui.home.featured.title', 'Hiện vật nổi bật')}
         actionLabel={items.length ? t('ui.mobile.common.see-all', 'Xem tất cả') : undefined}

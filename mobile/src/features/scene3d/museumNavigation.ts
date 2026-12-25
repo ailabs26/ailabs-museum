@@ -10,9 +10,12 @@ export const NAVIGATION = {
   sprintSpeed: 7.5,
   damping: 18,
   maxDelta: 0.05,
+  maxFlightDelta: 0.25,
   eyeHeight: 1.7,
+  headClearance: 2.7,
   bodyRadius: 0.25,
   wallMargin: 0.45,
+  wallClearance: 0.65,
   mouseSensitivity: 0.004,
   touchSensitivity: 0.0065,
   pinchSensitivity: 0.012,
@@ -21,8 +24,8 @@ export const NAVIGATION = {
 } as const;
 
 export type Vec3Tuple = [number, number, number];
-export const INITIAL_CAMERA_POSITION: Vec3Tuple = [0, 2.6, 5.8];
-export const INITIAL_CAMERA_TARGET: Vec3Tuple = [0, 1.35, 0];
+export const INITIAL_CAMERA_POSITION: Vec3Tuple = [0, 1.7, 14.4];
+export const INITIAL_CAMERA_TARGET: Vec3Tuple = [0, 3.55, -1];
 
 export interface NavigationVector {
   x: number;
@@ -45,6 +48,7 @@ export interface NavigationCollider {
   maxX: number;
   minZ: number;
   maxZ: number;
+  minY?: number;
   maxY?: number;
 }
 
@@ -178,8 +182,8 @@ export function moveClampedToRoom(
   _colliders: readonly NavigationCollider[] = [],
   dy = 0,
 ): void {
-  const limitX = Math.max(0, room.width / 2 - NAVIGATION.wallMargin);
-  const limitZ = Math.max(0, room.depth / 2 - NAVIGATION.wallMargin);
+  const limitX = Math.max(0, room.width / 2 - NAVIGATION.wallClearance);
+  const limitZ = Math.max(0, room.depth / 2 - NAVIGATION.wallClearance);
   position.x = Math.max(-limitX, Math.min(limitX, position.x + dx));
   position.z = Math.max(-limitZ, Math.min(limitZ, position.z + dz));
   if (dy) position.y = Math.max(NAVIGATION.wallMargin, Math.min(room.height - NAVIGATION.wallMargin, position.y + dy));

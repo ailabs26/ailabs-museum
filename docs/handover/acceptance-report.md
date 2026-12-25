@@ -13,6 +13,10 @@ phục vụ nghiệm thu MVP và bàn giao.
 > thời điểm lập biên bản. Chữ ký nghiệm thu chính thức của các bên ở §5 là bước xác nhận cuối,
 > thực hiện sau khi chạy lại đầy đủ cổng chất lượng (§4) trên môi trường nghiệm thu.
 
+> **Ghi chú 2026-12-24:** số liệu trong biên bản (98 file spec, 142 file test, 96 path…) là số tại
+> ngày lập 2026-11-11 và được giữ nguyên. Tính năng làm thêm sau ngày đó nằm ở §7, **không** thuộc
+> phạm vi đã đối soát ở §2–§3.
+
 ---
 
 ## 1. Phạm vi nghiệm thu
@@ -120,6 +124,23 @@ npm test                      # Playwright E2E
 | Đại diện phát triển | | | | |
 | Quản lý dự án | | | | |
 | Đại diện nghiệm thu / khách hàng | | | | |
+
+---
+
+## 7. Phụ lục: tính năng bổ sung sau ngày lập biên bản
+
+Danh sách này để tham khảo. Các mục chưa được nghiệm thu; cột cuối là bằng chứng hiện có trong repo.
+
+| Tính năng | Tài liệu | Bằng chứng kiểm thử |
+| --- | --- | --- |
+| Bài viết, tim, bình luận có kiểm duyệt | [be/15](../architecture/be/15-posts-and-comments.md) | `modules/posts/tests/` |
+| Bản tin email xác nhận hai bước | [be/16](../architecture/be/16-newsletter.md) | `modules/newsletter/tests/`; phần cần DB chạy trong CI với PostgreSQL tạm |
+| Trợ lý AI trả lời theo nội dung bảo tàng | [be/17](../architecture/be/17-ai-assistant.md) | `modules/ai-assistant/tests/` |
+| Ứng dụng mobile cho khách | [`mobile/README.md`](../../mobile/README.md) | Jest và luồng Maestro trong `mobile/` |
+
+Số liệu tại 2026-12-25: 17 module back-end, 28 entity, 23 migration, 39 quyền, 138 file spec trong
+`back-end/src`, OpenAPI 132 path. Muốn nghiệm thu các mục này cần chạy lại cổng ở §4 và bộ
+[test chéo](../tasks/cross-test/README.md).
 
 **Tài liệu kèm theo:** [`requirements.md`](../requirements.md),
 [bàn giao hệ thống](./system-handover.md), [hướng dẫn CMS](../guides/cms-user-guide.md),

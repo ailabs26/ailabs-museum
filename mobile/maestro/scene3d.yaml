@@ -1,0 +1,147 @@
+appId: com.auramuseum.mobile
+name: Native gallery, guided camera, hotspot stories and GLB fallback
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-heading
+    timeout: 180000
+- tapOn:
+    id: tab-tour
+- scrollUntilVisible:
+    element:
+      id: open-3d-smoke-gallery
+    direction: DOWN
+- tapOn:
+    id: open-3d-smoke-gallery
+- extendedWaitUntil:
+    visible:
+      id: guided-tour-start
+      enabled: true
+    timeout: 45000
+- assertVisible:
+    id: gallery-3d-viewport
+- assertVisible:
+    id: gallery-motion-${MOTION}
+# The emulator can drop the first tap while GL presents the initial room.
+# Retry only an unchanged screen. Arrival still requires the real camera result.
+- tapOn:
+    id: guided-tour-start
+    retryTapIfNoChange: true
+# Only a camera arrival can publish the viewing phase. A blocked route must fail.
+- extendedWaitUntil:
+    visible:
+      id: guided-tour-viewing-1
+    timeout: 30000
+- assertVisible:
+    id: gallery-selected-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+- tapOn:
+    id: guided-tour-pause
+- assertVisible:
+    id: guided-tour-paused-1
+- tapOn:
+    id: guided-tour-next
+- assertVisible:
+    id: guided-tour-paused-2
+- tapOn:
+    id: guided-tour-resume
+- extendedWaitUntil:
+    visible:
+      id: guided-tour-viewing-2
+    timeout: 30000
+- assertVisible:
+    id: gallery-selected-e24a7a40-169e-44fc-97f5-5f9501baa122
+- takeScreenshot: camera-second-exhibit
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: guided-tour-paused-2
+- tapOn:
+    id: guided-tour-exit
+- assertVisible:
+    id: guided-tour-start
+# Select through the room's native list. Mesh coordinates vary by device.
+- tapOn:
+    id: gallery-show-list
+- tapOn:
+    id: gallery-exhibit-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+- assertVisible:
+    id: gallery-selected-71fa8b1e-c99c-40d7-a9c7-cec547e33555
+- scrollUntilVisible:
+    element:
+      id: gallery-hotspot-8b90400c-4a57-4882-a87c-a083876f1911
+    direction: DOWN
+- tapOn:
+    id: gallery-hotspot-8b90400c-4a57-4882-a87c-a083876f1911
+- assertVisible:
+    id: story-progress-1-of-2
+- assertVisible: 'A rounded rim\.'
+- tapOn:
+    id: story-next
+- assertVisible:
+    id: story-hotspot-1d9e0ae4-22ad-4544-9a12-a78997eae222
+- assertVisible:
+    id: story-progress-2-of-2
+- assertVisible: 'A blue glaze\.'
+- tapOn:
+    id: story-previous
+- assertVisible:
+    id: story-hotspot-8b90400c-4a57-4882-a87c-a083876f1911
+- tapOn:
+    id: gallery-show-scene
+- assertVisible:
+    id: gallery-3d-viewport
+- assertVisible:
+    id: story-progress-1-of-2
+- takeScreenshot: scene-with-story
+- tapOn:
+    id: gallery-show-list
+# On narrow devices the story buttons wrap below the fold. A screen-wide
+# scroll starts in the separate exhibit list, so start on the story itself.
+- runFlow:
+    when:
+      notVisible:
+        id: story-close
+    commands:
+      - swipe:
+          from:
+            id: story-next
+          direction: UP
+- tapOn:
+    id: story-close
+- assertVisible:
+    id: gallery-selected-e24a7a40-169e-44fc-97f5-5f9501baa122
+- tapOn:
+    id: gallery-back
+- scrollUntilVisible:
+    element:
+      id: open-3d-missing-model
+    direction: DOWN
+- tapOn:
+    id: open-3d-missing-model
+- extendedWaitUntil:
+    visible:
+      id: gallery-glb-fallback
+    timeout: 45000
+- takeScreenshot: glb-error
+- tapOn:
+    id: gallery-glb-fallback
+- assertVisible:
+    id: gallery-2d-list
+- assertVisible:
+    id: gallery-exhibit-6dc3cc93-9899-4bc5-880f-a95eadd55100
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: gallery-back
+- assertVisible:
+    id: tab-tour

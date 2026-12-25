@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   row: { gap: 12, paddingVertical: 4, paddingRight: 16 },
   target: { width: CARD_WIDTH, minHeight: 48 },
-  card: { flex: 1, gap: 8, padding: 14, borderWidth: 1, borderRadius: 16 },
+  card: { flex: 1, gap: 8, padding: 14, borderWidth: 1, borderRadius: 4 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   index: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   indexText: { fontSize: 13, lineHeight: 18 },

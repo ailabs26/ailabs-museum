@@ -76,6 +76,17 @@ export async function readRendererProbe(page: Page) {
   }));
 }
 
+/** Renderers still reachable after a forced GC. A lost context is not enough: a retained renderer keeps its canvas and page nodes. */
+export async function countRetainedRenderers(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('HeapProfiler.collectGarbage');
+    return await page.evaluate(() => window.museumProbe.filter(record => record.renderer.deref()).length);
+  } finally {
+    await session.detach();
+  }
+}
+
 /** Texture assignment happens after image decode; do not measure half-loaded rooms. */
 export async function waitForGallerySurfaces(page: Page) {
   await expect.poll(() => page.evaluate(() => {

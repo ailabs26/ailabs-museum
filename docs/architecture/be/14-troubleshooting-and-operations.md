@@ -37,3 +37,46 @@ Kiểm tra mảng `errors[].code` trong phản hồi `ApiResponse`:
 ## 6. `GET /api/health/ready` trả `503`
 
 - `HealthService.pingDatabase()` thực thi `SELECT 1` với ngưỡng `2000ms`. Khi gặp `503`, kiểm tra `DATABASE_URL`, cấu hình TLS (`DATABASE_SSL=true` và `DATABASE_SSL_CA` khi dùng Supabase pooler) và tình trạng kết nối mạng tới PostgreSQL. Không dùng `/api/health/ready` làm liveness probe vì sẽ kích hoạt restart loop khi DB chập chờn.
+
+## 7. Email bản tin không gửi được
+
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Đăng ký hoặc gửi bản tin trả `503` | Chưa đặt `SMTP_HOST`, hoặc SMTP từ chối | Đặt `SMTP_*`, khởi động lại; xem log `MailService` |
+| Dashboard ghi "Chưa cấu hình SMTP" | `SMTP_HOST` trống | Như trên |
+| Gmail báo sai đăng nhập | Dùng mật khẩu tài khoản | Tạo App Password, bật xác minh 2 bước |
+| `Invalid environment: SMTP_PORT` | Để trống `SMTP_PORT=` | Xóa dòng đó hoặc ghi `587` |
+| SMTP từ chối người gửi khi chạy Docker | `MAIL_FROM` bị bọc dấu nháy | `.env.docker` ghi giá trị thô, không dấu nháy |
+| Gửi bản tin trả `409` | Đang có lần gửi khác | Đợi xong rồi thử lại |
+
+## 8. Trợ lý AI không trả lời
+
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Không thấy nút **Hỏi trợ lý** | Tắt, thiếu `AI_EMBEDDING_API_KEY`, chưa có nhà cung cấp, hoặc đang ở tour 3D | Kiểm tra `GET /api/public/ai/status` và trang Trợ lý AI |
+| Bật trợ lý bị `400` | Thiếu `AI_EMBEDDING_API_KEY` | Đặt biến, khởi động lại |
+| Luôn trả "chưa có thông tin" | Chưa lập chỉ mục, hoặc `minScore` quá cao | Bấm **Lập chỉ mục ngay**; giảm ngưỡng từng 0,05 |
+| Trạng thái `error` | Khóa LLM sai, hết quota, hết giờ 30 giây | Bấm **Thử** ở nhà cung cấp, xem cột lỗi trong lịch sử |
+| Trạng thái `limited` | Hết hạn mức ngày | Tăng "Trần câu hỏi gửi LLM mỗi ngày" hoặc đợi sang ngày |
+| Lập chỉ mục trả `502` | Google từ chối khóa hoặc hết quota embedding | Kiểm tra khóa và quota ở Google AI Studio |
+| Báo phải nhập lại API key | Đã đổi `AI_SECRET_KEY` hoặc `TOTP_ENCRYPTION_KEY` | Nhập lại khóa từng nhà cung cấp |
+
+## 9. Bài viết và bình luận
+
+- **Sửa bài mà khách chưa thấy**: bài đã sửa về `draft`; khách đọc bản cũ cho tới khi xuất bản lại.
+- **Bình luận không hiện**: mọi bình luận chờ duyệt ở **CMS → Bình luận**.
+- **Khách bị `429` khi thích hoặc bình luận**: vượt giới hạn ghi mỗi phút theo IP. Nếu nhiều khách cùng bị, xem lại `TRUST_PROXY` (mục 3).
+- **Menu Bài viết không hiện**: vai trò tự tạo không được migration cấp quyền `post:*`; admin cấp ở Ma trận phân quyền rồi người dùng đăng nhập lại.
+
+## 10. Lịch tác vụ nền
+
+| Giờ | Việc |
+|---|---|
+| 03:00 | Dọn `refresh_sessions` hết hạn |
+| 03:15 | Xóa đăng ký bản tin chưa xác nhận quá 7 ngày |
+| 03:30 | Dọn media mồ côi (mặc định `dry-run`) |
+| 03:45 giờ Việt Nam | Xóa câu hỏi trợ lý AI quá `AI_QUESTION_RETENTION_DAYS` ngày |
+| 04:00 giờ Việt Nam | Lập lại chỉ mục trợ lý AI |
+| 08:00 giờ Việt Nam | Gửi bản tin hiện vật mới |
+
+Ba việc đầu chạy theo múi giờ của máy chủ; container thường là UTC.

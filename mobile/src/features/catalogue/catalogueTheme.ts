@@ -1,10 +1,11 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import type { ColorScheme } from '@/theme/tokens';
+import { museumColors, night, type ColorScheme, type MuseumColors, type SurfaceTone } from '@/theme/tokens';
 
 /**
- * Luxury Museum Editorial 2.0 — Warm Limestone (light) & Obsidian Night Gallery (dark).
+ * Theme cho component: màu lấy từ `theme/tokens.ts`, thêm vai trò chữ, bo góc và bóng.
+ * Trong `VitrineSurface` hook trả bảng màu tủ kính (luôn tối) nên con không phải tự biết mình ở nền nào.
  * Font Newsreader / Plus Jakarta Sans chỉ được dùng khi đã tải xong (`CatalogueFontsProvider`);
  * trước đó (và trong Jest) rơi về Georgia / system sans để không lỗi "font chưa nạp".
  */
@@ -12,6 +13,8 @@ const serifFallback = Platform.select({ ios: 'Georgia', android: 'serif', web: '
 
 export const LUXURY_FONTS = {
   display: 'Newsreader_500Medium',
+  /** Từ nhấn nghiêng trong tiêu đề lớn. */
+  italic: 'Newsreader_500Medium_Italic',
   heading: 'Newsreader_500Medium',
   title: 'Newsreader_600SemiBold',
   body: 'PlusJakartaSans_400Regular',
@@ -29,6 +32,7 @@ function typeRoles(loaded: boolean): Record<TypeRole, TextStyle> {
     loaded ? { fontFamily: family } : { fontWeight: weight };
   return {
     display: serif(LUXURY_FONTS.display, '500'),
+    italic: { ...serif(LUXURY_FONTS.italic, '500'), ...(loaded ? null : { fontStyle: 'italic' }) },
     heading: serif(LUXURY_FONTS.heading, '500'),
     title: serif(LUXURY_FONTS.title, '600'),
     body: sans(LUXURY_FONTS.body, '400'),
@@ -38,79 +42,67 @@ function typeRoles(loaded: boolean): Record<TypeRole, TextStyle> {
   };
 }
 
-const shared = {
-  charcoal: '#111B18',
-  onCharcoal: '#F4EDE2',
-  champagne: '#F6E9D6',
-  onChampagne: '#182320',
-  heroScrim: 'rgba(11, 18, 16, 0.78)',
-  glassOnDark: 'rgba(255, 250, 242, 0.14)',
-  glassOnDarkBorder: 'rgba(255, 250, 242, 0.35)',
+/** Màu đặt trực tiếp trên ảnh hoặc nền đêm, giống nhau ở mọi tông. */
+const onNight = {
+  charcoal: night.bg,
+  onCharcoal: night.ink,
+  onCharcoalMuted: night.muted,
+  champagne: night.gold,
+  onChampagne: night.bg,
+  heroScrim: 'rgba(11, 9, 7, 0.78)',
+  scrimPill: night.glass,
+  glassOnDark: night.glassSoft,
+  glassOnDarkBorder: night.lineStrong,
 };
 
-const catalogueThemes = {
-  light: {
-    ...shared,
-    background: '#F6F1E9', paper: '#FFFCF7', surfaceElevated: '#FFFFFF', ink: '#182320', muted: '#5B6059',
-    action: '#0A4D3C', onAction: '#FFFCF7', sand: '#EAE0D2', bronze: '#B88E56', bronzeText: '#7A5530',
-    bronzeSoft: 'rgba(184, 142, 86, 0.14)', glass: 'rgba(255, 252, 247, 0.86)',
-    hairline: 'rgba(24, 35, 32, 0.10)', border: '#D9CDBB', focus: '#174E96', error: '#A82F37',
-    shadowColor: '#111B18',
-  },
-  dark: {
-    ...shared,
-    background: '#0F1715', paper: '#16221E', surfaceElevated: '#1D2C27', ink: '#F4EDE2', muted: '#B8AFA0',
-    action: '#8ED0B5', onAction: '#0E1A16', sand: '#22312C', bronze: '#D4AF7A', bronzeText: '#D4AF7A',
-    bronzeSoft: 'rgba(212, 175, 122, 0.16)', glass: 'rgba(17, 27, 24, 0.82)',
-    hairline: 'rgba(244, 237, 226, 0.12)', border: '#46554C', focus: '#8ED0B5', error: '#FFB4B4',
-    shadowColor: '#000000',
-  },
-};
+/** Góc gần vuông: 2 (ảnh nhỏ) · 4 (card, hero) · 999 (nút, chip). */
+export const editorialRadius = { sm: 2, md: 4, lg: 4, pill: 999 } as const;
 
-/** Bo góc editorial: 12 (chip/ảnh nhỏ) · 16 (card) · 20 (hero/sheet) · 999 (pill). */
-export const editorialRadius = { sm: 12, md: 16, lg: 20, pill: 999 } as const;
-
-type Palette = (typeof catalogueThemes)[ColorScheme];
+type Palette = MuseumColors & typeof onNight;
 
 export type CatalogueTheme = Readonly<Palette & {
   scheme: ColorScheme;
+  tone: SurfaceTone;
   fontsLoaded: boolean;
   /** Giữ để tương thích code cũ: font tiêu đề (Newsreader hoặc serif hệ thống). */
   headingFont: string | undefined;
   type: Record<TypeRole, TextStyle>;
   radius: typeof editorialRadius;
-  /** Shadow mềm cho card nổi trên nền đá vôi. */
+  /** Shadow mềm cho card nổi. */
   cardShadow: ViewStyle;
 }>;
 
 const themeCache = new Map<string, CatalogueTheme>();
 
-/** Pure + memo: cùng scheme/font trả cùng object để không làm đổi deps của hook/effect. */
-export function getCatalogueTheme(scheme: ColorScheme, fontsLoaded = false): CatalogueTheme {
-  const cacheKey = `${scheme}:${fontsLoaded}`;
+/** Pure + memo: cùng tông/font trả cùng object để không làm đổi deps của hook/effect. */
+export function getCatalogueTheme(tone: SurfaceTone, fontsLoaded = false): CatalogueTheme {
+  const cacheKey = `${tone}:${fontsLoaded}`;
   const cached = themeCache.get(cacheKey);
   if (cached) return cached;
-  const theme = buildCatalogueTheme(scheme, fontsLoaded);
+  const theme = buildCatalogueTheme(tone, fontsLoaded);
   themeCache.set(cacheKey, theme);
   return theme;
 }
 
-function buildCatalogueTheme(scheme: ColorScheme, fontsLoaded: boolean): CatalogueTheme {
-  const palette = catalogueThemes[scheme];
+function buildCatalogueTheme(tone: SurfaceTone, fontsLoaded: boolean): CatalogueTheme {
+  const palette = museumColors[tone];
+  const scheme: ColorScheme = tone === 'light' ? 'light' : 'dark';
   const type = typeRoles(fontsLoaded);
   return {
     ...palette,
+    ...onNight,
     scheme,
+    tone,
     fontsLoaded,
     headingFont: type.heading.fontFamily,
     type,
     radius: editorialRadius,
     cardShadow: {
       shadowColor: palette.shadowColor,
-      shadowOpacity: scheme === 'dark' ? 0.28 : 0.07,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
+      shadowOpacity: scheme === 'dark' ? 0.24 : 0.06,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 1,
     },
   };
 }
@@ -123,7 +115,7 @@ export function CatalogueFontsProvider({ loaded, children }: { loaded: boolean; 
 }
 
 export function useCatalogueTheme(): CatalogueTheme {
-  const scheme = useTheme().scheme;
+  const { tone } = useTheme();
   const loaded = useContext(FontsContext);
-  return getCatalogueTheme(scheme, loaded);
+  return getCatalogueTheme(tone, loaded);
 }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, AppState } from 'react-native';
+import { AccessibilityInfo, AppState, PixelRatio, StyleSheet } from 'react-native';
 import {
   BoxGeometry,
   Group,
@@ -10,6 +10,7 @@ import {
   Scene,
   SphereGeometry,
   Texture,
+  TextureLoader,
   Vector3,
 } from 'three';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -18,7 +19,11 @@ import { GALLERY_PICK_TARGET } from './galleryPicking';
 import { GalleryRoomView } from './GalleryRoomView';
 import { ArtifactHotspot3D } from './ArtifactHotspot3D';
 import { QUALITY_PROFILES, type QualityTier } from './performanceTier';
-import { MuseumRoomShell3D, GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { GallerySurfaces } from './GallerySurfaces';
+import { MuseumLighting } from './MuseumLighting';
+import { presentGallery } from './galleryPresentation';
+import { getGalleryTheme } from './galleryTheme';
 import { getArtifactHotspots } from './artifactHotspots';
 import { resolveHotspotStory } from './hotspotStory';
 import type { LoadedGlbAsset, LoadGlbOptions } from './glbLoader';
@@ -31,25 +36,53 @@ import { NAVIGATION } from './museumNavigation';
 const mockCamera = new PerspectiveCamera(60, 0.56, 0.1, 100);
 const mockScene = new Scene();
 const mockSetPixelRatio = jest.fn();
+const mockGl = { setPixelRatio: mockSetPixelRatio, capabilities: { getMaxAnisotropy: () => 4 } };
+const mockInvalidate = jest.fn();
+beforeEach(() => {
+  jest.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture());
+  // Mật độ 1: khung GL giả bằng đúng vùng hiển thị.
+  jest.spyOn(PixelRatio, 'get').mockReturnValue(1);
+  mockCanvasSize = viewport;
+});
+afterEach(() => { jest.restoreAllMocks(); });
+
 const viewport = { width: 390, height: 700 };
+let mockCanvasSize = viewport;
 type FrameCallback = (state: unknown, delta: number) => void;
 let mockCameraFrame: FrameCallback | null = null;
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-three/fiber/native', () => {
   const React = require('react');
   const { View } = require('react-native');
   return {
-    Canvas: ({ children }: { children: React.ReactNode }) =>
-      React.createElement(View, { testID: 'mock-gallery-canvas' }, children),
+    Canvas: ({ children, frameloop }: { children: React.ReactNode; frameloop: string }) =>
+      React.createElement(View, { testID: 'mock-gallery-canvas', frameloop }, children),
+    addTail: () => () => {},
     useFrame: (callback: FrameCallback) => {
       mockCameraFrame = callback;
     },
     useThree: () => ({
       camera: mockCamera,
       scene: mockScene,
-      size: viewport,
-      gl: { setPixelRatio: mockSetPixelRatio, capabilities: { getMaxAnisotropy: () => 4 } },
+      size: mockCanvasSize,
+      gl: mockGl,
+      invalidate: mockInvalidate,
     }),
+  };
+});
+
+// Phòng coi như đã vẽ ngay; RoomDrawnSignal có test riêng.
+jest.mock('./RoomDrawnSignal', () => {
+  const React = require('react');
+  return {
+    RoomDrawnSignal: ({ onChange }: { onChange: (drawn: boolean) => void }) => {
+      React.useEffect(() => {
+        onChange(true);
+        return () => onChange(false);
+      }, [onChange]);
+      return null;
+    },
   };
 });
 
@@ -151,8 +184,15 @@ function tapMarker(exhibitId: string, hotspotId: string) {
     if (instance === node) target = marker;
   }
   if (!target) throw new Error('Missing target mesh');
+  // On a portrait device the side bays require turning before the tap.
+  const point = target.getWorldPosition(new Vector3());
   mockCamera.updateMatrixWorld();
-  const { x, y } = target.getWorldPosition(new Vector3()).project(mockCamera);
+  const projected = point.clone().project(mockCamera);
+  if (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || projected.z > 1) {
+    mockCamera.lookAt(point);
+    mockCamera.updateMatrixWorld();
+  }
+  const { x, y } = point.project(mockCamera);
   tapViewport(((x + 1) * viewport.width) / 2, ((1 - y) * viewport.height) / 2);
 }
 
@@ -187,9 +227,6 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>);
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
   const displays: MuseumDisplay[] = [
     {
       id: 'ex-1',
@@ -219,17 +256,17 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
-    expect(screen.getByTestId('gallery-layout-badge')).toHaveTextContent(
-      /Bố cục chuẩn 5 bục \(2\/5 hiện vật\)/,
-    );
+    // Khách không cần thấy tên bố cục, tọa độ hay trạng thái tải GLB.
+    expect(screen.queryByText(/Bố cục|Tọa độ|GLB|Auto:/)).toBeNull();
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
 
-    // Đổi chế độ chất lượng 3D bằng nút pill (Auto -> Thấp -> Cân bằng).
+    // Đổi chế độ chất lượng 3D bằng nút pill (Tự động -> Thấp -> Trung bình).
     const qualityBtn = screen.getByTestId('gallery-quality-toggle');
+    expect(qualityBtn).toHaveTextContent('Chất lượng: Tự động');
     fireEvent.press(qualityBtn);
     expect(qualityBtn).toHaveTextContent(/Thấp/);
     fireEvent.press(qualityBtn);
-    expect(qualityBtn).toHaveTextContent(/Cân bằng/);
+    expect(qualityBtn).toHaveTextContent(/Trung bình/);
     expect(mockSetPixelRatio).not.toHaveBeenCalled();
 
     // Chuyển sang chế độ danh sách 2D dễ tiếp cận.
@@ -242,12 +279,12 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
   });
 
-  it('nhận diện chính xác bố cục legacy khi hiện vật đặt tọa độ tự do', async () => {
+  it('không lộ lý do bố cục khi hiện vật đặt tọa độ tự do', async () => {
     const legacyDisplays: MuseumDisplay[] = [
       {
         id: 'free-1',
         title: 'Hiện vật tự do',
-        description: 'Tọa độ tự do',
+        description: 'Đặt ngoài năm bục',
         position: [1.5, 0, 1.5],
         shape: 'cube',
         color: '#2563EB',
@@ -261,7 +298,8 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     );
     await act(async () => {});
 
-    expect(screen.getByTestId('gallery-layout-badge')).toHaveTextContent(/Bố cục tự do/);
+    expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
+    expect(screen.queryByText(/Bố cục tự do/)).toBeNull();
   });
 
   it('tap vùng nhìn raycast và chọn exhibit trước mặt đúng một lần', async () => {
@@ -284,6 +322,28 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onSelectExhibit).toHaveBeenCalledTimes(1);
     expect(onSelectExhibit).toHaveBeenCalledWith(displays[1]);
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
+  });
+
+  it('tier thấp vẽ khung GL nhỏ rồi phóng lên mà chạm vẫn trúng hiện vật', async () => {
+    jest.mocked(PixelRatio.get).mockReturnValue(2);
+    mockCanvasSize = { width: viewport.width / 2, height: viewport.height / 2 };
+    const onSelectExhibit = jest.fn();
+    const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    mesh.userData = { [GALLERY_PICK_TARGET]: { exhibitId: displays[1]!.id } };
+    mockScene.add(mesh);
+    render(
+      <ThemeProvider>
+        <GalleryRoomView roomName="Phòng Đông Sơn" displays={displays} onSelectExhibit={onSelectExhibit} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('gallery-render-surface', { includeHiddenElements: true })).toHaveStyle({
+      width: '50%', height: '50%', transform: [{ scale: 2 }],
+    });
+    tapViewport(viewport.width / 2, viewport.height / 2);
+    expect(onSelectExhibit).toHaveBeenCalledTimes(1);
+    expect(onSelectExhibit).toHaveBeenCalledWith(displays[1]);
   });
 
   it('chọn đúng marker qua mapper, raycast và cùng handler 2D, không nhân đôi analytics', async () => {
@@ -339,7 +399,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     );
     expect(hotspotFocusRequest()).toMatchObject({
       selection: { roomId, exhibitId: 'pottery', hotspotId: 'shared' },
-      geometry: { target: [-4.3, 2.2, -4.2] },
+      geometry: { target: [-7.8, 2.2, -9.4] },
     });
     expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Men xanh/);
     expect(screen.getByText('1/1 điểm khám phá')).toBeOnTheScreen();
@@ -398,7 +458,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     );
     await act(async () => {});
     const canvas = screen.getByTestId('mock-gallery-canvas');
-    const renderedModel = canvas.findByType('primitive').props.object;
+    const renderedModel = canvas.findByProps({ name: 'gallery-model' }).props.object;
     const activeMarkerIds = () =>
       markerInstances()
         .filter((marker) => marker.props.active)
@@ -438,7 +498,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Hiện vật bronze/);
     expect(activeMarkerIds()).toEqual([]);
     expect(screen.getByTestId('mock-gallery-canvas')).toBe(canvas);
-    expect(canvas.findByType('primitive').props.object).toBe(renderedModel);
+    expect(canvas.findByProps({ name: 'gallery-model' }).props.object).toBe(renderedModel);
     expect(cameraFocusRequest()).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Di chuyển camera tới gần bronze' }));
     expect(cameraFocusRequest()).toMatchObject({ exhibit: { id: 'bronze' } });
@@ -609,9 +669,9 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
         const marker = markerInstances().find((instance) => instance.props.hotspot.id === 'edge');
         const [x, y, z] = marker?.props.hotspot.position as MuseumDisplay['position'];
         expect(request?.geometry).toMatchObject({
-          exhibit: { position: [0, 0, -2] },
-          target: [x, y, z - 2],
-          bounds: { radius: asset.normalization.radius },
+          exhibit: { position: [0, 0, -1.6] },
+          target: [x, y, z - 1.6],
+          bounds: { radius: asset.normalization.radius * 2.1 },
         });
       } else {
         expect(request?.geometry).toBe('unavailable');
@@ -836,7 +896,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
   it.each<{ label: string; position?: MuseumDisplay['position'] }>([
     { label: 'thiếu' },
     { label: 'không hữu hạn', position: [NaN, 2.2, 0] },
-    { label: 'nằm ngoài phòng', position: [20, 2.2, 0] },
+    { label: 'nằm ngoài phòng', position: [30, 2.2, 0] },
   ])('mở story từ marker dự phòng khi tọa độ $label', async ({ position }) => {
     const mapped = mapRoomDisplays(room);
     const pottery = mapped.find((display) => display.id === 'pottery')!;
@@ -879,6 +939,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(hotspotFocusRequest()?.selection.hotspotId).toBe('shared');
     mockScene.clear();
     mockScene.add(mesh);
+    mockCamera.lookAt(mesh.position);
     tapViewport(viewport.width / 2, viewport.height / 2);
     expect(cameraFocusRequest()).toBeNull();
     expect(screen.getByTestId('hotspot-story-panel')).toHaveTextContent(/Nội dung Men xanh/);
@@ -893,12 +954,13 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     const texture = new Texture();
     mesh.material.map = texture;
     const states = new Map<string, RoomModelState>([[display!.id, { status: 'ready', asset }]]);
+    const layout = presentGallery([display!]);
     const scene = (tier: QualityTier) => (
-      <>
-        <MuseumRoomShell3D quality={QUALITY_PROFILES[tier]} />
-        <GalleryRoomDisplays3D displays={[display!]} modelStates={states} selectedExhibitId={null}
+      <GallerySurfaces theme={getGalleryTheme()}>
+        <MuseumLighting quality={QUALITY_PROFILES[tier]} layout={layout} />
+        <GalleryRoomDisplays3D layout={layout} modelStates={states} selectedExhibitId={null}
           quality={QUALITY_PROFILES[tier]} />
-      </>
+      </GallerySurfaces>
     );
     const view = render(scene('high'));
     expect(view.UNSAFE_root.findAllByType('directionalLight')[0]!.props).toMatchObject({
@@ -912,15 +974,17 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
 
   it('dùng một normalization cho GLB và marker trong slot, giữ fallback khi tải, lỗi hoặc checksum cũ', () => {
     const mapped = mapRoomDisplays(room);
-    const display = mapped[0]!;
+    const display = presentGallery(mapped).displays[0]!;
     const asset = readyAsset();
     const renderScene = (state: RoomModelState, displays = mapped) => (
-      <GalleryRoomDisplays3D
-        displays={displays}
-        modelStates={new Map([[display.id, state]])}
-        selectedExhibitId={display.id}
-        activeHotspotSelection={{ roomId, exhibitId: display.id, hotspotId: 'edge', issuedAt: 1 }}
-      />
+      <GallerySurfaces theme={getGalleryTheme()}>
+        <GalleryRoomDisplays3D
+          layout={presentGallery(displays)}
+          modelStates={new Map([[display.id, state]])}
+          selectedExhibitId={display.id}
+          activeHotspotSelection={{ roomId, exhibitId: display.id, hotspotId: 'edge', issuedAt: 1 }}
+        />
+      </GallerySurfaces>
     );
     const marker = () => markerInstances().find((instance) => instance.props.hotspot.id === 'edge');
     const view = render(renderScene({ status: 'loading', progress: 0.5 }));
@@ -931,13 +995,13 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(marker()?.props.hotspot.position).toEqual(
       getArtifactHotspots(display, asset.normalization)[1]!.position,
     );
-    expect(marker()?.parent?.props.position).toEqual([0, 0, -2]);
+    expect(marker()?.parent?.props.position).toEqual([0, 0, -1.6]);
     expect(marker()?.parent?.props.scale).toBeUndefined();
     expect(marker()?.props.active).toBe(true);
     expect(view.UNSAFE_root.findByType('primitive').props.object).not.toBe(asset.scene);
     view.rerender(
       renderScene({ status: 'ready', asset }, [
-        { ...display, model: { ...model, checksumSha256: 'b'.repeat(64) } },
+        { ...mapped[0]!, model: { ...model, checksumSha256: 'b'.repeat(64) } },
       ]),
     );
     expect(marker()?.props.hotspot.position).toEqual(getArtifactHotspots(display)[1]!.position);
@@ -1035,7 +1099,22 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     await act(async () => {});
 
     expect(screen.getByTestId('gallery-3d-viewport')).toBeOnTheScreen();
-    expect(screen.getByTestId('gallery-glb-error-banner')).toBeOnTheScreen();
+    // Máy 320×640: dock phải dừng dưới cảnh báo, nếu không nút "Xem 2D" bị che và không bấm được.
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+    const dockMax = () => StyleSheet.flatten(screen.getByTestId('gallery-dock').props.style).maxHeight;
+    layout('gallery-motion-full', 640);
+    layout('gallery-top-overlay', 200);
+    expect(dockMax()).toBeCloseTo(640 * 0.58);
+    layout('gallery-top-overlay', 330);
+    const dockBottom = StyleSheet.flatten(screen.getByTestId('gallery-dock').props.style).bottom as number;
+    expect(330 + (dockMax() as number) + dockBottom).toBeLessThan(640);
+
+    const banner = within(screen.getByTestId('gallery-glb-error-banner'));
+    const alert = banner.getByRole('alert');
+    expect(alert).toHaveTextContent(/Không tải được mô hình 3D/);
+    expect(alert.props.accessibilityLiveRegion).toBe('polite');
+    expect(within(alert).queryByRole('button')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
     expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
@@ -1061,7 +1140,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       await act(async () => {});
 
       expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
-      expect(screen.getByTestId('gallery-gl-fallback-notice')).toHaveTextContent(
+      expect(within(screen.getByTestId('gallery-gl-fallback-notice')).getByRole('alert')).toHaveTextContent(
         /Thiết bị không hỗ trợ 3D, đang hiển thị danh sách/,
       );
       expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
@@ -1515,9 +1594,19 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
       );
       await act(async () => {});
 
+      expect(screen.getByTestId('mock-gallery-canvas').props.frameloop).toBe('demand');
+      function advanceUntilIdle() {
+        expect(mockInvalidate).toHaveBeenCalled();
+        for (let i = 0; i < 180 && mockInvalidate.mock.calls.length; i++) {
+          mockInvalidate.mockClear();
+          advanceCameraFrame();
+        }
+        expect(mockInvalidate).not.toHaveBeenCalled();
+      }
+      mockInvalidate.mockClear();
       // Bắt đầu tour -> bước 1 phải là 'ex-first' (displayOrder = 2), không phải 'ex-outside' ở index 0!
       fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu tham quan có hướng dẫn' }));
-      for (let i = 0; i < 180; i++) advanceCameraFrame();
+      advanceUntilIdle();
 
       expect(screen.getByText('1/3 hiện vật · Đang xem')).toBeOnTheScreen();
       expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
@@ -1527,7 +1616,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
         jest.advanceTimersByTime(15_000);
       });
       expect(screen.getByText('2/3 hiện vật · Đang di chuyển')).toBeOnTheScreen();
-      for (let i = 0; i < 180; i++) advanceCameraFrame();
+      advanceUntilIdle();
 
       expect(screen.getByText('2/3 hiện vật · Đang xem')).toBeOnTheScreen();
       expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);

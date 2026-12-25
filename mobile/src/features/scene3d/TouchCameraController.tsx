@@ -20,6 +20,7 @@ import {
   type Vec3Tuple,
 } from './museumNavigation';
 import {
+  blocksHeight,
   findSafeNavigationPoint,
   moveWithCollisions,
   planExhibitFocusRoute,
@@ -56,6 +57,9 @@ export interface TouchCameraControllerProps {
   focusRequest?: FocusExhibitRequest | FocusHotspotRequest | null;
   guidedCamera?: GuidedCameraBinding;
   displays?: readonly MuseumDisplay[];
+  modelBounds?: ReadonlyMap<string, ModelFocusBounds>;
+  /** Phòng đã vẽ khung đầu; trước đó JS thread còn bận biên dịch shader nên chưa nhận tour. */
+  roomReady?: boolean;
 }
 
 interface ActiveFocusTransition {
@@ -101,8 +105,10 @@ export function TouchCameraController({
   focusRequest = null,
   guidedCamera,
   displays = [],
+  modelBounds,
+  roomReady = true,
 }: TouchCameraControllerProps) {
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
   const transitionRef = useRef<ActiveFocusTransition | null>(null);
   const lastHandledExhibitRef = useRef<number>(-1);
   const lastGuidedRequestRef = useRef<GuidedCameraRequest | null>(null);
@@ -157,22 +163,24 @@ export function TouchCameraController({
     if (camera instanceof PerspectiveCamera && aspect > 0) {
       camera.fov = getMuseumFov(aspect);
       camera.updateProjectionMatrix();
+      invalidate();
     }
-  }, [camera, aspect]);
+  }, [camera, aspect, invalidate]);
 
   // Nếu dữ liệu phòng/bục cập nhật và camera bị kẹt bên trong bục -> tự đẩy ra biên an toàn gần nhất.
   useLayoutEffect(() => {
     const safe = findSafeNavigationPoint(
       { x: camera.position.x, y: camera.position.z },
       MUSEUM_ROOM_SIZE,
-      colliders.filter(box => camera.position.y < (box.maxY ?? Infinity)),
+      colliders.filter(box => blocksHeight(box, camera.position.y)),
     );
     if (safe && (safe.x !== camera.position.x || safe.y !== camera.position.z)) {
       clearTransition();
       camera.position.x = safe.x;
       camera.position.z = safe.y;
+      invalidate();
     }
-  }, [camera, clearTransition, colliders]);
+  }, [camera, clearTransition, colliders, invalidate]);
 
   useEffect(() => {
     const { stop: previousStop, wake: previousWake } = input;
@@ -189,11 +197,15 @@ export function TouchCameraController({
     };
 
     input.stop = stop;
-    input.wake = cancelFocus;
+    input.wake = () => {
+      cancelFocus();
+      invalidate();
+    };
     // Canvas applies its initial look direction in onCreated before this effect runs.
     syncLookFromCamera();
 
     commandHandler.current = (action: CameraAction) => {
+      invalidate();
       if (action === 'reset') {
         stop();
         const safe = findSafeNavigationPoint(
@@ -245,19 +257,19 @@ export function TouchCameraController({
       input.stop = previousStop;
       input.wake = previousWake;
     };
-  }, [camera, cancelFocus, colliders, commandHandler, input, moveHandler, runtime, syncLookFromCamera]);
+  }, [camera, cancelFocus, colliders, commandHandler, input, invalidate, moveHandler, runtime, syncLookFromCamera]);
 
   useLayoutEffect(() => () => {
     transitionRef.current = null;
   }, []);
 
   useEffect(() => {
-    if (!hasGuidedCamera) return;
+    if (!hasGuidedCamera || !roomReady) return;
     guidedCameraRef.current?.onReady(true);
     return () => {
       guidedCameraRef.current?.onReady(false);
     };
-  }, [hasGuidedCamera]);
+  }, [hasGuidedCamera, roomReady]);
 
   useLayoutEffect(() => {
     const request = guidedCamera?.request ?? null;
@@ -274,7 +286,7 @@ export function TouchCameraController({
       return;
     }
 
-    const view = getGuidedView(exhibit, displays, undefined, aspect, camera.fov);
+    const view = getGuidedView(exhibit, displays, modelBounds?.get(exhibit.id), aspect, camera.fov);
     const route = view && planHotspotFocusRoute(
       [camera.position.x, camera.position.y, camera.position.z],
       view,
@@ -287,6 +299,7 @@ export function TouchCameraController({
     }
 
     guidedCamera.onMoving(request);
+    invalidate();
     runtime.velocity.set(0, 0, 0);
     const toTarget = new Vector3(...view.target);
 
@@ -312,7 +325,7 @@ export function TouchCameraController({
       durationSec: focusDuration(route),
       guidedRequest: request,
     };
-  }, [aspect, camera, colliders, displays, guidedCamera, reducedMotion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, colliders, displays, guidedCamera, invalidate, modelBounds, reducedMotion, runtime, syncLookFromCamera]);
 
   // Native layout can deliver the story panel's aspect after the first reduced-motion frame.
   // Recheck that attempt once. Normal completion and manual cancellation stay settled.
@@ -355,6 +368,7 @@ export function TouchCameraController({
       return;
     }
 
+    invalidate();
     runtime.velocity.set(0, 0, 0);
     syncLookFromCamera();
     const [destX, destY, destZ] = view.position;
@@ -380,21 +394,24 @@ export function TouchCameraController({
       elapsed: 0,
       durationSec: focusDuration(route),
     };
-  }, [aspect, camera, clearTransition, colliders, hotspot, hotspotGeometry, input, manualInputVersion, reducedMotion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, clearTransition, colliders, hotspot, hotspotGeometry, input, invalidate, manualInputVersion, reducedMotion, runtime, syncLookFromCamera]);
 
   // Lập lộ trình không va chạm khi người dùng chọn "Đến gần hiện vật".
   useLayoutEffect(() => {
     if (!exhibitFocus || exhibitFocus.issuedAt === lastHandledExhibitRef.current) return;
     lastHandledExhibitRef.current = exhibitFocus.issuedAt;
 
-    const route = planExhibitFocusRoute(
-      [camera.position.x, camera.position.y, camera.position.z],
-      exhibitFocus.exhibit,
-      exhibitFocus.displays,
-      MUSEUM_ROOM_SIZE,
-    );
+    const { exhibit, displays: roomDisplays } = exhibitFocus;
+    const from: Vec3Tuple = [camera.position.x, camera.position.y, camera.position.z];
+    const view = exhibit.presentation && camera instanceof PerspectiveCamera
+      ? getGuidedView(exhibit, roomDisplays, modelBounds?.get(exhibit.id), aspect, camera.fov)
+      : null;
+    const route = exhibit.presentation
+      ? view && planHotspotFocusRoute(from, view, colliders)
+      : planExhibitFocusRoute(from, exhibit, roomDisplays);
     if (!route) return;
 
+    invalidate();
     runtime.velocity.set(0, 0, 0);
     const toTarget = new Vector3(...route.target);
 
@@ -419,7 +436,7 @@ export function TouchCameraController({
       elapsed: 0,
       durationSec: focusDuration(route),
     };
-  }, [camera, exhibitFocus, reducedMotion, runtime, syncLookFromCamera]);
+  }, [aspect, camera, colliders, exhibitFocus, invalidate, modelBounds, reducedMotion, runtime, syncLookFromCamera]);
 
   useFrame((_state, rawDelta) => {
     const delta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(NAVIGATION.maxDelta, rawDelta)) : 0;
@@ -438,10 +455,15 @@ export function TouchCameraController({
           const fraction = Math.min(1, NAVIGATION.walkSpeed * delta / distance);
           camera.position.x += dx * fraction;
           camera.position.z += dz * fraction;
+          invalidate();
           return;
         }
       }
-      activeTransition.elapsed += delta;
+      // The planned route is collision-free, so slow devices may take larger steps and still arrive on time.
+      // The first delta can cover idle time before the flight, so it keeps the normal cap.
+      activeTransition.elapsed += activeTransition.elapsed > 0 && Number.isFinite(rawDelta)
+        ? Math.max(0, Math.min(NAVIGATION.maxFlightDelta, rawDelta))
+        : delta;
       const { orientation, route } = activeTransition;
       const progress = reducedMotion && orientation.kind === 'hotspot'
         ? 1
@@ -479,7 +501,8 @@ export function TouchCameraController({
         camera.lookAt(runtime.lerpTarget);
       }
 
-      if (finished) {
+      if (!finished) invalidate();
+      else {
         const selection = currentHotspotRef.current;
         if (orientation.kind === 'hotspot' && selection) {
           settledHotspotsRef.current.add(selection);
@@ -525,7 +548,7 @@ export function TouchCameraController({
       );
     }
 
-    stepMovement(
+    const moving = stepMovement(
       camera.position,
       runtime.velocity,
       input.joystick,
@@ -537,6 +560,8 @@ export function TouchCameraController({
       moveHandler,
       input.lift,
     );
+    // Keep drawing through inertia, then let the native controls run without idle GL work.
+    if (moving || (!reducedMotion && lookDelta > 1e-5)) invalidate();
   });
 
   return null;

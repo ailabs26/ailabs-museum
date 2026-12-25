@@ -67,6 +67,26 @@ describe('ExhibitCatalogueList', () => {
     dimensions.mockRestore();
   });
 
+  it.each([
+    { fontScale: 1, columns: 2, lines: 2 },
+    { fontScale: 1.3, columns: 2, lines: 2 },
+    { fontScale: 2, columns: 1, lines: undefined },
+  ])('keeps the full exhibit name and save state at font scale $fontScale', ({ fontScale, columns, lines }) => {
+    const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    try {
+      const title = 'Bình hoa lam vẽ thiên nga và họa tiết cánh sen';
+      render(wrap(<ExhibitCatalogueList exhibits={[make('a', title, 0)]} onSelect={jest.fn()}
+        layout="grid" isSaved={() => true} onToggleSave={jest.fn()} />));
+      expect(screen.UNSAFE_getByType(FlatList).props.numColumns).toBe(columns);
+      expect(screen.getByText(title).props.numberOfLines).toBe(lines);
+      expect(screen.getByRole('button', { name: title })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: `Bỏ lưu ${title}`, selected: true })).toBeOnTheScreen();
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+
   it('computes grid card widths from the window, capped for tablets', () => {
     expect(gridCardWidth(390)).toBe(173);
     expect(gridCardWidth(1024)).toBe(gridCardWidth(600));

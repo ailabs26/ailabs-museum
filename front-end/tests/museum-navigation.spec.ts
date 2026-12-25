@@ -109,6 +109,18 @@ test('PageUp and PageDown step the height and "Về tầm mắt" returns to eye 
   expect(landed[2]).toBeCloseTo(walked[2], 2);
 });
 
+test('"Về tầm mắt" over an exhibit steps off it instead of stopping on top', async ({ page }) => {
+  await openTour(page);
+  await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
+  await page.getByLabel('Thêm điều khiển', { exact: true }).click();
+  await page.getByRole('button', { name: 'Về tầm mắt', exact: true }).click();
+  const [x, y, z] = (await cameraState(page))!.position;
+  expect(y).toBeCloseTo(1.7, 2);
+  // Beside the plinth, not somewhere else in the room.
+  expect(Math.hypot(x, z)).toBeGreaterThan(0.5);
+  expect(Math.hypot(x, z)).toBeLessThan(4);
+});
+
 test('focus can start directly over the central exhibit', async ({ page }) => {
   await openTour(page);
   await page.evaluate(() => window.museumProbe.at(-1)!.camera!.deref()!.position.set(0, 7, 0));
@@ -150,8 +162,15 @@ test('walking cannot pass through the central plinth; manual movement interrupts
   await page.keyboard.down('w'); await page.waitForTimeout(2600); await page.keyboard.up('w');
   expect((await cameraState(page))!.position[2]).toBeGreaterThan(1.45);
   await selectMuseumExhibit(page, 'Xem chi tiết Hiện vật 2');
-  await canvas.focus(); await page.keyboard.down('d'); await page.waitForTimeout(200); await page.keyboard.up('d');
-  await expect(page.locator('[data-navigation-mode]')).toHaveAttribute('data-navigation-mode', 'explore');
+  const mode = page.locator('[data-navigation-mode]');
+  await expect(page.locator('[data-exhibit-detail-title]')).toBeFocused();
+  await expect(mode).toHaveAttribute('data-navigation-mode', 'focusing');
+  await page.keyboard.press('s');
+  await expect(canvas).toBeFocused();
+  await expect(mode).toHaveAttribute('data-navigation-mode', 'explore');
+  const before = (await cameraState(page))!.position;
+  await holdKeysForFrames(page, ['d'], 5);
+  expect((await cameraState(page))!.position).not.toEqual(before);
   await page.getByRole('button', { name: 'Góc nhìn ban đầu' }).click();
   await expect.poll(async () => (await cameraState(page))!.position).toEqual([0, 1.7, 14.4]);
   await page.keyboard.press('Escape');

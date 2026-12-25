@@ -1,6 +1,29 @@
 # Trải nghiệm tham quan: state, 3D, 2D và WebXR
 
-Thiết kế mục tiêu, chưa phải triển khai trong scaffold. Phạm vi áp dụng theo [tổng quan](README.md); data/API/Preview theo [hợp đồng dữ liệu](data-api-and-cms.md).
+Các mục từ "State dùng chung và owner" trở đi là thiết kế gốc theo [tổng quan](README.md); data/API/Preview theo [hợp đồng dữ liệu](data-api-and-cms.md).
+
+## Điều khiển đang chạy
+
+Bấm vào khung 3D trước: phím chỉ có tác dụng khi khung 3D đang được chọn. Rời tab hoặc chuyển cửa sổ thì mọi phím đang giữ được nhả.
+
+| Thao tác | Máy tính | Điện thoại |
+| --- | --- | --- |
+| Đi | `W` `A` `S` `D` (4,5 m/s) | Joystick |
+| Đi nhanh | Giữ `Shift` (7,5 m/s) | — |
+| Nhìn quanh | Kéo chuột hoặc phím mũi tên | Vuốt vùng nhìn |
+| Lên / xuống liên tục | Giữ `E` hoặc `Space` / giữ `Q` | Giữ **Nâng góc nhìn** / **Hạ góc nhìn** |
+| Lên / xuống từng nấc | `PageUp` / `PageDown` (0,45 m) | — |
+| Tiến / lùi một nấc | `+` / `-` hoặc cuộn chuột (0,55 m) | **Thêm điều khiển → Đến gần / Lùi xa** |
+| Về độ cao người đứng | **Thêm điều khiển → Về tầm mắt** | Như máy tính |
+| Về góc ban đầu | `Home` | Nút **Góc nhìn ban đầu** |
+| Xem gần hiện vật đang chọn | `F` | Nút **Tập trung hiện vật** |
+| Đóng khung chi tiết | `Esc` | Nút đóng |
+
+- **Va chạm**: camera cách tường ít nhất 0,65 m để không nhìn xuyên cột ốp. Độ cao tối đa bị chặn dưới mép trang trí trên tường.
+- **Về tầm mắt** đưa camera về 1,7 m. Nếu ngay bên dưới là bục, camera chuyển sang chỗ sàn trống gần nhất.
+- **Đổi phòng** tháo hẳn canvas cũ trước khi dựng phòng mới, để bộ nhớ không tăng dần.
+
+Mã nguồn: `front-end/src/components/MuseumScene.tsx`, `components/museum/MuseumControls.tsx`, `components/museum/NavigationHud.tsx`; phần thuần logic ở `front-end/src/helpers/attachNavigationInput.ts` và `museumNavigation.ts` (có test đi kèm).
 
 ## State dùng chung và owner
 

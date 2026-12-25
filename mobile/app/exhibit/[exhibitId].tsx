@@ -2,14 +2,20 @@ import { useVisitorLinkParams } from '@/features/navigation/useVisitorLinkParams
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { saveArReturnState } from '@/features/ar/arReturnState';
 import { isFeatureEnabled } from '@/config/env';
+import { useTrackExhibitView } from '@/core/observability/analytics';
 import { useIsOnline } from '@/core/network/online-status';
 import { CatalogueSurface } from '@/features/catalogue/CatalogueSurface';
 import { ExhibitDetailView } from '@/features/catalogue/ExhibitDetailView';
 import { getDetailStatus } from '@/features/catalogue/detailStatus';
 import { useExhibit } from '@/features/catalogue/exhibit-detail';
+import { localizeExhibit } from '@/features/catalogue/localizeContent';
+import { CompareTray } from '@/features/compare/CompareTray';
+import { useCompareToggle } from '@/features/compare/useCompareToggle';
+import { ExhibitTourBar } from '@/features/tour/ExhibitTourBar';
+import { useOptionalGuidedTour } from '@/features/tour/GuidedTourProvider';
 import { roomKeys } from '@/features/catalogue/room-queries';
 import { parseExhibitIntent } from '@/features/navigation/deepLinkParams';
 import { LinkFeedback } from '@/features/navigation/LinkFeedback';
@@ -74,11 +80,14 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
   const retryDeadline = getRetryDeadline(query.error, query.errorUpdatedAt);
   const retryAllowed = useRetryAllowed(retryDeadline);
   const { locale } = useI18n();
+  const compare = useCompareToggle();
+  const tour = useOptionalGuidedTour();
   const saved = useOptionalSaved();
   const recordView = saved?.recordView;
   const viewed = status === 'ready' && exhibit ? exhibit : undefined;
   // Ghi lịch sử một lần cho mỗi hiện vật mở ra (không ghi lại khi đổi ngôn ngữ hay làm mới dữ liệu).
   const viewedId = viewed?.id;
+  useTrackExhibitView(viewedId, 'detail');
   const latestRef = useRef({ viewed, locale });
   latestRef.current = { viewed, locale };
   useEffect(() => {
@@ -95,10 +104,16 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
     />;
   }
 
+  const room = query.data;
+  const touring = Boolean(room && tour && tour.status !== 'idle' && tour.roomId === room.id);
   return (
+    <View style={{ flex: 1 }}>
     <ExhibitDetailView
       exhibit={exhibit}
-      room={query.data}
+      room={room}
+      comparing={compare.isComparing(exhibit.id)}
+      onToggleCompare={() => compare.toggle(toExhibitRef(exhibit, slug, locale))}
+      onStartTour={tour && room && !touring && room.exhibits.length > 1 ? () => tour.start(room, exhibit.id) : undefined}
       status={status}
       canVisit3d={isFeatureEnabled('scene3d')}
       active={active}
@@ -117,5 +132,12 @@ function ResolvedExhibitDetail({ slug, exhibitId, lookup, active }: {
         },
       })}
     />
+      <CompareTray />
+      {room ? (
+        <ExhibitTourBar room={room} exhibitId={exhibit.id}
+          nameOf={(id) => { const item = room.exhibits.find((entry) => entry.id === id); return item ? localizeExhibit(item, locale).name : ''; }}
+          onNavigate={(nextId) => router.replace({ pathname: '/exhibit/[exhibitId]', params: { exhibitId: nextId, slug } })} />
+      ) : null}
+    </View>
   );
 }

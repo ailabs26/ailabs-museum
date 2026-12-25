@@ -41,6 +41,23 @@ function setUpHud() {
   return { input, onTap, onAction, send, tap };
 }
 
+it('bỏ qua joystick chỉ nhận kéo và giữ các nút điều hướng cho trình đọc màn hình', () => {
+  const { onAction } = setUpHud();
+  expect(screen.getByTestId('virtual-joystick').props.accessible).toBe(false);
+  const controls = [
+    ['Nâng góc nhìn', 'raise'], ['Hạ góc nhìn', 'lower'],
+    ['Quay camera sang trái', 'left'], ['Bước tiến về phía trước', 'forward'],
+    ['Bước lùi về phía sau', 'back'], ['Quay camera sang phải', 'right'],
+    ['Đặt lại góc nhìn ban đầu', 'reset'],
+  ];
+  for (const [name, action] of controls) {
+    const button = screen.getByRole('button', { name });
+    fireEvent.press(button);
+    expect(onAction).toHaveBeenLastCalledWith(action);
+  }
+  expect(onAction).toHaveBeenCalledTimes(controls.length);
+});
+
 it('dispatch đúng một tap bằng tọa độ local, không xoay hay ngắt camera', () => {
   const { input, onTap, tap } = setUpHud();
   tap(touch(1, 80, 120));
@@ -155,8 +172,12 @@ it('chạm để nâng một bước và giữ để nâng liên tục trong lú
   const moved = touch(1, 60, 510);
   send('Start', [origin]);
   send('Start', [origin, finger], [finger]);
+  jest.mocked(input.wake).mockClear();
   act(() => jest.advanceTimersByTime(150));
+  expect(input.wake).toHaveBeenCalled();
+  jest.mocked(input.wake).mockClear();
   send('Move', [moved, finger]);
+  expect(input.wake).toHaveBeenCalled();
   expect(input.lift).toBe(1);
   expect(input.joystick.y).toBe(1);
   expect(input.dolly).toBe(0);

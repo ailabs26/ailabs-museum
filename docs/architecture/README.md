@@ -16,14 +16,14 @@ quy ước và ranh giới module. Mỗi người code theo đúng khung ở đ�
 | 01 | [01-system-overview.md](01-system-overview.md) | Bối cảnh, mục tiêu, yêu cầu phi chức năng (NFR), stack, sơ đồ C4 context + container |
 | 02 | [02-backend-architecture.md](02-backend-architecture.md) | Kiến trúc NestJS clean-inspired modular, tầng `core` (BaseRepository, filter, interceptor, guard, UnitOfWork, ApiResponse), vòng đời request |
 | 03 | [03-frontend-architecture.md](03-frontend-architecture.md) | Kiến trúc React + Mantine, `services/common/shared/components`, 3 tầng render 2D/3D/XR, progressive fallback, state |
-| 04 | [04-data-model-erd.md](04-data-model-erd.md) | Mô hình dữ liệu + ERD đầy đủ (Room, Exhibit, Revision, Media, User/Role/Permission, Report, AuditLog) |
+| 04 | [04-data-model-erd.md](04-data-model-erd.md) | Mô hình dữ liệu + ERD đầy đủ (Room, Exhibit, Revision, Media, User/Role/Permission, Report, AuditLog, bài viết, bản tin, trợ lý AI) |
 | 05 | [05-security-rbac.md](05-security-rbac.md) | Mô hình RBAC, ma trận phân quyền, JWT access/refresh, luồng auth |
 | 06 | [06-api-contract.md](06-api-contract.md) | Envelope `ApiResponse`, error model, danh mục endpoint, phân trang |
 | 07 | [07-admin-subsystem.md](07-admin-subsystem.md) | **Phân hệ quản trị hệ thống** (dựng trước): auth, users, roles, permissions, audit — màn hình, use-case, sequence |
 | 08 | [08-usecase-and-diagrams.md](08-usecase-and-diagrams.md) | Sơ đồ use-case tổng thể + các sequence diagram chính (login, publish CMS, client đọc nội dung, fallback) |
 | 09 | [09-roadmap-and-branching.md](09-roadmap-and-branching.md) | Ánh xạ 45 task/3 phase của nhóm vào component kiến trúc + chiến lược nhánh/PR |
 | 10 | [10-scaling-plan.md](10-scaling-plan.md) | Phương án phục vụ 1.000–2.000 khách đồng thời: CDN, cache theo phiên bản nội dung, nhiều instance API + worker, thứ tự làm và tiêu chí đo |
-| — | [be/README.md](be/README.md) | **Backend Architecture & 14 Modules**: bootstrap/config, `common/`, 18 entities/13 migrations, auth+2FA, RBAC, rooms, exhibits, media+upload jobs, moderation/reports, audit/notifications, i18n, partner API, stats/health, kiểm thử & vận hành |
+| — | [be/README.md](be/README.md) | **Kiến trúc back-end và 17 module**: bootstrap/config, `common/`, 28 entity/23 migration, auth+2FA, RBAC, rooms, exhibits, media+upload jobs, moderation/reports, audit/notifications, bài viết/bình luận, bản tin email, trợ lý AI, i18n, partner API, stats/health, kiểm thử & vận hành |
 | — | [mobile/README.md](mobile/README.md) | **Mobile 3D & AR Engine** (E6 + E9): pipeline GLB, phòng 5 bục, điều hướng & va chạm, tầng chất lượng, AR đặt hiện vật + hotspot, kiểm thử, hướng dẫn tích hợp |
 | — | [../supabase/README.md](../supabase/README.md) | **Supabase**: kết nối DB (pooler, TLS, migration DB dùng chung), lưu & phân phối media (driver, URL ký, Range/304), script, kiểm thử E2E, vận hành |
 

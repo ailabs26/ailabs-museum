@@ -148,6 +148,9 @@ export class ExhibitTransferService {
       const name = record.name_vi?.trim() || null;
       const parsed = await this.toDto(record, roomCache);
       const errors = [...problems, ...parsed.errors];
+      if (!name) {
+        errors.push({ field: 'name.vi', message: 'Tên tiếng Việt (name_vi) không được để trống' });
+      }
       if (errors.length > 0) {
         rows.push({ row, status: 'error', name, exhibitId: null, errors });
         continue;

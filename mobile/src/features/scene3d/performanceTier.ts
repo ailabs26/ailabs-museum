@@ -15,6 +15,8 @@ export interface QualityProfile {
   maxCacheBytes: number;
   geometrySegments: number;
   anisotropy: number;
+  /** Số điểm ảnh vẽ 3D tối đa trên mỗi điểm bố cục; tier thấp dùng 1 như bản web. */
+  maxPixelRatio: number;
   enableSecondaryLights: boolean;
 }
 
@@ -41,6 +43,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     maxCacheBytes: 64 * MB,
     geometrySegments: 16,
     anisotropy: 2,
+    maxPixelRatio: 1,
     enableSecondaryLights: false,
   },
   balanced: {
@@ -53,6 +56,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     maxCacheBytes: 150 * MB,
     geometrySegments: 24,
     anisotropy: 4,
+    maxPixelRatio: Infinity,
     enableSecondaryLights: true,
   },
   high: {
@@ -65,6 +69,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     maxCacheBytes: 256 * MB,
     geometrySegments: 32,
     anisotropy: 8,
+    maxPixelRatio: Infinity,
     enableSecondaryLights: true,
   },
 };
@@ -95,6 +100,11 @@ export function resolveInitialQualityTier(hints: DeviceCapabilityHints): Quality
   }
 
   return 'balanced';
+}
+
+/** Tỷ lệ khung GL so với vùng hiển thị; GLView luôn cấp framebuffer theo mật độ màn hình. */
+export function getRenderScale({ maxPixelRatio }: QualityProfile, pixelRatio = PixelRatio.get()): number {
+  return Math.min(1, maxPixelRatio / pixelRatio);
 }
 
 export function getQualityProfile(tier: QualityTier): QualityProfile {

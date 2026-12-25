@@ -14,6 +14,7 @@ import { Hotspot } from './hotspot.entity';
 import { Media } from '../../media/entities/media.entity';
 import { User } from '../../users/entities/user.entity';
 import { SUPPORTED_LOCALES } from '../../translations/constants/locales';
+import { SEARCH_FOLD_FROM, SEARCH_FOLD_TO } from '../utils/search-fold';
 
 export enum RevisionState {
   DRAFT = 'draft',
@@ -23,19 +24,22 @@ export enum RevisionState {
 }
 
 /**
- * Văn bản tìm kiếm công khai (chữ thường) của revision đã duyệt: tên + mô tả mọi ngôn ngữ (object đa ngôn ngữ)
+ * Văn bản tìm kiếm công khai (NFC, chữ thường, bỏ dấu theo `utils/search-fold`) của revision đã duyệt: tên + mô tả
+ * mọi ngôn ngữ (object đa ngôn ngữ)
  * và dạng chuỗi thường (seed/dữ liệu cũ), nối bằng U+001F để `LIKE '%q%'` không khớp vắt qua hai trường.
  * Revision chưa duyệt → NULL (không tìm công khai, không tốn chỗ). Dùng `||` + `coalesce` vì `concat_ws` không IMMUTABLE.
  *
- * Biểu thức của cột generated `public_search_text`: PHẢI trùng migration AddExhibitPublicSearchText (test
- * `public-search-sql.spec` kiểm tra). Thêm ngôn ngữ vào `SUPPORTED_LOCALES` → cần migration tạo lại cột.
+ * Biểu thức của cột generated `public_search_text`: PHẢI trùng migration FoldExhibitPublicSearchText (test
+ * `public-search-sql.spec` kiểm tra). Thêm ngôn ngữ vào `SUPPORTED_LOCALES` hoặc đổi bảng gập dấu → cần migration
+ * tạo lại cột. `normalize`, `lower`, `translate` đều IMMUTABLE nên dùng được trong cột generated.
  */
 export const PUBLIC_SEARCH_TEXT_EXPRESSION = (() => {
   const parts = (['name', 'description'] as const).flatMap((field) => [
     ...SUPPORTED_LOCALES.map((lang) => `coalesce("content"->'${field}'->>'${lang}', '')`),
     `coalesce(CASE WHEN jsonb_typeof("content"->'${field}') = 'string' THEN "content"->>'${field}' END, '')`,
   ]);
-  return `CASE WHEN "state" = 'approved' THEN lower(${parts.join(` || E'\\x1f' || `)}) END`;
+  const joined = parts.join(` || E'\\x1f' || `);
+  return `CASE WHEN "state" = 'approved' THEN translate(lower(normalize(${joined}, NFC)), '${SEARCH_FOLD_FROM}', '${SEARCH_FOLD_TO}') END`;
 })();
 
 export interface ExhibitRevisionContent {

@@ -34,6 +34,18 @@ export interface RotatedRefresh {
 /** Ân hạn cho token vừa xoay vòng bị gửi lại: không thu hồi family, không ghi audit reuse. */
 export const REFRESH_REUSE_GRACE_MS = 10_000;
 
+/**
+ * Số bước tối đa khi lần theo chuỗi token kế tiếp trong ân hạn: mỗi lần tải lại trang mà mất cookie thêm một bước.
+ * Bằng trần refresh mặc định mỗi phiên mỗi phút (`refreshPerSession`), nên không giới hạn chặt hơn người dùng thật.
+ */
+const MAX_GRACE_HOPS = 30;
+
+/** Cùng IP và User-Agent đã lưu với session (request phải có cả hai): dấu hiệu là chính trình duyệt đó gửi lại. */
+function sameDevice(session: RefreshSession, client: SessionClient): boolean {
+  return !!client.ip && !!client.userAgent
+    && session.ip === client.ip.slice(0, 64) && session.userAgent === client.userAgent.slice(0, 512);
+}
+
 @Injectable()
 export class TokenService {
   constructor(
@@ -128,40 +140,54 @@ export class TokenService {
 
       const fail = (reason: RefreshFailureReason) =>
         new RefreshFailedException(reason, current.userId, current.familyId);
+      // Token sẽ được xoay vòng: thường là chính token gửi lên.
+      let target = current;
       // Vừa xoay vòng (tab khác/mất phản hồi mạng gửi lại token cũ): 401 nhưng giữ phiên, không coi là đánh cắp.
       // Không cấp token nào nên kẻ gian replay trong khoảng này cũng không vào được (issue #141).
       if (current.usedAt && !current.revokedAt
         && Date.now() - current.usedAt.getTime() < REFRESH_REUSE_GRACE_MS) {
-        return fail('rotated_recently');
+        // Ngoại lệ (issue #378): tải lại trang giữa lúc refresh làm trình duyệt mất cookie của token kế tiếp, nên lần
+        // tải sau gửi lại token cũ. Lần theo chuỗi tới token cuối chưa dùng; nếu nó do chính IP + trình duyệt này
+        // nhận thì xoay vòng thay cho nó. Khác IP hoặc trình duyệt vẫn chỉ nhận 401.
+        let tip = current;
+        for (let hop = 0; tip.usedAt && tip.replacedById && hop < MAX_GRACE_HOPS; hop++) {
+          const next = await this.sessions.findByIdForUpdate(tip.replacedById, manager);
+          if (!next) break;
+          tip = next;
+        }
+        if (tip === current || tip.usedAt || tip.revokedAt || !sameDevice(tip, client)) {
+          return fail('rotated_recently');
+        }
+        target = tip;
       }
 
-      if (current.usedAt || current.revokedAt) {
-        await this.sessions.revokeFamily(current.familyId, manager);
+      if (target.usedAt || target.revokedAt) {
+        await this.sessions.revokeFamily(target.familyId, manager);
         // Token đã xoay vòng bị gửi lại mới là dấu hiệu bị đánh cắp; token chỉ bị thu hồi là bình thường.
-        return fail(current.usedAt ? 'reuse' : 'revoked');
+        return fail(target.usedAt ? 'reuse' : 'revoked');
       }
 
-      if (current.expiresAt.getTime() <= Date.now()) {
-        await this.sessions.revoke(current.id, manager);
+      if (target.expiresAt.getTime() <= Date.now()) {
+        await this.sessions.revoke(target.id, manager);
         return fail('expired');
       }
 
-      const user = await this.users.findByIdWithAccess(current.userId, manager);
+      const user = await this.users.findByIdWithAccess(target.userId, manager);
       if (!user || user.status !== UserStatus.ACTIVE) {
-        await this.sessions.revokeFamily(current.familyId, manager);
+        await this.sessions.revokeFamily(target.familyId, manager);
         return fail('inactive_user');
       }
 
-      const accessToken = await this.signAccess(toAuthUser(user), current.familyId);
+      const accessToken = await this.signAccess(toAuthUser(user), target.familyId);
       const next = await this.issueRefresh(
-        current.userId,
-        current.familyId,
+        target.userId,
+        target.familyId,
         manager,
-        { userAgent: client.userAgent ?? current.userAgent, ip: client.ip ?? current.ip },
-        current.signedInAt,
+        { userAgent: client.userAgent ?? target.userAgent, ip: client.ip ?? target.ip },
+        target.signedInAt,
       );
-      await this.sessions.markUsed(current.id, next.session.id, manager);
-      return { userId: current.userId, raw: next.raw, session: next.session, accessToken };
+      await this.sessions.markUsed(target.id, next.session.id, manager);
+      return { userId: target.userId, raw: next.raw, session: next.session, accessToken };
     });
 
     // Ném lỗi sau commit để việc revoke do expiry/reuse không bị rollback.

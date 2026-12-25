@@ -10,13 +10,13 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { saveArReturnState } from '@/features/ar/arReturnState';
@@ -24,17 +24,25 @@ import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
 import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
-import { FpsMeter, type FpsSnapshot } from './fpsMeter';
+import { AdaptiveFpsMonitor } from './AdaptiveFpsMonitor';
 import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
-import { GalleryRoomDisplays3D, MuseumRoomShell3D } from './GalleryRoomComponents';
+import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { GalleryPrintContext, GalleryPrints, useGalleryPrints } from './GalleryPrints';
+import { GallerySurfaces } from './GallerySurfaces';
+import { getRenderScale } from './performanceTier';
+import { RoomDrawnSignal } from './RoomDrawnSignal';
+import { MuseumLighting } from './MuseumLighting';
+import { MuseumRoom } from './MuseumRoom';
+import { getGalleryTheme } from './galleryTheme';
+import { presentGallery } from './galleryPresentation';
 import { HotspotStoryPanel } from './HotspotStoryPanel';
 import { getArtifactFocusBounds, getHotspotWorldTarget } from './artifactHotspots';
-import { isDisplayOutsideRoom, resolveGalleryLayout } from './gallerySlots';
 import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
+import { RoomNavigatorSheet } from './RoomNavigatorSheet';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -48,7 +56,7 @@ import {
   type FocusExhibitRequest,
   type FocusHotspotRequest,
 } from './TouchCameraController';
-import { getGalleryColliders, moveWithCollisions } from './museumCollision';
+import { getFlightColliders, moveWithCollisions } from './museumCollision';
 import { TouchNavigationHud } from './TouchNavigationHud';
 import {
   getReadyDisplayAsset,
@@ -78,6 +86,9 @@ export interface GalleryRoomViewProps {
   onOpenDetail?: (exhibit: MuseumDisplay) => void;
   /** Màn chiếm trọn màn hình (ẩn header Stack): hiện nút Quay lại trên thanh kính. */
   onBack?: () => void;
+  /** Các phòng khác để đổi ngay trong màn 3D. */
+  rooms?: readonly { slug: string; name: string }[];
+  onSwitchRoom?: (slug: string) => void;
 }
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -96,37 +107,21 @@ type GalleryFocusIntent = FocusExhibitRequest | {
   manualInputVersion: number;
 };
 
-function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) => void }) {
-  const meterRef = useRef<FpsMeter>(new FpsMeter({ windowSize: 60, maxGapMs: 500 }));
-  const elapsedRef = useRef(0);
-
-  useFrame((_state, deltaSec) => {
-    const ms = deltaSec * 1000;
-    meterRef.current.recordDelta(ms);
-    elapsedRef.current += ms;
-    if (elapsedRef.current >= 1000) {
-      elapsedRef.current = 0;
-      onSample(meterRef.current.getSnapshot());
-    }
-  });
-  return null;
-}
-
 type PickAt = (x: number, y: number) => GalleryPickTarget | undefined;
 
-function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null> }) {
+function GalleryTouchPicker({ pickAt, renderScale }: { pickAt: MutableRefObject<PickAt | null>; renderScale: number }) {
   const { camera, gl, scene, size } = useThree();
   useLayoutEffect(() => {
     const alphaProbe =
       gl instanceof GalleryRenderer
         ? createGalleryAlphaProbe(gl, gl.renderOffscreen, camera)
         : undefined;
-    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x, y, alphaProbe?.test);
+    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x * renderScale, y * renderScale, alphaProbe?.test);
     return () => {
       pickAt.current = null;
       alphaProbe?.dispose();
     };
-  }, [camera, gl, scene, size, pickAt]);
+  }, [camera, gl, scene, size, pickAt, renderScale]);
   return null;
 }
 
@@ -136,9 +131,11 @@ function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null
  */
 export function GalleryRoomView(props: GalleryRoomViewProps) {
   return (
-    <GuidedTourProvider>
-      <GalleryRoomContent {...props} />
-    </GuidedTourProvider>
+    <VitrineTone>
+      <GuidedTourProvider>
+        <GalleryRoomContent {...props} />
+      </GuidedTourProvider>
+    </VitrineTone>
   );
 }
 
@@ -146,7 +143,7 @@ function GalleryRoomContent({
   roomId,
   roomSlug,
   roomName,
-  displays,
+  displays: source,
   managerOptions,
   initialMode = '3d',
   initialExhibitId,
@@ -157,7 +154,14 @@ function GalleryRoomContent({
   onOpenAr,
   onOpenDetail,
   onBack,
+  rooms,
+  onSwitchRoom,
 }: GalleryRoomViewProps) {
+  const layout = useMemo(() => presentGallery(source, roomSlug), [source, roomSlug]);
+  const { displays } = layout;
+  const galleryTheme = getGalleryTheme(roomSlug);
+  const { prints, publish } = useGalleryPrints();
+  const [roomDrawn, setRoomDrawn] = useState(false);
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
@@ -165,11 +169,15 @@ function GalleryRoomContent({
   const { height } = useWindowDimensions();
   const dockBottom = insets.bottom + DOCK_GAP;
   const [dockHeight, setDockHeight] = useState(0);
+  const [stageHeight, setStageHeight] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
   const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
+  const renderScale = getRenderScale(quality.profile);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (initialExhibitId === null) return null;
@@ -222,18 +230,15 @@ function GalleryRoomContent({
     commandHandlerRef.current?.(action);
   }, []);
 
-  const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
-  const slottedDisplays = useMemo(
-    () =>
-      layout.mode === 'slotted'
-        ? displays.map((item) => {
-            const slot = layout.slots.find(({ exhibit }) => exhibit?.id === item.id)?.slot;
-            return slot ? { ...item, position: [...slot.position] as [number, number, number] } : item;
-          })
-        : displays,
-    [displays, layout],
-  );
-  const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
+  const colliders = useMemo(() => getFlightColliders(displays), [displays]);
+  const modelBounds = useMemo(() => {
+    const bounds = new Map<string, ReturnType<typeof getArtifactFocusBounds>>();
+    for (const display of displays) {
+      const asset = getReadyDisplayAsset(display, modelStates.get(display.id));
+      if (asset) bounds.set(display.id, getArtifactFocusBounds(display, asset.normalization));
+    }
+    return bounds;
+  }, [displays, modelStates]);
   const [focusIntent, setFocusIntent] = useState<GalleryFocusIntent | null>(null);
   const selectedDisplay = useMemo(
     () => displays.find((item) => item.id === selectedId) ?? null,
@@ -260,19 +265,14 @@ function GalleryRoomContent({
 
     const { selection, manualInputVersion } = requestedHotspot;
     const request = { kind: 'hotspot' as const, selection, manualInputVersion };
-    if (!authoredPosition || (selectedDisplay.isOutsideRoom ?? isDisplayOutsideRoom(selectedDisplay))) {
+    if (!authoredPosition || selectedDisplay.isOutsideRoom) {
       return { ...request, geometry: 'unavailable' };
     }
     if (selectedDisplay.model && !normalization) {
       return { ...request, geometry: !modelStatus || modelStatus === 'loading' ? null : 'unavailable' };
     }
 
-    const slot = layout.mode === 'slotted'
-      ? layout.slots.find(({ exhibit }) => exhibit?.id === selectedDisplay.id)?.slot
-      : undefined;
-    const exhibit: MuseumDisplay = slot
-      ? { ...selectedDisplay, position: [...slot.position] }
-      : selectedDisplay;
+    const exhibit = selectedDisplay;
     const target = getHotspotWorldTarget(exhibit, selection.hotspotId, normalization);
     return {
       ...request,
@@ -283,7 +283,7 @@ function GalleryRoomContent({
         bounds: normalization ? getArtifactFocusBounds(exhibit, normalization) : undefined,
       } : 'unavailable',
     };
-  }, [sceneActive, viewMode, requestedHotspot, selectedDisplay, authoredPosition, modelStatus, normalization, layout, displays]);
+  }, [sceneActive, viewMode, requestedHotspot, selectedDisplay, authoredPosition, modelStatus, normalization, displays]);
   const focusRequest = sceneActive && viewMode === '3d'
     ? hotspotRequest ?? (focusIntent && !('selection' in focusIntent) ? focusIntent : null)
     : null;
@@ -325,13 +325,14 @@ function GalleryRoomContent({
     (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
       setSelectedId(display.id);
       setHotspotSelection(hotspot);
-      onSelectExhibit?.(display);
+      // Detail and AR routes keep the source coordinates supplied by the CMS.
+      onSelectExhibit?.(source.find(item => item.id === display.id)!);
       if (hotspot) {
         if (!options?.silent) selectionFeedback();
         onHotspotSelected?.(hotspot);
       }
     },
-    [onHotspotSelected, onSelectExhibit, selectionFeedback],
+    [onHotspotSelected, onSelectExhibit, selectionFeedback, source],
   );
 
   const tourRoom = useMemo(
@@ -369,6 +370,14 @@ function GalleryRoomContent({
       clearHotspotFocus();
       commitSelection(display, null);
     }
+  };
+
+  // Chọn từ sơ đồ hoặc ô tìm: chọn hiện vật rồi đưa camera tới gần.
+  const handleNavigateTo = (exhibitId: string) => {
+    const exhibit = displays.find((item) => item.id === exhibitId);
+    if (!exhibit) return;
+    handleSelectById(exhibitId);
+    if (sceneActive && viewMode === '3d') setFocusIntent({ exhibit, displays, issuedAt: Date.now() });
   };
 
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId) => {
@@ -425,10 +434,11 @@ function GalleryRoomContent({
     else handleSelectHotspot(target.exhibitId, target.hotspotId);
   };
 
-  const layoutLabel =
-    layout.mode === 'slotted'
-      ? `Bố cục chuẩn 5 bục (${displays.length}/5 hiện vật)`
-      : `Bố cục tự do (${displays.length} hiện vật · ${layout.reason})`;
+  const qualityName = quality.mode === 'auto'
+    ? t('ui.mobile.settings.quality-auto', 'Tự động')
+    : quality.mode === 'high' ? t('ui.mobile.settings.quality-high', 'Cao')
+      : quality.mode === 'balanced' ? t('ui.mobile.settings.quality-balanced', 'Trung bình')
+        : t('ui.mobile.settings.quality-low', 'Thấp');
   const immersive = viewMode === '3d';
   const ink = immersive ? catalogue.ink : theme.colors.text;
   const muted = immersive ? catalogue.muted : theme.colors.textMuted;
@@ -441,14 +451,15 @@ function GalleryRoomContent({
   ];
   const pillText = (primary: boolean) => [catalogue.type.label, styles.pillText, { color: primary ? catalogue.onAction : catalogue.ink }];
 
-  const exhibitActions = selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
+  const selectedSource = source.find(item => item.id === selectedId);
+  const exhibitActions = selectedSource && selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
     <>
       {onOpenDetail ? (
         <Pressable
           testID="gallery-open-detail"
           accessibilityRole="button"
           accessibilityLabel={t('ui.mobile.room.details-label', 'Xem chi tiết {name}', { name: selectedDisplay.title })}
-          onPress={() => onOpenDetail(selectedDisplay)}
+          onPress={() => onOpenDetail(selectedSource)}
           style={pillButton(false)}
         >
           <Text style={pillText(false)}>{t('ui.mobile.room.details', 'Chi tiết')}</Text>
@@ -467,7 +478,7 @@ function GalleryRoomContent({
                 viewMode,
               });
             }
-            onOpenAr(selectedDisplay);
+            onOpenAr(selectedSource);
           }}
           style={pillButton(viewMode !== '3d')}
         >
@@ -518,24 +529,31 @@ function GalleryRoomContent({
             </Text>
           </View>
         </View>
-        <Text testID="gallery-layout-badge" numberOfLines={1} style={[catalogue.type.body, styles.layoutText, { color: catalogue.muted }]}>
-          {layoutLabel}
-        </Text>
       </View>
       <View style={styles.headerActions}>
         <Pressable
+          testID="gallery-navigator"
+          accessibilityRole="button"
+          accessibilityLabel={t('ui.minimap.caption', 'Sơ đồ phòng')}
+          onPress={() => setNavigatorOpen(true)}
+          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
+        >
+          <VisitorIcon name="map-outline" color={catalogue.ink} size={20} />
+        </Pressable>
+        <Pressable
           testID="gallery-quality-toggle"
           accessibilityRole="button"
-          accessibilityLabel={`Đổi chất lượng 3D, hiện tại ${quality.profile.label}`}
+          accessibilityLabel={t('ui.mobile.room.quality-label', 'Đổi chất lượng 3D, hiện tại {quality}', { quality: qualityName })}
           onPress={quality.cycleMode}
           style={pillButton(false)}
         >
           <VisitorIcon name="speedometer-outline" color={catalogue.ink} size={16} />
           <Text style={pillText(false)}>
-            {quality.mode === 'auto' ? `Auto: ${quality.profile.tier}` : quality.profile.label}
+            {t('ui.mobile.room.quality', 'Chất lượng: {quality}', { quality: qualityName })}
           </Text>
         </Pressable>
         <Pressable
+          testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
           accessibilityRole="button"
           accessibilityLabel={
             viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
@@ -548,6 +566,11 @@ function GalleryRoomContent({
         </Pressable>
       </View>
     </View>
+  );
+
+  const navigator = (
+    <RoomNavigatorSheet visible={navigatorOpen} onClose={() => setNavigatorOpen(false)} displays={displays}
+      selectedId={selectedId} onSelect={handleNavigateTo} rooms={rooms} currentSlug={roomSlug} onSwitchRoom={onSwitchRoom} />
   );
 
   const selectionPanel = selectedDisplay && story ? (
@@ -572,7 +595,7 @@ function GalleryRoomContent({
       <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
         {t('ui.mobile.room.selected', 'Đang chọn')}
       </Text>
-      <Text numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
+      <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
         {selectedDisplay.title}
       </Text>
       <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
@@ -583,13 +606,26 @@ function GalleryRoomContent({
   ) : null;
 
   if (viewMode === '3d') {
+    // Màn hình thấp: dock (cuộn được) co lại để không đè lên nút ở thanh trên và cảnh báo lỗi GLB.
+    const dockShare = height < 500 ? 0.32 : 0.58;
+    const dockMaxHeight = stageHeight && topHeight
+      ? Math.min(stageHeight * dockShare, Math.max(DOCK_MIN_HEIGHT, stageHeight - topHeight - dockBottom - DOCK_GAP))
+      : `${dockShare * 100}%` as const;
     return (
-      <View style={styles.stage}>
+      <View style={styles.stage} testID={reducedMotion ? 'gallery-motion-reduced' : 'gallery-motion-full'}
+        onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
+            <GalleryPrints displays={displays} selectedId={selectedId} publish={publish}
+              theme={galleryTheme} low={quality.profile.tier === 'low'} />
+            {/* Khung GL nhỏ hơn rồi phóng lên: cách duy nhất giảm số điểm ảnh, vì GLView bỏ qua dpr. */}
+            <View testID="gallery-render-surface" pointerEvents="none" style={[styles.renderSurface, {
+              width: `${renderScale * 100}%`, height: `${renderScale * 100}%`, transform: [{ scale: 1 / renderScale }],
+            }]}>
             <Canvas
+              frameloop="demand"
               pointerEvents="none"
-              camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
+              camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: .1, far: 56 }}
               shadows={quality.profile.enableShadows}
               gl={(canvas) =>
                 new GalleryRenderer({
@@ -606,8 +642,8 @@ function GalleryRoomContent({
               }}
             >
               <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
-              <MuseumRoomShell3D quality={quality.profile} />
-              <GalleryTouchPicker pickAt={pickAt} />
+              <color attach="background" args={[galleryTheme.panel]} />
+              <GalleryTouchPicker pickAt={pickAt} renderScale={renderScale} />
               <TouchCameraController
                 input={navInput}
                 commandHandler={commandHandlerRef}
@@ -616,16 +652,26 @@ function GalleryRoomContent({
                 moveHandler={moveWithCollisions}
                 focusRequest={focusRequest}
                 guidedCamera={guidedTour.camera}
-                displays={slottedDisplays}
-              />
-              <GalleryRoomDisplays3D
                 displays={displays}
-                modelStates={modelStates}
-                selectedExhibitId={selectedId}
-                activeHotspotSelection={activeHotspotSelection}
-                quality={quality.profile}
+                modelBounds={modelBounds}
+                roomReady={roomDrawn}
               />
+              <GalleryPrintContext.Provider value={prints}>
+                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
+                  <MuseumLighting quality={quality.profile} layout={layout} />
+                  <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
+                  <GalleryRoomDisplays3D
+                    layout={layout}
+                    modelStates={modelStates}
+                    selectedExhibitId={selectedId}
+                    activeHotspotSelection={activeHotspotSelection}
+                    quality={quality.profile}
+                  />
+                  <RoomDrawnSignal onChange={setRoomDrawn} />
+                </GallerySurfaces>
+              </GalleryPrintContext.Provider>
             </Canvas>
+            </View>
             {sceneActive && (
               <TouchNavigationHud
                 input={navInput}
@@ -640,18 +686,24 @@ function GalleryRoomContent({
           </Scene3DErrorBoundary>
         </View>
 
-        <View style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]} pointerEvents="box-none">
+        <View
+          testID="gallery-top-overlay"
+          onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}
+          style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]}
+          pointerEvents="box-none"
+        >
           {topBar}
           {allGlbFailed ? (
             <View
               testID="gallery-glb-error-banner"
-              accessibilityRole="alert"
               style={[styles.banner, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
             >
-              <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+              <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+                style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
                 Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
               </Text>
               <Pressable
+                testID="gallery-glb-fallback"
                 accessibilityRole="button"
                 accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
                 onPress={switchTo2D}
@@ -672,7 +724,7 @@ function GalleryRoomContent({
             catalogue.cardShadow,
             {
               bottom: dockBottom,
-              maxHeight: height < 500 ? '32%' : '58%',
+              maxHeight: dockMaxHeight,
               backgroundColor: catalogue.glass,
               borderColor: catalogue.hairline,
             },
@@ -683,6 +735,7 @@ function GalleryRoomContent({
             {selectionPanel}
           </ScrollView>
         </View>
+        {navigator}
       </View>
     );
   }
@@ -693,10 +746,10 @@ function GalleryRoomContent({
       {glFallbackNotice ? (
         <View
           testID="gallery-gl-fallback-notice"
-          accessibilityRole="alert"
           style={[styles.banner, { backgroundColor: catalogue.paper, borderColor: catalogue.hairline }]}
         >
-          <Text style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+            style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
             Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
           </Text>
         </View>
@@ -707,12 +760,12 @@ function GalleryRoomContent({
         contentContainerStyle={styles.listContent}
       >
         {displays.map((item) => {
-          const state = modelStates.get(item.id);
           const active = item.id === selectedId;
           const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
           return (
             <View key={item.id} style={styles.listItem}>
               <Pressable
+                testID={`gallery-exhibit-${item.id}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => handleSelectById(item.id)}
@@ -731,10 +784,6 @@ function GalleryRoomContent({
                 <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
                   {item.description}
                 </Text>
-                <Text style={[catalogue.type.label, styles.listMeta, { color: catalogue.bronzeText }]}>
-                  Tọa độ: ({item.position[0]}, {item.position[1]}, {item.position[2]}) m
-                  {state ? ` · GLB: ${state.status}` : ' · Hình khối mẫu'}
-                </Text>
               </Pressable>
               {hotspots?.map((hotspot) => {
                 const selected = active && activeHotspotSelection?.hotspotId === hotspot.id;
@@ -742,6 +791,7 @@ function GalleryRoomContent({
                 return (
                   <Pressable
                     key={hotspot.id}
+                    testID={`gallery-hotspot-${hotspot.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
                     accessibilityState={{ selected }}
@@ -765,17 +815,21 @@ function GalleryRoomContent({
         })}
       </ScrollView>
       {selectionPanel}
+      {navigator}
     </View>
   );
 }
 
 const DOCK_GAP = 12;
+/** Đủ một hàng nút 48dp cộng lề của dock. */
+const DOCK_MIN_HEIGHT = 72;
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, backgroundColor: '#14181D' },
-  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#14181D' },
+  stage: { flex: 1, backgroundColor: '#0B0907' },
+  viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
+  renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
-  column: { flex: 1, gap: 12 },
+  column: { flex: 1, gap: 12, paddingHorizontal: 16 },
   topBar: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
@@ -800,7 +854,6 @@ const styles = StyleSheet.create({
   roomTitle: { fontSize: 18, flexShrink: 1 },
   countBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   countText: { fontSize: 11, letterSpacing: 0.4 },
-  layoutText: { fontSize: 12 },
   headerActions: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
   pillBtn: {
     minHeight: 48,
@@ -839,7 +892,6 @@ const styles = StyleSheet.create({
   listCard: { borderRadius: 18, padding: 16, gap: 4 },
   listTitle: { fontSize: 18 },
   listBody: { fontSize: 14, lineHeight: 20 },
-  listMeta: { fontSize: 11, letterSpacing: 0.3 },
   hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
   selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
   selectedInDock: { gap: 4 },

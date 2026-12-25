@@ -2,6 +2,7 @@ import {
   AdaptiveQualityController,
   QUALITY_PROFILES,
   getQualityProfile,
+  getRenderScale,
   readDeviceCapabilityHints,
   resolveInitialQualityTier,
 } from './performanceTier';
@@ -37,6 +38,9 @@ describe('performanceTier — phân tầng chất lượng 3D theo thiết bị 
     const low = getQualityProfile('low');
     expect(low.enableShadows).toBe(false);
     expect(low.antialias).toBe(false);
+    expect(getRenderScale(low, 3)).toBeCloseTo(1 / 3);
+    expect(getRenderScale(low, 1)).toBe(1);
+    expect(getRenderScale(QUALITY_PROFILES.high, 3)).toBe(1);
     expect(low.maxConcurrentGlbLoads).toBe(1);
     expect(low.geometrySegments).toBeLessThan(QUALITY_PROFILES.high.geometrySegments);
   });

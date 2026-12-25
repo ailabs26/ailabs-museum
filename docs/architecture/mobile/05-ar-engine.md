@@ -1,8 +1,7 @@
 # 05 — AR: kiểm tra thiết bị, nạp Viro, đặt hiện vật (MOB-E9-01, MOB-E9-02)
 
 Code: `mobile/src/features/ar/{arCapability,arBridge,arModelSource,arPlacementMath}.ts`,
-`ArSpikeView.tsx`, `ArArtifactPlacementView.tsx`. Màn hình: `mobile/app/spike-ar.tsx`,
-`mobile/app/ar-exhibit.tsx`.
+`ArArtifactPlacementView.tsx`. Màn hình: `mobile/app/ar-exhibit.tsx`. Màn spike `/spike-ar` đã gỡ (12/2026).
 
 Thư viện: `@reactvision/react-viro` (ARKit trên iOS, ARCore trên Android). Viro là **native
 module** — không chạy trong Expo Go, cần EAS Development Build trên máy thật.

@@ -53,8 +53,8 @@ export function MuseumPage() {
   const catalogueContainerRef = useRef<HTMLDivElement>(null);
   const catalogueHeightRef = useRef(0);
   const sceneOpenedAt = useRef(Infinity);
-  // Chọn hiện vật ngay trên trang thì khung chi tiết phóng to từ ảnh; vào bằng đường dẫn hoặc từ 3D ra thì nằm trong trang.
-  const [isZoomed, setIsZoomed] = useState(false);
+  // Bấm thẻ hay vào bằng đường dẫn (từ trang 2D sang) đều mở khung chi tiết nổi; chỉ nằm trong trang khi 3D của phòng bị lỗi.
+  const [isZoomed, setIsZoomed] = useState(true);
   const zoomRef = useRef<ZoomDialogHandle>(null);
   const handleOpenScene = () => {
     setIsZoomed(false);
@@ -144,6 +144,13 @@ export function MuseumPage() {
     next.set('exhibit', id);
     setSearchParams(next, { replace: true });
   };
+  // Chuyển hiện vật ngay trong khung xem riêng: khung vẫn mở, chỗ trả focus khi đóng vẫn là thẻ đã bấm lúc đầu.
+  const handleSelectObject = (id: string) => {
+    setStorySelection(null);
+    const next = new URLSearchParams(searchParams);
+    next.set('exhibit', id);
+    setSearchParams(next, { replace: true });
+  };
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId, trigger) => {
     if (!detail) return;
     const candidate = { roomId: detail.id, exhibitId, hotspotId, issuedAt: performance.now() };
@@ -201,7 +208,7 @@ export function MuseumPage() {
   const handleSelectRoom = (slug: string) => {
     searchNavigation.cancel();
     setStorySelection(null);
-    setIsZoomed(false);
+    setIsZoomed(!isSceneOpen); // Bấm Back về đường dẫn có hiện vật cũng mở khung nổi; đổi phòng trong 3D thì không bật khung lúc thoát.
     guided.tour.exit();
     const next = new URLSearchParams(searchParams);
     next.set('room', slug);
@@ -228,6 +235,7 @@ export function MuseumPage() {
   };
   const detailPanel = selectedDisplay && detail && <ExhibitDetailPanel display={selectedDisplay} onClose={requestCloseDetail}
     onOpen3d={isDetailZoomed && failedRoomId !== detail.id ? handleOpenScene : undefined}
+    objects={isDetailZoomed ? displays.filter((item) => item.model) : undefined} onSelectObject={handleSelectObject}
     story={story} onSelectHotspot={handleSelectHotspot} onCloseStory={handleCloseStory}
     detail2dHref={guidedTour2dDetailPath(detail.slug, selectedDisplay.id)}
     onRead2d={handleRead2d}

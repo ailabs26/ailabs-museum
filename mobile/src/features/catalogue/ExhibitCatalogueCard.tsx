@@ -139,8 +139,8 @@ export function ExhibitCatalogueCard({ exhibit, onSelect, variant = 'list', save
 }
 
 const styles = StyleSheet.create({
-  shell: { borderWidth: 1, borderRadius: 16 },
-  card: { minHeight: 48, borderRadius: 15, overflow: 'hidden' },
+  shell: { borderWidth: 1, borderRadius: 4 },
+  card: { minHeight: 48, borderRadius: 4, overflow: 'hidden' },
   frame: { width: '100%', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   placeholder: { alignItems: 'center', gap: 12, padding: 16 },

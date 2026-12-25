@@ -131,14 +131,14 @@ test('moving cross-room results preserves the 300ms debounce', async ({ page }) 
 test('opening an exhibit from Home and Collection keeps the selected room on return', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Xem bộ sưu tập', exact: true }).click();
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await expect(page).toHaveURL(/\/collection\?room=ceramics$/);
   await page.getByRole('textbox', { name: 'Tìm kiếm hiện vật' }).fill(roomB.exhibits[0].name);
   await page.getByRole('list', { name: 'Hiện vật trong bộ sưu tập' }).getByRole('link', { name: /Xem chi tiết/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: roomB.exhibits[0].name })).toBeVisible();
   await page.getByRole('link', { name: 'Quay lại bộ sưu tập của phòng này' }).click();
   await expect(page).toHaveURL(/\/collection\?room=ceramics$/);
-  await expect(page.getByRole('button', { name: roomB.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect((await openRooms(page)).getByRole('button', { name: roomB.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the gallery uses its own width across all supported viewports and themes', async ({ page }) => {
@@ -180,7 +180,7 @@ test('the comparison tray and modal controls fit at 320px', async ({ page }) => 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/collection');
   await page.getByRole('button', { name: `So sánh ${roomA.exhibits[0].name}`, exact: true }).click();
-  await page.getByRole('button', { name: roomB.name, exact: true }).click();
+  await (await openRooms(page)).getByRole('button', { name: roomB.name, exact: true }).click();
   await page.getByRole('button', { name: `So sánh ${roomB.exhibits[0].name}`, exact: true }).click();
 
   const opener = page.getByRole('button', { name: 'Mở so sánh (2)', exact: true });

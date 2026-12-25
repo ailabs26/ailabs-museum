@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+import { analytics } from '@/core/observability/analytics';
 import { buildGuidedTourSteps, type GuidedTourRoomSource } from './buildGuidedTourSteps';
 import { GuidedDwellClock } from './guidedDwellClock';
 import { guidedTourReducer, type GuidedTourAction } from './guidedTourReducer';
@@ -50,6 +51,8 @@ export function GuidedTourProvider({ children, createClock }: GuidedTourProvider
 
   const generationRef = useRef(0);
   const getGeneration = useCallback(() => generationRef.current, []);
+
+  const completionTrackedRef = useRef(false);
 
   const dwellClockRef = useRef<GuidedDwellClock | null>(null);
   if (!dwellClockRef.current) {
@@ -103,6 +106,23 @@ export function GuidedTourProvider({ children, createClock }: GuidedTourProvider
 
     liveStateRef.current = nextState;
     dispatch(action);
+
+    const session = nextState.session;
+    if (!session) return;
+    const { roomId } = session;
+    const steps = session.steps.length;
+    if (action.type === 'START') {
+      completionTrackedRef.current = false;
+      analytics.track('tour_start', { roomId, steps });
+    }
+    if (action.type === 'START' || nextKey !== prevKey) {
+      analytics.track('tour_step', { roomId, step: session.currentIndex + 1 });
+    }
+    // Lùi lại rồi đi tới cuối lần nữa vẫn là cùng một lượt tham quan.
+    if (nextState.status === 'completed' && !completionTrackedRef.current) {
+      completionTrackedRef.current = true;
+      analytics.track('tour_complete', { roomId, steps });
+    }
   }, []);
 
   const start = useCallback(
@@ -229,6 +249,9 @@ export function useGuidedTour(): GuidedTourContextValue {
   if (!ctx) throw new Error('useGuidedTour must be used within a GuidedTourProvider');
   return ctx;
 }
+
+/** Như `useGuidedTour` nhưng trả null khi màn hình nằm ngoài provider. */
+export const useOptionalGuidedTour = (): GuidedTourContextValue | null => useContext(GuidedTourContext);
 
 /** Internal synchronous generation reader used by `useGuidedCameraTour` to reject same-tick stale callbacks. */
 export function useGuidedTourGeneration(): (() => number) | null {

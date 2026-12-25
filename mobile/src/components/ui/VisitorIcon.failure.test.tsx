@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Ionicons } from './ionicons';
 import { VisitorIcon } from './VisitorIcon';
 
-jest.mock('@expo/vector-icons/Ionicons', () => {
+jest.mock('./ionicons', () => {
   const { Text } = jest.requireActual('react-native');
-  return Object.assign(() => <Text>glyph</Text>, { loadFont: jest.fn() });
+  return { Ionicons: Object.assign(() => <Text>glyph</Text>, { loadFont: jest.fn() }) };
 });
 
 it('retains an accessible tab label when the local font fails', async () => {

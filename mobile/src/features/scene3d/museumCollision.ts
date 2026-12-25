@@ -4,13 +4,10 @@ import {
   getPrimitiveExhibitView,
   type MuseumCameraView,
 } from './museumCamera';
-import { ARTIFACT_BASE_Y, EXHIBIT_PLINTH_SIZE, MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
-import {
-  GALLERY_SLOTS,
-  isDisplayOutsideRoom,
-  resolveGalleryLayout,
-  type GallerySlotDefinition,
-} from './gallerySlots';
+import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
+import { isDisplayOutsideRoom, matchGallerySlot, resolveGalleryLayout, type GallerySlotDefinition } from './gallerySlots';
+import { GALLERY_PLINTHS } from './galleryPresentation';
+import { getDisplayPhysicalBounds, walkingFootprints } from './galleryFootprint';
 import {
   NAVIGATION,
   type NavigationCollider,
@@ -19,69 +16,55 @@ import {
   type Vec3Tuple,
 } from './museumNavigation';
 
-// Cover the normalized 2.2 m GLB envelope even while a placeholder is visible.
-const DISPLAY_CLEARANCE = ARTIFACT_BASE_Y + 2.2 + NAVIGATION.bodyRadius;
+// Camera paths use the walking footprint. Manual flight also checks the vertical span.
+export const getDisplayColliders = walkingFootprints;
 
-/**
- * Tính hộp va chạm cho từng hiện vật ở chế độ phòng legacy (MOB-E6-06).
- * Bao gồm bán kính bục + `NAVIGATION.bodyRadius` (0.25 m); bỏ qua hiện vật ngoài vỏ phòng.
- */
-export function getDisplayColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
-  return displays
-    .filter((display) => !display.isOutsideRoom)
-    .map((display) => {
-      const isCenterpiece = Boolean(display.model) || display.shape === 'torus';
-      const halfSize = isCenterpiece
-        ? EXHIBIT_PLINTH_SIZE.centerpieceRadius
-        : display.shape === 'sphere' || display.shape === 'cylinder'
-          ? EXHIBIT_PLINTH_SIZE.roundRadius
-          : Math.max(EXHIBIT_PLINTH_SIZE.squareWidth / 2, display.shape === 'icosahedron' ? 0.64 : 0);
-      const radius = halfSize + NAVIGATION.bodyRadius;
-      return {
-        maxY: display.position[1] + DISPLAY_CLEARANCE,
-        minX: display.position[0] - radius,
-        maxX: display.position[0] + radius,
-        minZ: display.position[2] - radius,
-        maxZ: display.position[2] + radius,
-      };
-    });
-}
-
-/** Vật cản của 5 bục vật lý Gallery Template V1 — bục trống vẫn chắn đường. */
-export function getGallerySlotColliders(
-  slots: readonly GallerySlotDefinition[] = GALLERY_SLOTS,
-): NavigationCollider[] {
+export function getGallerySlotColliders(slots: readonly GallerySlotDefinition[] = GALLERY_PLINTHS): NavigationCollider[] {
   return slots.map(({ position, footprintRadius }) => {
     const radius = footprintRadius + NAVIGATION.bodyRadius;
-    return {
-      maxY: DISPLAY_CLEARANCE,
-      minX: position[0] - radius,
-      maxX: position[0] + radius,
-      minZ: position[2] - radius,
-      maxZ: position[2] + radius,
-    };
+    return { minX: position[0] - radius, maxX: position[0] + radius, minZ: position[2] - radius, maxZ: position[2] + radius };
   });
 }
 
 /**
- * Vật cản chuẩn theo chế độ phòng (`slotted` 5 bục vs `legacy`).
- * `exceptId` bỏ bục của hiện vật đích khi kiểm tra tầm nhìn.
+ * Vật cản theo đúng chế độ của phòng: `slotted` lấy từ 5 bục, `legacy` lấy từ hiện vật như trước.
+ * `exceptId` bỏ vật cản của chính hiện vật đang được ngắm (kiểm tra tầm nhìn của tour).
  */
-export function getGalleryColliders(
-  displays: readonly MuseumDisplay[],
-  exceptId?: string,
-): NavigationCollider[] {
-  const layout = resolveGalleryLayout(displays);
-  if (layout.mode === 'legacy') {
-    return getDisplayColliders(
-      exceptId ? displays.filter((display) => display.id !== exceptId) : displays,
-    );
+export function getGalleryColliders(displays: readonly MuseumDisplay[], exceptId?: string): NavigationCollider[] {
+  const first = displays[0]?.presentation;
+  if (first ? !first.slotId : resolveGalleryLayout(displays).mode === 'legacy') {
+    return getDisplayColliders(exceptId ? displays.filter(display => display.id !== exceptId) : displays);
   }
-  return getGallerySlotColliders(
-    layout.slots
-      .filter(({ exhibit }) => !exceptId || exhibit?.id !== exceptId)
-      .map(({ slot }) => slot),
-  );
+  const except = exceptId && displays.find(display => display.id === exceptId);
+  const excluded = except && (except.presentation?.slotId ?? matchGallerySlot(except.position)?.id);
+  return getGallerySlotColliders(GALLERY_PLINTHS.filter(slot => slot.id !== excluded));
+}
+
+/** Manual flight uses world-space mounts. Keep the floor plan for walking routes and XR. */
+export function getFlightColliders(displays: readonly MuseumDisplay[]): NavigationCollider[] {
+  const radius = NAVIGATION.bodyRadius;
+  const boxes = displays.filter(display => !display.isOutsideRoom).map((display): NavigationCollider => {
+    const bounds = getDisplayPhysicalBounds(display);
+    const suspended = display.presentation?.mode === 'suspended';
+    return {
+      minX: bounds.minX - radius, maxX: bounds.maxX + radius,
+      minZ: bounds.minZ - radius, maxZ: bounds.maxZ + radius,
+      // The suspension cables continue all the way to the rail.
+      minY: suspended ? bounds.minY - radius : 0,
+      maxY: suspended ? Infinity : Math.max(NAVIGATION.eyeHeight, bounds.maxY) + radius,
+    };
+  });
+  if (!displays.length || displays[0]?.presentation?.slotId) {
+    const empty = GALLERY_PLINTHS.filter(slot => !displays.some(display => display.presentation?.slotId === slot.id));
+    for (const box of getGallerySlotColliders(empty)) {
+      boxes.push({ ...box, maxY: NAVIGATION.eyeHeight + radius });
+    }
+  }
+  return boxes;
+}
+
+export function blocksHeight(box: NavigationCollider, height: number): boolean {
+  return height > (box.minY ?? -Infinity) && height < (box.maxY ?? Infinity);
 }
 
 /** Kiểm tra điểm (x, z) có nằm gọn trong tường phòng và ngoài mọi hộp va chạm bục không. */
@@ -94,10 +77,10 @@ export function isNavigationPositionSafe(
 ): boolean {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   return (
-    Math.abs(x) <= room.width / 2 - NAVIGATION.wallMargin &&
-    Math.abs(z) <= room.depth / 2 - NAVIGATION.wallMargin &&
+    Math.abs(x) <= room.width / 2 - NAVIGATION.wallClearance &&
+    Math.abs(z) <= room.depth / 2 - NAVIGATION.wallClearance &&
     !colliders.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ
-      && (height === undefined || height < (box.maxY ?? Infinity)))
+      && (height === undefined || blocksHeight(box, height)))
   );
 }
 
@@ -127,12 +110,12 @@ export function findSafeNavigationPoint(
   colliders: readonly NavigationCollider[],
 ): NavigationVector | null {
   const x = Math.max(
-    -room.width / 2 + NAVIGATION.wallMargin,
-    Math.min(room.width / 2 - NAVIGATION.wallMargin, point.x),
+    -room.width / 2 + NAVIGATION.wallClearance,
+    Math.min(room.width / 2 - NAVIGATION.wallClearance, point.x),
   );
   const y = Math.max(
-    -room.depth / 2 + NAVIGATION.wallMargin,
-    Math.min(room.depth / 2 - NAVIGATION.wallMargin, point.y),
+    -room.depth / 2 + NAVIGATION.wallClearance,
+    Math.min(room.depth / 2 - NAVIGATION.wallClearance, point.y),
   );
   if (isNavigationPositionSafe(x, y, room, colliders)) return { x, y };
 
@@ -295,13 +278,15 @@ function buildFocusRoute(
 ): PlannedFocusRoute | null {
   // Rời phần phía trên bục ở độ cao hiện tại trước khi đi theo đường dưới sàn.
   const current = { x: fromPosition[0], y: fromPosition[2] };
-  const start = findSafeNavigationPoint(current, room, colliders);
+  const travelHeight = Math.max(fromPosition[1], view.position[1]);
+  const obstacles = colliders.filter(box => travelHeight > (box.minY ?? -Infinity));
+  const start = findSafeNavigationPoint(current, room, obstacles);
   if (!start) return null;
-  const obstacles = colliders.filter(box => fromPosition[1] < (box.maxY ?? Infinity));
-  if (!isNavigationSegmentSafe(current, start, room, obstacles)) return null;
+  const overhead = obstacles.filter(box => blocksHeight(box, fromPosition[1]));
+  if (!isNavigationSegmentSafe(current, start, room, overhead)) return null;
 
   const [x, destinationY, z] = view.position;
-  const path = findNavigationPath(start, { x, y: z }, room, colliders);
+  const path = findNavigationPath(start, { x, y: z }, room, obstacles);
   if (!path || path.length < 2) return null;
 
   const lengths: number[] = [0];
@@ -325,8 +310,8 @@ export function planExhibitFocusRoute(
   displays: readonly MuseumDisplay[],
   room: NavigationRoom = MUSEUM_ROOM_SIZE,
 ): PlannedFocusRoute | null {
-  if (exhibit.isOutsideRoom || isDisplayOutsideRoom(exhibit)) return null;
-  const colliders = getGalleryColliders(displays);
+  if (exhibit.isOutsideRoom || (!exhibit.presentation && isDisplayOutsideRoom(exhibit))) return null;
+  const colliders = getFlightColliders(displays);
   const { target, position } = getPrimitiveExhibitView(exhibit);
   let [destX, , destZ] = position;
 
@@ -373,7 +358,8 @@ export function planHotspotFocusRoute(
     !target.every(Number.isFinite) ||
     target[1] < 0 ||
     target[1] > room.height ||
-    !isNavigationPositionSafe(target[0], target[2], room, []) ||
+    Math.abs(target[0]) > room.width / 2 - NAVIGATION.wallMargin ||
+    Math.abs(target[2]) > room.depth / 2 - NAVIGATION.wallMargin ||
     position.every((value, index) => value === target[index]) ||
     colliders.some(
       ({ minX, maxX, minZ, maxZ }) =>

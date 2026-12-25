@@ -6,6 +6,7 @@ import { AppErrorFallback } from '@/components/feedback/AppErrorFallback';
 import { OfflineAware } from '@/components/feedback/OfflineBanner';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
 import { hydratePreferences } from '@/core/preferences/preferencesStore';
+import { nightHeader, pageHeader } from '@/components/layout/MuseumHeader';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { I18nProvider, useT } from '@/core/i18n/I18nProvider';
 import { initSentry } from '@/core/observability/sentry';
@@ -14,6 +15,7 @@ import { QueryProvider } from '@/core/query/QueryProvider';
 import { GlobalAudioProvider } from '@/features/audio/GlobalAudioProvider';
 import { CatalogueFontsProvider } from '@/features/catalogue/catalogueTheme';
 import { SavedProvider } from '@/features/saved/SavedProvider';
+import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useEditorialFonts } from '@/theme/editorialFonts';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -26,44 +28,41 @@ initSentry();
 function RootStack() {
   const t = useT();
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, header: pageHeader }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen
-        name="room/[slug]"
-        options={{ headerShown: false, title: t('ui.mobile.tabs.rooms', 'Phòng') }}
-      />
+      <Stack.Screen name="rooms" />
+      <Stack.Screen name="saved" />
+      <Stack.Screen name="room/[slug]" options={{ title: t('ui.nav.tour', 'Tham quan 3D') }} />
       <Stack.Screen
         name="catalogue/[slug]"
-        options={{ headerShown: true, title: t('ui.mobile.catalogue.title', 'Danh sách hiện vật') }}
+        options={{ headerShown: true, header: nightHeader, title: t('ui.collection.title', 'Bộ sưu tập') }}
       />
       <Stack.Screen
         name="exhibit/[exhibitId]"
-        options={{ headerShown: true, title: t('ui.exhibit.page-title', 'Chi tiết hiện vật') }}
+        options={{ headerShown: true, header: nightHeader, title: t('ui.exhibit.page-title', 'Chi tiết hiện vật') }}
       />
       <Stack.Screen name="e/[exhibitId]" />
       <Stack.Screen
+        name="posts/[slug]"
+        options={{ headerShown: true, title: t('ui.nav.posts', 'Bài viết') }}
+      />
+      <Stack.Screen
+        name="compare"
+        options={{ headerShown: true, header: nightHeader, title: t('ui.compare.modal-title', 'So sánh hiện vật') }}
+      />
+      <Stack.Screen name="search" options={{ headerShown: true, title: t('ui.mobile.tabs.search', 'Tìm kiếm') }} />
+      <Stack.Screen name="settings" options={{ headerShown: true, title: t('ui.mobile.tabs.settings', 'Cài đặt') }} />
+      <Stack.Screen
         name="scan"
-        options={{ headerShown: true, title: t('ui.mobile.scan.page-title', 'Quét mã QR') }}
+        options={{ headerShown: true, header: nightHeader, title: t('ui.mobile.scan.page-title', 'Quét mã QR') }}
       />
       <Stack.Screen
         name="report/[exhibitId]"
         options={{ headerShown: true, title: t('ui.report.title', 'Báo cáo nội dung') }}
       />
       <Stack.Screen
-        name="spike-3d"
-        options={{ headerShown: true, title: 'Spike 3D (MOB-E6-01)' }}
-      />
-      <Stack.Screen
-        name="glb-preview"
-        options={{ headerShown: true, title: 'GLB Cache Preview (MOB-E6-02)' }}
-      />
-      <Stack.Screen
-        name="spike-ar"
-        options={{ headerShown: true, title: 'Spike AR (MOB-E9-01)' }}
-      />
-      <Stack.Screen
         name="ar-exhibit"
-        options={{ headerShown: true, title: 'AR Hiện vật & Hotspot (MOB-E9)' }}
+        options={{ headerShown: true, header: nightHeader, title: t('ui.mobile.ar.page-title', 'Xem trong không gian thực') }}
       />
       <Stack.Screen name="+not-found" />
     </Stack>
@@ -99,9 +98,12 @@ export default function RootLayout() {
                   {/* Một phiên thuyết minh chung toàn app: nghe tiếp khi chuyển trang (Phase 5). */}
                   <GlobalAudioProvider>
                     <SavedProvider>
-                      <OfflineAware>
-                        <RootStack />
-                      </OfflineAware>
+                      {/* Hành trình 2D đi theo khách qua nhiều trang hiện vật. */}
+                      <GuidedTourProvider>
+                        <OfflineAware>
+                          <RootStack />
+                        </OfflineAware>
+                      </GuidedTourProvider>
                     </SavedProvider>
                   </GlobalAudioProvider>
                 </ToastProvider>

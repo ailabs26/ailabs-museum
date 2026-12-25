@@ -21,9 +21,10 @@ test('reading preferences persist, stay bounded, and reset without changing sema
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('status', { name: 'Cỡ chữ đọc' })).toHaveText('Cỡ chữ 150%');
   await expect(page.getByRole('heading', { name: 'Câu chuyện hiện vật', level: 2 })).toBeVisible();
-  await expect(story).toHaveCSS('font-size', '24px');
+  await expect(story).toHaveCSS('font-size', `${parseFloat(normalSize) * 1.5}px`);
   await page.getByRole('button', { name: 'Đặt lại chế độ đọc' }).press('Enter');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
+  // Đặt lại làm chữ thu nhỏ và trang xê dịch: bấm bằng phím để không bấm hụt nút đang chạy chỗ.
+  await toggle.press('Enter');
   await expect(page.getByRole('button', { name: 'Giảm cỡ chữ' })).toBeDisabled();
 });

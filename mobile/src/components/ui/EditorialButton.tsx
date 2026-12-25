@@ -44,7 +44,7 @@ export type EditorialButtonProps = {
 } & Target;
 
 /**
- * Nút chuẩn Luxury Editorial 2.0: primary (emerald), champagne (trên hero tối), glass (kính mờ),
+ * Nút chuẩn của app khách: primary (mực trên giấy, vàng trên nền đêm), champagne (vàng trên ảnh), glass (kính mờ),
  * outline, ghost. Vùng chạm ≥ 48dp, focus ring rõ, nhấn thu nhỏ 0.98 trừ khi bật Giảm chuyển động.
  */
 export function EditorialButton({

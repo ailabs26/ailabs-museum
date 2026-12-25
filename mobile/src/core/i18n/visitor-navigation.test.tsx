@@ -32,18 +32,18 @@ jest.mock('./translations-api', () => ({ ...jest.requireActual('./translations-a
 
 it('updates visitor stack titles after switching locale inside the mounted stack', async () => {
   jest.mocked(fetchUiStrings).mockImplementation(async (locale): Promise<Record<string, string>> => locale === 'fr' ? {
-    'ui.mobile.tabs.rooms': 'Salles',
-    'ui.mobile.catalogue.title': 'Liste des objets',
+    'ui.mobile.tabs.settings': 'Paramètres',
+    'ui.collection.title': 'Collection',
     'ui.exhibit.page-title': 'Détails de l’objet',
     'ui.report.title': 'Signaler un contenu',
   } : {});
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   render(<QueryClientProvider client={client}><RootLayout /></QueryClientProvider>);
-  expect(screen.getByText('Danh sách hiện vật')).toBeOnTheScreen();
+  expect(screen.getByText('Bộ sưu tập')).toBeOnTheScreen();
   fireEvent.press(screen.getByText('FR'));
-  expect(await screen.findByText('Liste des objets')).toBeOnTheScreen();
-  expect(screen.getByText('Salles')).toBeOnTheScreen();
+  expect(await screen.findByText('Collection')).toBeOnTheScreen();
+  expect(screen.getByText('Paramètres')).toBeOnTheScreen();
   expect(screen.getByText('Détails de l’objet')).toBeOnTheScreen();
   expect(screen.getByText('Signaler un contenu')).toBeOnTheScreen();
-  expect(screen.getByText('Spike 3D (MOB-E6-01)')).toBeOnTheScreen();
+  expect(screen.getByText('Xem trong không gian thực')).toBeOnTheScreen();
 });

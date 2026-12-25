@@ -13,6 +13,15 @@ export class ApiException extends Error {
     this.errors = errors;
   }
 
+  /**
+   * Câu báo cụ thể nhất: lỗi đầu tiên không gắn với ô nào trong `errors[]`, không có thì `message`.
+   * Lỗi của ValidationPipe chỉ để câu chung "Dữ liệu không hợp lệ" ở `message`, câu cụ thể nằm trong `errors[]`
+   * (issue #385). Lỗi có `field` thì hiện ở chính ô đó qua `fieldErrors`.
+   */
+  get detailMessage(): string {
+    return this.errors.find((error) => !error.field && error.message)?.message ?? this.message;
+  }
+
   /** Lỗi theo từng field (để map vào form). */
   get fieldErrors(): Record<string, string> {
     return this.errors.reduce<Record<string, string>>((acc, e) => {

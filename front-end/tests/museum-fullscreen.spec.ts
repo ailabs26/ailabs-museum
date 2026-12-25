@@ -1,4 +1,4 @@
-import { sceneReady } from './fixtures/museumUi';
+import { openMuseumScene, sceneReady } from './fixtures/museumUi';
 import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { installMuseumApi, fulfillMuseum } from './fixtures/museumApi';
@@ -126,7 +126,7 @@ test('external native fullscreen exit reconciles tour state', async ({ page }) =
 test('closing the 3D room clears the selected exhibit so no detail panel stays behind', async ({ page }) => {
   await useOverlay(page);
   await page.goto('/tour?exhibit=10000000-0000-4000-8000-000000000001');
-  await page.getByRole('button', { name: 'Mở phòng 3D' }).click();
+  await openMuseumScene(page);
   await expect(page.getByLabel('Phòng trưng bày 3D')).toBeVisible(sceneReady);
   await page.getByRole('button', { name: 'Lia camera tới Hiện vật 1', exact: true }).click();
   await page.getByRole('button', { name: 'Thoát tham quan', exact: true }).click();

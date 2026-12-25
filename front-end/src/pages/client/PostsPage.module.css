@@ -53,9 +53,11 @@
 .state a { color: var(--public-forest); }
 
 .pager { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: clamp(56px, 8vw, 96px); font: 400 14px/1 var(--public-font-body); color: var(--public-muted); }
-.pager button { padding: 12px 20px; border: 1px solid var(--public-border); border-radius: var(--public-radius-control); background: transparent; color: var(--public-ink); font: inherit; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
-.pager button:hover:not(:disabled) { background: var(--public-action-bg); color: var(--public-action-text); }
-.pager button:disabled { opacity: .35; cursor: default; }
+.pager button, .retry { padding: 12px 20px; border: 1px solid var(--public-border); border-radius: var(--public-radius-control); background: transparent; color: var(--public-ink); font: inherit; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.pager button:hover:not(:disabled), .retry:hover:not(:disabled) { background: var(--public-action-bg); color: var(--public-action-text); }
+.pager button:disabled, .retry:disabled { opacity: .35; cursor: default; }
+/* Sau quy tắc dùng chung ở trên (font: inherit) để không bị kế thừa chữ nghiêng của .state. */
+.retry { margin-top: 8px; font: 400 14px/1 var(--public-font-body); }
 
 /* --- Trang đọc bài --- */
 .article { padding: clamp(32px, 6vw, 80px) var(--public-gutter) clamp(64px, 9vw, 120px); color: var(--public-ink); }
@@ -132,6 +134,7 @@
 .trap { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .formFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .formFoot small { color: var(--public-muted); font: 400 13px/1.4 var(--public-font-body); }
+.formFoot small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .formFoot button {
   min-height: 44px;
   padding: 0 22px;

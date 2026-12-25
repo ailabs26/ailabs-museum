@@ -161,10 +161,16 @@ class Environment {
   AI_EMBEDDING_MODEL?: string;
 
   /** Khóa mã hóa API key nhà cung cấp LLM lưu trong DB; để trống → dùng TOTP_ENCRYPTION_KEY. */
-  @IsOptional()
+  @ValidateIf((env: Environment) => Boolean(env.AI_SECRET_KEY))
   @IsString()
   @MinLength(32)
   AI_SECRET_KEY?: string;
+
+  /** Số ngày giữ lịch sử câu hỏi trợ lý AI; quá hạn bị xóa hằng đêm. Mặc định bằng kỳ thống kê dài nhất của CMS (365). */
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  AI_QUESTION_RETENTION_DAYS: number = 365;
 
   /** Người gửi email, vd `Aura Museum <no-reply@example.com>`. */
   @IsOptional()

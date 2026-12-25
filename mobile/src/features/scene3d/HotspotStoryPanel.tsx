@@ -60,6 +60,7 @@ export function HotspotStoryPanel({
             <AppText variant="label">{exhibitTitle}</AppText>
             <AppText variant="heading">{copy.title}</AppText>
             <AppText
+              testID={`story-progress-${current}-of-${total}`}
               accessible
               accessibilityLiveRegion={isAndroid ? 'polite' : undefined}
               accessibilityLabel={isAndroid && liveRegionReady ? announcement : spokenProgress}
@@ -71,22 +72,24 @@ export function HotspotStoryPanel({
               {copy.progress(current, total)}
             </AppText>
           </Stack>
-          <AppText variant="heading">{label}</AppText>
+          <AppText testID={`story-hotspot-${hotspot.id}`} variant="heading">{label}</AppText>
           <AppText>{hotspot.body.trim() ? hotspot.body : copy.empty}</AppText>
           <Stack direction="row" wrap gap="xs">
             <Button
+              testID="story-previous"
               label={copy.previous}
               variant="secondary"
               disabled={!previous}
               onPress={() => previous && onSelect(previous.id)}
             />
             <Button
+              testID="story-next"
               label={copy.next}
               disabled={!next}
               onPress={() => next && onSelect(next.id)}
             />
           </Stack>
-          <Button label={copy.close} variant="ghost" onPress={onClose} />
+          <Button testID="story-close" label={copy.close} variant="ghost" onPress={onClose} />
           {children}
         </Stack>
       </ScrollView>

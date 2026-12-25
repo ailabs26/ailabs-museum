@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { installMuseumApi } from './fixtures/museumApi';
-import { installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
+import { countRetainedRenderers, installRendererProbe, readRendererProbe, waitForGallerySurfaces, waitForRendererIdle } from './fixtures/museumProbe';
 
 test('static gallery stays within the reduced draw and resource budgets', async ({ page }) => {
   await installMuseumApi(page);
@@ -59,6 +59,8 @@ test('repeated room switches release previous contexts and keep current-room res
     else budgets.set(slug, current);
     await expect(page.locator('#museum-catalogue li')).toHaveCount(slug === 'sculpture' ? 5 : 1);
   }
+  // React may keep the previous tree as its alternate; anything above that grows with every switch.
+  await expect.poll(() => countRetainedRenderers(page)).toBeLessThanOrEqual(2);
   expect(requests.filter(path => path === '/api/rooms/sculpture')).toHaveLength(1);
   expect(requests.filter(path => path === '/api/rooms/ceramics')).toHaveLength(1);
   expect(requests).not.toContain('/api/rooms/empty');

@@ -35,9 +35,9 @@ export function SettingsDivider() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 14 },
+  card: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { width: 34, height: 34, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 19, lineHeight: 25 },
   divider: { height: 1, marginVertical: 2 },
 });

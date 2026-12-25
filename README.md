@@ -47,6 +47,15 @@ Dự án **Aura Museum** giải quyết bài toán xây dựng một không gian
 - Kết nối và đồng bộ nội dung từ CMS.
 - Đảm bảo các tiêu chuẩn về khả năng tiếp cận cơ bản và tối ưu hiệu năng web.
 
+### Chức năng bổ sung
+Đã phát triển thêm ngoài phạm vi ban đầu (danh sách đầy đủ: [requirements §15](docs/requirements.md#15-chức-năng-bổ-sung-sau-baseline)):
+
+- **Bài viết và bình luận:** soạn trong CMS, duyệt trước khi đăng; khách thả tim, bình luận không cần tài khoản.
+- **Bản tin email:** khách đăng ký, xác nhận qua email và nhận tin khi có hiện vật mới.
+- **Trợ lý AI:** trả lời câu hỏi từ nội dung bảo tàng đã xuất bản, có dẫn nguồn.
+- **Ứng dụng mobile:** React Native + Expo cho khách tham quan, có quét QR và AR ([`mobile/`](mobile/README.md)).
+- **Sáu ngôn ngữ**, nhập/xuất hiện vật và API key cho đối tác.
+
 ### Ngoài phạm vi (Out-of-Scope)
 - Tương tác đa người dùng trong cùng một phòng (Multiplayer / Realtime).
 - Hệ thống bán vé và thanh toán trực tuyến.
@@ -57,15 +66,25 @@ Dự án **Aura Museum** giải quyết bài toán xây dựng một không gian
 - **Bàn giao & nghiệm thu:** [`docs/handover/`](docs/handover/) — [bàn giao hệ thống](docs/handover/system-handover.md), [biên bản nghiệm thu](docs/handover/acceptance-report.md).
 - **Hướng dẫn sử dụng CMS:** [`docs/guides/cms-user-guide.md`](docs/guides/cms-user-guide.md).
 - **Tài liệu API (Swagger/OpenAPI):** [`docs/api/`](docs/api/) — Swagger UI động tại `/api/docs`, spec tĩnh [`openapi.json`](docs/api/openapi.json), trang Redoc [`index.html`](docs/api/index.html).
+- **Hướng dẫn cho khách tham quan:** [`docs/guides/visitor-guide.md`](docs/guides/visitor-guide.md).
+- **Hướng dẫn tích hợp cho đối tác:** [`docs/guides/partner-api-guide.md`](docs/guides/partner-api-guide.md).
+- **Các phiên bản:** [`CHANGELOG.md`](CHANGELOG.md).
 - **Yêu cầu & kiến trúc:** [`docs/requirements.md`](docs/requirements.md), [`docs/architecture/`](docs/architecture/).
+- **Tính năng mới:** [bài viết và bình luận](docs/architecture/be/15-posts-and-comments.md), [bản tin email](docs/architecture/be/16-newsletter.md), [trợ lý AI](docs/architecture/be/17-ai-assistant.md).
+- **Test chéo:** [`docs/tasks/cross-test/`](docs/tasks/cross-test/README.md).
 - **Chạy nhanh:** xem [bàn giao hệ thống §4](docs/handover/system-handover.md#4-cài-đặt--chạy-local) hoặc `./start.sh`.
 
 ## 5. Docker và triển khai
 
 Dùng Node 24, npm và Docker Compose v2.30+ trên Linux. Đọc [hướng dẫn Docker](docs/deployment/docker-guide.md) và [biến môi trường](docs/deployment/environment-variables.md). `make dev` chạy hai dev server, `make validate` kiểm tra cấu hình, `make test` tạo PostgreSQL tạm và chạy migration **chỉ khi người phụ trách DB đã duyệt thử nghiệm**. Không đưa thông tin production vào máy test.
 
+- **Dựng production lần đầu:** [khởi tạo production](docs/deployment/first-time-setup.md)
 - [Kế hoạch](docs/deployment/implementation-plan.md) · [CI/CD và GHCR](docs/deployment/ci-cd-guide.md) · [VPS và HTTPS](docs/deployment/vps-deployment.md)
 - [Bảo mật](docs/deployment/security-guide.md) · [Sao lưu, phục hồi](docs/deployment/backup-restore.md) · [Xử lý sự cố](docs/deployment/troubleshooting.md)
 - [Bằng chứng kiểm thử](docs/deployment/test-report.md) · [Đánh giá phát hành](docs/deployment/final-report.md)
 
 Swagger động chỉ dùng khi phát triển. Production mặc định chưa bật triển khai. Kiểm tra các phát hiện bảo mật trong báo cáo trước khi cấp quyền phát hành.
+
+## 6. Quyền sở hữu và giấy phép
+
+Aura Museum là dự án bài tập lớn thuộc sở hữu của **nhóm ailabs26**, phục vụ học tập, nghiên cứu và phát triển, chưa dùng cho mục đích thương mại. Điều kiện sử dụng nằm trong [LICENSE](LICENSE). Thư viện, mô hình 3D, hình ảnh và âm thanh của bên thứ ba theo giấy phép riêng của từng chủ sở hữu.

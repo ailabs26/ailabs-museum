@@ -8,9 +8,10 @@ import {
   getMuseumFov,
   type CameraAction,
 } from './museumNavigation';
+import { presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS } from './gallerySlots';
 import { getGuidedView } from './guidedCameraView';
-import { getGalleryColliders, isNavigationPositionSafe, isNavigationSegmentSafe } from './museumCollision';
+import { getFlightColliders, getGalleryColliders, isNavigationPositionSafe, isNavigationSegmentSafe } from './museumCollision';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 import {
   TouchCameraController,
@@ -20,6 +21,7 @@ import {
 import { TouchNavigationHud } from './TouchNavigationHud';
 
 type FrameFn = (state: unknown, delta: number) => void;
+const mockInvalidate = jest.fn();
 let mockFrameCb: FrameFn | null = null;
 const mockCamera = new PerspectiveCamera(60, 0.5, 0.1, 100);
 let mockSize = { width: 390, height: 844 };
@@ -31,6 +33,7 @@ jest.mock('@react-three/fiber/native', () => ({
   useThree: () => ({
     camera: mockCamera,
     size: mockSize,
+    invalidate: mockInvalidate,
   }),
 }));
 
@@ -70,27 +73,53 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
     expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);
   });
 
+  it('wakes for controls, runs through inertia and stops scheduling frames at rest', () => {
+    const input = createNavigationInput();
+    const commandHandler: TouchCameraControllerProps['commandHandler'] = { current: null };
+    render(<TouchCameraController {...{ input, commandHandler }} />);
+    mockInvalidate.mockClear();
+    mockFrameCb?.({}, 1 / 60);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+
+    input.wake();
+    input.joystick.y = 1;
+    expect(mockInvalidate).toHaveBeenCalled();
+    mockInvalidate.mockClear();
+    mockFrameCb?.({}, 1 / 60);
+    expect(mockInvalidate).toHaveBeenCalled();
+    input.joystick.y = 0;
+    const before = mockCamera.position.z;
+    for (let i = 0; i < 120 && mockInvalidate.mock.calls.length; i++) {
+      mockInvalidate.mockClear();
+      mockFrameCb?.({}, 1 / 60);
+    }
+    expect(mockCamera.position.z).toBeLessThan(before);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    commandHandler.current?.('reset');
+    expect(mockInvalidate).toHaveBeenCalled();
+  });
+
   it('flies over the centre plinth, holds height while moving and descends only in free space', () => {
     const input = createNavigationInput();
     const commandHandler: TouchCameraControllerProps['commandHandler'] = { current: null };
-    const colliders = getGalleryColliders([]);
+    const colliders = getFlightColliders([]);
     render(<TouchCameraController {...{ input, commandHandler, colliders }} />);
     const frames = (count: number) => {
       for (let i = 0; i < count; i++) mockFrameCb?.({}, 1 / 60);
     };
     input.lift = 1;
-    frames(60);
+    frames(160);
     const ceiling = MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin;
     expect(mockCamera.position.y).toBe(ceiling);
     input.lift = 0;
     input.joystick.y = 1;
-    frames(104);
+    frames(219);
     input.joystick.y = 0;
     frames(40);
     expect(mockCamera.position.y).toBe(ceiling);
-    expect(mockCamera.position.z).toBeCloseTo(-2, 2);
+    expect(mockCamera.position.z).toBeCloseTo(-2.025, 2);
     input.lift = -1;
-    frames(60);
+    frames(160);
     expect(mockCamera.position.y).toBeGreaterThanOrEqual(colliders[0]!.maxY!);
     expect(mockCamera.position.y).toBeLessThan(ceiling);
     commandHandler.current?.('reset');
@@ -141,15 +170,15 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
   it('chạy lộ trình focus vòng quanh bục và tự giải thoát nếu camera khởi tạo trong bục (MOB-E6-06)', () => {
     const input = createNavigationInput();
     const commandRef: { current: ((action: CameraAction) => void) | null } = { current: null };
-    const displays: MuseumDisplay[] = GALLERY_SLOTS.map((slot, idx) => ({
+    const { displays } = presentGallery(GALLERY_SLOTS.map((slot, idx): MuseumDisplay => ({
       id: `ex-${idx}`,
       title: slot.label,
       description: '',
       shape: 'cube',
       color: '#0F766E',
       position: [slot.position[0], slot.position[1], slot.position[2]],
-    }));
-    const colliders = getGalleryColliders(displays);
+    })));
+    const colliders = getFlightColliders(displays);
 
     // Đặt camera cố ý kẹt giữa tâm bục S01 (0, -2) -> controller phải tự đẩy ra biên an toàn.
     mockCamera.position.set(0, 1.7, -2);
@@ -198,6 +227,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
     shape: 'cube',
     color: '#0F766E',
     position: [0, 0, -2],
+    presentation: { footprintRadius: 1.22, baseY: 1.14, scale: 1 },
   };
   const displays = [exhibit];
   const colliders = getGalleryColliders(displays);
@@ -356,7 +386,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
   });
 
   it('rechecks a reduced-motion view that could not fit before the viewport resized', () => {
-    mockSize = { width: 60, height: 900 };
+    mockSize = { width: 24, height: 900 };
     const focus = request('front', frontGeometry);
     const { update } = mount(focus, { reducedMotion: true });
     advanceFrames(1);
@@ -402,6 +432,12 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
     advanceFrames(1, Number.NaN);
     expect(mockCamera.position.equals(afterLargeDelta)).toBe(true);
     advanceFrames(180);
+    expectFocusedOn(backGeometry);
+  });
+
+  it('arrives on time at a low frame rate', () => {
+    mount(request());
+    advanceFrames(20, 0.25);
     expectFocusedOn(backGeometry);
   });
 
@@ -505,7 +541,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
   });
 
   it('holds the pose when no safe route exists and clears bindings on unmount', () => {
-    const blocker = { minX: -7, maxX: 7, minZ: 1, maxZ: 2 };
+    const blocker = { minX: -17.5, maxX: 17.5, minZ: 1, maxZ: 2 };
     const { unmount, commandHandler, input } = mount(request(), { colliders: [...colliders, blocker] });
     advanceFrames(180);
     expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);

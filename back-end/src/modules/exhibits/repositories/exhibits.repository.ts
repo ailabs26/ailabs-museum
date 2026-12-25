@@ -12,6 +12,7 @@ import { REVISION_MEDIA_RELATIONS } from '../constants/revision-media-slots';
 import { ExhibitRevision, RevisionState } from '../entities/exhibit-revision.entity';
 import { Hotspot } from '../entities/hotspot.entity';
 import { ContentReport } from '../../content-reports/entities/content-report.entity';
+import { SEARCH_FOLD_FROM, SEARCH_FOLD_TO, foldSearchText } from '../utils/search-fold';
 import { MediaKind, MediaProcessingState } from '../../media/entities/media.entity';
 
 /** Thống kê công khai của một phòng cho thẻ phòng: số hiện vật công khai + ảnh bìa (storage key). */
@@ -206,7 +207,7 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
   }
 
   /**
-   * Lấy revision mới nhất của nhiều hiện vật trong một truy vấn (DISTINCT ON), trả về Map theo exhibitId.
+   * Chọn revision mới nhất (DISTINCT ON) rồi nạp hotspot theo lô cho danh sách CMS.
    */
   async findLatestRevisionsByExhibitIds(
     exhibitIds: string[],
@@ -221,6 +222,7 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
       .orderBy('rev.exhibitId')
       .addOrderBy('rev.revisionNo', 'DESC')
       .getMany();
+    await this.attachHotspots(revisions);
     return new Map(revisions.map((rev) => [rev.exhibitId, rev]));
   }
 
@@ -321,17 +323,19 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
     }
 
     if (query.q && query.q.trim()) {
+      // Bỏ U+001F (dấu ngăn trường trong `public_search_text`) để kết quả không khớp vắt qua hai trường; gộp dấu cách
+      // thừa và gập dấu giống cột `public_search_text` để "thap   dong" vẫn ra "Thạp đồng" (issue #391).
       // Escape ký tự wildcard của LIKE để `q` là chuỗi con theo nghĩa đen (q='%' không trả về tất cả).
-      // Bỏ U+001F (dấu ngăn trường trong `public_search_text`) để kết quả không khớp vắt qua hai trường.
-      const escaped = query.q.trim().replaceAll('\u001f', '').replace(/[\\%_]/g, (ch) => `\\${ch}`);
+      const folded = foldSearchText(query.q.replaceAll('\u001f', '').trim().replace(/\s+/gu, ' '));
+      const escaped = folded.replace(/[\\%_]/g, (ch) => `\\${ch}`);
       const search = `%${escaped}%`;
       // Chỉ tìm trong các trường HIỂN THỊ công khai (tên phòng + tên/mô tả đa ngôn ngữ của hiện vật), KHÔNG cast cả
       // JSONB `content` sang text (tránh khớp khóa JSON/trường nội bộ). Văn bản hiện vật nằm sẵn ở cột generated
-      // `public_search_text` (chữ thường, chỉ revision đã duyệt) có GIN trigram: viết thành hai điều kiện
+      // `public_search_text` (chữ thường, đã gập dấu, chỉ revision đã duyệt) có GIN trigram: viết thành hai điều kiện
       // `IN (subquery)` trên chính bảng exhibits thay vì OR trải trên các bảng đã join, để subquery revision dùng được
       // index (`state` để literal cho planner khớp vế WHERE của partial index). Bảng phòng nhỏ nên quét thẳng.
       const roomNames = ['"rm"."name"', ...SUPPORTED_LOCALES.map((lang) => `"rm"."translations"->'name'->>'${lang}'`)]
-        .map((expr) => `${expr} ILIKE :search ${LIKE_ESCAPE}`)
+        .map((expr) => `translate(lower(normalize(${expr}, NFC)), :foldFrom, :foldTo) LIKE :search ${LIKE_ESCAPE}`)
         .join(' OR ');
       qb.andWhere(
         new Brackets((sub) => {
@@ -342,7 +346,7 @@ export class ExhibitsRepository extends BaseRepository<Exhibit> {
             )
             .orWhere(`exhibit.roomId IN (SELECT "rm"."id" FROM "rooms" "rm" WHERE ${roomNames})`);
         }),
-        { search },
+        { search, foldFrom: SEARCH_FOLD_FROM, foldTo: SEARCH_FOLD_TO },
       );
     }
 

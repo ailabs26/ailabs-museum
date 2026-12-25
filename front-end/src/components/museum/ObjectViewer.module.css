@@ -1,0 +1,28 @@
+/* Phủ kín khung chi tiết; nền tối có một quầng sáng ấm sau hiện vật như đèn rọi trong tủ kính. */
+.viewer {
+  position: absolute; inset: 0; z-index: 3; overflow: hidden; outline: none; color: var(--public-ink);
+  background: radial-gradient(60% 62% at 50% 44%, #4a3a28, #221910 52%, #0f0b08);
+}
+.canvas { position: absolute; inset: 0; cursor: grab; }
+.canvas:active { cursor: grabbing; }
+.canvas:focus-visible { outline: 2px solid var(--public-focus); outline-offset: -4px; border-radius: 22px; }
+.status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; margin: 0; padding: 24px; text-align: center; }
+.back { position: absolute; top: 20px; left: 20px; min-height: 44px; }
+.back.back, .round.round { border: 1px solid rgba(246, 239, 226, .2); border-radius: 999px; background: rgba(20, 15, 10, .72); color: var(--public-ink); }
+.back.back:hover, .round.round:hover { background: rgba(246, 239, 226, .18); }
+.round.round { flex: none; width: 44px; height: 44px; }
+.tools { position: absolute; right: 20px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; gap: 10px; }
+.caption { position: absolute; inset: auto 20px 22px; display: flex; align-items: center; justify-content: center; gap: 20px; text-align: center; pointer-events: none; }
+.caption > * { pointer-events: auto; }
+.caption > div { width: min(460px, 100%); min-width: 0; pointer-events: none; }
+.name { margin: 0; font: 400 clamp(1.3rem, 2.2vw, 1.9rem)/1.15 var(--public-font-display); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 1px 14px #0f0b08; }
+.hint { margin: 6px 0 0; color: var(--public-muted); font-size: 13px; text-shadow: 0 1px 10px #0f0b08; }
+@media (max-width: 48em) {
+  .back { top: 12px; left: 12px; }
+  .tools { right: 12px; }
+  .caption { inset: auto 12px 14px; gap: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer { animation: object-room .5s ease backwards; }
+}
+@keyframes object-room { from { opacity: 0; } }

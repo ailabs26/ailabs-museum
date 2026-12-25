@@ -93,12 +93,16 @@ test('exhibit details zoom open over a blocked page and fold back to the pressed
   await expectClosed();
 });
 
-test('a details link opens inline so the 3D entrance stays reachable', async ({ page }) => {
+test('a details link opens the zoomed details with the 3D entrance inside', async ({ page }) => {
   await installMuseumApi(page);
   await page.goto('/tour?room=sculpture&exhibit=10000000-0000-4000-8000-000000000001');
-  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Chi tiết hiện vật' });
+  await expect(dialog.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Mở phòng 3D', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL('/tour?room=sculpture');
 });
 
 test('the 2D page opens from the zoomed details and Back returns to a clean gallery', async ({ page }) => {
