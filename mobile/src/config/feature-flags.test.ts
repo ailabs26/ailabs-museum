@@ -6,6 +6,8 @@ describe('resolveFeatureFlags', () => {
     expect(Object.keys(flags).sort()).toEqual([...FEATURE_FLAGS].sort());
     expect(flags.ar).toBe(false);
     expect(resolveFeatureFlags('development').ar).toBe(true);
+    expect(flags.vr).toBe(false);
+    expect(resolveFeatureFlags('staging').vr).toBe(true);
   });
 
   it('ghi đè bằng hậu tố biến môi trường hoặc tên flag', () => {

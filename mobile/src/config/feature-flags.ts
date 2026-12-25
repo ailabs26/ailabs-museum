@@ -7,16 +7,16 @@
  */
 export type AppEnv = 'development' | 'staging' | 'production';
 
-export const FEATURE_FLAGS = ['scene3d', 'ar', 'analytics', 'offlinePrefetch'] as const;
+export const FEATURE_FLAGS = ['scene3d', 'ar', 'analytics', 'offlinePrefetch', 'vr'] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
 export type FeatureFlags = Readonly<Record<FeatureFlag, boolean>>;
 
-/** Tính năng rủi ro cao (AR) chỉ bật sẵn ở dev; analytics tắt ở dev để không gửi sự kiện rác. */
+/** Tính năng rủi ro cao (AR) chỉ bật sẵn ở dev; VR chờ nghiệm thu với kính thật nên tắt ở production; analytics tắt ở dev để không gửi sự kiện rác. */
 const DEFAULT_FLAGS: Record<AppEnv, FeatureFlags> = {
-  development: { scene3d: true, ar: true, analytics: false, offlinePrefetch: true },
-  staging: { scene3d: true, ar: false, analytics: true, offlinePrefetch: true },
-  production: { scene3d: true, ar: false, analytics: true, offlinePrefetch: false },
+  development: { scene3d: true, ar: true, analytics: false, offlinePrefetch: true, vr: true },
+  staging: { scene3d: true, ar: false, analytics: true, offlinePrefetch: true, vr: true },
+  production: { scene3d: true, ar: false, analytics: true, offlinePrefetch: false, vr: false },
 };
 
 /** `offlinePrefetch` -> `OFFLINE_PREFETCH` (hậu tố của biến môi trường). */
