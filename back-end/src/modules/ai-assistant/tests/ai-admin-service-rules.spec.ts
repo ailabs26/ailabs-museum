@@ -87,7 +87,7 @@ describe('AiAdminService — quy tắc ẩn khóa, xuất dữ liệu và cập 
       kind: AiProviderKind.GOOGLE,
       baseUrl: 'https://openrouter.ai/api/v2///',
       maxTokens: 1200,
-      apiKey: 'rotated-key-4321',
+      apiKey: 'rotated-key-4321', // gitleaks:allow
     });
 
     assert.equal(updated.name, 'Google Direct');
