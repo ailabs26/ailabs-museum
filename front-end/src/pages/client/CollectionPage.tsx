@@ -3,6 +3,7 @@ import { IconArrowRight, IconRefresh, IconSearch, IconX } from '@tabler/icons-re
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublicErrorText, usePublicLocale } from '@/core/i18n/public-locale';
+import { normalizeExhibitSearch } from '@/helpers/exhibitSearch';
 import { localizeExhibit } from '@/helpers/localizeExhibit';
 import { useMuseumRooms } from '@/hooks/useMuseumRooms';
 import { ExhibitSkeleton } from '@/shared/components/feedback/ExhibitSkeleton';
@@ -58,8 +59,9 @@ export function CollectionPage() {
     left.displayOrder - right.displayOrder || left.id.localeCompare(right.id))
     .map((exhibit) => localizeExhibit(exhibit, locale)) : [], [detail, locale]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return exhibits.filter((e) => (!q || `${e.name} ${e.description}`.toLowerCase().includes(q))
+    // So không dấu, gộp dấu cách như ô tìm trong phòng 3D và /rooms/search, để ba nơi cho cùng kết quả.
+    const q = normalizeExhibitSearch(query);
+    return exhibits.filter((e) => (!q || normalizeExhibitSearch(`${e.name} ${e.description}`).includes(q))
       && (!isFavoritesOnly || favorites.value.some(ref => isSameExhibit(ref, { roomId: e.roomId, exhibitId: e.id }))));
   }, [exhibits, query, isFavoritesOnly, favorites.value]);
   const destinationReady = !rooms.isPending && (!selectedRoom || !room.isPending);
