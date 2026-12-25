@@ -1,3 +1,4 @@
+import { reportError } from '@/core/observability/sentry';
 import type { MuseumDisplay } from './museumTypes';
 import type { GlbCacheAdapter } from './glbCache';
 import {
@@ -37,6 +38,7 @@ export interface RoomModelManagerOptions {
 
 /** Lỗi thường tự hết sau vài giây. Quá thời gian thì không tự thử: khách đã chờ đủ lâu. */
 const TRANSIENT_CATEGORIES: ReadonlySet<GlbErrorCategory> = new Set(['network', 'server', 'rate_limit']);
+const NETWORK_CATEGORIES: ReadonlySet<string> = new Set([...TRANSIENT_CATEGORIES, 'timeout', 'aborted']);
 const RETRY_DELAY_MS = 2_000;
 const MAX_RETRY_DELAY_MS = 15_000;
 
@@ -209,6 +211,12 @@ export class RoomModelManager {
       const known = error instanceof GlbLoadError;
       const message = known ? error.message : 'Không thể tải mô hình 3D của hiện vật.';
       const category = known ? error.category : 'unknown';
+      const stage = known ? error.stage : 'unknown';
+      console.warn(`[glb] ${category} ở bước ${stage}, mô hình ${model.id}`);
+      // Mạng và máy chủ đã có nhật ký API; ở đây chỉ báo tệp hỏng để người quản trị sửa dữ liệu.
+      if (!NETWORK_CATEGORIES.has(category)) {
+        reportError(error, { glb_category: category, glb_stage: stage, glb_model: model.id });
+      }
       for (const { id } of group) {
         this.statesByExhibit.set(id, { status: 'error', message, category });
       }

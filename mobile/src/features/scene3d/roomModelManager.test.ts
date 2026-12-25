@@ -1,8 +1,15 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { reportError } from '@/core/observability/sentry';
 import { GlbLoadError, type LoadedGlbAsset, type LoadGlbOptions } from './glbLoader';
 import * as glbValidation from './glbValidation';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomModelManager } from './roomModelManager';
+
+jest.mock('@/core/observability/sentry', () => ({ reportError: jest.fn() }));
+
+let warn: jest.SpyInstance;
+beforeEach(() => { warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined); });
+afterEach(() => warn.mockRestore());
 
 function createExhibitWithModel(id: string, checksumChar: string): MuseumDisplay {
   const sha = checksumChar.repeat(64);
@@ -262,5 +269,23 @@ describe('tự tải lại khi lỗi tạm thời', () => {
     manager.dispose();
     await jest.advanceTimersByTimeAsync(60_000);
     expect(loaderImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('tệp hỏng được báo kèm loại lỗi, bước lỗi và mã mô hình; lỗi mạng chỉ ghi ở máy', async () => {
+  jest.mocked(reportError).mockClear();
+  const failWith = async (error: GlbLoadError) => {
+    const manager = new RoomModelManager({ loaderImpl: async () => { throw error; } });
+    await manager.loadRoomDisplays([createExhibitWithModel('a', 'a')]);
+    manager.dispose();
+  };
+  await failWith(new GlbLoadError('download', 'timeout', ''));
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(reportError).not.toHaveBeenCalled();
+
+  const broken = new GlbLoadError('verify', 'checksum', '');
+  await failWith(broken);
+  expect(reportError).toHaveBeenCalledWith(broken, {
+    glb_category: 'checksum', glb_stage: 'verify', glb_model: '10000000-0000-4000-8000-000000000001',
   });
 });
