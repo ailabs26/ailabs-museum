@@ -187,6 +187,12 @@
   color: var(--public-ink);
   transition: --turn 1.1s var(--aura-motion-out);
 }
+/* Giao diện sáng: nền trang tan dần như sương vào vòng tranh, võng ở giữa theo hàng tranh, không có đường cắt ngang.
+   Các mốc màu theo đường cong mềm (smoothstep) để không thấy vệt chuyển. Trang chủ kết thúc bằng nền tối nên không cần. */
+:global([data-mantine-color-scheme='light']) .layout:not(.layoutHome) .footer::before {
+  content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: clamp(160px, 21vw, 400px); pointer-events: none;
+  background: radial-gradient(135% 100% at 50% 0, color-mix(in srgb, var(--public-bg) 100%, transparent) 42%, color-mix(in srgb, var(--public-bg) 96%, transparent) 49%, color-mix(in srgb, var(--public-bg) 84%, transparent) 56%, color-mix(in srgb, var(--public-bg) 68%, transparent) 64%, color-mix(in srgb, var(--public-bg) 50%, transparent) 71%, color-mix(in srgb, var(--public-bg) 32%, transparent) 78%, color-mix(in srgb, var(--public-bg) 16%, transparent) 86%, color-mix(in srgb, var(--public-bg) 4%, transparent) 93%, color-mix(in srgb, var(--public-bg) 0%, transparent) 100%);
+}
 /* Chữ đứng dưới chân tường tranh, chỉ chạm nhẹ hàng cuối nên không tranh chấp với ảnh. */
 .wordmark { position: relative; margin: -9vw 0 0; text-align: center; white-space: nowrap; pointer-events: none; user-select: none; font: 400 17.4vw/.86 var(--public-font-display); letter-spacing: -.062em; text-shadow: 0 0 60px rgba(11, 9, 7, .8); }
 .wordmark em { color: #e6b56f; }
