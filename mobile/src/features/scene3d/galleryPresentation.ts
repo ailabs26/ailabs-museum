@@ -51,3 +51,5 @@ export function presentGallery(source: readonly MuseumDisplay[], slug = '') {
   });
   return { mode: layout.mode, slots, displays: source.map(item => byId.get(item.id)!) };
 }
+
+export type PresentedGallery = ReturnType<typeof presentGallery>;
