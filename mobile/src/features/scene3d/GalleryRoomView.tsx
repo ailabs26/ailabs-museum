@@ -64,12 +64,8 @@ import { VrSession } from '@/features/vr/VrSession';
 import { getVrOptics, screenFromDp } from '@/features/vr/vrOptics';
 import { isFeatureEnabled } from '@/config/env';
 import { TouchNavigationHud } from './TouchNavigationHud';
-import {
-  getReadyDisplayAsset,
-  RoomModelManager,
-  type RoomModelManagerOptions,
-  type RoomModelState,
-} from './roomModelManager';
+import { getReadyDisplayAsset, type RoomModelManagerOptions } from './roomModelManager';
+import { useRoomModels, type RoomModelContext } from './useRoomModels';
 
 export interface GalleryRoomViewProps {
   roomId?: string;
@@ -98,18 +94,10 @@ export interface GalleryRoomViewProps {
 }
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
-const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
-
-interface GalleryModelContext {
-  roomId?: string;
-  displays: readonly MuseumDisplay[];
-  managerOptions?: RoomModelManagerOptions;
-  maxConcurrent: number;
-}
 
 type GalleryFocusIntent = FocusExhibitRequest | {
   selection: HotspotStorySelection;
-  modelContext: GalleryModelContext;
+  modelContext: RoomModelContext;
   manualInputVersion: number;
 };
 
@@ -213,17 +201,11 @@ function GalleryRoomContent({
   }, [sceneActive, quality.profile.maxCacheBytes]);
 
   const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
-  const modelContext = useMemo<GalleryModelContext>(
+  const modelContext = useMemo<RoomModelContext>(
     () => ({ roomId, displays, managerOptions, maxConcurrent }),
     [roomId, displays, managerOptions, maxConcurrent],
   );
-  const [modelSnapshot, setModelSnapshot] = useState<{
-    context: GalleryModelContext;
-    states: ReadonlyMap<string, RoomModelState>;
-  }>();
-  // A refetch can render a new revision before its model manager effect starts.
-  const modelStates =
-    modelSnapshot?.context === modelContext ? modelSnapshot.states : EMPTY_MODEL_STATES;
+  const modelStates = useRoomModels(modelContext);
 
   useEffect(() => {
     setSelectedId((current) => {
@@ -318,19 +300,6 @@ function GalleryRoomContent({
       setFocusIntent(null);
     }
   }, [navInput, sceneActive]);
-
-  useEffect(() => {
-    const manager = new RoomModelManager({
-      maxConcurrent: modelContext.maxConcurrent,
-      ...modelContext.managerOptions,
-    });
-    void manager.loadRoomDisplays(modelContext.displays, (nextStates) => {
-      setModelSnapshot({ context: modelContext, states: nextStates });
-    });
-    return () => {
-      manager.dispose();
-    };
-  }, [modelContext]);
 
   const commitSelection = useCallback(
     (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
