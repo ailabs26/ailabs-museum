@@ -10,6 +10,7 @@ export const NAVIGATION = {
   sprintSpeed: 7.5,
   damping: 18,
   maxDelta: 0.05,
+  maxFlightDelta: 0.25,
   eyeHeight: 1.7,
   headClearance: 2.7,
   bodyRadius: 0.25,

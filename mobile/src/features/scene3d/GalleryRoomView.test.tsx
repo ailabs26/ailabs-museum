@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, PixelRatio, StyleSheet } from 'react-native';
 import {
   BoxGeometry,
   Group,
@@ -40,10 +40,14 @@ const mockGl = { setPixelRatio: mockSetPixelRatio, capabilities: { getMaxAnisotr
 const mockInvalidate = jest.fn();
 beforeEach(() => {
   jest.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture());
+  // Mật độ 1: khung GL giả bằng đúng vùng hiển thị.
+  jest.spyOn(PixelRatio, 'get').mockReturnValue(1);
+  mockCanvasSize = viewport;
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
 const viewport = { width: 390, height: 700 };
+let mockCanvasSize = viewport;
 type FrameCallback = (state: unknown, delta: number) => void;
 let mockCameraFrame: FrameCallback | null = null;
 
@@ -54,20 +58,21 @@ jest.mock('@react-three/fiber/native', () => {
   return {
     Canvas: ({ children, frameloop }: { children: React.ReactNode; frameloop: string }) =>
       React.createElement(View, { testID: 'mock-gallery-canvas', frameloop }, children),
+    addTail: () => () => {},
     useFrame: (callback: FrameCallback) => {
       mockCameraFrame = callback;
     },
     useThree: () => ({
       camera: mockCamera,
       scene: mockScene,
-      size: viewport,
+      size: mockCanvasSize,
       gl: mockGl,
       invalidate: mockInvalidate,
     }),
   };
 });
 
-// Ảnh vật liệu tải xong ngay và phòng coi như đã vẽ; hai cơ chế này có test riêng.
+// Phòng coi như đã vẽ ngay; RoomDrawnSignal có test riêng.
 jest.mock('./RoomDrawnSignal', () => {
   const React = require('react');
   return {
@@ -79,13 +84,6 @@ jest.mock('./RoomDrawnSignal', () => {
       return null;
     },
   };
-});
-beforeEach(() => {
-  jest.spyOn(TextureLoader.prototype, 'load').mockImplementation((_url, onLoad) => {
-    const texture = new Texture();
-    onLoad?.(texture);
-    return texture;
-  });
 });
 
 function tapViewport(x: number, y: number) {
@@ -324,6 +322,28 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(onSelectExhibit).toHaveBeenCalledTimes(1);
     expect(onSelectExhibit).toHaveBeenCalledWith(displays[1]);
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Bình gốm Chu Đậu/);
+  });
+
+  it('tier thấp vẽ khung GL nhỏ rồi phóng lên mà chạm vẫn trúng hiện vật', async () => {
+    jest.mocked(PixelRatio.get).mockReturnValue(2);
+    mockCanvasSize = { width: viewport.width / 2, height: viewport.height / 2 };
+    const onSelectExhibit = jest.fn();
+    const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    mesh.userData = { [GALLERY_PICK_TARGET]: { exhibitId: displays[1]!.id } };
+    mockScene.add(mesh);
+    render(
+      <ThemeProvider>
+        <GalleryRoomView roomName="Phòng Đông Sơn" displays={displays} onSelectExhibit={onSelectExhibit} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    expect(screen.getByTestId('gallery-render-surface', { includeHiddenElements: true })).toHaveStyle({
+      width: '50%', height: '50%', transform: [{ scale: 2 }],
+    });
+    tapViewport(viewport.width / 2, viewport.height / 2);
+    expect(onSelectExhibit).toHaveBeenCalledTimes(1);
+    expect(onSelectExhibit).toHaveBeenCalledWith(displays[1]);
   });
 
   it('chọn đúng marker qua mapper, raycast và cùng handler 2D, không nhân đôi analytics', async () => {

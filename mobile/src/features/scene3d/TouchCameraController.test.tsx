@@ -435,6 +435,12 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
     expectFocusedOn(backGeometry);
   });
 
+  it('arrives on time at a low frame rate', () => {
+    mount(request());
+    advanceFrames(20, 0.25);
+    expectFocusedOn(backGeometry);
+  });
+
   it('keeps each frame step clear when the clamped delta crosses a pedestal corner', () => {
     mount(request());
     for (let i = 0; i < 60; i++) {

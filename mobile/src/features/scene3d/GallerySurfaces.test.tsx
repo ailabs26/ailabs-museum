@@ -1,83 +1,83 @@
-import { act, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, render } from '@testing-library/react-native';
 import { Texture, TextureLoader } from 'three';
 import { GallerySurfaces, useGallerySurfaces } from './GallerySurfaces';
 import { getGalleryTheme } from './galleryTheme';
-import { RoomDrawnSignal } from './RoomDrawnSignal';
 
-let mockFrame: () => void = () => {};
-const mockThree = { gl: { capabilities: { getMaxAnisotropy: () => 4 } }, invalidate: jest.fn() };
+const mockInvalidate = jest.fn();
+const mockGl = { capabilities: { getMaxAnisotropy: () => 16 } };
 jest.mock('@react-three/fiber/native', () => ({
-  useThree: (select?: (state: unknown) => unknown) => (select ? select(mockThree) : mockThree),
-  useFrame: (callback: () => void) => { mockFrame = callback; },
+  useThree: () => ({ gl: mockGl, invalidate: mockInvalidate }),
 }));
 
-const theme = getGalleryTheme('technology');
-let loads: { texture: Texture; succeed: () => void; fail: () => void }[];
-let surfaces: ReturnType<typeof useGallerySurfaces>;
-
-function Room() {
-  surfaces = useGallerySurfaces();
-  return <Text>room</Text>;
-}
-
+let requests: { texture: Texture; succeed: () => void; fail: () => void }[] = [];
 beforeEach(() => {
-  loads = [];
-  mockThree.invalidate.mockClear();
+  requests = [];
+  mockInvalidate.mockClear();
   jest.spyOn(TextureLoader.prototype, 'load').mockImplementation((_url, onLoad, _progress, onError) => {
     const texture = new Texture();
-    loads.push({ texture, succeed: () => onLoad?.(texture), fail: () => onError?.(new Error('image')) });
+    requests.push({
+      texture,
+      succeed: () => {
+        texture.image = { width: 1, height: 1 };
+        onLoad?.(texture);
+      },
+      fail: () => onError?.(new Error('missing')),
+    });
     return texture;
   });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => { jest.restoreAllMocks(); });
 
-it('chỉ dựng phòng khi mọi ảnh đã xong, kể cả khi có ảnh lỗi', () => {
-  render(<GallerySurfaces theme={theme}><Room /></GallerySurfaces>);
-  act(() => loads.slice(1).forEach(load => load.succeed()));
-  expect(screen.queryByText('room')).toBeNull();
+const theme = getGalleryTheme();
+let surfaces: ReturnType<typeof useGallerySurfaces>;
+function Probe() {
+  surfaces = useGallerySurfaces();
+  return null;
+}
+const room = (anisotropy: number) => (
+  <GallerySurfaces theme={theme} anisotropy={anisotropy}><Probe /></GallerySurfaces>
+);
 
-  act(() => loads[0]!.fail());
-  expect(screen.getByText('room')).toBeTruthy();
-  expect(surfaces.stone.map).toBeNull();
-  expect(surfaces.stone.normalMap).not.toBeNull();
-});
+describe('GallerySurfaces', () => {
+  it('gắn cả bộ texture trong một lần vẽ, kể cả khi một ảnh lỗi', () => {
+    render(room(4));
+    expect(requests.length).toBeGreaterThan(5);
+    mockInvalidate.mockClear();
+    const [first, second, ...rest] = requests;
 
-it('tier thấp không tải normal/roughness map', () => {
-  render(<GallerySurfaces theme={theme} detailed={false}><Room /></GallerySurfaces>);
-  act(() => loads.forEach(load => load.succeed()));
-  for (const material of [surfaces.stone, surfaces.floor, surfaces.plaster, surfaces.walnut]) {
-    expect(material.map).not.toBeNull();
-    expect(material.normalMap).toBeNull();
-    expect(material.roughnessMap).toBeNull();
-  }
-});
+    act(() => {
+      first!.succeed();
+      rest.forEach((request) => request.succeed());
+    });
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    expect(surfaces.stone.map).toBeNull();
 
-it('giữ bộ vật liệu cũ tới khi bộ mới sẵn sàng rồi mới giải phóng', () => {
-  const view = render(<GallerySurfaces theme={theme}><Room /></GallerySurfaces>);
-  act(() => loads.forEach(load => load.succeed()));
-  const old = surfaces.stone;
-  const disposed = jest.fn();
-  old.addEventListener('dispose', disposed);
+    act(() => second!.fail());
+    expect(mockInvalidate).toHaveBeenCalledTimes(1);
+    expect(surfaces.stone.map).toBe(first!.texture);
+    expect(surfaces.floor.map).toBe(first!.texture);
+    expect(surfaces.stone.normalMap).toBeNull();
+    expect(surfaces.plaster.map).not.toBeNull();
+  });
 
-  loads = [];
-  view.rerender(<GallerySurfaces theme={theme} detailed={false}><Room /></GallerySurfaces>);
-  expect(surfaces.stone).toBe(old);
-  expect(disposed).not.toHaveBeenCalled();
+  it('đổi mức chất lượng mà không tạo lại vật liệu hay nạp lại texture', () => {
+    const view = render(room(8));
+    act(() => requests.forEach((request) => request.succeed()));
+    const { stone } = surfaces;
+    const map = stone.map!;
+    const count = requests.length;
+    const version = map.version;
+    const disposed = jest.fn();
+    stone.addEventListener('dispose', disposed);
+    expect(map.anisotropy).toBe(8);
 
-  act(() => loads.forEach(load => load.succeed()));
-  expect(surfaces.stone).not.toBe(old);
-  expect(disposed).toHaveBeenCalledTimes(1);
-});
+    view.rerender(room(2));
 
-it('báo phòng đã vẽ sau khung đầu tiên và rút lại khi gỡ', () => {
-  const onChange = jest.fn();
-  const view = render(<RoomDrawnSignal onChange={onChange} />);
-  mockFrame();
-  expect(onChange).not.toHaveBeenCalled();
-  mockFrame();
-  mockFrame();
-  expect(onChange.mock.calls).toEqual([[true]]);
-  view.unmount();
-  expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(requests).toHaveLength(count);
+    expect(disposed).not.toHaveBeenCalled();
+    expect(surfaces.stone).toBe(stone);
+    expect(stone.map).toBe(map);
+    expect(map.anisotropy).toBe(2);
+    expect(map.version).toBeGreaterThan(version);
+  });
 });

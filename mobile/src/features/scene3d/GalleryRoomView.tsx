@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
@@ -24,12 +24,13 @@ import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
 import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
-import { FpsMeter, type FpsSnapshot } from './fpsMeter';
+import { AdaptiveFpsMonitor } from './AdaptiveFpsMonitor';
 import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
 import { GalleryPrintContext, GalleryPrints, useGalleryPrints } from './GalleryPrints';
 import { GallerySurfaces } from './GallerySurfaces';
+import { getRenderScale } from './performanceTier';
 import { RoomDrawnSignal } from './RoomDrawnSignal';
 import { MuseumLighting } from './MuseumLighting';
 import { MuseumRoom } from './MuseumRoom';
@@ -106,37 +107,21 @@ type GalleryFocusIntent = FocusExhibitRequest | {
   manualInputVersion: number;
 };
 
-function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) => void }) {
-  const meterRef = useRef<FpsMeter>(new FpsMeter({ windowSize: 60, maxGapMs: 500 }));
-  const elapsedRef = useRef(0);
-
-  useFrame((_state, deltaSec) => {
-    const ms = deltaSec * 1000;
-    if (!meterRef.current.recordDelta(ms)) return;
-    elapsedRef.current += ms;
-    if (elapsedRef.current >= 1000) {
-      elapsedRef.current = 0;
-      onSample(meterRef.current.getSnapshot());
-    }
-  });
-  return null;
-}
-
 type PickAt = (x: number, y: number) => GalleryPickTarget | undefined;
 
-function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null> }) {
+function GalleryTouchPicker({ pickAt, renderScale }: { pickAt: MutableRefObject<PickAt | null>; renderScale: number }) {
   const { camera, gl, scene, size } = useThree();
   useLayoutEffect(() => {
     const alphaProbe =
       gl instanceof GalleryRenderer
         ? createGalleryAlphaProbe(gl, gl.renderOffscreen, camera)
         : undefined;
-    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x, y, alphaProbe?.test);
+    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x * renderScale, y * renderScale, alphaProbe?.test);
     return () => {
       pickAt.current = null;
       alphaProbe?.dispose();
     };
-  }, [camera, gl, scene, size, pickAt]);
+  }, [camera, gl, scene, size, pickAt, renderScale]);
   return null;
 }
 
@@ -190,6 +175,7 @@ function GalleryRoomContent({
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
+  const renderScale = getRenderScale(quality.profile);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
@@ -632,6 +618,10 @@ function GalleryRoomContent({
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
             <GalleryPrints displays={displays} selectedId={selectedId} publish={publish}
               theme={galleryTheme} low={quality.profile.tier === 'low'} />
+            {/* Khung GL nhỏ hơn rồi phóng lên: cách duy nhất giảm số điểm ảnh, vì GLView bỏ qua dpr. */}
+            <View testID="gallery-render-surface" pointerEvents="none" style={[styles.renderSurface, {
+              width: `${renderScale * 100}%`, height: `${renderScale * 100}%`, transform: [{ scale: 1 / renderScale }],
+            }]}>
             <Canvas
               frameloop="demand"
               pointerEvents="none"
@@ -653,7 +643,7 @@ function GalleryRoomContent({
             >
               <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
               <color attach="background" args={[galleryTheme.panel]} />
-              <GalleryTouchPicker pickAt={pickAt} />
+              <GalleryTouchPicker pickAt={pickAt} renderScale={renderScale} />
               <TouchCameraController
                 input={navInput}
                 commandHandler={commandHandlerRef}
@@ -667,8 +657,7 @@ function GalleryRoomContent({
                 roomReady={roomDrawn}
               />
               <GalleryPrintContext.Provider value={prints}>
-                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}
-                  detailed={quality.profile.tier !== 'low'}>
+                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
                   <MuseumLighting quality={quality.profile} layout={layout} />
                   <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
                   <GalleryRoomDisplays3D
@@ -682,6 +671,7 @@ function GalleryRoomContent({
                 </GallerySurfaces>
               </GalleryPrintContext.Provider>
             </Canvas>
+            </View>
             {sceneActive && (
               <TouchNavigationHud
                 input={navInput}
@@ -837,6 +827,7 @@ const DOCK_MIN_HEIGHT = 72;
 const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0B0907' },
   viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
+  renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12, paddingHorizontal: 16 },
   topBar: {

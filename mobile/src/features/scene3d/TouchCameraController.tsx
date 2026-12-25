@@ -459,7 +459,11 @@ export function TouchCameraController({
           return;
         }
       }
-      activeTransition.elapsed += delta;
+      // The planned route is collision-free, so slow devices may take larger steps and still arrive on time.
+      // The first delta can cover idle time before the flight, so it keeps the normal cap.
+      activeTransition.elapsed += activeTransition.elapsed > 0 && Number.isFinite(rawDelta)
+        ? Math.max(0, Math.min(NAVIGATION.maxFlightDelta, rawDelta))
+        : delta;
       const { orientation, route } = activeTransition;
       const progress = reducedMotion && orientation.kind === 'hotspot'
         ? 1
