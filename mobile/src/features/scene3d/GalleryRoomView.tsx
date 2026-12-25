@@ -56,7 +56,12 @@ import {
   type FocusExhibitRequest,
   type FocusHotspotRequest,
 } from './TouchCameraController';
-import { getFlightColliders, moveWithCollisions } from './museumCollision';
+import { getFlightColliders, getGalleryColliders, moveWithCollisions } from './museumCollision';
+import { VrOverlay } from '@/features/vr/VrOverlay';
+import { VrRig } from '@/features/vr/VrRig';
+import { VrSession } from '@/features/vr/VrSession';
+import { getVrOptics, screenFromDp } from '@/features/vr/vrOptics';
+import { isFeatureEnabled } from '@/config/env';
 import { TouchNavigationHud } from './TouchNavigationHud';
 import {
   getReadyDisplayAsset,
@@ -166,7 +171,7 @@ function GalleryRoomContent({
   const catalogue = useCatalogueTheme();
   const t = useT();
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const dockBottom = insets.bottom + DOCK_GAP;
   const [dockHeight, setDockHeight] = useState(0);
   const [stageHeight, setStageHeight] = useState(0);
@@ -178,6 +183,9 @@ function GalleryRoomContent({
   const renderScale = getRenderScale(quality.profile);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [vrSession, setVrSession] = useState<VrSession | null>(null);
+  const [vrHoldSide, setVrHoldSide] = useState<1 | -1>(1);
+  const [vrCardVisible, setVrCardVisible] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (initialExhibitId === null) return null;
@@ -440,6 +448,31 @@ function GalleryRoomContent({
       : quality.mode === 'balanced' ? t('ui.mobile.settings.quality-balanced', 'Trung bình')
         : t('ui.mobile.settings.quality-low', 'Thấp');
   const immersive = viewMode === '3d';
+
+  // Rời màn hình hoặc chuyển sang 2D thì phiên VR kết thúc, quay lại phải bấm vào lại.
+  const vrActive = vrSession !== null && immersive && sceneActive;
+  if (vrSession && !vrActive) setVrSession(null);
+  const vrOptics = useMemo(() => getVrOptics(screenFromDp(width, height)), [width, height]);
+  const walkColliders = useMemo(() => getGalleryColliders(displays), [displays]);
+  const hideVrCard = useCallback(() => setVrCardVisible(false), []);
+  const exitVr = useCallback(() => setVrSession(null), []);
+  const enterVr = () => {
+    guidedTour.pause();
+    navInput.stop();
+    setFocusIntent(null);
+    setNavigatorOpen(false);
+    setVrHoldSide(1);
+    setVrCardVisible(false);
+    setVrSession(new VrSession());
+  };
+  // Trong VR chỉ hiện nội dung, không bay camera: chuyển động không do đầu người xem gây chóng mặt.
+  const handleVrSelect = (exhibitId: string, hotspotId?: string) => {
+    const display = displays.find((item) => item.id === exhibitId);
+    if (!display) return;
+    const selection = roomId && hotspotId ? { roomId, exhibitId, hotspotId, issuedAt: Date.now() } : null;
+    commitSelection(display, selection && resolveHotspotStory(selection, display) ? selection : null);
+    setVrCardVisible(true);
+  };
   const ink = immersive ? catalogue.ink : theme.colors.text;
   const muted = immersive ? catalogue.muted : theme.colors.textMuted;
 
@@ -552,6 +585,19 @@ function GalleryRoomContent({
             {t('ui.mobile.room.quality', 'Chất lượng: {quality}', { quality: qualityName })}
           </Text>
         </Pressable>
+        {immersive && isFeatureEnabled('vr') && width < height ? (
+          <Pressable
+            testID="gallery-enter-vr"
+            accessibilityRole="button"
+            accessibilityLabel={t('ui.mobile.vr.enter-label', 'Xem phòng bằng kính VR')}
+            accessibilityState={{ disabled: !roomDrawn }}
+            disabled={!roomDrawn}
+            onPress={enterVr}
+            style={pillButton(false)}
+          >
+            <Text style={pillText(false)}>{t('ui.mobile.vr.enter', 'Xem VR')}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
           accessibilityRole="button"
@@ -644,6 +690,10 @@ function GalleryRoomContent({
               <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
               <color attach="background" args={[galleryTheme.panel]} />
               <GalleryTouchPicker pickAt={pickAt} renderScale={renderScale} />
+              {vrActive ? (
+                <VrRig session={vrSession} optics={vrOptics} colliders={walkColliders}
+                  onSelect={handleVrSelect} onMove={hideVrCard} onHoldSide={setVrHoldSide} />
+              ) : (
               <TouchCameraController
                 input={navInput}
                 commandHandler={commandHandlerRef}
@@ -656,6 +706,7 @@ function GalleryRoomContent({
                 modelBounds={modelBounds}
                 roomReady={roomDrawn}
               />
+              )}
               <GalleryPrintContext.Provider value={prints}>
                 <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
                   <MuseumLighting quality={quality.profile} layout={layout} />
@@ -672,7 +723,7 @@ function GalleryRoomContent({
               </GalleryPrintContext.Provider>
             </Canvas>
             </View>
-            {sceneActive && (
+            {sceneActive && !vrActive && (
               <TouchNavigationHud
                 input={navInput}
                 gestures={navGestures}
@@ -686,6 +737,18 @@ function GalleryRoomContent({
           </Scene3DErrorBoundary>
         </View>
 
+        {vrActive ? (
+          <VrOverlay
+            session={vrSession}
+            holdSide={vrHoldSide}
+            card={vrCardVisible && selectedDisplay ? {
+              title: story?.hotspot.label || selectedDisplay.title,
+              body: story?.hotspot.body || selectedDisplay.description,
+            } : null}
+            onCardTimeout={hideVrCard}
+            onExit={exitVr}
+          />
+        ) : <>
         <View
           testID="gallery-top-overlay"
           onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}
@@ -736,6 +799,7 @@ function GalleryRoomContent({
           </ScrollView>
         </View>
         {navigator}
+        </>}
       </View>
     );
   }
