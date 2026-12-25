@@ -478,6 +478,14 @@ function GalleryRoomContent({
           }}
         />
       ) : null}
+      {viewMode === '3d' && modelStates.get(selectedDisplay.id)?.status === 'error' ? (
+        <GalleryPill
+          testID="gallery-model-retry"
+          label={t('ui.mobile.room.model-retry', 'Tải lại mô hình')}
+          accessibilityLabel={t('ui.mobile.room.model-retry-label', 'Tải lại mô hình 3D của {name}', { name: selectedDisplay.title })}
+          onPress={() => retryFailed(selectedDisplay.id)}
+        />
+      ) : null}
       {viewMode === '3d' ? (
         <GalleryPill
           label={t('ui.mobile.room.approach', 'Đến gần')}
