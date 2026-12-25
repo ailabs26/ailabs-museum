@@ -1,5 +1,6 @@
 import {
   Box3,
+  Group,
   Vector3,
   type BufferAttribute,
   type BufferGeometry,
@@ -412,6 +413,7 @@ export function sanitizeModel(scene: Object3D): { quarantined: Object3D[] } {
 }
 
 export interface ModelNormalization {
+  rotation?: [number, number, number];
   scale: number;
   offset: [number, number, number];
   size: [number, number, number];
@@ -510,4 +512,12 @@ export function disposeModel(scenes: readonly Object3D[]): void {
   }
   for (const material of materials) material.dispose();
   for (const geometry of geometries) geometry.dispose();
+}
+
+/** The authored rotation precedes grounding. Geometry and materials stay shared by checksum. */
+export function orientedNormalization(scene: Object3D, rotation: [number, number, number]): ModelNormalization {
+  const pivot = new Group();
+  pivot.rotation.set(...rotation);
+  pivot.add(scene.clone());
+  return { ...normalizeModel(pivot), rotation };
 }

@@ -243,7 +243,9 @@ export function GalleryRoomDisplays3D({
           <group position={[0, ARTIFACT_BASE_Y, 0]}>
             <group scale={[normalization.scale, normalization.scale, normalization.scale]}>
               <group position={normalization.offset}>
-                <ClonedModelInstance scene={asset.scene} quality={quality} />
+                <group rotation={normalization.rotation}>
+                  <ClonedModelInstance scene={asset.scene} quality={quality} />
+                </group>
               </group>
             </group>
           </group>

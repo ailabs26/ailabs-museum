@@ -94,3 +94,23 @@ describe('RoomModelManager (MOB-E6-04)', () => {
     expect(disposeSpy).toHaveBeenCalledTimes(3);
   });
 });
+
+it('grounds each rotation independently when exhibits share a GLB', async () => {
+  const first = createExhibitWithModel('a', 'b');
+  const second = createExhibitWithModel('b', 'b');
+  second.rotation = [0, 0, Math.PI / 2];
+  const asset = makeFakeAsset(first.model!.checksumSha256);
+  asset.scene.children[0]!.scale.set(2, 1, 1);
+  const loaderImpl = jest.fn(async () => asset);
+  const manager = new RoomModelManager({ loaderImpl });
+  const states = await manager.loadRoomDisplays([first, second]);
+  expect(loaderImpl).toHaveBeenCalledTimes(1);
+  expect(states.get('a')).toMatchObject({ status: 'ready', asset: { normalization: asset.normalization } });
+  const state = states.get('b');
+  if (state?.status !== 'ready') throw Error('missing rotated model');
+  expect(state.asset.scene).toBe(asset.scene);
+  expect(state.asset.normalization.rotation).toEqual(second.rotation);
+  expect(state.asset.normalization.size[1]).toBeCloseTo(2.2);
+  expect(asset.normalization.rotation).toBeUndefined();
+  manager.dispose();
+});

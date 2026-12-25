@@ -6,7 +6,7 @@ import {
   type LoadedGlbAsset,
   type LoadGlbOptions,
 } from './glbLoader';
-import { disposeModel } from './glbValidation';
+import { disposeModel, orientedNormalization } from './glbValidation';
 
 export type RoomModelState =
   | { status: 'loading'; progress: number }
@@ -68,16 +68,13 @@ export class RoomModelManager {
     this.controller = controller;
 
     // Nhóm các hiện vật dùng chung checksum để chỉ tải 1 lần.
-    const groups = new Map<string, { display: MuseumDisplay; exhibitIds: string[] }>();
+    const groups = new Map<string, MuseumDisplay[]>();
     for (const display of displays) {
       if (!display.model || display.isOutsideRoom) continue;
       const checksum = display.model.checksumSha256;
       const existing = groups.get(checksum);
-      if (existing) {
-        existing.exhibitIds.push(display.id);
-      } else {
-        groups.set(checksum, { display, exhibitIds: [display.id] });
-      }
+      if (existing) existing.push(display);
+      else groups.set(checksum, [display]);
       this.statesByExhibit.set(display.id, { status: 'loading', progress: 0 });
     }
 
@@ -91,8 +88,8 @@ export class RoomModelManager {
     const worker = async (): Promise<void> => {
       while (cursor < queue.length && !controller.signal.aborted && !this.disposed) {
         const item = queue[cursor++];
-        if (!item?.display.model) continue;
-        const model = item.display.model;
+        if (!item?.[0]?.model) continue;
+        const model = item[0].model;
 
         try {
           const asset = await loader({
@@ -104,7 +101,7 @@ export class RoomModelManager {
             signal: controller.signal,
             onProgress: (ratio) => {
               if (controller.signal.aborted || this.disposed) return;
-              for (const id of item.exhibitIds) {
+              for (const { id } of item) {
                 this.statesByExhibit.set(id, { status: 'loading', progress: ratio });
               }
               onUpdate?.(this.getStates());
@@ -117,8 +114,17 @@ export class RoomModelManager {
           }
 
           this.assetsByChecksum.set(model.checksumSha256, asset);
-          for (const id of item.exhibitIds) {
-            this.statesByExhibit.set(id, { status: 'ready', asset });
+          for (const { id, rotation } of item) {
+            if (!rotation?.some(Boolean)) {
+              this.statesByExhibit.set(id, { status: 'ready', asset });
+              continue;
+            }
+            try {
+              const normalization = orientedNormalization(asset.scene, rotation);
+              this.statesByExhibit.set(id, { status: 'ready', asset: { ...asset, normalization } });
+            } catch {
+              this.statesByExhibit.set(id, { status: 'error', category: 'normalize', message: 'Góc đặt mô hình không hợp lệ.' });
+            }
           }
           onUpdate?.(this.getStates());
         } catch (error) {
@@ -128,7 +134,7 @@ export class RoomModelManager {
               ? error.message
               : 'Không thể tải mô hình 3D của hiện vật.';
           const category = error instanceof GlbLoadError ? error.category : 'unknown';
-          for (const id of item.exhibitIds) {
+          for (const { id } of item) {
             this.statesByExhibit.set(id, { status: 'error', message, category });
           }
           onUpdate?.(this.getStates());
