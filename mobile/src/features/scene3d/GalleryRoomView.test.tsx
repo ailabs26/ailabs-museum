@@ -262,6 +262,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(screen.getByTestId('gallery-selected-card')).toHaveTextContent(/Trống đồng Ngọc Lũ/);
 
     // Đổi chế độ chất lượng 3D bằng nút pill (Tự động -> Thấp -> Trung bình).
+    fireEvent.press(screen.getByTestId('gallery-options'));
     const qualityBtn = screen.getByTestId('gallery-quality-toggle');
     expect(qualityBtn).toHaveTextContent('Chất lượng: Tự động');
     fireEvent.press(qualityBtn);
@@ -1117,7 +1118,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(alert.props.accessibilityLiveRegion).toBe('polite');
     expect(within(alert).queryByRole('button')).toBeNull();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Chuyển sang danh sách 2D từ cảnh báo lỗi GLB' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Xem 2D' }));
     expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
     expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);
   });
@@ -1683,6 +1684,9 @@ it('renders floating glass top bar and bottom dock with back, exhibit count, and
   fireEvent.press(screen.getByTestId('gallery-back'));
   expect(onBack).toHaveBeenCalledTimes(1);
 
+  // Mặc định thu gọn để chừa chỗ cho khung cảnh; mở ra mới có mô tả và nút.
+  expect(screen.queryByTestId('gallery-open-detail')).toBeNull();
+  fireEvent.press(screen.getByTestId(`gallery-selected-${displays[0]!.id}`));
   fireEvent.press(screen.getByTestId('gallery-open-detail'));
   expect(onOpenDetail).toHaveBeenCalledWith(displays[0]);
 });
@@ -1698,6 +1702,7 @@ describe('Chế độ VR trong phòng 3D', () => {
   it('vào VR thì thay điều khiển cảm ứng, giữ nguyên Canvas; thoát thì trả lại giao diện phòng', () => {
     renderGallery();
     const canvas = screen.getByTestId('mock-gallery-canvas');
+    fireEvent.press(screen.getByTestId('gallery-options'));
     fireEvent.press(screen.getByTestId('gallery-enter-vr'));
     expect(screen.getByTestId('vr-overlay')).toBeTruthy();
     expect(screen.queryByTestId('gallery-dock')).toBeNull();
@@ -1713,6 +1718,7 @@ describe('Chế độ VR trong phòng 3D', () => {
 
   it('chọn hiện vật trong VR hiện nội dung cho hai mắt và không bay camera sau khi thoát', () => {
     renderGallery();
+    fireEvent.press(screen.getByTestId('gallery-options'));
     fireEvent.press(screen.getByTestId('gallery-enter-vr'));
     act(() => screen.UNSAFE_getByType(VrRig).props.onSelect('bronze', 'edge'));
     expect(within(screen.getByTestId('vr-card-top')).getByText('Nội dung Viền')).toBeTruthy();
@@ -1722,6 +1728,7 @@ describe('Chế độ VR trong phòng 3D', () => {
 
   it('chuyển ứng dụng xuống nền thì kết thúc phiên VR', () => {
     const { rerender } = renderGallery();
+    fireEvent.press(screen.getByTestId('gallery-options'));
     fireEvent.press(screen.getByTestId('gallery-enter-vr'));
     rerender(gallery({ sceneActive: false }));
     rerender(gallery({ sceneActive: true }));

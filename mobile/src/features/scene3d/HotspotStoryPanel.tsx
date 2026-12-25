@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
 import { AppText, Button, Card, Stack } from '@/components/ui';
 import type { resolveHotspotStory } from './hotspotStory';
-
-// Fallback tiếng Việt theo mobile hiện tại. MOB-E10 sẽ dùng ui.hotspot-story.*.
-const copy = {
-  title: 'Khám phá chi tiết hiện vật',
-  previous: 'Điểm trước',
-  next: 'Điểm tiếp theo',
-  close: 'Thông tin hiện vật',
-  empty: 'Chưa có nội dung cho điểm này.',
-  progress: (current: number, total: number) => `${current}/${total} điểm khám phá`,
-  spokenProgress: (current: number, total: number) => `${current} trên ${total} điểm khám phá`,
-};
 
 type HotspotStoryPanelProps = {
   story: NonNullable<ReturnType<typeof resolveHotspotStory>>;
@@ -29,13 +19,14 @@ export function HotspotStoryPanel({
   onClose,
   children,
 }: HotspotStoryPanelProps) {
+  const t = useT();
   const { hotspot, hotspots, index } = story;
   const label = hotspot.label.trim() ? hotspot.label : exhibitTitle;
   const previous = hotspots[index - 1];
   const next = hotspots[index + 1];
   const current = index + 1;
   const total = hotspots.length;
-  const spokenProgress = copy.spokenProgress(current, total);
+  const spokenProgress = t('ui.mobile.story.spoken-progress', '{current} trên {total} điểm khám phá', { current, total });
   const announcement = `${spokenProgress}. ${label}`;
   const isAndroid = Platform.OS === 'android';
   const [liveRegionReady, setLiveRegionReady] = useState(false);
@@ -58,7 +49,7 @@ export function HotspotStoryPanel({
         <Stack gap="sm">
           <Stack gap="xs">
             <AppText variant="label">{exhibitTitle}</AppText>
-            <AppText variant="heading">{copy.title}</AppText>
+            <AppText variant="heading">{t('ui.hotspot-story.title', 'Khám phá chi tiết hiện vật')}</AppText>
             <AppText
               testID={`story-progress-${current}-of-${total}`}
               accessible
@@ -69,27 +60,27 @@ export function HotspotStoryPanel({
               color="textMuted"
               variant="label"
             >
-              {copy.progress(current, total)}
+              {t('ui.hotspot-story.progress', '{current}/{total} điểm khám phá', { current, total })}
             </AppText>
           </Stack>
           <AppText testID={`story-hotspot-${hotspot.id}`} variant="heading">{label}</AppText>
-          <AppText>{hotspot.body.trim() ? hotspot.body : copy.empty}</AppText>
+          <AppText>{hotspot.body.trim() ? hotspot.body : t('ui.hotspot-story.empty', 'Chưa có nội dung cho điểm này.')}</AppText>
           <Stack direction="row" wrap gap="xs">
             <Button
               testID="story-previous"
-              label={copy.previous}
+              label={t('ui.hotspot-story.previous', 'Điểm trước')}
               variant="secondary"
               disabled={!previous}
               onPress={() => previous && onSelect(previous.id)}
             />
             <Button
               testID="story-next"
-              label={copy.next}
+              label={t('ui.hotspot-story.next', 'Điểm tiếp theo')}
               disabled={!next}
               onPress={() => next && onSelect(next.id)}
             />
           </Stack>
-          <Button testID="story-close" label={copy.close} variant="ghost" onPress={onClose} />
+          <Button testID="story-close" label={t('ui.hotspot-story.close', 'Thông tin hiện vật')} variant="ghost" onPress={onClose} />
           {children}
         </Stack>
       </ScrollView>
