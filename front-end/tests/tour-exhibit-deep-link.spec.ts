@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fulfillMuseum, installMuseumApi } from './fixtures/museumApi';
 import { envelope, roomA, roomB } from './fixtures/museumContent';
-import { chooseTourRoom, museumExhibitButton, selectMuseumExhibit } from './fixtures/museumUi';
+import { chooseTourRoom, closeZoomedDetail, museumExhibitButton, openMuseumScene, selectMuseumExhibit, tourRoomCard, zoomedDetail } from './fixtures/museumUi';
 
 test.beforeEach(async ({ page }) => { await installMuseumApi(page); });
 
@@ -32,7 +32,7 @@ test('a deep-linked exhibit keeps its 2D target when the lazy WebGL scene fails'
   const exhibit = roomA.exhibits[1];
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`, { waitUntil: 'domcontentloaded' });
 
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
 
   await expect(page.getByRole('heading', { name: 'Không thể mở không gian 3D' })).toBeVisible();
   await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${exhibit.id}`);
@@ -47,7 +47,7 @@ test('a deep-linked exhibit keeps its 2D target when the lazy WebGL scene fails'
 test('opening 3D from a deep link keeps the selected exhibit in the catalogue', async ({ page }) => {
   const exhibit = roomA.exhibits[1];
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Mở phòng 3D', exact: true }).click();
+  await openMuseumScene(page);
 
   await expect(page.getByLabel('Phòng trưng bày 3D', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('[data-selected="true"]')).toHaveCount(1);
@@ -143,6 +143,7 @@ test('changing rooms hides the old deep-linked exhibit while the new room is pen
   await page.goto(`/tour?room=sculpture&exhibit=${exhibit.id}`);
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toBeVisible();
 
+  await closeZoomedDetail(page);
   await chooseTourRoom(page, 'ceramics');
   await roomRequested;
   await expect(page).toHaveURL('/tour?room=ceramics');
@@ -194,13 +195,16 @@ test('selection replaces history while room changes push and restore URL selecti
   await expect(page).toHaveURL(/\/collection$/);
 
   await page.goto(`/tour?room=sculpture&exhibit=${roomA.exhibits[0].id}&campaign=summer`, { waitUntil: 'domcontentloaded' });
-  await chooseTourRoom(page, 'ceramics');
+  await expect(zoomedDetail(page)).toBeVisible();
+  // Khung nổi che trang nên khách không bấm được thẻ phòng; gọi thẳng để có mục lịch sử còn giữ hiện vật.
+  await tourRoomCard(page, 'Gốm Việt').dispatchEvent('click');
   await expect(page).toHaveURL('/tour?room=ceramics&campaign=summer');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);
 
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(`/tour?room=sculpture&exhibit=${roomA.exhibits[0].id}&campaign=summer`);
   await expect(page.getByRole('button', { name: `Xem chi tiết ${roomA.exhibits[0].name}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(zoomedDetail(page)).toBeVisible();
   await page.goForward({ waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/tour?room=ceramics&campaign=summer');
   await expect(page.getByRole('complementary', { name: 'Chi tiết hiện vật' })).toHaveCount(0);

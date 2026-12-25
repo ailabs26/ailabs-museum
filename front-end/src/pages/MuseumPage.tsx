@@ -53,8 +53,8 @@ export function MuseumPage() {
   const catalogueContainerRef = useRef<HTMLDivElement>(null);
   const catalogueHeightRef = useRef(0);
   const sceneOpenedAt = useRef(Infinity);
-  // Chọn hiện vật ngay trên trang thì khung chi tiết phóng to từ ảnh; vào bằng đường dẫn hoặc từ 3D ra thì nằm trong trang.
-  const [isZoomed, setIsZoomed] = useState(false);
+  // Bấm thẻ hay vào bằng đường dẫn (từ trang 2D sang) đều mở khung chi tiết nổi; chỉ nằm trong trang khi 3D của phòng bị lỗi.
+  const [isZoomed, setIsZoomed] = useState(true);
   const zoomRef = useRef<ZoomDialogHandle>(null);
   const handleOpenScene = () => {
     setIsZoomed(false);
@@ -208,7 +208,7 @@ export function MuseumPage() {
   const handleSelectRoom = (slug: string) => {
     searchNavigation.cancel();
     setStorySelection(null);
-    setIsZoomed(false);
+    setIsZoomed(true); // Bấm Back về đường dẫn có hiện vật cũng mở khung nổi.
     guided.tour.exit();
     const next = new URLSearchParams(searchParams);
     next.set('room', slug);

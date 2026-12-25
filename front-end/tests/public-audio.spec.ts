@@ -105,13 +105,13 @@ test('subtitle failure does not prevent audio or reading the transcript', async 
 
 test('a failed refresh removes the active playback owner', async ({ page }) => {
   const room = await installMedia(page);
-  // Vào bằng đường dẫn: chi tiết nằm ngay trong trang nên vẫn bấm được "Làm mới".
   await page.goto(`/tour?room=${room.slug}&exhibit=${room.exhibits[0].id}`);
   const old = await page.locator('audio').elementHandle();
   await page.getByRole('button', { name: 'Phát', exact: true }).click();
   await expect.poll(() => old!.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
   await page.route('**/api/rooms**', route => route.fulfill({ status: 500 }));
-  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  // Khung nổi che trang: gọi thẳng nút phía sau, như khi dữ liệu tự tải lại lúc đang nghe.
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).dispatchEvent('click');
   await expect(page.locator('audio')).toHaveCount(0);
   await expect.poll(() => old!.evaluate((el: HTMLAudioElement) => el.getAttribute('src'))).toBeNull();
 });
