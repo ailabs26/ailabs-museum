@@ -1,3 +1,4 @@
+import { Euler, Vector3 } from 'three';
 import type { ModelNormalization } from './glbValidation';
 import {
   ARTIFACT_BASE_Y,
@@ -23,15 +24,22 @@ export interface ArtifactHotspot {
   isDefault: boolean;
 }
 
-export function getArtifactFocusBounds(display: MuseumDisplay, normalization?: ModelNormalization) {
-  const bounds = normalization ?? FALLBACK_MODEL_BOUNDS;
-  const [x, y, z] = display.position;
-  const center: ArtifactHotspot['position'] = [
-    x + bounds.center[0],
-    y + ARTIFACT_BASE_Y + bounds.center[1],
-    z + bounds.center[2],
+function toMountPoint(display: MuseumDisplay, point: readonly [number, number, number]): ArtifactHotspot['position'] {
+  const { baseY = ARTIFACT_BASE_Y, scale = 1, yaw = 0 } = display.presentation ?? {};
+  const [x, y, z] = point;
+  return [
+    (x * Math.cos(yaw) + z * Math.sin(yaw)) * scale,
+    baseY + y * scale,
+    (z * Math.cos(yaw) - x * Math.sin(yaw)) * scale,
   ];
-  return { center, radius: bounds.radius };
+}
+
+export function getArtifactFocusBounds(display: MuseumDisplay, normalization?: ModelNormalization) {
+  const [x, y, z] = display.position;
+  const [dx, dy, dz] = toMountPoint(display, (normalization ?? FALLBACK_MODEL_BOUNDS).center);
+  const center: ArtifactHotspot['position'] = [x + dx, y + dy, z + dz];
+  const radius = (normalization ?? FALLBACK_MODEL_BOUNDS).radius * (display.presentation?.scale ?? 1);
+  return { center, radius };
 }
 
 function getAuthoredPosition(
@@ -41,14 +49,13 @@ function getAuthoredPosition(
 ): ArtifactHotspot['position'] | null {
   if (!source || (display.model && !normalization)) return null;
 
-  const position: ArtifactHotspot['position'] =
-    normalization && display.model
-      ? (source.map(
-          (value, axis) =>
-            (value + normalization.offset[axis]!) * normalization.scale +
-            (axis === 1 ? ARTIFACT_BASE_Y : 0),
-        ) as ArtifactHotspot['position'])
-      : [...source];
+  let position: ArtifactHotspot['position'] = [...source];
+  if (normalization && display.model) {
+    const point = new Vector3(...source);
+    if (normalization.rotation) point.applyEuler(new Euler(...normalization.rotation));
+    point.add(new Vector3(...normalization.offset)).multiplyScalar(normalization.scale);
+    position = toMountPoint(display, point.toArray());
+  }
   const x = position[0] + display.position[0];
   const y = position[1] + display.position[1];
   const z = position[2] + display.position[2];
@@ -91,8 +98,9 @@ export function getArtifactHotspots(
   const annotations: readonly MuseumHotspotData[] = stories ?? [
     { id: `${display.id}:default`, label: display.title, body: display.description },
   ];
+  const { baseY = ARTIFACT_BASE_Y, scale = 1 } = display.presentation ?? {};
   const top = display.model
-    ? ARTIFACT_BASE_Y + (normalization ?? FALLBACK_MODEL_BOUNDS).size[1]
+    ? baseY + (normalization ?? FALLBACK_MODEL_BOUNDS).size[1] * scale
     : display.shape === 'torus'
       ? 3.16
       : 2.4;

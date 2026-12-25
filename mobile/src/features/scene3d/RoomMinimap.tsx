@@ -2,10 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import type { MuseumDisplay } from './museumTypes';
-
-/** Kích thước sàn phòng 3D (m), gốc tọa độ ở giữa phòng. */
-const ROOM = { width: 14, depth: 16 };
+import { MUSEUM_ROOM_SIZE as ROOM, type MuseumDisplay } from './museumTypes';
 const TARGET = 44;
 
 /** Đổi vị trí trong phòng sang tỉ lệ 0–1 trên sơ đồ; điểm đặt lệch ra ngoài được kéo về mép. */

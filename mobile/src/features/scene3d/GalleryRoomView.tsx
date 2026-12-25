@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
@@ -24,13 +24,20 @@ import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
 import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
-import { FpsMeter, type FpsSnapshot } from './fpsMeter';
+import { AdaptiveFpsMonitor } from './AdaptiveFpsMonitor';
 import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
-import { GalleryRoomDisplays3D, MuseumRoomShell3D } from './GalleryRoomComponents';
+import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { GalleryPrintContext, GalleryPrints, useGalleryPrints } from './GalleryPrints';
+import { GallerySurfaces } from './GallerySurfaces';
+import { getRenderScale } from './performanceTier';
+import { RoomDrawnSignal } from './RoomDrawnSignal';
+import { MuseumLighting } from './MuseumLighting';
+import { MuseumRoom } from './MuseumRoom';
+import { getGalleryTheme } from './galleryTheme';
+import { presentGallery } from './galleryPresentation';
 import { HotspotStoryPanel } from './HotspotStoryPanel';
 import { getArtifactFocusBounds, getHotspotWorldTarget } from './artifactHotspots';
-import { isDisplayOutsideRoom, resolveGalleryLayout } from './gallerySlots';
 import { pickGalleryTarget, type GalleryPickTarget } from './galleryPicking';
 import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
@@ -49,7 +56,7 @@ import {
   type FocusExhibitRequest,
   type FocusHotspotRequest,
 } from './TouchCameraController';
-import { getGalleryColliders, moveWithCollisions } from './museumCollision';
+import { getFlightColliders, moveWithCollisions } from './museumCollision';
 import { TouchNavigationHud } from './TouchNavigationHud';
 import {
   getReadyDisplayAsset,
@@ -100,37 +107,21 @@ type GalleryFocusIntent = FocusExhibitRequest | {
   manualInputVersion: number;
 };
 
-function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) => void }) {
-  const meterRef = useRef<FpsMeter>(new FpsMeter({ windowSize: 60, maxGapMs: 500 }));
-  const elapsedRef = useRef(0);
-
-  useFrame((_state, deltaSec) => {
-    const ms = deltaSec * 1000;
-    meterRef.current.recordDelta(ms);
-    elapsedRef.current += ms;
-    if (elapsedRef.current >= 1000) {
-      elapsedRef.current = 0;
-      onSample(meterRef.current.getSnapshot());
-    }
-  });
-  return null;
-}
-
 type PickAt = (x: number, y: number) => GalleryPickTarget | undefined;
 
-function GalleryTouchPicker({ pickAt }: { pickAt: MutableRefObject<PickAt | null> }) {
+function GalleryTouchPicker({ pickAt, renderScale }: { pickAt: MutableRefObject<PickAt | null>; renderScale: number }) {
   const { camera, gl, scene, size } = useThree();
   useLayoutEffect(() => {
     const alphaProbe =
       gl instanceof GalleryRenderer
         ? createGalleryAlphaProbe(gl, gl.renderOffscreen, camera)
         : undefined;
-    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x, y, alphaProbe?.test);
+    pickAt.current = (x, y) => pickGalleryTarget(scene, camera, size, x * renderScale, y * renderScale, alphaProbe?.test);
     return () => {
       pickAt.current = null;
       alphaProbe?.dispose();
     };
-  }, [camera, gl, scene, size, pickAt]);
+  }, [camera, gl, scene, size, pickAt, renderScale]);
   return null;
 }
 
@@ -152,7 +143,7 @@ function GalleryRoomContent({
   roomId,
   roomSlug,
   roomName,
-  displays,
+  displays: source,
   managerOptions,
   initialMode = '3d',
   initialExhibitId,
@@ -166,6 +157,11 @@ function GalleryRoomContent({
   rooms,
   onSwitchRoom,
 }: GalleryRoomViewProps) {
+  const layout = useMemo(() => presentGallery(source, roomSlug), [source, roomSlug]);
+  const { displays } = layout;
+  const galleryTheme = getGalleryTheme(roomSlug);
+  const { prints, publish } = useGalleryPrints();
+  const [roomDrawn, setRoomDrawn] = useState(false);
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
@@ -179,6 +175,7 @@ function GalleryRoomContent({
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
   const quality = useSceneQuality(reducedMotion);
+  const renderScale = getRenderScale(quality.profile);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [glFallbackNotice, setGlFallbackNotice] = useState(false);
@@ -233,18 +230,15 @@ function GalleryRoomContent({
     commandHandlerRef.current?.(action);
   }, []);
 
-  const layout = useMemo(() => resolveGalleryLayout(displays), [displays]);
-  const slottedDisplays = useMemo(
-    () =>
-      layout.mode === 'slotted'
-        ? displays.map((item) => {
-            const slot = layout.slots.find(({ exhibit }) => exhibit?.id === item.id)?.slot;
-            return slot ? { ...item, position: [...slot.position] as [number, number, number] } : item;
-          })
-        : displays,
-    [displays, layout],
-  );
-  const colliders = useMemo(() => getGalleryColliders(displays), [displays]);
+  const colliders = useMemo(() => getFlightColliders(displays), [displays]);
+  const modelBounds = useMemo(() => {
+    const bounds = new Map<string, ReturnType<typeof getArtifactFocusBounds>>();
+    for (const display of displays) {
+      const asset = getReadyDisplayAsset(display, modelStates.get(display.id));
+      if (asset) bounds.set(display.id, getArtifactFocusBounds(display, asset.normalization));
+    }
+    return bounds;
+  }, [displays, modelStates]);
   const [focusIntent, setFocusIntent] = useState<GalleryFocusIntent | null>(null);
   const selectedDisplay = useMemo(
     () => displays.find((item) => item.id === selectedId) ?? null,
@@ -271,19 +265,14 @@ function GalleryRoomContent({
 
     const { selection, manualInputVersion } = requestedHotspot;
     const request = { kind: 'hotspot' as const, selection, manualInputVersion };
-    if (!authoredPosition || (selectedDisplay.isOutsideRoom ?? isDisplayOutsideRoom(selectedDisplay))) {
+    if (!authoredPosition || selectedDisplay.isOutsideRoom) {
       return { ...request, geometry: 'unavailable' };
     }
     if (selectedDisplay.model && !normalization) {
       return { ...request, geometry: !modelStatus || modelStatus === 'loading' ? null : 'unavailable' };
     }
 
-    const slot = layout.mode === 'slotted'
-      ? layout.slots.find(({ exhibit }) => exhibit?.id === selectedDisplay.id)?.slot
-      : undefined;
-    const exhibit: MuseumDisplay = slot
-      ? { ...selectedDisplay, position: [...slot.position] }
-      : selectedDisplay;
+    const exhibit = selectedDisplay;
     const target = getHotspotWorldTarget(exhibit, selection.hotspotId, normalization);
     return {
       ...request,
@@ -294,7 +283,7 @@ function GalleryRoomContent({
         bounds: normalization ? getArtifactFocusBounds(exhibit, normalization) : undefined,
       } : 'unavailable',
     };
-  }, [sceneActive, viewMode, requestedHotspot, selectedDisplay, authoredPosition, modelStatus, normalization, layout, displays]);
+  }, [sceneActive, viewMode, requestedHotspot, selectedDisplay, authoredPosition, modelStatus, normalization, displays]);
   const focusRequest = sceneActive && viewMode === '3d'
     ? hotspotRequest ?? (focusIntent && !('selection' in focusIntent) ? focusIntent : null)
     : null;
@@ -336,13 +325,14 @@ function GalleryRoomContent({
     (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
       setSelectedId(display.id);
       setHotspotSelection(hotspot);
-      onSelectExhibit?.(display);
+      // Detail and AR routes keep the source coordinates supplied by the CMS.
+      onSelectExhibit?.(source.find(item => item.id === display.id)!);
       if (hotspot) {
         if (!options?.silent) selectionFeedback();
         onHotspotSelected?.(hotspot);
       }
     },
-    [onHotspotSelected, onSelectExhibit, selectionFeedback],
+    [onHotspotSelected, onSelectExhibit, selectionFeedback, source],
   );
 
   const tourRoom = useMemo(
@@ -461,14 +451,15 @@ function GalleryRoomContent({
   ];
   const pillText = (primary: boolean) => [catalogue.type.label, styles.pillText, { color: primary ? catalogue.onAction : catalogue.ink }];
 
-  const exhibitActions = selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
+  const selectedSource = source.find(item => item.id === selectedId);
+  const exhibitActions = selectedSource && selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
     <>
       {onOpenDetail ? (
         <Pressable
           testID="gallery-open-detail"
           accessibilityRole="button"
           accessibilityLabel={t('ui.mobile.room.details-label', 'Xem chi tiết {name}', { name: selectedDisplay.title })}
-          onPress={() => onOpenDetail(selectedDisplay)}
+          onPress={() => onOpenDetail(selectedSource)}
           style={pillButton(false)}
         >
           <Text style={pillText(false)}>{t('ui.mobile.room.details', 'Chi tiết')}</Text>
@@ -487,7 +478,7 @@ function GalleryRoomContent({
                 viewMode,
               });
             }
-            onOpenAr(selectedDisplay);
+            onOpenAr(selectedSource);
           }}
           style={pillButton(viewMode !== '3d')}
         >
@@ -625,9 +616,16 @@ function GalleryRoomContent({
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
+            <GalleryPrints displays={displays} selectedId={selectedId} publish={publish}
+              theme={galleryTheme} low={quality.profile.tier === 'low'} />
+            {/* Khung GL nhỏ hơn rồi phóng lên: cách duy nhất giảm số điểm ảnh, vì GLView bỏ qua dpr. */}
+            <View testID="gallery-render-surface" pointerEvents="none" style={[styles.renderSurface, {
+              width: `${renderScale * 100}%`, height: `${renderScale * 100}%`, transform: [{ scale: 1 / renderScale }],
+            }]}>
             <Canvas
+              frameloop="demand"
               pointerEvents="none"
-              camera={{ position: INITIAL_CAMERA_POSITION, fov: 60 }}
+              camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: .1, far: 56 }}
               shadows={quality.profile.enableShadows}
               gl={(canvas) =>
                 new GalleryRenderer({
@@ -644,8 +642,8 @@ function GalleryRoomContent({
               }}
             >
               <AdaptiveFpsMonitor onSample={quality.reportFpsSample} />
-              <MuseumRoomShell3D quality={quality.profile} />
-              <GalleryTouchPicker pickAt={pickAt} />
+              <color attach="background" args={[galleryTheme.panel]} />
+              <GalleryTouchPicker pickAt={pickAt} renderScale={renderScale} />
               <TouchCameraController
                 input={navInput}
                 commandHandler={commandHandlerRef}
@@ -654,16 +652,26 @@ function GalleryRoomContent({
                 moveHandler={moveWithCollisions}
                 focusRequest={focusRequest}
                 guidedCamera={guidedTour.camera}
-                displays={slottedDisplays}
-              />
-              <GalleryRoomDisplays3D
                 displays={displays}
-                modelStates={modelStates}
-                selectedExhibitId={selectedId}
-                activeHotspotSelection={activeHotspotSelection}
-                quality={quality.profile}
+                modelBounds={modelBounds}
+                roomReady={roomDrawn}
               />
+              <GalleryPrintContext.Provider value={prints}>
+                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
+                  <MuseumLighting quality={quality.profile} layout={layout} />
+                  <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
+                  <GalleryRoomDisplays3D
+                    layout={layout}
+                    modelStates={modelStates}
+                    selectedExhibitId={selectedId}
+                    activeHotspotSelection={activeHotspotSelection}
+                    quality={quality.profile}
+                  />
+                  <RoomDrawnSignal onChange={setRoomDrawn} />
+                </GallerySurfaces>
+              </GalleryPrintContext.Provider>
             </Canvas>
+            </View>
             {sceneActive && (
               <TouchNavigationHud
                 input={navInput}
@@ -819,6 +827,7 @@ const DOCK_MIN_HEIGHT = 72;
 const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0B0907' },
   viewport: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#0B0907' },
+  renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12, paddingHorizontal: 16 },
   topBar: {

@@ -7,8 +7,9 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 const display = (id: string, title: string) => ({ id, title, position: [0, 0, 0] }) as unknown as MuseumDisplay;
 
 it('places exhibits on the plan and pulls stray ones to the edge', () => {
+  expect(toPlanPoint([8.75, 0, -9])).toEqual({ x: 0.75, y: 0.25 });
   expect(toPlanPoint([0, 1, 0])).toEqual({ x: 0.5, y: 0.5 });
-  expect(toPlanPoint([-7, 0, 99])).toEqual({ x: 0.04, y: 0.96 });
+  expect(toPlanPoint([-17.5, 0, 18])).toEqual({ x: 0.04, y: 0.96 });
 });
 
 it('finds an exhibit without diacritics and offers the other rooms', () => {

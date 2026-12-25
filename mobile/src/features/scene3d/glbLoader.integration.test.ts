@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { Mesh } from 'three';
 import * as ExpoCrypto from 'expo-crypto';
 import { InMemoryGlbCache, type CachedGlbEntry, type GlbCacheAdapter, type GlbCacheStats } from './glbCache';
 import { computeSha256Hex, GlbLoadError, loadGlbModel } from './glbLoader';
@@ -108,6 +109,35 @@ describe('loadGlbModel — Kiểm thử tích hợp HTTP thật + Disk Cache + X
     sizeBytes: validGlb.length,
     checksumSha256: validSha,
     url: `/rooms/dong-son/exhibits/${exhibitId}/model?version=${validSha}`,
+  });
+
+  it('decodes Draco glass on native without workers or a multisampled transmission pass', async () => {
+    // Same coordinates as triangle.glb, encoded once with the Three.js glTF Draco encoder.
+    const bytes = readFileSync(path.join(__dirname, '../../../test-fixtures/triangle-draco.glb'));
+    const checksumSha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const cache = new InMemoryGlbCache();
+    await cache.putBuffer(checksumSha256, Uint8Array.from(bytes).buffer);
+    const model = { ...makeModel(), sizeBytes: bytes.length, checksumSha256,
+      url: makeModel().url.replace(validSha, checksumSha256) };
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { product: 'ReactNative' } });
+    const asset = await loadGlbModel({ model, cache, apiBaseUrl: baseUrl, sha256Impl: sha256HexNode })
+      .finally(() => {
+        if (original) Object.defineProperty(globalThis, 'navigator', original);
+        else Reflect.deleteProperty(globalThis, 'navigator');
+      });
+    try {
+      const mesh = asset.scene.getObjectByProperty('isMesh', true) as Mesh;
+      expect(mesh.material).toMatchObject({ transparent: true, depthWrite: false, opacity: expect.closeTo(.15) });
+      expect(mesh.material).not.toHaveProperty('transmission', 1);
+      expect(asset.source).toBe('cache');
+      expect(asset.quarantinedMeshCount).toBe(0);
+      expect(asset.normalization.size[0]).toBeCloseTo(2.2 / 1.5);
+      expect(asset.normalization.size[1]).toBeCloseTo(2.2);
+      expect(asset.normalization.size[2]).toBeCloseTo(.25 * 2.2 / 1.5);
+    } finally {
+      disposeModel(asset.scenes);
+    }
   });
 
   beforeAll(async () => {

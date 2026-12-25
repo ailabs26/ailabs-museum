@@ -24,8 +24,11 @@ name: Native gallery, guided camera, hotspot stories and GLB fallback
     id: gallery-3d-viewport
 - assertVisible:
     id: gallery-motion-${MOTION}
+# The emulator can drop the first tap while GL presents the initial room.
+# Retry only an unchanged screen. Arrival still requires the real camera result.
 - tapOn:
     id: guided-tour-start
+    retryTapIfNoChange: true
 # Only a camera arrival can publish the viewing phase. A blocked route must fail.
 - extendedWaitUntil:
     visible:

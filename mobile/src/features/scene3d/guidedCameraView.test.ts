@@ -1,3 +1,4 @@
+import { presentGallery } from './galleryPresentation';
 import { GALLERY_SLOTS } from './gallerySlots';
 import { getGuidedView as getGuidedViewFromPath } from './guidedCameraPath';
 import { getGuidedView, type ModelFocusBounds } from './guidedCameraView';
@@ -110,9 +111,9 @@ describe('native getGuidedView', () => {
   });
 
   it('keeps empty pedestals in the slotted gallery visibility model', () => {
-    const slotted: MuseumDisplay = { ...display, position: [...GALLERY_SLOTS[1]!.position] };
-    const target: Vec3Tuple = [-3.85, 1.73, -3.97];
-    const model: ModelFocusBounds = { center: [-4.3, 1.73, -4.2], radius: 2.8 };
+    const slotted = presentGallery([{ ...display, position: [...GALLERY_SLOTS[1]!.position] }]).displays[0]!;
+    const target: Vec3Tuple = [-7.4, 1.73, -9];
+    const model: ModelFocusBounds = { center: [-7.8, 1.73, -9.4], radius: 6.7 };
     const fallback = getExhibitView(slotted, model, 1.7, 60)!;
     const offset = (model.radius * 1.15) / Math.sin(Math.PI / 6);
     const dx = target[0] - model.center[0];
@@ -169,7 +170,7 @@ describe('native getGuidedView', () => {
     expect(wallView.position[0]).toBeGreaterThan(wallTarget[0] + 0.1);
     expect(wallView.position[0]).toBeLessThanOrEqual(ROOM.width / 2 - NAVIGATION.wallMargin);
 
-    const nearCeiling: ModelFocusBounds = { center: [0, 4.51, 0], radius: 0.5 };
+    const nearCeiling: ModelFocusBounds = { center: [0, 11.51, 0], radius: 0.5 };
     const highView = getGuidedView(display, [display], nearCeiling, 1.7, 60)!;
     expect(highView.position[1]).toBe(ROOM.height - NAVIGATION.wallMargin);
   });
@@ -201,9 +202,9 @@ describe('native getGuidedView', () => {
     const badCenter: ModelFocusBounds = { ...bounds, center: [0, NaN, 0] };
     expect(getGuidedView(display, [display], badCenter, 1.7, 60)).toBeNull();
     for (const target of [
-      [9, 1.8, 0],
+      [19, 1.8, 0],
       [0, 0.1, 0],
-      [0, 4.9, 0],
+      [0, 11.9, 0],
       [0, Infinity, 0],
     ] as Vec3Tuple[]) {
       expect(getGuidedView(display, [display], bounds, 1.7, 60, target)).toBeNull();

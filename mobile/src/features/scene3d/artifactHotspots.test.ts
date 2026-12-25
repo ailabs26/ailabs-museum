@@ -4,7 +4,7 @@ import {
   getArtifactFocusBounds,
   getHotspotWorldTarget,
 } from './artifactHotspots';
-import { normalizeModel } from './glbValidation';
+import { normalizeModel, type ModelNormalization } from './glbValidation';
 import { BoxGeometry, Group, Mesh } from 'three';
 import type { MuseumDisplay } from './museumTypes';
 
@@ -118,7 +118,7 @@ it('uses the rendered gallery placement and normalization for a story world targ
 it('rejects synthetic, missing-model and invalid authored targets without hiding their markers', () => {
   const item: MuseumDisplay = {
     ...display,
-    hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [12, 2, 0] }],
+    hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [24, 2, 0] }],
   };
   expect(getHotspotWorldTarget(display, 'artifact-a:default')).toBeNull();
   expect(getHotspotWorldTarget(item, 'detail')).toBeNull();
@@ -156,4 +156,21 @@ it('preserves API hotspot coordinates and order in the room mapper', () => {
   });
   expect(result[0]!.revisionId).toBe('20000000-0000-4000-8000-000000000001');
   expect(result[0]!.hotspots?.[0]).toMatchObject({ id: 'h', position: [1, 2, 3] });
+});
+
+it('applies source rotation, normalization, mount scale, yaw and world translation once', () => {
+  const item: MuseumDisplay = {
+    ...display, position: [-16.96, 0, -4.2],
+    presentation: { mode: 'wall', yaw: Math.PI / 2, baseY: 3, scale: 2, footprintRadius: 1 },
+    hotspots: [{ id: 'point', label: 'Điểm', body: '', position: [1, 0, 1] }],
+  };
+  const oriented: ModelNormalization = {
+    rotation: [0, 0, Math.PI / 2], offset: [0.5, 0, 0], scale: 0.5,
+    size: [1, 2, 1], center: [0, 1, 0], radius: 1.2,
+  };
+  const point = getHotspotWorldTarget(item, 'point', oriented)!;
+  expect(point[0]).toBeCloseTo(-15.96);
+  expect(point[1]).toBeCloseTo(4);
+  expect(point[2]).toBeCloseTo(-4.7);
+  expect(getArtifactFocusBounds(item, oriented)).toEqual({ center: [-16.96, 5, -4.2], radius: 2.4 });
 });
