@@ -54,6 +54,7 @@ jest.mock('@react-three/fiber/native', () => {
   return {
     Canvas: ({ children, frameloop }: { children: React.ReactNode; frameloop: string }) =>
       React.createElement(View, { testID: 'mock-gallery-canvas', frameloop }, children),
+    addTail: () => () => {},
     useFrame: (callback: FrameCallback) => {
       mockCameraFrame = callback;
     },

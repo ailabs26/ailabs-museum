@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
+import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
 import { VisitorIcon } from '@/components/ui/VisitorIcon';
@@ -24,7 +24,7 @@ import { GuidedTourBar } from '@/features/tour/GuidedTourBar';
 import { GuidedTourProvider } from '@/features/tour/GuidedTourProvider';
 import { useGuidedCameraTour } from '@/features/tour/useGuidedCameraTour';
 import { Scene3DErrorBoundary } from './Scene3DErrorBoundary';
-import { FpsMeter, type FpsSnapshot } from './fpsMeter';
+import { AdaptiveFpsMonitor } from './AdaptiveFpsMonitor';
 import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
@@ -104,22 +104,6 @@ type GalleryFocusIntent = FocusExhibitRequest | {
   modelContext: GalleryModelContext;
   manualInputVersion: number;
 };
-
-function AdaptiveFpsMonitor({ onSample }: { onSample: (snapshot: FpsSnapshot) => void }) {
-  const meterRef = useRef<FpsMeter>(new FpsMeter({ windowSize: 60, maxGapMs: 500 }));
-  const elapsedRef = useRef(0);
-
-  useFrame((_state, deltaSec) => {
-    const ms = deltaSec * 1000;
-    if (!meterRef.current.recordDelta(ms)) return;
-    elapsedRef.current += ms;
-    if (elapsedRef.current >= 1000) {
-      elapsedRef.current = 0;
-      onSample(meterRef.current.getSnapshot());
-    }
-  });
-  return null;
-}
 
 type PickAt = (x: number, y: number) => GalleryPickTarget | undefined;
 

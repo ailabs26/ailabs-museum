@@ -1,6 +1,6 @@
 import { galleryAsset, wallAsset, type GalleryAsset } from './galleryAssets';
 import type { GalleryTheme } from './galleryTheme';
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber/native';
 import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, type Texture } from 'three';
 
@@ -23,10 +23,20 @@ const GallerySurfaceContext = createContext<GalleryMaterials | null>(null);
 export function GallerySurfaces({ theme, slug, children, anisotropy = 4 }: { theme: GalleryTheme; slug?: string; children: ReactNode; anisotropy?: number }) {
   const { gl, invalidate } = useThree();
   const [materials, setMaterials] = useState<GalleryMaterials | null>(null);
+  const texturesRef = useRef<Texture[]>([]);
   const atlas = wallAsset(theme.motif, slug);
   useLayoutEffect(() => {
     let isDisposed = false;
     const textures: Texture[] = [];
+    // Each new map rebuilds shaders and redraws the room, so apply the whole set in one frame.
+    const loaded: (() => void)[] = [];
+    let pending = 0;
+    const settle = () => {
+      pending -= 1;
+      if (pending || isDisposed) return;
+      loaded.forEach(apply => apply());
+      invalidate();
+    };
     const loader = new TextureLoader();
     const stone = new MeshStandardMaterial({ name: 'Gallery limestone', color: theme.stone, roughness: .71, normalScale: new Vector2(.22, .22) });
     const plaster = new MeshStandardMaterial({ name: 'Gallery lime plaster', color: theme.wall, roughness: .86, normalScale: new Vector2(.18, .18) });
@@ -41,23 +51,25 @@ export function GallerySurfaces({ theme, slug, children, anisotropy = 4 }: { the
     const wall = new MeshBasicMaterial({ color: theme.panel, toneMapped: false });
     const load = (name: GalleryAsset, target: MeshStandardMaterial | MeshStandardMaterial[] | MeshBasicMaterial | null, channel: 'map' | 'normalMap' | 'roughnessMap' = 'map', repeat = 1) => {
       const materials = !target ? [] : Array.isArray(target) ? target : [target];
+      pending += 1;
       const texture = loader.load(galleryAsset(name), () => {
         if (isDisposed) { texture.dispose(); return; }
-        for (const material of materials) {
-          if (material instanceof MeshBasicMaterial) {
-            material.map = texture;
-            material.color.set('white');
-          } else {
-            material[channel] = texture;
+        loaded.push(() => {
+          for (const material of materials) {
+            if (material instanceof MeshBasicMaterial) {
+              material.map = texture;
+              material.color.set('white');
+            } else {
+              material[channel] = texture;
+            }
+            material.needsUpdate = true;
           }
-          material.needsUpdate = true;
-        }
-        invalidate();
-      }, undefined, () => { /* Flat PBR finishes remain readable if a local image fails. */ });
+        });
+        settle();
+      }, undefined, settle); // Flat PBR finishes remain readable if a local image fails.
       texture.name = name;
       if (repeat > 1) texture.wrapS = texture.wrapT = RepeatWrapping;
       texture.repeat.set(repeat, repeat);
-      texture.anisotropy = Math.min(anisotropy, gl.capabilities.getMaxAnisotropy());
       if (channel === 'map' && target) texture.colorSpace = SRGBColorSpace;
       textures.push(texture);
       return texture;
@@ -73,6 +85,7 @@ export function GallerySurfaces({ theme, slug, children, anisotropy = 4 }: { the
     load(`${theme.motif}-skylight`, skylight);
     if (theme.motif !== 'lotus') load(`${theme.motif}-frieze`, panel);
     load(atlas, wall);
+    texturesRef.current = textures;
     setMaterials({ theme, stone, plaster, walnut, bronze, charcoal, grout, contact, glow, floor,
       skylight, panel, wall, signOnly: atlas === 'lotus-wall' || atlas === 'aura-wall' });
     return () => {
@@ -80,7 +93,17 @@ export function GallerySurfaces({ theme, slug, children, anisotropy = 4 }: { the
       textures.forEach(texture => texture.dispose());
       [stone, plaster, walnut, bronze, charcoal, grout, glow, floor, skylight, wall, panel].forEach(material => material?.dispose());
     };
-  }, [gl, invalidate, anisotropy, theme, atlas]);
+  }, [invalidate, theme, atlas]);
+  // A quality change keeps the materials and only updates texture filtering.
+  useLayoutEffect(() => {
+    const limit = Math.min(anisotropy, gl.capabilities.getMaxAnisotropy());
+    for (const texture of texturesRef.current) {
+      if (texture.anisotropy === limit) continue;
+      texture.anisotropy = limit;
+      if (texture.image) texture.needsUpdate = true;
+    }
+    invalidate();
+  }, [gl, invalidate, anisotropy, materials]);
   return materials && <GallerySurfaceContext.Provider value={materials}>{children}</GallerySurfaceContext.Provider>;
 }
 

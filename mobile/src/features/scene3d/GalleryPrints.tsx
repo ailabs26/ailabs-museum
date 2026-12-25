@@ -29,15 +29,21 @@ export function useGalleryPrint(id: string) {
 
 // Only the public caption view is rasterized, never the screen or the GL surface.
 // Keep the temporary PNG until EXGL is done with the texture's localUri.
-function Print({ id, publish, children, ready = true }: {
-  id: string; publish: Publish; children: ReactNode; ready?: boolean;
+function Print({ id, version = id, publish, children, ready = true }: {
+  id: string; version?: string; publish: Publish; children: ReactNode; ready?: boolean;
 }) {
   const ref = useRef<View>(null);
-  const [laidOut, setLaidOut] = useState(false);
+  const discardRef = useRef<(() => void) | null>(null);
+  const [laidOut, setLaidOut] = useState<string>();
+  useEffect(() => () => {
+    if (!discardRef.current) return;
+    publish(id);
+    discardRef.current();
+    discardRef.current = null;
+  }, [id, publish]);
   useEffect(() => {
-    if (!laidOut || !ready) return;
+    if (laidOut !== version || !ready) return;
     let disposed = false;
-    let texture: Texture | undefined;
     let release: (() => void) | undefined;
     async function draw() {
       // Load only after layout so older native builds can still use the scene and 2D list.
@@ -47,10 +53,15 @@ function Print({ id, publish, children, ready = true }: {
       const uri = await captureRef(ref, { format: 'png', result: 'tmpfile' });
       if (disposed) return releaseCapture(uri);
       release = () => releaseCapture(uri);
-      texture = await new TextureLoader().loadAsync(uri);
+      const texture = await new TextureLoader().loadAsync(uri);
       if (disposed) return texture.dispose();
       texture.colorSpace = SRGBColorSpace;
       publish(id, texture);
+      // The previous print stays visible until its replacement is ready.
+      discardRef.current?.();
+      const releaseShown = release;
+      release = undefined;
+      discardRef.current = () => { texture.dispose(); releaseShown(); };
     }
     const frame = requestAnimationFrame(() => {
       // A missing font/image or native module must not take down the gallery.
@@ -62,14 +73,10 @@ function Print({ id, publish, children, ready = true }: {
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
-      if (texture) {
-        publish(id);
-        texture.dispose();
-      }
       release?.();
     };
-  }, [laidOut, id, publish, ready]);
-  return <View ref={ref} collapsable={false} onLayout={() => setLaidOut(true)} style={styles.print}>{children}</View>;
+  }, [laidOut, id, version, publish, ready]);
+  return <View key={version} ref={ref} collapsable={false} onLayout={() => setLaidOut(version)} style={styles.print}>{children}</View>;
 }
 
 function WallPrint({ story, theme, publish }: {
@@ -96,7 +103,7 @@ export function GalleryPrints({ displays, selectedId, publish, theme, low }: {
       <WallPrint key={JSON.stringify(story)} story={story} theme={theme} publish={publish} />)}
     {displays.filter(d => !d.isOutsideRoom).map(({ id, title }) => {
       const selected = id === selectedId;
-      return <Print key={JSON.stringify([id, title, selected])} id={id} publish={publish}>
+      return <Print key={id} id={id} version={JSON.stringify([title, selected])} publish={publish}>
         <View style={[styles.label, { backgroundColor: selected ? '#235149' : '#271f19' }]}>
           <Text numberOfLines={1} allowFontScaling={false} style={styles.title}>{title}</Text>
         </View>
