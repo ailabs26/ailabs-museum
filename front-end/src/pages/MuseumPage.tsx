@@ -144,6 +144,13 @@ export function MuseumPage() {
     next.set('exhibit', id);
     setSearchParams(next, { replace: true });
   };
+  // Chuyển hiện vật ngay trong khung xem riêng: khung vẫn mở, chỗ trả focus khi đóng vẫn là thẻ đã bấm lúc đầu.
+  const handleSelectObject = (id: string) => {
+    setStorySelection(null);
+    const next = new URLSearchParams(searchParams);
+    next.set('exhibit', id);
+    setSearchParams(next, { replace: true });
+  };
   const handleSelectHotspot: SelectHotspot = (exhibitId, hotspotId, trigger) => {
     if (!detail) return;
     const candidate = { roomId: detail.id, exhibitId, hotspotId, issuedAt: performance.now() };
@@ -228,6 +235,7 @@ export function MuseumPage() {
   };
   const detailPanel = selectedDisplay && detail && <ExhibitDetailPanel display={selectedDisplay} onClose={requestCloseDetail}
     onOpen3d={isDetailZoomed && failedRoomId !== detail.id ? handleOpenScene : undefined}
+    objects={isDetailZoomed ? displays.filter((item) => item.model) : undefined} onSelectObject={handleSelectObject}
     story={story} onSelectHotspot={handleSelectHotspot} onCloseStory={handleCloseStory}
     detail2dHref={guidedTour2dDetailPath(detail.slug, selectedDisplay.id)}
     onRead2d={handleRead2d}
