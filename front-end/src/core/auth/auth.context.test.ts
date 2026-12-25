@@ -117,10 +117,11 @@ describe('AuthProvider', () => {
   it('đăng xuất → xóa user và mọi cache; bấm hai lần chỉ gửi một request', async () => {
     const auth = await mount();
     client.setQueryData(['users'], ['dữ liệu quản trị']);
+    await client.fetchQuery({ queryKey: ['museum-tour', 'rooms'], meta: { public: true }, queryFn: () => ['phòng'] });
     await act(async () => { await Promise.all([auth.current.logout(), auth.current.logout()]); });
     expect(auth.current).toMatchObject({ user: null, isLoading: false });
     expect(tokenStore.get()).toBeNull();
-    expect(client.getQueryData(['users'])).toBeUndefined();
+    expect(client.getQueryCache().getAll()).toEqual([]);
     expect(sent('/auth/logout')).toBe(1);
   });
 
