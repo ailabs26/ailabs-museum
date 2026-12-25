@@ -54,9 +54,18 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.platform == 'android'
         with:
           distribution: temurin
           java-version: '17'
+      # Máy macOS có sẵn JDK 17; setup-java lại tải từ api.adoptium.net nên job hỏng khi dịch vụ đó ngừng.
+      - name: Use preinstalled JDK 17
+        if: matrix.platform == 'ios'
+        run: |
+          : "${JAVA_HOME_17_arm64:?Runner image has no preinstalled JDK 17}"
+          "$JAVA_HOME_17_arm64/bin/java" -version
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_arm64/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - name: Install Maestro 2.13.0
         run: |
