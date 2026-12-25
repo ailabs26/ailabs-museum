@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
-import { Object3D } from 'three';
+import { useLayoutEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber/native';
+import { Object3D, PMREMGenerator } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GALLERY_LIGHTING_PRESET as PRESET, GALLERY_SLOT_TARGETS, getGalleryAccents, getGallerySpots } from './galleryLighting';
 import { useGallerySurfaces } from './GallerySurfaces';
 import type { PresentedGallery } from './galleryPresentation';
@@ -19,9 +21,26 @@ export function MuseumLighting({ layout, quality }: { layout: PresentedGallery; 
     const target = new Object3D(); target.position.set(...spot.target); return { ...spot, object: target };
   }), [tier, targets]);
   const accents = useMemo(() => getGalleryAccents(tier, targets), [tier, targets]);
-  // A diffuse fill replaces the web's floating-point environment render target on Expo GL.
+  const { gl, scene } = useThree();
+  const supportsEnvironment = gl.extensions?.has('EXT_color_buffer_float') || gl.extensions?.has('EXT_color_buffer_half_float');
+  useLayoutEffect(() => {
+    if (!supportsEnvironment) return;
+    const generator = new PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const environment = generator.fromScene(room, .04);
+    generator.dispose();
+    room.dispose();
+    const previous = scene.environment, intensity = scene.environmentIntensity;
+    scene.environment = environment.texture;
+    scene.environmentIntensity = PRESET.environmentIntensity;
+    return () => {
+      scene.environment = previous;
+      scene.environmentIntensity = intensity;
+      environment.dispose();
+    };
+  }, [gl, scene, supportsEnvironment]);
   return <>
-    <ambientLight color={PRESET.ambient.color} intensity={PRESET.ambient.intensity + PRESET.environmentIntensity} />
+    <ambientLight color={PRESET.ambient.color} intensity={PRESET.ambient.intensity + (supportsEnvironment ? 0 : PRESET.environmentIntensity)} />
     <hemisphereLight args={[theme.light, PRESET.hemisphere.ground, PRESET.hemisphere.intensity]} />
     {/* L1 — nguồn đổ bóng duy nhất. */}
     <directionalLight position={PRESET.key.position} color={theme.light} intensity={PRESET.key.intensity}

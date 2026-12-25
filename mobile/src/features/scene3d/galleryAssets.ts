@@ -2,7 +2,6 @@ import { Image, Platform } from 'react-native';
 import type { GalleryTheme } from './galleryTheme';
 
 // Metro has to see each asset at bundle time.
-/* eslint-disable @typescript-eslint/no-require-imports */
 const assets = {
   'aura-frieze': require('../../../assets/gallery/aura-frieze.jpg') as number,
   'aura-skylight': require('../../../assets/gallery/aura-skylight.jpg') as number,
@@ -31,7 +30,6 @@ const assets = {
   'wing-skylight': require('../../../assets/gallery/wing-skylight.jpg') as number,
   'wing-wall': require('../../../assets/gallery/wing-wall.jpg') as number,
 };
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 export type GalleryAsset = keyof typeof assets;
 
