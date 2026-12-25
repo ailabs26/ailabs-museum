@@ -11,6 +11,7 @@ export const NAVIGATION = {
   damping: 18,
   maxDelta: 0.05,
   eyeHeight: 1.7,
+  headClearance: 2.7,
   bodyRadius: 0.25,
   wallMargin: 0.45,
   mouseSensitivity: 0.004,

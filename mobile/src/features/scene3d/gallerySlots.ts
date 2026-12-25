@@ -2,7 +2,7 @@ import { sortForTour } from '../tour/tourOrder';
 import {
   EXHIBIT_LABEL_SIZE,
   EXHIBIT_PLINTH_SIZE,
-  MUSEUM_ROOM_SIZE,
+  PLACEMENT_SIZE,
   type MuseumDisplay,
   type PublicRoomPayload,
 } from './museumTypes';
@@ -90,11 +90,11 @@ export function isDisplayOutsideRoom(
   const labelDepth = isLarge ? EXHIBIT_LABEL_SIZE.centerpieceDepth : EXHIBIT_LABEL_SIZE.depth;
   const frontExtent = Math.max(radius, labelDepth + EXHIBIT_LABEL_SIZE.width / 2);
   return (
-    Math.abs(x) + radius > MUSEUM_ROOM_SIZE.width / 2 ||
-    z - radius < -MUSEUM_ROOM_SIZE.depth / 2 ||
-    z + frontExtent > MUSEUM_ROOM_SIZE.depth / 2 ||
+    Math.abs(x) + radius > PLACEMENT_SIZE.width / 2 ||
+    z - radius < -PLACEMENT_SIZE.depth / 2 ||
+    z + frontExtent > PLACEMENT_SIZE.depth / 2 ||
     y < 0 ||
-    y + height > MUSEUM_ROOM_SIZE.height
+    y + height > PLACEMENT_SIZE.height
   );
 }
 

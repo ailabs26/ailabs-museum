@@ -1,11 +1,9 @@
 import type { AppLocale } from '@/core/i18n/locales';
 import type { MediaRights, PublicModel } from './glbSchema';
 
-/**
- * Hằng số hình học phòng trưng bày 3D đồng bộ 1:1 với `front-end/src/interfaces/museumScene.ts`
- * (MOB-E6-04). Đơn vị: mét, trục Y hướng lên, mặt sàn y = 0, tâm phòng tại (0, 0, 0).
- */
-export const MUSEUM_ROOM_SIZE = { width: 14, depth: 16, height: 5 } as const;
+/** Persisted placement contract. Never infer publication bounds from the rendered shell. */
+export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
+export const MUSEUM_ROOM_SIZE = PLACEMENT_SIZE;
 
 /** Kích thước chân bục vật lý dùng chung cho render 3D và bộ va chạm điều hướng. */
 export const EXHIBIT_PLINTH_SIZE = {
@@ -41,6 +39,21 @@ export interface MuseumHotspotData {
   position?: [number, number, number];
 }
 
+export interface ExhibitPresentation {
+  slotId?: import('./gallerySlots').GallerySlotId;
+  mode?: 'pedestal' | 'floor' | 'suspended' | 'wall';
+  /** Radians about world Y after source normalization. */
+  yaw?: number;
+  /** Dimensions of the verified presentation in its local frame, metres. */
+  size?: [number, number, number];
+  /** Local depth of the lowest measured contact, in presentation metres. */
+  sillZ?: number;
+  isFocal?: boolean;
+  baseY: number;
+  scale: number;
+  footprintRadius: number;
+}
+
 export interface MuseumDisplay {
   id: string;
   revisionId?: string;
@@ -58,6 +71,7 @@ export interface MuseumDisplay {
   hotspots?: readonly MuseumHotspotData[];
   credits?: readonly MediaRights[];
   isOutsideRoom?: boolean;
+  presentation?: ExhibitPresentation;
 }
 
 /** Ảnh 2D công khai của hiện vật (MOB-E5-01/E5-03) — URL tuyệt đối + alt text song ngữ. */
