@@ -10,7 +10,7 @@ import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { resolveAltText } from '@/features/catalogue/exhibit-detail';
 import { localizeExhibit, localizeRoom } from '@/features/catalogue/localizeContent';
 import { MediaCreditList } from '@/features/catalogue/MediaCreditList';
-import { roomKeys } from '@/features/catalogue/room-queries';
+import { isWaitingForNetwork, roomKeys } from '@/features/catalogue/room-queries';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
 import { COMPARE_MINIMUM, removeCompare, useCompareSelection } from './compareStore';
 
@@ -36,13 +36,18 @@ export function CompareScreen() {
   });
   const available = columns.filter((column) => column.exhibit).length;
   const pending = columns.some((column) => column.pending);
-  const failed = rooms.some((query) => query.data === undefined && !query.isPending);
+  const offline = rooms.some(isWaitingForNetwork);
+  const failed = rooms.some((query) => query.data === undefined && query.isError);
   const columnWidth = Math.min(Math.max(width * 0.7, 240), 340);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       {pending ? <CatalogueFeedback kind="loading" title={t('ui.compare.checking', 'Đang kiểm tra nội dung so sánh…')} /> : null}
-      {!pending && available < COMPARE_MINIMUM ? (
+      {offline ? (
+        <CatalogueFeedback kind="offline"
+          title={t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')} />
+      ) : null}
+      {!pending && !offline && !failed && available < COMPARE_MINIMUM ? (
         <View style={styles.notice}>
           <CatalogueFeedback kind="empty"
             title={t('ui.compare.not-enough', 'Không còn đủ 2 hiện vật công khai để so sánh.')} />
@@ -50,7 +55,7 @@ export function CompareScreen() {
             label={t('ui.mobile.home.explore', 'Khám phá bộ sưu tập')} />
         </View>
       ) : null}
-      {failed ? (
+      {failed && !offline ? (
         <CatalogueFeedback kind="error" title={t('ui.exhibit.load-error', 'Không tải được nội dung')}
           onRetry={() => rooms.forEach((query) => { if (query.data === undefined) void query.refetch(); })} />
       ) : null}
@@ -91,7 +96,7 @@ export function CompareScreen() {
                     </Pressable>
                   </Link>
                 </>
-              ) : (
+              ) : !loading && !room ? null : (
                 <Text style={[styles.body, theme.type.body, { color: theme.muted }]}>
                   {loading
                     ? t('ui.compare.verifying', 'Đang xác minh hiện vật')
