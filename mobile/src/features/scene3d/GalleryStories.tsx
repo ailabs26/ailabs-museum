@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useMemo } from 'react';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { MUSEUM_ROOM_SIZE } from './museumTypes';
+import { useGalleryPrint } from './GalleryPrints';
 import { useGallerySurfaces } from './GallerySurfaces';
 import { Instances, type Placement } from './Instances';
 
@@ -37,6 +38,17 @@ function buildWall(panels: typeof PANELS, atlasWidth: number, atlasHeight: numbe
   return { geometry, frames };
 }
 
+// Cover only the four side prints with credited media once their images are ready.
+function WallPhoto({ panel, index }: { panel: typeof SIGN; index: number }) {
+  const texture = useGalleryPrint('wall-' + index);
+  if (!texture) return null;
+  const { x, y, z, yaw, width, h, w } = panel;
+  return <mesh position={[x + Math.sin(yaw) * .01, y, z]} rotation-y={yaw}>
+    <planeGeometry args={[width, width * h / w]} />
+    <meshBasicMaterial map={texture} toneMapped={false} />
+  </mesh>;
+}
+
 export const GalleryStories = memo(function GalleryStories() {
   const { bronze, wall, signOnly } = useGallerySurfaces();
   const { geometry, frames } = useMemo(() => signOnly
@@ -45,6 +57,7 @@ export const GalleryStories = memo(function GalleryStories() {
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   return <group name="Gallery friezes">
     <mesh geometry={geometry} material={wall} />
+    {!signOnly && PANELS.slice(3).map((panel, index) => <WallPhoto key={index} panel={panel} index={index} />)}
     <Instances material={bronze} placements={frames} decorative />
   </group>;
 });

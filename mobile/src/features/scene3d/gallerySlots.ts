@@ -209,6 +209,7 @@ export function mapRoomDisplays(
         shape: source.placeholderShape === 'box' ? 'cube' : source.placeholderShape,
         color: source.placeholderColor,
         ...(source.model ? { model: source.model } : {}),
+        ...(source.image ? { image: source.image } : {}),
         ...(source.hotspots
           ? {
               hotspots: [...source.hotspots]

@@ -68,6 +68,7 @@ export interface MuseumDisplay {
   shape: ExhibitPlaceholderShape;
   color: string;
   model?: PublicModel | null;
+  image?: PublicExhibitImage;
   hotspots?: readonly MuseumHotspotData[];
   credits?: readonly MediaRights[];
   isOutsideRoom?: boolean;

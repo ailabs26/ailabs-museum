@@ -628,7 +628,8 @@ function GalleryRoomContent({
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
-            <GalleryPrints displays={displays} selectedId={selectedId} publish={publish} />
+            <GalleryPrints displays={displays} selectedId={selectedId} publish={publish}
+              theme={galleryTheme} low={quality.profile.tier === 'low'} />
             <Canvas
               pointerEvents="none"
               camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: .1, far: 56 }}
