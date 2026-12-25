@@ -116,7 +116,7 @@ mobile/
     ar-exhibit.tsx           xem 1 hiện vật trong AR (?roomSlug&exhibitId)
     +not-found.tsx
   src/
-    features/scene3d/        3D engine: GLB pipeline, phòng 5 bục, điều hướng, va chạm, tầng chất lượng
+    features/scene3d/        Phòng Rotunda, GLB, sơ đồ và điều hướng 3D
     features/collection/     tab Bộ sưu tập: sân khấu hiện vật, đổi phòng, danh mục
     features/posts/          bài viết và bình luận
     features/ai/             trợ lý bảo tàng (ẩn khi API báo tắt)
@@ -169,6 +169,28 @@ npx eas update --channel preview --environment preview --message "..."  # OTA (M
 ## Di chuyển trong phòng 3D
 
 Dùng joystick bên trái để đi và vuốt bằng ngón khác để nhìn quanh. Chạm **↑** hoặc **↓** để nâng hoặc hạ một bước, giữ để di chuyển liên tục. Thả nút để giữ độ cao. Muốn xem hiện vật từ trên xuống, giữ **↑** rồi vuốt xuống trên vùng nhìn. Chụm hoặc tách hai ngón trên vùng nhìn để lùi hoặc tiến. Chọn **↺** để đặt lại góc nhìn ban đầu.
+
+### Đối chiếu phòng 3D với web
+
+Phòng Rotunda rộng 35 m, sâu 36 m và cao 12 m. Khi vào phòng, camera ở
+`[0, 1.7, 14.4]`. Mở **Sơ đồ phòng**, chọn một hiện vật, thử **Đến gần** rồi
+đổi giữa 2D và 3D. Kiểm tra cả khung tranh ở hai tường bên phòng Nghệ thuật
+và khoảng trống dưới các mô hình treo trong phòng Công nghệ.
+
+- `gallerySlots.ts` kiểm tra tọa độ CMS theo giới hạn nhập liệu 14 × 16 × 5 m.
+  `presentGallery` chuyển bố cục sang tọa độ trưng bày đúng một lần cho
+  cảnh, sơ đồ, điểm tương tác, va chạm và tour. Phòng theo mẫu giữ đủ năm
+  bục kể cả khi có bục trống.
+- `galleryCollection.ts` đối chiếu slug, ID và SHA-256 của GLB. Khi thay mô
+  hình hoặc chỉnh góc xoay trong CMS, kiểm tra lại kích thước và điểm tiếp
+  xúc trước khi cập nhật bố cục. Mô hình chưa khớp dùng vị trí đã xuất bản.
+- Chạy `npm test -- --runInBand galleryPresentation GalleryRoomView glbLoader.integration`
+  từ thư mục `mobile`. Kiểm thử dùng [số đo phòng web](../docs/tasks/grand-gallery/)
+  làm mốc. Phòng có nhiều mô hình Draco có thể cần thêm thời gian giải mã
+  khi mở trên giả lập. Kính dùng độ trong suốt thay cho khúc xạ trên Expo GL.
+- Sau khi đổi thư viện 3D, chạy `npm run perf:bundle` để kiểm tra giới hạn
+  Hermes 4 MiB trên từng nền tảng. Expo SDK 52 dùng tùy chọn tối ưu đồ thị
+  và loại bỏ mã thừa khi xuất bản. Kiểm tra lại các tùy chọn Metro khi nâng SDK.
 
 ## Trạng thái task TV4 (3D & AR Engine)
 
