@@ -108,10 +108,11 @@ describe('Bài viết & bình luận (PostgreSQL thật)', { skip }, () => {
     assert.equal(await posts.hasLiked(post.id, visitors[0]), false);
   });
 
-  // TypeORM trả `[rows, affected]` cho UPDATE nên `const [row] = await em.query('UPDATE … RETURNING')` lấy nhầm mảng.
-  it('toggleLike trả likeCount đúng với DB', { todo: 'BUG-01: likeCount trả về luôn là 0' }, async () => {
+  it('toggleLike trả likeCount đúng với DB khi tim và khi bỏ tim (issue #374)', async () => {
     const post = await create('tim trả về');
     assert.deepEqual(await posts.toggleLike(post.id, 'b'.repeat(64)), { liked: true, likeCount: 1 });
+    assert.deepEqual(await posts.toggleLike(post.id, 'c'.repeat(64)), { liked: true, likeCount: 2 });
+    assert.deepEqual(await posts.toggleLike(post.id, 'b'.repeat(64)), { liked: false, likeCount: 1 });
   });
 
   it('bộ đếm bình luận chỉ tính bình luận đã duyệt, đúng sau duyệt/từ chối/xóa', async () => {
