@@ -54,6 +54,18 @@ Cần kính và trình duyệt hỗ trợ WebXR, mở trang bằng địa chỉ 
 
 Nếu thấy chóng mặt, hãy dừng và tháo kính. Chế độ VR chưa được kiểm thử trên kính thật.
 
+### VR trên ứng dụng di động
+
+Dùng với kính lắp điện thoại (loại Cardboard). Nút **Xem VR** hiện có ở bản thử nghiệm, chưa bật ở bản phát hành.
+
+1. Vào một phòng 3D và bấm **Xem VR**.
+2. Đặt điện thoại nằm ngang vào kính. Hướng nhìn xoay theo đầu bạn.
+3. Nhìn vào hiện vật 1,5 giây để xem thông tin. Nhìn xuống sàn 2 giây để đi tới chỗ đó.
+4. Chạm màn hình (nút bấm của kính) để chọn ngay.
+5. Lệch hướng thì bấm nút căn lại ở mép màn hình. Bấm **Thoát VR** hoặc nút Quay lại để thoát.
+
+Không có kính vẫn thử được: trên máy không có cảm biến xoay, kéo ngón tay để nhìn quanh.
+
 ## 5. Bộ sưu tập và trang hiện vật
 
 - **Tìm kiếm** không cần gõ dấu.
