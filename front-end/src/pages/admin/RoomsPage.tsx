@@ -9,7 +9,6 @@ import {
   Center,
   Code,
   Divider,
-  Drawer,
   Flex,
   Group,
   Loader,
@@ -17,13 +16,12 @@ import {
   Select,
   Stack,
   Text,
-  Textarea,
   TextInput,
   Tooltip,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
-import { IconAlertCircle, IconEdit, IconPlus, IconPrinter, IconSearch, IconTrash } from '@tabler/icons-react';
+import { IconEdit, IconPlus, IconPrinter, IconSearch, IconTrash } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiException } from '@/core/api/api-error';
@@ -37,44 +35,21 @@ import { formatDeletedAt } from '@/helpers/bulkDelete';
 import { useBulkDelete, useBulkRestore } from '@/shared/hooks/useBulkDelete';
 import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { RoomRow, roomsService } from '@/services/rooms.service';
 import {
-  CreateRoomInput,
-  RoomRow,
-  roomsService,
-  RoomStatus,
-  UpdateRoomInput,
-} from '@/services/rooms.service';
-import { RoomTranslationsFields } from '@/components/cms/RoomTranslationsFields';
-import { toRoomTranslationsInput, toRoomTranslationValues, type RoomTranslationValues } from '@/helpers/roomTranslations';
-
-interface RoomFormValues {
-  name: string;
-  slug: string;
-  description: string;
-  status: RoomStatus;
-  translations: RoomTranslationValues;
-}
-
-const STATUS_FILTER_OPTIONS = [
-  { value: 'all', label: 'Tất cả trạng thái' },
-  { value: 'active', label: 'Đang hoạt động (active)' },
-  { value: 'archived', label: 'Đã lưu trữ (archived)' },
-];
-
-const STATUS_FORM_OPTIONS = [
-  { value: 'active', label: 'Đang hoạt động' },
-  { value: 'archived', label: 'Đã lưu trữ' },
-];
-
-function toKebabCase(str: string): string {
-  return str
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+  buildCreateRoomInput,
+  buildRoomsListParams,
+  buildUpdateRoomInput,
+  createInitialRoomFormValues,
+  roomDeleteBlock,
+  STATUS_FILTER_OPTIONS,
+  toKebabCase,
+  toRoomFormValues,
+  validateRoomName,
+  validateRoomSlug,
+  type RoomFormValues,
+} from './rooms/roomHelpers';
+import { RoomFormDrawer } from './rooms/RoomFormDrawer';
 
 export function RoomsPage() {
   const { hasPermission } = useAuth();
@@ -94,41 +69,19 @@ export function RoomsPage() {
   const canDelete = hasPermission(PERMISSIONS.ROOM_DELETE);
   const canPrintQr = hasPermission(PERMISSIONS.EXHIBIT_READ);
 
-  const queryStatus = statusFilter !== 'all' ? (statusFilter as RoomStatus) : undefined;
+  const listParams = buildRoomsListParams({ page, search, statusFilter, trash });
 
   const roomsQuery = useQuery({
-    queryKey: ['rooms', page, search, queryStatus, trash],
-    queryFn: () =>
-      roomsService.list({
-        page,
-        pageSize: 20,
-        q: search.trim() || undefined,
-        status: queryStatus,
-        deleted: trash || undefined,
-      }),
+    queryKey: ['rooms', page, search, listParams.status, trash],
+    queryFn: () => roomsService.list(listParams),
     placeholderData: keepPreviousData,
   });
 
   const form = useForm<RoomFormValues>({
-    initialValues: {
-      name: '',
-      slug: '',
-      description: '',
-      status: 'active',
-      translations: toRoomTranslationValues(),
-    },
+    initialValues: createInitialRoomFormValues(),
     validate: {
-      name: (v) => (v.trim().length === 0 ? 'Tên phòng không được để trống' : null),
-      slug: (v) => {
-        if (!editing) {
-          if (!v || v.trim().length === 0) return 'Slug không được để trống';
-          if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v.trim())) {
-            return 'Slug phải ở định dạng kebab-case (chỉ gồm chữ thường, số và gạch ngang nối)';
-          }
-          if (v.trim().length > 120) return 'Slug không được vượt quá 120 ký tự';
-        }
-        return null;
-      },
+      name: validateRoomName,
+      slug: (v) => validateRoomSlug(v, Boolean(editing)),
     },
   });
 
@@ -146,8 +99,7 @@ export function RoomsPage() {
   });
   const bulkAction = trash ? restore : bulk;
   /** BR-20: phòng còn hiện vật (đã bỏ qua hiện vật xóa mềm) thì không chọn để xóa được. Thùng rác: chọn được hết. */
-  const deleteBlock = (room: RoomRow) =>
-    !trash && room.exhibitsCount > 0 ? `Phòng chứa ${room.exhibitsCount} hiện vật (BR-20)` : null;
+  const deleteBlock = (room: RoomRow) => roomDeleteBlock(room, trash);
   const toggleSelected = (id: string) => selection.setSelectedIds(
     selection.selectedIds.includes(id)
       ? selection.selectedIds.filter((item) => item !== id)
@@ -155,24 +107,10 @@ export function RoomsPage() {
   );
 
   const saveMutation = useMutation({
-    mutationFn: (values: RoomFormValues) => {
-      if (editing) {
-        const patch: UpdateRoomInput = {
-          name: values.name.trim(),
-          description: values.description.trim(),
-          status: values.status,
-          translations: toRoomTranslationsInput(values.translations),
-        };
-        return roomsService.update(editing.id, patch);
-      }
-      const input: CreateRoomInput = {
-        name: values.name.trim(),
-        slug: values.slug.trim(),
-        description: values.description.trim() || undefined,
-        translations: toRoomTranslationsInput(values.translations),
-      };
-      return roomsService.create(input);
-    },
+    mutationFn: (values: RoomFormValues) =>
+      editing
+        ? roomsService.update(editing.id, buildUpdateRoomInput(values))
+        : roomsService.create(buildCreateRoomInput(values)),
     onSuccess: (saved) => {
       notify.success(
         editing
@@ -216,7 +154,7 @@ export function RoomsPage() {
     setEditing(null);
     setAutoSlug(true);
     form.reset();
-    form.setValues({ name: '', slug: '', description: '', status: 'active', translations: toRoomTranslationValues() });
+    form.setValues(createInitialRoomFormValues());
     drawer.open();
   };
 
@@ -224,13 +162,7 @@ export function RoomsPage() {
     setEditing(room);
     setAutoSlug(false);
     form.clearErrors();
-    form.setValues({
-      name: room.name,
-      slug: room.slug,
-      description: room.description ?? '',
-      status: room.status,
-      translations: toRoomTranslationValues(room.translations),
-    });
+    form.setValues(toRoomFormValues(room));
     drawer.open();
   };
 
@@ -579,92 +511,19 @@ export function RoomsPage() {
         )}
       </Stack>
 
-      <Drawer
+      <RoomFormDrawer
         opened={opened}
         onClose={drawer.close}
-        title={
-          <Text fw={700} size="lg">
-            {editing ? 'Cập nhật phòng trưng bày' : 'Tạo phòng trưng bày mới'}
-          </Text>
-        }
-        position="right"
-        size="md"
-      >
-        <form onSubmit={form.onSubmit((values) => saveMutation.mutate(values))}>
-          <Stack gap="md">
-            <TextInput
-              label="Tên phòng"
-              data-autofocus
-              placeholder="Ví dụ: Phòng Khám Phá Văn Hóa Đông Sơn"
-              required
-              value={form.values.name}
-              onChange={(e) => handleNameChange(e.currentTarget.value)}
-              error={form.errors.name}
-            />
-
-            <TextInput
-              label="Slug (Định danh URL)"
-              placeholder="vi-du: phong-kham-pha"
-              required
-              disabled={Boolean(editing)}
-              value={form.values.slug}
-              onChange={(e) => {
-                setAutoSlug(false);
-                form.setFieldValue('slug', e.currentTarget.value);
-              }}
-              error={form.errors.slug}
-              description={
-                editing
-                  ? 'Slug là định danh cố định (bất biến) của phòng, không thể chỉnh sửa.'
-                  : 'Dùng cho đường dẫn 3D Canvas (/rooms/:slug). Tự động tạo từ tên phòng nếu không can thiệp.'
-              }
-            />
-
-            <Textarea
-              label="Mô tả phòng"
-              placeholder="Nhập nội dung giới thiệu ngắn về chủ đề và không gian trưng bày..."
-              rows={4}
-              value={form.values.description}
-              onChange={(e) => form.setFieldValue('description', e.currentTarget.value)}
-              error={form.errors.description}
-            />
-
-            <RoomTranslationsFields
-              source={{ name: form.values.name, description: form.values.description }}
-              getInputProps={form.getInputProps}
-            />
-
-            {editing && (
-              <Select
-                label="Trạng thái hoạt động"
-                data={STATUS_FORM_OPTIONS}
-                value={form.values.status}
-                onChange={(val) => form.setFieldValue('status', (val as RoomStatus) ?? 'active')}
-                required
-                description="Phòng ở trạng thái lưu trữ sẽ bị ẩn khỏi khách tham quan 3D."
-              />
-            )}
-
-            {editing && editing.exhibitsCount > 0 && (
-              <Group gap="xs" p="xs" bg="blue.0" style={{ borderRadius: 6 }}>
-                <IconAlertCircle size={18} color="var(--mantine-color-blue-6)" />
-                <Text size="xs" c="blue.8">
-                  Phòng này hiện đang chứa <b>{editing.exhibitsCount} hiện vật</b>. Để xóa phòng, trước hết bạn cần gỡ hoặc di chuyển các hiện vật này theo quy tắc BR-20.
-                </Text>
-              </Group>
-            )}
-
-            <Group justify="flex-end" mt="xl">
-              <Button variant="default" onClick={drawer.close}>
-                Hủy
-              </Button>
-              <Button type="submit" loading={saveMutation.isPending}>
-                {editing ? 'Lưu thay đổi' : 'Tạo phòng'}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Drawer>
+        editing={editing}
+        form={form}
+        isSaving={saveMutation.isPending}
+        onNameChange={handleNameChange}
+        onSlugChange={(slug) => {
+          setAutoSlug(false);
+          form.setFieldValue('slug', slug);
+        }}
+        onSubmit={(values) => saveMutation.mutate(values)}
+      />
     </>
   );
 }
