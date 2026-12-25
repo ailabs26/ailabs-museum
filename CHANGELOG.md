@@ -31,7 +31,8 @@ Bản ứng viên để bàn giao, chốt trên nhánh `dev`. Bản `1.0.0` đư
 
 ### Hạn chế đã biết
 
-- AR, trình đọc màn hình và hiệu năng của ứng dụng di động chưa được nghiệm thu trên máy thật (#279, #280, #281, #282, #283, #284). VR chưa thử trên kính thật.
+- AR, trình đọc màn hình và hiệu năng của ứng dụng di động chưa được nghiệm thu trên máy thật (#277, #279, #280, #281, #282, #283, #284). VR chưa thử trên kính thật.
+- Báo lỗi Sentry và analytics của ứng dụng di động chưa kiểm trên môi trường thật: chưa có quyền project Sentry, sự kiện analytics mới giữ trong app, chưa gửi ra dịch vụ ngoài (#278).
 - Ứng dụng di động chưa phát hành trên kho ứng dụng.
 - Gửi bản tin gặp lỗi SMTP giữa chừng thì hiện vật của đợt đó bị coi là đã thông báo và không tự gửi lại.
 
