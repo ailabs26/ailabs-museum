@@ -200,12 +200,11 @@ function GalleryRoomContent({
     if (sceneActive) sharedGlbCache.setMaxBytes(quality.profile.maxCacheBytes);
   }, [sceneActive, quality.profile.maxCacheBytes]);
 
-  const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
   const modelContext = useMemo<RoomModelContext>(
-    () => ({ roomId, displays, managerOptions, maxConcurrent }),
-    [roomId, displays, managerOptions, maxConcurrent],
+    () => ({ roomId, displays, managerOptions }),
+    [roomId, displays, managerOptions],
   );
-  const modelStates = useRoomModels(modelContext);
+  const modelStates = useRoomModels(modelContext, quality.profile.maxConcurrentGlbLoads);
 
   useEffect(() => {
     setSelectedId((current) => {

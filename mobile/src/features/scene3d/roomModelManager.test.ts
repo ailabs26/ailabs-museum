@@ -114,3 +114,65 @@ it('grounds each rotation independently when exhibits share a GLB', async () => 
   expect(asset.normalization.rotation).toBeUndefined();
   manager.dispose();
 });
+
+/** Loader do test điều khiển: mỗi lần gọi chờ tới khi `finish` hoặc `fail` theo chữ đầu của checksum. */
+function manualLoader() {
+  const calls: { key: string; signal?: AbortSignal; finish: () => void; fail: (error: Error) => void }[] = [];
+  const loaderImpl = (options: LoadGlbOptions) =>
+    new Promise<LoadedGlbAsset>((resolve, reject) => {
+      const checksum = options.model.checksumSha256;
+      calls.push({
+        key: checksum[0]!,
+        signal: options.signal,
+        finish: () => resolve(makeFakeAsset(checksum)),
+        fail: reject,
+      });
+    });
+  return { calls, loaderImpl, keys: () => calls.map((call) => call.key) };
+}
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+it('đổi số lượt tải cùng lúc: tăng thì tải thêm ngay, giảm thì chờ bớt, không tải lại', async () => {
+  const { calls, loaderImpl, keys } = manualLoader();
+  const manager = new RoomModelManager({ maxConcurrent: 1, loaderImpl });
+  const done = manager.loadRoomDisplays(['a', 'b', 'c', 'd'].map((key) => createExhibitWithModel(key, key)));
+  expect(keys()).toEqual(['a']);
+
+  manager.setMaxConcurrent(2);
+  expect(keys()).toEqual(['a', 'b']);
+
+  manager.setMaxConcurrent(1);
+  calls[0]!.finish();
+  await flush();
+  expect(keys()).toEqual(['a', 'b']);
+  calls[1]!.finish();
+  await flush();
+  expect(keys()).toEqual(['a', 'b', 'c']);
+  calls[2]!.finish();
+  await flush();
+  calls[3]!.finish();
+  const states = await done;
+  expect([...states.values()].map((state) => state.status)).toEqual(['ready', 'ready', 'ready', 'ready']);
+  expect(calls.some((call) => call.signal?.aborted)).toBe(false);
+  manager.dispose();
+});
+
+it('mô hình của phòng trước về muộn thì bỏ, không lẫn vào phòng mới', async () => {
+  const disposeSpy = jest.spyOn(glbValidation, 'disposeModel');
+  const { calls, loaderImpl, keys } = manualLoader();
+  const manager = new RoomModelManager({ maxConcurrent: 1, loaderImpl });
+  void manager.loadRoomDisplays([createExhibitWithModel('old', 'a')]);
+  const next = manager.loadRoomDisplays([createExhibitWithModel('new', 'b'), createExhibitWithModel('new-2', 'c')]);
+  expect(calls[0]!.signal?.aborted).toBe(true);
+  calls[0]!.finish();
+  await flush();
+  expect(disposeSpy).toHaveBeenCalledTimes(1);
+  expect(keys()).toEqual(['a', 'b']);
+  calls[1]!.finish();
+  await flush();
+  calls[2]!.finish();
+  expect([...(await next).keys()]).toEqual(['new', 'new-2']);
+  manager.dispose();
+  disposeSpy.mockRestore();
+});

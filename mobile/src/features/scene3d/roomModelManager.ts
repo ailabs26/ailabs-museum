@@ -34,6 +34,10 @@ export interface RoomModelManagerOptions {
   loaderImpl?: (options: LoadGlbOptions) => Promise<LoadedGlbAsset>;
 }
 
+function normalizeConcurrency(value = 2): number {
+  return Math.max(1, Math.floor(value));
+}
+
 /**
  * Bộ quản lý tải nhiều hiện vật GLB trong một phòng trưng bày (MOB-E6-04):
  * - Gộp yêu cầu trùng `checksumSha256` để không tải/giải mã 2 lần.
@@ -42,20 +46,30 @@ export interface RoomModelManagerOptions {
  * - Hủy toàn bộ yêu cầu đang chạy và giải phóng GPU `disposeModel` khi rời phòng.
  */
 export class RoomModelManager {
-  private readonly maxConcurrent: number;
+  private maxConcurrent: number;
   private readonly options: RoomModelManagerOptions;
   private readonly assetsByChecksum = new Map<string, LoadedGlbAsset>();
   private readonly statesByExhibit = new Map<string, RoomModelState>();
   private controller: AbortController | null = null;
-  private disposed = false;
+  /** Mỗi phần tử là các hiện vật dùng chung một tệp GLB. */
+  private queue: MuseumDisplay[][] = [];
+  private active = 0;
+  private onUpdate: ((states: ReadonlyMap<string, RoomModelState>) => void) | undefined;
+  private onIdle: (() => void)[] = [];
 
   constructor(options: RoomModelManagerOptions = {}) {
     this.options = options;
-    this.maxConcurrent = Math.max(1, Math.floor(options.maxConcurrent ?? 2));
+    this.maxConcurrent = normalizeConcurrency(options.maxConcurrent);
   }
 
   getStates(): ReadonlyMap<string, RoomModelState> {
     return new Map(this.statesByExhibit);
+  }
+
+  /** Đổi số tệp tải cùng lúc mà không bỏ mô hình đã tải hay đang tải. */
+  setMaxConcurrent(value: number): void {
+    this.maxConcurrent = normalizeConcurrency(value);
+    this.pump();
   }
 
   async loadRoomDisplays(
@@ -63,9 +77,8 @@ export class RoomModelManager {
     onUpdate?: (states: ReadonlyMap<string, RoomModelState>) => void,
   ): Promise<ReadonlyMap<string, RoomModelState>> {
     this.dispose();
-    this.disposed = false;
-    const controller = new AbortController();
-    this.controller = controller;
+    this.controller = new AbortController();
+    this.onUpdate = onUpdate;
 
     // Nhóm các hiện vật dùng chung checksum để chỉ tải 1 lần.
     const groups = new Map<string, MuseumDisplay[]>();
@@ -78,84 +91,104 @@ export class RoomModelManager {
       this.statesByExhibit.set(display.id, { status: 'loading', progress: 0 });
     }
 
-    onUpdate?.(this.getStates());
-    const queue = Array.from(groups.values());
-    if (queue.length === 0) return this.getStates();
+    this.queue = Array.from(groups.values());
+    this.notify();
+    if (this.queue.length === 0) return this.getStates();
+    const idle = new Promise<void>((resolve) => this.onIdle.push(resolve));
+    this.pump();
+    await idle;
+    return this.getStates();
+  }
 
+  private notify(): void {
+    this.onUpdate?.(this.getStates());
+  }
+
+  private pump(): void {
+    const controller = this.controller;
+    if (!controller) return;
+    while (this.active < this.maxConcurrent) {
+      const group = this.queue.shift();
+      if (!group) break;
+      this.active += 1;
+      void this.loadGroup(group, controller).finally(() => {
+        // Lượt tải của phòng trước kết thúc muộn không được tính vào phòng hiện tại.
+        if (this.controller !== controller) return;
+        this.active -= 1;
+        this.pump();
+      });
+    }
+    if (this.active === 0) this.settle();
+  }
+
+  private settle(): void {
+    for (const resolve of this.onIdle.splice(0)) resolve();
+  }
+
+  private async loadGroup(group: MuseumDisplay[], controller: AbortController): Promise<void> {
+    const model = group[0]?.model;
+    if (!model) return;
+    const { signal } = controller;
     const loader = this.options.loaderImpl ?? loadGlbModel;
-    let cursor = 0;
+    try {
+      const asset = await loader({
+        model,
+        apiBaseUrl: this.options.apiBaseUrl,
+        cache: this.options.cache,
+        fetchImpl: this.options.fetchImpl,
+        sha256Impl: this.options.sha256Impl,
+        signal,
+        onProgress: (ratio) => {
+          if (signal.aborted) return;
+          for (const { id } of group) {
+            this.statesByExhibit.set(id, { status: 'loading', progress: ratio });
+          }
+          this.notify();
+        },
+      });
 
-    const worker = async (): Promise<void> => {
-      while (cursor < queue.length && !controller.signal.aborted && !this.disposed) {
-        const item = queue[cursor++];
-        if (!item?.[0]?.model) continue;
-        const model = item[0].model;
+      if (signal.aborted) {
+        disposeModel(asset.scenes);
+        return;
+      }
 
+      this.assetsByChecksum.set(model.checksumSha256, asset);
+      for (const { id, rotation } of group) {
+        if (!rotation?.some(Boolean)) {
+          this.statesByExhibit.set(id, { status: 'ready', asset });
+          continue;
+        }
         try {
-          const asset = await loader({
-            model,
-            apiBaseUrl: this.options.apiBaseUrl,
-            cache: this.options.cache,
-            fetchImpl: this.options.fetchImpl,
-            sha256Impl: this.options.sha256Impl,
-            signal: controller.signal,
-            onProgress: (ratio) => {
-              if (controller.signal.aborted || this.disposed) return;
-              for (const { id } of item) {
-                this.statesByExhibit.set(id, { status: 'loading', progress: ratio });
-              }
-              onUpdate?.(this.getStates());
-            },
-          });
-
-          if (controller.signal.aborted || this.disposed) {
-            disposeModel(asset.scenes);
-            return;
-          }
-
-          this.assetsByChecksum.set(model.checksumSha256, asset);
-          for (const { id, rotation } of item) {
-            if (!rotation?.some(Boolean)) {
-              this.statesByExhibit.set(id, { status: 'ready', asset });
-              continue;
-            }
-            try {
-              const normalization = orientedNormalization(asset.scene, rotation);
-              this.statesByExhibit.set(id, { status: 'ready', asset: { ...asset, normalization } });
-            } catch {
-              this.statesByExhibit.set(id, { status: 'error', category: 'normalize', message: 'Góc đặt mô hình không hợp lệ.' });
-            }
-          }
-          onUpdate?.(this.getStates());
-        } catch (error) {
-          if (controller.signal.aborted || this.disposed) return;
-          const message =
-            error instanceof GlbLoadError
-              ? error.message
-              : 'Không thể tải mô hình 3D của hiện vật.';
-          const category = error instanceof GlbLoadError ? error.category : 'unknown';
-          for (const { id } of item) {
-            this.statesByExhibit.set(id, { status: 'error', message, category });
-          }
-          onUpdate?.(this.getStates());
+          const normalization = orientedNormalization(asset.scene, rotation);
+          this.statesByExhibit.set(id, { status: 'ready', asset: { ...asset, normalization } });
+        } catch {
+          this.statesByExhibit.set(id, { status: 'error', category: 'normalize', message: 'Góc đặt mô hình không hợp lệ.' });
         }
       }
-    };
-
-    const workerCount = Math.min(this.maxConcurrent, queue.length);
-    await Promise.all(Array.from({ length: workerCount }, () => worker()));
-    return this.getStates();
+    } catch (error) {
+      if (signal.aborted) return;
+      const known = error instanceof GlbLoadError;
+      const message = known ? error.message : 'Không thể tải mô hình 3D của hiện vật.';
+      const category = known ? error.category : 'unknown';
+      for (const { id } of group) {
+        this.statesByExhibit.set(id, { status: 'error', message, category });
+      }
+    }
+    this.notify();
   }
 
   /** Hủy mọi tải đang chạy và giải phóng GPU của toàn bộ mô hình đã tải trong phòng. */
   dispose(): void {
-    this.disposed = true;
     this.controller?.abort();
     this.controller = null;
+    this.queue = [];
+    this.active = 0;
+    this.onUpdate = undefined;
     for (const asset of this.assetsByChecksum.values()) {
       disposeModel(asset.scenes);
     }
     this.assetsByChecksum.clear();
     this.statesByExhibit.clear();
+    this.settle();
   }
 }

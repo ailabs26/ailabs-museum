@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   RoomModelManager,
   type RoomModelManagerOptions,
@@ -11,13 +11,20 @@ export interface RoomModelContext {
   roomId?: string;
   displays: readonly MuseumDisplay[];
   managerOptions?: RoomModelManagerOptions;
-  maxConcurrent: number;
 }
 
 const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
 
-/** Tải mô hình của cả phòng và giải phóng khi sang lượt mới hoặc rời phòng. */
-export function useRoomModels(context: RoomModelContext): ReadonlyMap<string, RoomModelState> {
+/**
+ * Tải mô hình của cả phòng và giải phóng khi sang lượt mới hoặc rời phòng.
+ * `maxConcurrent` nằm ngoài `context`: đổi mức chất lượng giữa chừng không được tải lại cả phòng.
+ */
+export function useRoomModels(
+  context: RoomModelContext,
+  maxConcurrent: number,
+): ReadonlyMap<string, RoomModelState> {
+  const managerRef = useRef<RoomModelManager | null>(null);
+  const maxConcurrentRef = useRef(maxConcurrent);
   const [snapshot, setSnapshot] = useState<{
     context: RoomModelContext;
     states: ReadonlyMap<string, RoomModelState>;
@@ -25,12 +32,22 @@ export function useRoomModels(context: RoomModelContext): ReadonlyMap<string, Ro
 
   useEffect(() => {
     const manager = new RoomModelManager({
-      maxConcurrent: context.maxConcurrent,
+      maxConcurrent: maxConcurrentRef.current,
       ...context.managerOptions,
     });
+    managerRef.current = manager;
     void manager.loadRoomDisplays(context.displays, (states) => setSnapshot({ context, states }));
-    return () => manager.dispose();
+    return () => {
+      managerRef.current = null;
+      manager.dispose();
+    };
   }, [context]);
+
+  useEffect(() => {
+    if (maxConcurrentRef.current === maxConcurrent) return;
+    maxConcurrentRef.current = maxConcurrent;
+    managerRef.current?.setMaxConcurrent(maxConcurrent);
+  }, [maxConcurrent]);
 
   // A refetch can render a new revision before its model manager effect starts.
   return snapshot?.context === context ? snapshot.states : EMPTY_MODEL_STATES;
