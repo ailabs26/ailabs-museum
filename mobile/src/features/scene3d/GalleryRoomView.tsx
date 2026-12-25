@@ -43,6 +43,7 @@ import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomNavigatorSheet } from './RoomNavigatorSheet';
+import { GalleryList } from './GalleryList';
 import { GalleryPill } from './GalleryPill';
 import { RoomModelNotice } from './RoomModelNotice';
 import { RoomTopBar } from './RoomTopBar';
@@ -725,66 +726,14 @@ function GalleryRoomContent({
           </Text>
         </View>
       ) : null}
-      <ScrollView
-        testID="gallery-2d-list"
-        style={styles.listScroll}
-        contentContainerStyle={styles.listContent}
-      >
-        {displays.map((item) => {
-          const active = item.id === selectedId;
-          const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
-          return (
-            <View key={item.id} style={styles.listItem}>
-              <Pressable
-                testID={`gallery-exhibit-${item.id}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => handleSelectById(item.id)}
-                style={[
-                  styles.listCard,
-                  {
-                    backgroundColor: catalogue.paper,
-                    borderColor: active ? catalogue.bronze : catalogue.hairline,
-                    borderWidth: active ? 1.5 : 1,
-                  },
-                ]}
-              >
-                <Text style={[catalogue.type.heading, styles.listTitle, { color: catalogue.ink }]}>
-                  {item.title}
-                </Text>
-                <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
-                  {item.description}
-                </Text>
-              </Pressable>
-              {hotspots?.map((hotspot) => {
-                const selected = active && activeHotspotSelection?.hotspotId === hotspot.id;
-                const label = hotspot.label || item.title;
-                return (
-                  <Pressable
-                    key={hotspot.id}
-                    testID={`gallery-hotspot-${hotspot.id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('ui.mobile.room.hotspot-label', 'Điểm tương tác {name}, {label}', { name: item.title, label })}
-                    accessibilityState={{ selected }}
-                    onPress={() => handleSelectHotspot(item.id, hotspot.id)}
-                    style={[
-                      styles.hotspotButton,
-                      {
-                        backgroundColor: selected ? catalogue.action : catalogue.paper,
-                        borderColor: selected ? catalogue.action : catalogue.hairline,
-                      },
-                    ]}
-                  >
-                    <Text style={[catalogue.type.medium, { color: selected ? catalogue.onAction : catalogue.ink }]}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          );
-        })}
-      </ScrollView>
+      <GalleryList
+        displays={displays}
+        roomId={roomId}
+        selectedId={selectedId}
+        activeHotspotId={activeHotspotSelection?.hotspotId}
+        onSelect={handleSelectById}
+        onSelectHotspot={handleSelectHotspot}
+      />
       {selectionPanel}
       {navigator}
     </View>
@@ -821,13 +770,6 @@ const styles = StyleSheet.create({
   },
   dockScroll: { flexGrow: 0 },
   dockContent: { padding: 12, gap: 10 },
-  listScroll: { flex: 1 },
-  listContent: { gap: 12, paddingBottom: 16 },
-  listItem: { gap: 6 },
-  listCard: { borderRadius: 18, padding: 16, gap: 4 },
-  listTitle: { fontSize: 18 },
-  listBody: { fontSize: 14, lineHeight: 20 },
-  hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
   selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
   selectedInDock: { gap: 4 },
   dockToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
