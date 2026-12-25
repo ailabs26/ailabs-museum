@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { LoadGlbOptions, LoadedGlbAsset } from './glbLoader';
 import type { MuseumDisplay } from './museumTypes';
@@ -64,4 +65,19 @@ it('tải hiện vật đang chọn trước, rồi tới hiện vật khách v�
   expect(order).toEqual(['c', 'd']);
   await act(async () => finish[1]!());
   expect(order).toEqual(['c', 'd', 'a']);
+});
+
+it('có mạng trở lại thì tự tải nốt mô hình bị lỗi', async () => {
+  let online = false;
+  const loaderImpl = jest.fn(async ({ model }: LoadGlbOptions) => {
+    if (!online) throw new Error('offline');
+    return asset(model.checksumSha256);
+  });
+  act(() => onlineManager.setOnline(false));
+  const { result } = setup([display('a', 'a')], loaderImpl);
+  await act(async () => {});
+  expect(result.current.states.get('a')?.status).toBe('error');
+  online = true;
+  await act(async () => onlineManager.setOnline(true));
+  expect(result.current.states.get('a')?.status).toBe('ready');
 });

@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RoomModelManager,
@@ -64,6 +65,11 @@ export function useRoomModels(
   }, [selectedId]);
 
   const retryFailed = useCallback((exhibitId?: string) => managerRef.current?.retryFailed(exhibitId), []);
+
+  // Có mạng trở lại thì tải nốt mô hình còn thiếu, khách không phải bấm gì.
+  useEffect(() => onlineManager.subscribe((online) => {
+    if (online) managerRef.current?.retryFailed();
+  }), []);
 
   // A refetch can render a new revision before its model manager effect starts.
   const states = snapshot?.context === context ? snapshot.states : EMPTY_MODEL_STATES;
