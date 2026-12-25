@@ -545,6 +545,7 @@
   "ui.mobile.settings.system": "跟随系统",
   "ui.mobile.settings.unknown": "未知",
   "ui.mobile.settings.version": "版本 {version}",
+  "ui.mobile.story.spoken-progress": "第 {current} 个探索点，共 {total} 个",
   "ui.mobile.subtitles.hide": "收起解说词",
   "ui.mobile.subtitles.show": "显示完整解说词",
   "ui.mobile.tabs.home": "首页",

@@ -545,6 +545,7 @@
   "ui.mobile.settings.system": "Follows system settings",
   "ui.mobile.settings.unknown": "Unknown",
   "ui.mobile.settings.version": "Version {version}",
+  "ui.mobile.story.spoken-progress": "Point of interest {current} of {total}",
   "ui.mobile.subtitles.hide": "Hide full narration",
   "ui.mobile.subtitles.show": "Show full narration",
   "ui.mobile.tabs.home": "Home",

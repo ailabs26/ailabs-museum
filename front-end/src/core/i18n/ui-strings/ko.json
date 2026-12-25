@@ -545,6 +545,7 @@
   "ui.mobile.settings.system": "시스템 설정 따름",
   "ui.mobile.settings.unknown": "알 수 없음",
   "ui.mobile.settings.version": "버전 {version}",
+  "ui.mobile.story.spoken-progress": "탐색 지점 {total}개 중 {current}번째",
   "ui.mobile.subtitles.hide": "해설 접기",
   "ui.mobile.subtitles.show": "전체 해설 보기",
   "ui.mobile.tabs.home": "홈",

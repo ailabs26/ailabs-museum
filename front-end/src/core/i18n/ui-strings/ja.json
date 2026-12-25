@@ -545,6 +545,7 @@
   "ui.mobile.settings.system": "システム設定に従う",
   "ui.mobile.settings.unknown": "不明",
   "ui.mobile.settings.version": "バージョン {version}",
+  "ui.mobile.story.spoken-progress": "見どころ {total}件中{current}件目",
   "ui.mobile.subtitles.hide": "ナレーションを閉じる",
   "ui.mobile.subtitles.show": "ナレーション全文を表示",
   "ui.mobile.tabs.home": "ホーム",

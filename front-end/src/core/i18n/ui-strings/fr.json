@@ -545,6 +545,7 @@
   "ui.mobile.settings.system": "Selon les réglages système",
   "ui.mobile.settings.unknown": "Inconnue",
   "ui.mobile.settings.version": "Version {version}",
+  "ui.mobile.story.spoken-progress": "Point d'intérêt {current} sur {total}",
   "ui.mobile.subtitles.hide": "Réduire la narration",
   "ui.mobile.subtitles.show": "Afficher toute la narration",
   "ui.mobile.tabs.home": "Accueil",

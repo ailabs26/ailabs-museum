@@ -113,4 +113,16 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "2Dで見る",
     },
   },
+  {
+    namespace: "ui.mobile.story.spoken-progress",
+    context: "Tiến độ điểm khám phá, trình đọc màn hình đọc",
+    values: {
+      vi: "{current} trên {total} điểm khám phá",
+      en: "Point of interest {current} of {total}",
+      fr: "Point d'intérêt {current} sur {total}",
+      zh: "第 {current} 个探索点，共 {total} 个",
+      ko: "탐색 지점 {total}개 중 {current}번째",
+      ja: "見どころ {total}件中{current}件目",
+    },
+  },
 ];
