@@ -38,16 +38,24 @@ export function createPersistedStore<T>(key: string, initial: T, sanitize: (valu
 
   function hydrate(): Promise<void> {
     hydration ??= (async () => {
+      let raw: string | null;
+      try {
+        raw = await AsyncStorage.getItem(key);
+      } catch {
+        // Chưa biết trên máy có gì: không ghi để khỏi đè dữ liệu cũ, giữ thay đổi và cho đọc lại.
+        hydration = null;
+        set({ status: 'error' });
+        return;
+      }
       let value = initial;
       try {
-        const raw = await AsyncStorage.getItem(key);
         if (raw) value = sanitize(JSON.parse(raw));
       } catch {
-        // Dữ liệu hỏng hoặc bộ nhớ lỗi: bắt đầu lại từ mặc định.
+        // Dữ liệu hỏng: bắt đầu lại từ mặc định.
       }
       const changes = pending;
       pending = [];
-      set({ value: changes.reduce((current, change) => change(current), value), ready: true });
+      set({ value: changes.reduce((current, change) => change(current), value), status: 'idle', ready: true });
       if (changes.length) await save();
     })();
     return hydration;
@@ -70,8 +78,8 @@ export function createPersistedStore<T>(key: string, initial: T, sanitize: (valu
       set({ value: change(state.value) });
       return save();
     },
-    /** Ghi lại lần nữa sau khi báo lỗi. */
-    retry: save,
+    /** Thử lại sau khi báo lỗi: đọc lại nếu chưa đọc được, ngược lại ghi lại. */
+    retry: (): Promise<void> => (state.ready ? save() : hydrate()),
     /** Đọc kho trong component; tự nạp dữ liệu đã lưu ở lần dùng đầu. */
     useStore() {
       useEffect(() => { void hydrate(); }, []);

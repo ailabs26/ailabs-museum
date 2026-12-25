@@ -36,6 +36,11 @@ const baseExhibit: PublicRoomExhibitPayload = {
 };
 
 describe('ExhibitDetailView', () => {
+  it('chừa chỗ cho bàn phím để ô ghi chú không bị che trên iPhone', () => {
+    render(wrap(<ExhibitDetailView exhibit={baseExhibit} loading={false} />));
+    expect(screen.getByTestId('exhibit-detail-scroll')).toHaveProp('automaticallyAdjustKeyboardInsets', true);
+  });
+
   it('hiển thị tên, mô tả, transcript và ảnh có alt text', () => {
     render(wrap(<ExhibitDetailView exhibit={baseExhibit} loading={false} />));
     expect(screen.getByRole('header', { name: 'Trống đồng' })).toBeOnTheScreen();
