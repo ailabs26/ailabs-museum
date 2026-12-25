@@ -293,13 +293,13 @@ describe('planHotspotFocusRoute', () => {
   });
 
   it('keeps a safe camera in place for unsafe or unreachable destinations', () => {
-    const obstacle = { minX: -1, maxX: 1, minZ: -8, maxZ: 8 };
+    const obstacle = { minX: -1, maxX: 1, minZ: -18, maxZ: 18 };
     expect(planHotspotFocusRoute(start, view, [obstacle])).toBeNull();
     expect(
       planHotspotFocusRoute(start, { ...view, position: [0, 2.25, 0] }, [obstacle]),
     ).toBeNull();
-    expect(planHotspotFocusRoute(start, { ...view, position: [7, 2.25, 0] }, [])).toBeNull();
-    expect(planHotspotFocusRoute(start, { ...view, position: [4, 4.8, 0] }, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, position: [17.5, 2.25, 0] }, [])).toBeNull();
+    expect(planHotspotFocusRoute(start, { ...view, position: [4, 11.8, 0] }, [])).toBeNull();
   });
 
   it('rejects malformed start, target, room and collider geometry', () => {

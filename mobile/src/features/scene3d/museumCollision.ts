@@ -94,8 +94,8 @@ export function isNavigationPositionSafe(
 ): boolean {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   return (
-    Math.abs(x) <= room.width / 2 - NAVIGATION.wallMargin &&
-    Math.abs(z) <= room.depth / 2 - NAVIGATION.wallMargin &&
+    Math.abs(x) <= room.width / 2 - NAVIGATION.wallClearance &&
+    Math.abs(z) <= room.depth / 2 - NAVIGATION.wallClearance &&
     !colliders.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ
       && (height === undefined || height < (box.maxY ?? Infinity)))
   );
@@ -127,12 +127,12 @@ export function findSafeNavigationPoint(
   colliders: readonly NavigationCollider[],
 ): NavigationVector | null {
   const x = Math.max(
-    -room.width / 2 + NAVIGATION.wallMargin,
-    Math.min(room.width / 2 - NAVIGATION.wallMargin, point.x),
+    -room.width / 2 + NAVIGATION.wallClearance,
+    Math.min(room.width / 2 - NAVIGATION.wallClearance, point.x),
   );
   const y = Math.max(
-    -room.depth / 2 + NAVIGATION.wallMargin,
-    Math.min(room.depth / 2 - NAVIGATION.wallMargin, point.y),
+    -room.depth / 2 + NAVIGATION.wallClearance,
+    Math.min(room.depth / 2 - NAVIGATION.wallClearance, point.y),
   );
   if (isNavigationPositionSafe(x, y, room, colliders)) return { x, y };
 

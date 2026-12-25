@@ -3,7 +3,7 @@ import type { MediaRights, PublicModel } from './glbSchema';
 
 /** Persisted placement contract. Never infer publication bounds from the rendered shell. */
 export const PLACEMENT_SIZE = { width: 14, depth: 16, height: 5 } as const;
-export const MUSEUM_ROOM_SIZE = PLACEMENT_SIZE;
+export const MUSEUM_ROOM_SIZE = { width: 35, depth: 36, height: 12 } as const;
 
 /** Kích thước chân bục vật lý dùng chung cho render 3D và bộ va chạm điều hướng. */
 export const EXHIBIT_PLINTH_SIZE = {

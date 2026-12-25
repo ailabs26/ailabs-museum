@@ -118,7 +118,7 @@ it('uses the rendered gallery placement and normalization for a story world targ
 it('rejects synthetic, missing-model and invalid authored targets without hiding their markers', () => {
   const item: MuseumDisplay = {
     ...display,
-    hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [12, 2, 0] }],
+    hotspots: [{ id: 'detail', label: 'Hoa văn', body: '', position: [24, 2, 0] }],
   };
   expect(getHotspotWorldTarget(display, 'artifact-a:default')).toBeNull();
   expect(getHotspotWorldTarget(item, 'detail')).toBeNull();

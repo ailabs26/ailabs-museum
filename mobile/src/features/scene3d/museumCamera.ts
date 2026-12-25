@@ -1,5 +1,5 @@
 import { isDisplayOutsideRoom } from './gallerySlots';
-import type { Vec3Tuple } from './museumNavigation';
+import { NAVIGATION, type Vec3Tuple } from './museumNavigation';
 import { MUSEUM_ROOM_SIZE, type MuseumDisplay } from './museumTypes';
 
 /**
@@ -16,8 +16,8 @@ export interface ModelFocusBounds {
   radius: number;
 }
 
-export const CAMERA_ORBIT_MARGIN = 0.41;
-const WALL_FOCUS_MARGIN = 0.4;
+export const CAMERA_ORBIT_MARGIN = NAVIGATION.wallMargin;
+const WALL_FOCUS_MARGIN = NAVIGATION.wallClearance;
 export const CAMERA_MIN_POLAR = 1.25;
 export const CAMERA_MAX_POLAR = 1.55;
 
@@ -50,7 +50,7 @@ export function getOrbitLimit(target: Vec3Tuple): number {
       6,
       MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN - Math.abs(target[0]),
       MUSEUM_ROOM_SIZE.depth / 2 - WALL_FOCUS_MARGIN - Math.abs(target[2]),
-      (MUSEUM_ROOM_SIZE.height - WALL_FOCUS_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR),
+      (MUSEUM_ROOM_SIZE.height - CAMERA_ORBIT_MARGIN - target[1]) / Math.cos(CAMERA_MIN_POLAR),
     ),
   );
 }
@@ -68,7 +68,7 @@ export function getExhibitView(
   if (
     !display.position.every(Number.isFinite) ||
     display.isOutsideRoom ||
-    isDisplayOutsideRoom(display) ||
+    (!display.presentation && isDisplayOutsideRoom(display)) ||
     !Number.isFinite(aspect) ||
     aspect <= 0 ||
     !Number.isFinite(fov) ||
@@ -89,8 +89,8 @@ export function getExhibitView(
     const dx = length ? -target[0] / length : 0;
     const dz = length ? -target[2] / length : 1;
     const offset = distance / Math.hypot(dx, 0.18, dz);
-    const limitX = MUSEUM_ROOM_SIZE.width / 2 - CAMERA_ORBIT_MARGIN;
-    const limitZ = MUSEUM_ROOM_SIZE.depth / 2 - CAMERA_ORBIT_MARGIN;
+    const limitX = MUSEUM_ROOM_SIZE.width / 2 - WALL_FOCUS_MARGIN;
+    const limitZ = MUSEUM_ROOM_SIZE.depth / 2 - WALL_FOCUS_MARGIN;
     return {
       target,
       position: [
@@ -110,11 +110,7 @@ export function getExhibitView(
 /** Hình học quỹ đạo khi chưa có model bounds xác thực. */
 export function getPrimitiveExhibitView(display: MuseumDisplay): MuseumCameraView {
   const [x, y, z] = display.position;
-  const target: Vec3Tuple = [
-    Math.max(-4.1, Math.min(4.1, x)),
-    Math.min(3.2, y + (display.shape === 'torus' ? 2.16 : 1.73)),
-    Math.max(-5.1, Math.min(5.1, z)),
-  ];
+  const target: Vec3Tuple = [x, y + (display.shape === 'torus' ? 2.16 : 1.73), z];
   const radius = Math.min(3.4, getOrbitLimit(target));
   const length = Math.hypot(target[0], target[2]);
   const horizontal = radius * Math.sin(1.35);

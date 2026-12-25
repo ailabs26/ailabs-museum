@@ -169,7 +169,7 @@ describe('native getGuidedView', () => {
     expect(wallView.position[0]).toBeGreaterThan(wallTarget[0] + 0.1);
     expect(wallView.position[0]).toBeLessThanOrEqual(ROOM.width / 2 - NAVIGATION.wallMargin);
 
-    const nearCeiling: ModelFocusBounds = { center: [0, 4.51, 0], radius: 0.5 };
+    const nearCeiling: ModelFocusBounds = { center: [0, 11.51, 0], radius: 0.5 };
     const highView = getGuidedView(display, [display], nearCeiling, 1.7, 60)!;
     expect(highView.position[1]).toBe(ROOM.height - NAVIGATION.wallMargin);
   });
@@ -201,9 +201,9 @@ describe('native getGuidedView', () => {
     const badCenter: ModelFocusBounds = { ...bounds, center: [0, NaN, 0] };
     expect(getGuidedView(display, [display], badCenter, 1.7, 60)).toBeNull();
     for (const target of [
-      [9, 1.8, 0],
+      [19, 1.8, 0],
       [0, 0.1, 0],
-      [0, 4.9, 0],
+      [0, 11.9, 0],
       [0, Infinity, 0],
     ] as Vec3Tuple[]) {
       expect(getGuidedView(display, [display], bounds, 1.7, 60, target)).toBeNull();

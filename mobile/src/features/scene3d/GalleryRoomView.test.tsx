@@ -838,7 +838,7 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
   it.each<{ label: string; position?: MuseumDisplay['position'] }>([
     { label: 'thiếu' },
     { label: 'không hữu hạn', position: [NaN, 2.2, 0] },
-    { label: 'nằm ngoài phòng', position: [20, 2.2, 0] },
+    { label: 'nằm ngoài phòng', position: [30, 2.2, 0] },
   ])('mở story từ marker dự phòng khi tọa độ $label', async ({ position }) => {
     const mapped = mapRoomDisplays(room);
     const pottery = mapped.find((display) => display.id === 'pottery')!;

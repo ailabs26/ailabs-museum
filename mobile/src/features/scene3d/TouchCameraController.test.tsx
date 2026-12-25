@@ -79,18 +79,18 @@ describe('TouchCameraController & TouchNavigationHud (MOB-E6-05)', () => {
       for (let i = 0; i < count; i++) mockFrameCb?.({}, 1 / 60);
     };
     input.lift = 1;
-    frames(60);
+    frames(160);
     const ceiling = MUSEUM_ROOM_SIZE.height - NAVIGATION.wallMargin;
     expect(mockCamera.position.y).toBe(ceiling);
     input.lift = 0;
     input.joystick.y = 1;
-    frames(104);
+    frames(219);
     input.joystick.y = 0;
     frames(40);
     expect(mockCamera.position.y).toBe(ceiling);
-    expect(mockCamera.position.z).toBeCloseTo(-2, 2);
+    expect(mockCamera.position.z).toBeCloseTo(-2.025, 2);
     input.lift = -1;
-    frames(60);
+    frames(160);
     expect(mockCamera.position.y).toBeGreaterThanOrEqual(colliders[0]!.maxY!);
     expect(mockCamera.position.y).toBeLessThan(ceiling);
     commandHandler.current?.('reset');
@@ -356,7 +356,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
   });
 
   it('rechecks a reduced-motion view that could not fit before the viewport resized', () => {
-    mockSize = { width: 60, height: 900 };
+    mockSize = { width: 24, height: 900 };
     const focus = request('front', frontGeometry);
     const { update } = mount(focus, { reducedMotion: true });
     advanceFrames(1);
@@ -505,7 +505,7 @@ describe('Authored hotspot camera focus (MOB-E7-04)', () => {
   });
 
   it('holds the pose when no safe route exists and clears bindings on unmount', () => {
-    const blocker = { minX: -7, maxX: 7, minZ: 1, maxZ: 2 };
+    const blocker = { minX: -17.5, maxX: 17.5, minZ: 1, maxZ: 2 };
     const { unmount, commandHandler, input } = mount(request(), { colliders: [...colliders, blocker] });
     advanceFrames(180);
     expect(mockCamera.position.toArray()).toEqual(INITIAL_CAMERA_POSITION);

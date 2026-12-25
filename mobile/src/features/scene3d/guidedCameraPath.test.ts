@@ -102,8 +102,8 @@ describe('guided collision-safe arc-length motion', () => {
 
   it('shrinks rounding in a narrow passage and falls back safely', () => {
     const colliders = [
-      { ...obstacle, maxZ: 7.55 },
-      { minX: -6.55, maxX: 6.55, minZ: -7.55, maxZ: -1.54 },
+      { ...obstacle, maxZ: 17.35 },
+      { minX: -16.85, maxX: 16.85, minZ: -17.35, maxZ: -1.54 },
     ];
     const path = buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, colliders)!;
     assertSafe(path, colliders);
@@ -125,7 +125,7 @@ describe('guided collision-safe arc-length motion', () => {
   });
 
   it('handles walls, coincident endpoints and rejects invalid, unsafe coincident, or unreachable endpoints', () => {
-    expect(buildGuidedPath({ x: -6.55, y: 7.55 }, { x: 6.55, y: -7.55 }, room, [])).not.toBeNull();
+    expect(buildGuidedPath({ x: -16.85, y: 17.35 }, { x: 16.85, y: -17.35 }, room, [])).not.toBeNull();
     const still = buildGuidedPath({ x: 4, y: 0 }, { x: 4, y: 0 }, room, [])!;
     expect(still.length).toBe(0);
     expect(still.duration).toBe(0);
@@ -142,14 +142,14 @@ describe('guided collision-safe arc-length motion', () => {
     expect(
       buildGuidedPath({ x: 0, y: -2 }, { x: 0, y: -2 }, room, emptySlotColliders),
     ).toBeNull();
-    expect(buildGuidedPath({ x: 6.8, y: 0 }, { x: 6.8, y: 0 }, room, [])).toBeNull();
-    expect(buildGuidedPath({ x: 0, y: -7.8 }, { x: 0, y: -7.8 }, room, [])).toBeNull();
+    expect(buildGuidedPath({ x: 17.3, y: 0 }, { x: 17.3, y: 0 }, room, [])).toBeNull();
+    expect(buildGuidedPath({ x: 0, y: -17.8 }, { x: 0, y: -17.8 }, room, [])).toBeNull();
 
     expect(buildGuidedPath({ x: NaN, y: 0 }, { x: 4, y: 0 }, room, [])).toBeNull();
     expect(buildGuidedPath({ x: -4, y: 0 }, { x: 0, y: 0 }, room, [obstacle])).toBeNull();
     expect(
       buildGuidedPath({ x: -4, y: 0 }, { x: 4, y: 0 }, room, [
-        { minX: -1, maxX: 1, minZ: -8, maxZ: 8 },
+        { minX: -1, maxX: 1, minZ: -18, maxZ: 18 },
       ]),
     ).toBeNull();
     expect(
@@ -286,7 +286,7 @@ describe('guided exhibit framing', () => {
         (point, i, points) => !i || isNavigationSegmentSafe(points[i - 1]!, point, room, colliders),
       ),
     ).toBe(true);
-    expect(getGuidedView(display, [display], undefined, 1.7, 60, [9, 1, 0])).toBeNull();
+    expect(getGuidedView(display, [display], undefined, 1.7, 60, [19, 1, 0])).toBeNull();
     expect(getGuidedView(display, [display], undefined, 1.7, 60, [0, Infinity, 0])).toBeNull();
   });
 
@@ -322,8 +322,8 @@ describe('sharp U-turn / Z-corridor kinematics, sampling boundaries, and immutab
     const tightColliders: NavigationCollider[] = [
       { minX: -1, maxX: 1, minZ: -1, maxZ: 1 },
       { minX: 0.5, maxX: 0.99, minZ: -0.99, maxZ: -0.5 },
-      { minX: -6.55, maxX: -0.5, minZ: -0.5, maxZ: 7.55 },
-      { minX: 1.005, maxX: 6.55, minZ: -7.55, maxZ: -1.005 },
+      { minX: -16.85, maxX: -0.5, minZ: -0.5, maxZ: 17.35 },
+      { minX: 1.005, maxX: 16.85, minZ: -17.35, maxZ: -1.005 },
     ];
     const start = { x: -3, y: -1 };
     const end = { x: 1, y: 3 };
@@ -368,8 +368,8 @@ describe('sharp U-turn / Z-corridor kinematics, sampling boundaries, and immutab
 
   it('navigates a multi-corner Z/U-shaped baffle maze safely without cutting corners', () => {
     const baffles: NavigationCollider[] = [
-      { minX: -2.2, maxX: -1.2, minZ: -7.55, maxZ: 2.5 },
-      { minX: 1.2, maxX: 2.2, minZ: -2.5, maxZ: 7.55 },
+      { minX: -2.2, maxX: -1.2, minZ: -17.35, maxZ: 2.5 },
+      { minX: 1.2, maxX: 2.2, minZ: -2.5, maxZ: 17.35 },
     ];
     const start = { x: -4.5, y: -4 };
     const end = { x: 4.5, y: 4 };
