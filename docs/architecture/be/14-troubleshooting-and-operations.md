@@ -75,6 +75,7 @@ Kiểm tra mảng `errors[].code` trong phản hồi `ApiResponse`:
 | 03:00 | Dọn `refresh_sessions` hết hạn |
 | 03:15 | Xóa đăng ký bản tin chưa xác nhận quá 7 ngày |
 | 03:30 | Dọn media mồ côi (mặc định `dry-run`) |
+| 03:45 giờ Việt Nam | Xóa câu hỏi trợ lý AI quá `AI_QUESTION_RETENTION_DAYS` ngày |
 | 04:00 giờ Việt Nam | Lập lại chỉ mục trợ lý AI |
 | 08:00 giờ Việt Nam | Gửi bản tin hiện vật mới |
 

@@ -213,6 +213,17 @@ describe('Trợ lý AI (PostgreSQL)', { skip }, () => {
     assert.equal(pending[0].n, 0, 'dòng giữ chỗ đã được cập nhật kết quả');
   });
 
+  it('dọn lịch sử: chỉ xóa câu hỏi cũ hơn mốc', async () => {
+    const cutoff = new Date('2020-01-02T00:00:00Z');
+    const before = (await db.query(`SELECT count(*)::int AS n FROM ai_questions`))[0].n;
+    for (const createdAt of ['2020-01-01T23:59:59Z', '2020-01-02T00:00:00Z']) {
+      await db.query(`INSERT INTO ai_questions (question, status, locale, created_at) VALUES ('Cũ', 'answered', 'vi', $1)`, [createdAt]);
+    }
+    assert.equal(await repo.deleteQuestionsBefore(cutoff), 1);
+    assert.equal(await repo.deleteQuestionsBefore(cutoff), 0);
+    assert.equal((await db.query(`SELECT count(*)::int AS n FROM ai_questions`))[0].n, before + 1);
+  });
+
   it('hiện vật vừa bị ẩn nhưng chưa lập chỉ mục lại → không gửi cho LLM, trả no_context', async () => {
     await admin.updateSettings({ dailyLimit: 0 });
     await index.chunks(); // chỉ mục trong RAM vẫn có đoạn của trống đồng

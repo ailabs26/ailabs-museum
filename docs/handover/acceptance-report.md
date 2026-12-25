@@ -138,7 +138,7 @@ Danh sách này để tham khảo. Các mục chưa được nghiệm thu; cột
 | Trợ lý AI trả lời theo nội dung bảo tàng | [be/17](../architecture/be/17-ai-assistant.md) | `modules/ai-assistant/tests/` |
 | Ứng dụng mobile cho khách | [`mobile/README.md`](../../mobile/README.md) | Jest và luồng Maestro trong `mobile/` |
 
-Số liệu tại 2026-12-24: 17 module back-end, 28 entity, 22 migration, 39 quyền, 120 file spec trong
+Số liệu tại 2026-12-24: 17 module back-end, 28 entity, 22 migration, 39 quyền, 121 file spec trong
 `back-end/src`, OpenAPI 132 path. Muốn nghiệm thu các mục này cần chạy lại cổng ở §4 và bộ
 [test chéo](../tasks/cross-test/README.md).
 

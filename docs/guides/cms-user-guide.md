@@ -180,6 +180,7 @@ nhận và số hiện vật mới chờ gửi.
 
 ### 4.12. Audit — Nhật ký hệ thống (`/admin/audit`) · cần `audit:read`
 - Nhật ký bất biến mọi hành động nhạy cảm: ai, làm gì, trên đối tượng nào, khi nào.
+- Mỗi lần gửi bản tin bằng tay cũng được ghi lại, kèm số hiện vật và số người nhận (đối tượng **Bản tin email**).
 - Lọc theo người dùng/hành động/thời gian; **xuất** phục vụ đối soát và nghiệm thu.
 
 ### 4.13. Bài viết (`/admin/posts`) · cần `post:read`
@@ -239,7 +240,8 @@ Trợ lý trả lời câu hỏi của khách dựa trên hiện vật và bài 
 - Trả lời lan man, lạc đề: tăng **Ngưỡng liên quan** hoặc viết rõ hơn ở **Lời dặn thêm cho trợ lý**.
 
 Hiện vật hoặc bài viết bị ẩn sẽ không còn được dùng để trả lời ngay lập tức, không cần lập lại chỉ mục.
-Trợ lý vẫn có thể sai, nên xem **Lịch sử câu hỏi** định kỳ. Câu hỏi của khách được gửi tới dịch vụ AI
+Trợ lý vẫn có thể sai, nên xem **Lịch sử câu hỏi** định kỳ. Câu hỏi cũ hơn 365 ngày tự bị xóa (đội kỹ thuật
+đổi được số ngày); cần giữ lâu hơn thì xuất CSV trước. Câu hỏi của khách được gửi tới dịch vụ AI
 bên ngoài; không đưa thông tin nội bộ vào lời dặn.
 
 ---

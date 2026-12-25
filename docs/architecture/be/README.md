@@ -68,7 +68,7 @@ AppModule
 | 10 | [10-audit-and-notifications.md](10-audit-and-notifications.md) | Nhật ký `@Audit`/`PermissionDeniedFilter`, xuất CSV và hệ thống thông báo chuông CMS |
 | 11 | [11-translations-and-partner-api.md](11-translations-and-partner-api.md) | Hệ thống bản dịch 6 ngôn ngữ và cổng đối tác `/api/partner/v1/*` (SHA-256 key, scope, rate limit) |
 | 12 | [12-stats-and-health.md](12-stats-and-health.md) | Thống kê Dashboard admin (`overview`, `charts`, `storage`) và probe liveness/readiness |
-| 13 | [13-testing-and-verification.md](13-testing-and-verification.md) | Danh mục 120 file `*.spec.ts`, cổng coverage 80%, fuzzing, k6/upload-jobs load test và diễn tập DB |
+| 13 | [13-testing-and-verification.md](13-testing-and-verification.md) | Danh mục 121 file `*.spec.ts`, cổng coverage 80%, fuzzing, k6/upload-jobs load test và diễn tập DB |
 | 14 | [14-troubleshooting-and-operations.md](14-troubleshooting-and-operations.md) | Sổ tay xử lý sự cố env/CORS/refresh/rate-limit/publish-gate/media/readiness/email/AI |
 | 15 | [15-posts-and-comments.md](15-posts-and-comments.md) | Bài viết, vòng đời duyệt, làm sạch nội dung TipTap, lượt xem/thích và bình luận |
 | 16 | [16-newsletter.md](16-newsletter.md) | Bản tin email: xác nhận hai bước, gửi hằng ngày, SMTP |
@@ -91,5 +91,3 @@ AppModule
 | 4 | Integration test cần DB cục bộ riêng | Các file `*.integration.spec.ts` chỉ chạy khi đặt biến `*_TEST_DATABASE_URL` tương ứng trỏ tới PostgreSQL local | [13](13-testing-and-verification.md) |
 | 5 | Chỉ mục AI và bộ hẹn lập lại nằm trong tiến trình | Vector nạp vào RAM, hẹn 60 giây bằng timer; nhiều instance sẽ lập chỉ mục trùng nhau và tốn lượt embedding | [17](17-ai-assistant.md) |
 | 6 | Cron chạy ở mọi instance | Bản tin chống gửi trùng nhờ bước giành hiện vật trong DB; chỉ mục AI thì chưa có khóa chung | [16](16-newsletter.md), [17](17-ai-assistant.md) |
-| 7 | API đọc bài viết chưa giới hạn tần suất | Các `GET /api/public/posts*` không gắn `PublicRateLimitGuard`; thích, xem và bình luận thì có throttle | [15](15-posts-and-comments.md) |
-| 8 | Gửi bản tin chưa ghi audit | `POST /api/newsletter/digest/send` không có `@Audit` | [16](16-newsletter.md) |

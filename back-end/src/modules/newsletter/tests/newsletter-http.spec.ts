@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { CanActivate, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import { CanActivate, ConflictException, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -10,6 +10,7 @@ import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filt
 import { PermissionsGuard } from '../../../common/guards/permissions.guard';
 import { ResponseInterceptor } from '../../../common/interceptors/response.interceptor';
 import { PublicRateLimiter } from '../../../common/rate-limit/public-rate-limiter';
+import { AuditService, RecordAuditInput } from '../../audit/services/audit.service';
 import { NewsletterController } from '../controllers/newsletter.controller';
 import { PublicNewsletterController } from '../controllers/public-newsletter.controller';
 import { SubscribeNewsletterDto } from '../dto/newsletter.dto';
@@ -28,6 +29,8 @@ class TestAuthGuard implements CanActivate {
 
 describe('Newsletter HTTP', () => {
   let app: INestApplication;
+  let digestBusy = false;
+  const audited: RecordAuditInput[] = [];
   const calls: { subscribe: SubscribeNewsletterDto[]; confirm: string[]; digest: number } = { subscribe: [], confirm: [], digest: 0 };
 
   before(async () => {
@@ -37,6 +40,7 @@ describe('Newsletter HTTP', () => {
       controllers: [PublicNewsletterController, NewsletterController],
       providers: [
         { provide: PublicRateLimiter, useValue: limiter },
+        { provide: AuditService, useValue: { recordSafely: async (input: RecordAuditInput) => void audited.push(input) } },
         {
           provide: NewsletterService,
           useValue: {
@@ -44,7 +48,10 @@ describe('Newsletter HTTP', () => {
             confirm: (token: string) => { calls.confirm.push(token); return Promise.resolve({ status: 'confirmed' }); },
             unsubscribe: () => Promise.resolve({ status: 'unsubscribed' }),
             stats: () => Promise.resolve({ activeSubscribers: 1, pendingSubscribers: 0, newExhibits: 2, mailLive: false }),
-            sendDigest: () => { calls.digest += 1; return Promise.resolve({ exhibits: 2, recipients: 1, failed: 0 }); },
+            sendDigest: () => {
+              if (digestBusy) return Promise.reject(new ConflictException('Bản tin đang được gửi, vui lòng đợi'));
+              calls.digest += 1; return Promise.resolve({ exhibits: 2, recipients: 1, failed: 0 });
+            },
           },
         },
         { provide: APP_GUARD, useClass: TestAuthGuard },
@@ -111,6 +118,7 @@ describe('Newsletter HTTP', () => {
     const forbidden = await request(app.getHttpServer()).post('/newsletter/digest/send').set('x-test-user', 'editor');
     assert.equal(forbidden.status, 403);
     assert.equal(calls.digest, 0);
+    assert.equal(audited.length, 0);
 
     const stats = await request(app.getHttpServer()).get('/newsletter/stats').set('x-test-user', 'publisher');
     assert.equal(stats.status, 200);
@@ -118,5 +126,25 @@ describe('Newsletter HTTP', () => {
     const sent = await request(app.getHttpServer()).post('/newsletter/digest/send').set('x-test-user', 'publisher');
     assert.equal(sent.status, 200);
     assert.deepEqual(sent.body.data, { exhibits: 2, recipients: 1, failed: 0 });
+  });
+
+  it('gửi tay thành công → một dòng nhật ký có người gửi và kết quả; đang gửi dở (409) → không ghi', async () => {
+    audited.length = 0;
+    const send = () => request(app.getHttpServer()).post('/newsletter/digest/send').set('x-test-user', 'publisher').set('X-Request-Id', 'req-digest');
+    assert.equal((await send()).status, 200);
+    assert.equal(audited.length, 1);
+    const { actorId, action, resourceType, resourceId, reason, requestId } = audited[0];
+    assert.deepEqual({ actorId, action, resourceType, resourceId, requestId }, {
+      actorId: 'u1', action: 'newsletter.digest_send', resourceType: 'newsletter', resourceId: null, requestId: 'req-digest',
+    });
+    assert.deepEqual(JSON.parse(reason!), { exhibits: 2, recipients: 1, failed: 0 });
+
+    digestBusy = true;
+    try {
+      assert.equal((await send()).status, 409);
+      assert.equal(audited.length, 1);
+    } finally {
+      digestBusy = false;
+    }
   });
 });

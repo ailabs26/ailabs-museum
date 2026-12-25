@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, In, LessThan, Repository } from 'typeorm';
 import type { Paginated } from '../../../common/types/paginated.type';
 import { ExhibitsRepository } from '../../exhibits/repositories/exhibits.repository';
 import { Post } from '../../posts/entities/post.entity';
@@ -252,6 +252,12 @@ export class AiRepository {
   /** Ghi kết quả cuối vào dòng nhật ký đã giữ chỗ. */
   finishQuestion(row: AiQuestion, data: Partial<AiQuestion>): Promise<AiQuestion> {
     return this.questions.save(Object.assign(row, data));
+  }
+
+  /** Xóa câu hỏi cũ hơn `cutoff`; trả về số dòng đã xóa. */
+  async deleteQuestionsBefore(cutoff: Date): Promise<number> {
+    const result = await this.questions.delete({ createdAt: LessThan(cutoff) });
+    return result.affected ?? 0;
   }
 
   private filteredQuestions(filter: QuestionFilter) {

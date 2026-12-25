@@ -32,8 +32,9 @@
 | Bình luận | `comment.approve`, `comment.reject`, `comment.delete` | `post_comment` |
 | Trợ lý AI | `ai_provider.create`, `ai_provider.update`, `ai_provider.delete`, `ai_provider.activate` | `ai_provider` |
 | Trợ lý AI | `ai_settings.update` | `ai_settings` |
+| Bản tin email | `newsletter.digest_send` (chỉ khi gửi tay) | `newsletter` |
 
-Gửi bản tin, lập chỉ mục AI và thử khóa nhà cung cấp **chưa** ghi audit.
+Lập chỉ mục AI và thử khóa nhà cung cấp **chưa** ghi audit.
 
 ## 2. Module Thông báo trong CMS (`NotificationsModule`)
 

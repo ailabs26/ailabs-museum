@@ -17,7 +17,7 @@
 
 ## Email và trợ lý AI (tùy chọn)
 
-File mẫu `.env.example` ở gốc chưa có các khóa này. Cần tính năng nào thì **thêm dòng của tính năng đó** vào `.env.docker`; không dùng thì đừng thêm.
+File mẫu `.env.example` ở gốc có sẵn các khóa này dưới dạng ghi chú. Cần tính năng nào thì **bỏ dấu `#`** ở dòng của tính năng đó trong `.env.docker` rồi điền giá trị; không dùng thì để nguyên. File `.env.docker` tạo từ trước chưa có các dòng này, hãy chép thêm từ file mẫu.
 
 | Khóa | Cách thiết lập |
 |---|---|
@@ -29,6 +29,7 @@ File mẫu `.env.example` ở gốc chưa có các khóa này. Cần tính năng
 | AI_EMBEDDING_API_KEY | Khóa Google AI Studio. Thiếu thì trợ lý AI tắt. |
 | AI_EMBEDDING_MODEL | Mặc định `gemini-embedding-001`. Đổi model thì phải lập lại chỉ mục. |
 | AI_SECRET_KEY | Khóa mã hóa API key của nhà cung cấp LLM, từ 32 ký tự. Nên đặt riêng: bỏ trống thì hệ thống dùng TOTP_ENCRYPTION_KEY, và đổi khóa đó sẽ mất luôn các API key đã lưu. |
+| AI_QUESTION_RETENTION_DAYS | Số ngày giữ lịch sử câu hỏi của khách, 1–3650, mặc định 365. Quá hạn bị xóa vĩnh viễn lúc 03:45 hằng đêm. |
 | PUBLIC_API_RATE_LIMIT, PUBLIC_MEDIA_RATE_LIMIT | Mặc định 600 và 3000 request/phút/IP. |
 | PUBLIC_NEWSLETTER_RATE_LIMIT, PUBLIC_AI_RATE_LIMIT | Mặc định 5 và 10 lần/phút/IP. |
 

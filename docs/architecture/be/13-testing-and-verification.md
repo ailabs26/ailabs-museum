@@ -1,8 +1,8 @@
 # 13 — Danh mục Kiểm thử và Xác minh Backend
 
-> Mã nguồn kiểm thử: **120 file `*.spec.ts`** trong `back-end/src/` (thêm 1 file trong `back-end/scripts/`) chạy bằng Node built-in test runner (`node -r reflect-metadata -r ts-node/register --test`).
+> Mã nguồn kiểm thử: **121 file `*.spec.ts`** trong `back-end/src/` (thêm 1 file trong `back-end/scripts/`) chạy bằng Node built-in test runner (`node -r reflect-metadata -r ts-node/register --test`).
 
-## 1. Phân bổ 120 file kiểm thử theo tầng và module
+## 1. Phân bổ 121 file kiểm thử theo tầng và module
 
 | Phạm vi (`back-end/src/...`) | Số file `*.spec.ts` | Lệnh npm chạy riêng | Trọng tâm kiểm thử |
 |---|---:|---|---|
@@ -20,7 +20,7 @@
 | `modules/content-reports/tests/` | 6 | `npm run test:reports` | Public intake, throttle rate limit, authorization HTTP, triage service/repo |
 | `modules/posts/tests/` | 3 | `npm run test:reports` *(chạy chung với báo cáo)* | Làm sạch nội dung TipTap, vòng đời bài viết, HTTP công khai và quản trị |
 | `modules/newsletter/tests/` | 5 | `npm run test:newsletter` | Mẫu email, `MailService`, đăng ký/xác nhận/hủy, chống gửi trùng, integration |
-| `modules/ai-assistant/tests/` | 5 | `npm run test:ai` | Cắt đoạn, cosine, prompt, client LLM/embedding giả lập, hạn mức, tự lập lại chỉ mục, integration |
+| `modules/ai-assistant/tests/` | 6 | `npm run test:ai` | Cắt đoạn, cosine, prompt, client LLM/embedding giả lập, hạn mức, tự lập lại chỉ mục, dọn lịch sử, integration |
 | `modules/notifications/tests/` | 3 | `npm run test:notifications` *(hoặc `npm test`)* | Service, HTTP endpoints và integration test |
 | `modules/partner-api-keys/tests/` | 2 | `npm run test:partner` | Quản lý key, `PartnerApiKeyGuard`, scope & rate limit |
 | `modules/translations/tests/` | 2 | `npm run test:translations` | Admin CRUD i18n, phân trang keyset/cursor, lọc `missing`, `stats` và endpoint public |
@@ -58,8 +58,10 @@ npm run test:coverage  # ngưỡng bắt buộc >= 80% lines/branches/functions 
 | `CORE_TEST_DATABASE_URL` | Lõi, RBAC, 2FA, hiện vật, tìm kiếm, thông báo | Có |
 | `MEDIA_TEST_DATABASE_URL` | Media và upload jobs | Có |
 | `AI_TEST_DATABASE_URL` | Trợ lý AI | Có |
-| `NEWSLETTER_TEST_DATABASE_URL` | Bản tin email | **Chưa đặt**, file bị bỏ qua |
-| `AUTOSAVE_TEST_DATABASE_URL` | Tự lưu bản nháp hiện vật | **Chưa đặt**, file bị bỏ qua |
+| `NEWSLETTER_TEST_DATABASE_URL` | Bản tin email | Có, database riêng `aura_newsletter_test` |
+| `AUTOSAVE_TEST_DATABASE_URL` | Tự lưu bản nháp hiện vật | Có, database riêng `aura_autosave_test` |
+
+Bản tin và tự lưu bản nháp cần database riêng: chúng tạo hiện vật công khai và đếm toàn bảng, nên dùng chung sẽ lẫn với file test chạy song song.
 
 Thiếu biến thì file integration tự bỏ qua, không báo lỗi. Chỉ trỏ các biến này tới PostgreSQL cục bộ dùng riêng cho test.
 

@@ -265,6 +265,7 @@ Ghi vết tự động qua `AuditInterceptor` + `@Audit(action, resourceType)`. 
 | comment.approve/reject/delete | post_comment | — | PostCommentsController |
 | ai_provider.create/update/delete/activate | ai_provider | — | AiAdminController |
 | ai_settings.update | ai_settings | — | AiAdminController |
+| newsletter.digest_send | newsletter | — | gửi bản tin bằng tay; `resourceId` null; `reason` `{"exhibits":N,"recipients":N,"failed":N}` |
 | access.denied | access | — | 403 thiếu quyền; `resourceId` null |
 | audit.export | audit | — | xuất CSV nhật ký; actor = người xuất; `resourceId` null; `reason` `{"filter":{…},"rows":N}` |
 
