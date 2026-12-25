@@ -40,3 +40,24 @@ it('creates one visitor id the API accepts and reuses it', async () => {
   visitorIdStore.resetForTests();
   await expect(getVisitorId()).resolves.toBe(first);
 });
+
+describe('khi bộ nhớ máy lỗi lúc đọc', () => {
+  beforeEach(async () => { await AsyncStorage.setItem(KEY, '["cũ"]'); });
+
+  it('không coi là kho rỗng và không ghi đè dữ liệu cũ', async () => {
+    const store = create();
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('bận'));
+    await store.update((items) => [...items, 'mới']);
+    expect(store.get()).toEqual(['mới']);
+    await expect(AsyncStorage.getItem(KEY)).resolves.toBe('["cũ"]');
+  });
+
+  it('thử lại thì đọc lại và gộp thay đổi đang chờ', async () => {
+    const store = create();
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('bận'));
+    await store.update((items) => [...items, 'mới']);
+    await store.retry();
+    expect(store.get()).toEqual(['cũ', 'mới']);
+    await expect(AsyncStorage.getItem(KEY)).resolves.toBe('["cũ","mới"]');
+  });
+});

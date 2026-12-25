@@ -111,7 +111,7 @@ export function ExhibitDetailView({
   const showAr = Boolean(onOpenAr && capabilities.model);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView testID="exhibit-detail-scroll" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}>
       <VitrineSurface>
         <ExhibitDetailMedia exhibit={exhibit} active={active}
           actions={<ExhibitHeroActions exhibitId={exhibit.id} name={name} saved={saved} onToggleSave={onToggleSave}

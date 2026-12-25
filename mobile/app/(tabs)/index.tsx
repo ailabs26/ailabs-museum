@@ -36,6 +36,7 @@ export default function HomeScreen() {
     <CatalogueSurface edges={['left', 'right']}>
       <ScrollView
         testID="home-scroll"
+        automaticallyAdjustKeyboardInsets
         refreshControl={(
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()}
             tintColor={theme.bronze} colors={[theme.action]}

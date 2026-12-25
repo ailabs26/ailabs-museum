@@ -1,8 +1,9 @@
 import { isValidElement, type ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { http } from '@/core/api/http-client';
 import { renderAnswer, scopeOf } from '@/layouts/AskAssistant';
 import { AI_PROVIDER_PRESETS, aiService } from './ai.service';
+import { envelope, failure, stubHttp } from './stubHttp.testHelper';
 
 describe('scopeOf', () => {
   it('trang hiện vật → exhibit id; trang bài viết → slug; trang khác → không phạm vi', () => {
@@ -49,5 +50,66 @@ describe('aiService', () => {
     const result = await aiService.exportQuestions({ status: 'answered' });
     expect(seen).toEqual({ url: '/ai/questions/export', params: { status: 'answered' }, responseType: 'blob' });
     expect(result.filename).toBe('ai-questions-20261221-1000.csv');
+  });
+});
+
+describe('aiService — nhà cung cấp, báo cáo và hỏi đáp', () => {
+  let stub: ReturnType<typeof stubHttp> | undefined;
+  afterEach(() => stub?.restore());
+
+  it('sửa nhà cung cấp: vắng apiKey thì không gửi trường (giữ khóa cũ), chuỗi rỗng thì gửi để xóa khóa', async () => {
+    stub = stubHttp(() => ({ body: envelope({ id: 'p1' }) }));
+    await aiService.updateProvider('p1', { name: 'Gemini', apiKey: undefined });
+    await aiService.updateProvider('p1', { apiKey: '' });
+    expect(stub.seen.map((request) => request.body)).toEqual([{ name: 'Gemini' }, { apiKey: '' }]);
+    expect(stub.seen[0]).toMatchObject({ method: 'PATCH', url: '/ai/providers/p1' });
+  });
+
+  it('kích hoạt, kiểm tra và xóa nhà cung cấp trỏ đúng endpoint', async () => {
+    stub = stubHttp(() => ({ body: envelope(null) }));
+    await aiService.activateProvider('p1');
+    await aiService.testProvider('p1');
+    await aiService.deleteProvider('p1');
+    expect(stub.seen.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'POST /ai/providers/p1/activate', 'POST /ai/providers/p1/test', 'DELETE /ai/providers/p1',
+    ]);
+  });
+
+  it('dựng lại chỉ mục chờ tới 5 phút thay vì timeout 20 giây mặc định', async () => {
+    stub = stubHttp(() => ({ body: envelope({ sources: 1 }) }));
+    await aiService.rebuildIndex();
+    expect(stub.seen[0]).toMatchObject({ method: 'POST', url: '/ai/index/rebuild', config: { timeout: 300_000 } });
+  });
+
+  it('báo cáo JSON chứa đúng dữ liệu máy chủ trả và đọc lại được', async () => {
+    const report = { totals: { total: 3 }, note: 'Tiếng Việt' };
+    stub = stubHttp(() => ({ body: envelope(report) }));
+    const { blob, filename } = await aiService.exportReport(30);
+    expect(stub.seen[0]).toMatchObject({ url: '/ai/report', params: { days: 30 } });
+    expect([blob.type, JSON.parse(await blob.text())]).toEqual(['application/json', report]);
+    expect(filename).toMatch(/^ai-report-\d{4}-\d{2}-\d{2}\.json$/);
+  });
+
+  it('tên file báo cáo theo ngày Việt Nam, kể cả lúc rạng sáng khi giờ UTC còn là hôm trước', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T18:30:00Z') }); // 01:30 ngày 26/12 ở Việt Nam
+    try {
+      stub = stubHttp(() => ({ body: envelope({}) }));
+      expect((await aiService.exportReport(7)).filename).toBe('ai-report-2026-12-26.json');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('xuất thống kê: thiếu header tên file thì dùng tên mặc định', async () => {
+    stub = stubHttp(() => ({ body: new Blob(['a']) }));
+    expect((await aiService.exportStats(7)).filename).toBe('ai-stats.csv');
+    expect(stub.seen[0]).toMatchObject({ url: '/ai/stats/export', params: { days: 7 }, config: { responseType: 'blob' } });
+  });
+
+  it('khách hỏi quá giới hạn → lỗi 429 kèm thông điệp, phạm vi hỏi được gửi đi', async () => {
+    const input = { question: 'Trống đồng?', locale: 'vi', scope: { type: 'exhibit' as const, id: 'e1' } };
+    stub = stubHttp(() => failure(429, 'Bạn hỏi quá nhanh'));
+    await expect(aiService.ask(input)).rejects.toMatchObject({ status: 429, message: 'Bạn hỏi quá nhanh' });
+    expect(stub.seen[0]).toMatchObject({ url: '/public/ai/ask', body: input });
   });
 });

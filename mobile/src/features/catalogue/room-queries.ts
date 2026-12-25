@@ -11,9 +11,6 @@ export const roomKeys = {
   detail: (slug: string) => [...roomKeys.all, 'detail', slug] as const,
 };
 
-export const OFFLINE_NOT_CACHED_MESSAGE =
-  'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.';
-
 export function useRoomsQuery() {
   return useQuery({
     queryKey: roomKeys.list(),

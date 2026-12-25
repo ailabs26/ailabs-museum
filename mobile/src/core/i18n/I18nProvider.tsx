@@ -33,6 +33,16 @@ export interface I18nContextValue {
 
 const fallbackT: Translator = (_key, fallback, params) => fillParams(fallback, params);
 
+let latestT: Translator = fallbackT;
+
+/**
+ * Hàm dịch gần nhất của app, cho nơi nằm ngoài provider như màn lỗi toàn cục. Provider bị gỡ khi
+ * layout gốc hỏng, nên phải giữ ngoài cây React; app chưa kịp dựng thì trả chữ dự phòng.
+ */
+export function getLatestT(): Translator {
+  return latestT;
+}
+
 const I18nContext = createContext<I18nContextValue>({
   locale: SOURCE_LOCALE,
   setLocale: () => undefined,
@@ -91,6 +101,10 @@ export function I18nProvider({
     },
     [strings.data],
   );
+
+  useEffect(() => {
+    latestT = t;
+  }, [t]);
 
   const value = useMemo<I18nContextValue>(
     () => ({ locale, setLocale, t, loading: strings.isPending }),

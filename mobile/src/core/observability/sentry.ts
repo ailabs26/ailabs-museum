@@ -110,7 +110,7 @@ export function initSentry(dsn: string | null = appConfig.sentryDsn): void {
   }
 }
 
-/** Báo lỗi đã được app xử lý (vd màn lỗi toàn cục). */
-export function reportError(error: unknown): void {
-  if (!isExpected(error)) Sentry.captureException(error);
+/** Báo lỗi đã được app xử lý (vd màn lỗi toàn cục). `tags` để lọc trên Sentry, không chứa dữ liệu cá nhân. */
+export function reportError(error: unknown, tags?: Record<string, string>): void {
+  if (!isExpected(error)) Sentry.captureException(error, tags && { tags });
 }

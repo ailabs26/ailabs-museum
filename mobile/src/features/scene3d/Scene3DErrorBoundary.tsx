@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
 import { night, radius, spacing, fontSize } from '@/theme/tokens';
 
 export interface Scene3DErrorBoundaryProps {
@@ -12,7 +13,6 @@ export interface Scene3DErrorBoundaryProps {
 
 interface Scene3DErrorBoundaryState {
   hasError: boolean;
-  errorMessage: string | null;
 }
 
 /**
@@ -25,14 +25,10 @@ export class Scene3DErrorBoundary extends Component<
 > {
   override state: Scene3DErrorBoundaryState = {
     hasError: false,
-    errorMessage: null,
   };
 
-  static getDerivedStateFromError(error: Error): Scene3DErrorBoundaryState {
-    return {
-      hasError: true,
-      errorMessage: error.message || 'Không thể khởi tạo ngữ cảnh đồ họa 3D (WebGL/Expo GL).',
-    };
+  static getDerivedStateFromError(): Scene3DErrorBoundaryState {
+    return { hasError: true };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -41,7 +37,7 @@ export class Scene3DErrorBoundary extends Component<
   }
 
   private handleRetry = (): void => {
-    this.setState({ hasError: false, errorMessage: null });
+    this.setState({ hasError: false });
   };
 
   override render(): ReactNode {
@@ -49,37 +45,36 @@ export class Scene3DErrorBoundary extends Component<
       return this.props.children;
     }
 
-    return (
-      <View testID="scene3d-error-fallback" style={styles.container}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {this.props.fallbackTitle ?? 'Không thể hiển thị khung cảnh 3D'}
-        </Text>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.message}>
-          {this.props.fallbackMessage ?? this.state.errorMessage}
-        </Text>
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Thử khởi tạo lại khung cảnh 3D"
-            onPress={this.handleRetry}
-            style={styles.primaryButton}
-          >
-            <Text style={styles.primaryLabel}>Thử lại 3D</Text>
-          </Pressable>
-          {this.props.onFallback2D ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chuyển sang chế độ xem 2D"
-              onPress={this.props.onFallback2D}
-              style={styles.secondaryButton}
-            >
-              <Text style={styles.secondaryLabel}>Xem chế độ 2D</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-    );
+    const { fallbackTitle, fallbackMessage, onFallback2D } = this.props;
+    return <SceneErrorFallback title={fallbackTitle} message={fallbackMessage} onRetry={this.handleRetry} onFallback2D={onFallback2D} />;
   }
+}
+
+/** Lỗi gốc của WebGL chỉ ghi log; khách đọc lời giải thích bằng ngôn ngữ của mình. */
+function SceneErrorFallback({ title, message, onRetry, onFallback2D }: {
+  title?: string; message?: string; onRetry: () => void; onFallback2D?: () => void;
+}) {
+  const t = useT();
+  return (
+    <View testID="scene3d-error-fallback" style={styles.container}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {title ?? t('ui.mobile.scene.error-title', 'Không thể hiển thị khung cảnh 3D')}
+      </Text>
+      <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.message}>
+        {message ?? t('ui.mobile.scene.error-body', 'Thiết bị gặp lỗi khi vẽ 3D. Bạn có thể thử lại hoặc xem danh sách 2D.')}
+      </Text>
+      <View style={styles.actions}>
+        <Pressable accessibilityRole="button" onPress={onRetry} style={styles.primaryButton}>
+          <Text style={styles.primaryLabel}>{t('ui.mobile.scene.retry', 'Thử lại 3D')}</Text>
+        </Pressable>
+        {onFallback2D ? (
+          <Pressable accessibilityRole="button" onPress={onFallback2D} style={styles.secondaryButton}>
+            <Text style={styles.secondaryLabel}>{t('ui.mobile.scene.use-2d', 'Xem chế độ 2D')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -105,6 +100,8 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
@@ -113,7 +110,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
   primaryLabel: {
@@ -127,7 +124,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
   secondaryLabel: {

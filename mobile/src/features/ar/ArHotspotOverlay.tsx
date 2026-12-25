@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ViroRuntimeComponents } from './arBridge';
 import {
@@ -82,6 +83,7 @@ export function ArHotspotHudOverlay({
   onNext,
   onClose,
 }: ArHotspotHudOverlayProps) {
+  const t = useT();
   const theme = useTheme();
   const activeStory = resolveArHotspotStory(hotspots, selectedHotspotId);
 
@@ -108,16 +110,16 @@ export function ArHotspotHudOverlay({
               testID="ar-hotspot-progress"
               style={{ color: theme.colors.primary, fontSize: theme.fontSize.xs, fontWeight: '700' }}
             >
-              Điểm {activeStory.index + 1} / {activeStory.total}
+              {t('ui.mobile.ar.story-progress', 'Điểm {current} / {total}', { current: activeStory.index + 1, total: activeStory.total })}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Đóng thẻ thuyết minh hotspot"
+              accessibilityLabel={t('ui.mobile.ar.story-close-label', 'Đóng thẻ thuyết minh')}
               onPress={onClose}
               style={styles.closeBtn}
             >
               <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs, fontWeight: '700' }}>
-                Đóng ✕
+                {t('ui.mobile.ar.story-close', 'Đóng')} ✕
               </Text>
             </Pressable>
           </View>
@@ -134,7 +136,7 @@ export function ArHotspotHudOverlay({
             <View style={styles.storyNav}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Xem hotspot trước"
+                accessibilityLabel={t('ui.hotspot-story.previous', 'Điểm trước')}
                 disabled={!activeStory.hasPrev}
                 onPress={onPrev}
                 style={[
@@ -146,12 +148,12 @@ export function ArHotspotHudOverlay({
                 ]}
               >
                 <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-                  ← Trước
+                  ← {t('ui.hotspot-story.previous', 'Điểm trước')}
                 </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Xem hotspot tiếp theo"
+                accessibilityLabel={t('ui.hotspot-story.next', 'Điểm tiếp theo')}
                 disabled={!activeStory.hasNext}
                 onPress={onNext}
                 style={[
@@ -164,7 +166,7 @@ export function ArHotspotHudOverlay({
                 ]}
               >
                 <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-                  Tiếp →
+                  {t('ui.hotspot-story.next', 'Điểm tiếp theo')} →
                 </Text>
               </Pressable>
             </View>
@@ -185,7 +187,7 @@ export function ArHotspotHudOverlay({
               testID={`ar-hotspot-chip-${marker.id}`}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={`Điểm ${idx + 1}: ${marker.label}`}
+              accessibilityLabel={t('ui.mobile.ar.chip-label', 'Điểm {number}: {label}', { number: idx + 1, label: marker.label })}
               onPress={() => onSelect(marker.id)}
               style={[
                 styles.chip,

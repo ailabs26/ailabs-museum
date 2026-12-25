@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { http } from '@/core/api/http-client';
 import { actorLabel, auditService, filenameFromDisposition } from './audit.service';
+import { envelope, stubHttp } from './stubHttp.testHelper';
 
 describe('actorLabel', () => {
   it('có actor → email; sự kiện xác thực/truy cập không actor → Chưa đăng nhập; còn lại → hệ thống', () => {
@@ -34,5 +35,25 @@ describe('xuất CSV', () => {
     expect(seen).toEqual({ url: '/audit/export', params: { action: 'user.create', from: '2026-11-01T00:00:00.000Z' }, responseType: 'blob' });
     expect(result.filename).toBe('audit-logs-1.csv');
     expect(result.blob).toBeInstanceOf(Blob);
+  });
+});
+
+describe('đọc nhật ký', () => {
+  let stub: ReturnType<typeof stubHttp> | undefined;
+  afterEach(() => stub?.restore());
+
+  it('list gửi đủ bộ lọc và gộp phân trang; get đọc đúng một dòng', async () => {
+    const params = { page: 3, pageSize: 20, actorId: 'u1', resourceType: 'room', from: '2026-12-01T00:00:00.000Z' };
+    stub = stubHttp(({ url }) => ({ body: url === '/audit' ? envelope([{ id: 'l1' }], { page: 3, pageSize: 20, total: 41 }) : envelope({ id: 'l1' }) }));
+    expect(await auditService.list(params)).toEqual({ items: [{ id: 'l1' }], page: 3, pageSize: 20, total: 41 });
+    expect(stub.seen[0].params).toEqual(params);
+    expect(await auditService.get('l1')).toEqual({ id: 'l1' });
+    expect(stub.seen[1].url).toBe('/audit/l1');
+  });
+
+  it('xuất CSV quá giới hạn → báo thông điệp của back-end dù phản hồi là Blob', async () => {
+    const body = new Blob([JSON.stringify({ success: false, data: null, message: 'Có hơn 10.000 dòng, hãy thu hẹp bộ lọc' })], { type: 'application/json' });
+    stub = stubHttp(() => ({ status: 400, body }));
+    await expect(auditService.exportCsv({})).rejects.toMatchObject({ status: 400, message: 'Có hơn 10.000 dòng, hãy thu hẹp bộ lọc' });
   });
 });

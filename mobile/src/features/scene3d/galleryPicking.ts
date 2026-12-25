@@ -2,6 +2,7 @@ import {
   Mesh,
   Raycaster,
   Vector2,
+  type Vector3,
   type Camera,
   type Intersection,
   type Material,
@@ -43,15 +44,22 @@ function isVisibleHit(
   return true;
 }
 
-/** Pick the nearest visible surface, including unselectable occluders such as empty plinths. */
-export function pickGalleryTarget(
+export interface GallerySurfaceHit {
+  /** Hiện vật hoặc hotspot của bề mặt; vắng khi chạm tường, sàn, bục trống. */
+  target?: GalleryPickTarget;
+  point: Vector3;
+  distance: number;
+}
+
+/** Nearest visible surface at a viewport point, including unselectable occluders such as empty plinths. */
+export function pickGallerySurface(
   scene: Object3D,
   camera: Camera,
   size: { width: number; height: number },
   x: number,
   y: number,
   probeMaskedHit?: ProbeMaskedHit,
-): GalleryPickTarget | undefined {
+): GallerySurfaceHit | undefined {
   const { width, height } = size;
   if (
     ![width, height, x, y].every(Number.isFinite) ||
@@ -76,6 +84,11 @@ export function pickGalleryTarget(
   for (let node: Object3D | null = hit?.object ?? null; node; node = node.parent) {
     const data: { [GALLERY_PICK_TARGET]?: GalleryPickTarget } | undefined = node.userData;
     const target = data?.[GALLERY_PICK_TARGET];
-    if (target) return target;
+    if (target) return { target, point: hit!.point, distance: hit!.distance };
   }
+  return hit && { point: hit.point, distance: hit.distance };
+}
+
+export function pickGalleryTarget(...args: Parameters<typeof pickGallerySurface>): GalleryPickTarget | undefined {
+  return pickGallerySurface(...args)?.target;
 }

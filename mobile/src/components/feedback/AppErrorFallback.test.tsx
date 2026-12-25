@@ -3,12 +3,13 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { ApiException } from '@/core/api/api-error';
+import { getLatestT } from '@/core/i18n/I18nProvider';
 import { AppErrorFallback, describeError } from './AppErrorFallback';
 
 describe('AppErrorFallback', () => {
   it('thông điệp thân thiện theo loại lỗi', () => {
-    expect(describeError(new ApiException('x', 0))).toMatch(/Không có kết nối mạng/);
-    expect(describeError(new Error('undefined is not a function'))).toMatch(/gặp lỗi khi hiển thị/);
+    expect(describeError(new ApiException('x', 0), getLatestT())).toMatch(/Không có kết nối mạng/);
+    expect(describeError(new Error('undefined is not a function'), getLatestT())).toMatch(/gặp lỗi khi hiển thị/);
   });
 
   it('màn bị lỗi khi render -> hiện màn lỗi thay vì crash; Thử lại render lại màn', async () => {

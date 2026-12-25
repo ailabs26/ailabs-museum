@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useState, type Dispatch, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from '@/core/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Scene3DErrorBoundary } from '@/features/scene3d/Scene3DErrorBoundary';
 import type { GlbCacheAdapter } from '@/features/scene3d/glbCache';
@@ -14,6 +15,7 @@ import {
   mapViroTrackingState,
   type ViroRuntimeComponents,
 } from './arBridge';
+import { describeArHint, describeArUnsupported } from './arMessages';
 import {
   prepareArGlbSource,
   type PrepareArGlbOptions,
@@ -55,7 +57,7 @@ type ModelPrepState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ready'; prepared: PreparedArGlbSource }
-  | { status: 'error'; message: string };
+  | { status: 'error' };
 
 interface PlacementSceneProps {
   viro: ViroRuntimeComponents;
@@ -82,7 +84,7 @@ function PlacementArScene({ arSceneNavigator }: { arSceneNavigator: { viroAppPro
     <ViroARScene
       onTrackingUpdated={(stateCode: number, reasonCode?: number) => {
         const mapped = mapViroTrackingState(stateCode, reasonCode);
-        dispatch({ type: 'TRACKING_UPDATED', quality: mapped.quality, message: mapped.label });
+        dispatch({ type: 'TRACKING_UPDATED', quality: mapped.quality, hint: mapped.hint });
       }}
       onAnchorFound={() => dispatch({ type: 'PLANE_DETECTED' })}
     >
@@ -139,6 +141,7 @@ export function ArArtifactPlacementView({
   onFallback3D,
   onExit,
 }: ArArtifactPlacementViewProps) {
+  const t = useT();
   const theme = useTheme();
   const capability = useMemo(
     () => capabilityOverride ?? detectDeviceArCapability(),
@@ -182,11 +185,8 @@ export function ArArtifactPlacementView({
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setModelPrep({
-          status: 'error',
-          message:
-            error instanceof Error ? error.message : 'Không tải được tệp GLB cho chế độ AR.',
-        });
+        console.warn('[ar:model]', error instanceof Error ? error.message : error);
+        setModelPrep({ status: 'error' });
       });
 
     return () => {
@@ -215,32 +215,28 @@ export function ArArtifactPlacementView({
           accessibilityRole="header"
           style={{ color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '700', textAlign: 'center' }}
         >
-          Không thể mở AR cho “{exhibit.title}”
+          {t('ui.mobile.ar.unavailable-title', 'Không thể mở AR cho “{name}”', { name: exhibit.title })}
         </Text>
         <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.sm, textAlign: 'center' }}>
-          {capability.supported
-            ? 'Không tải được runtime @reactvision/react-viro.'
-            : capability.userMessage}
+          {describeArUnsupported(t, capability.supported ? 'native_module_missing' : capability.reason)}
         </Text>
         <View style={styles.btnRow}>
           {onFallback3D ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Xem hiện vật trong phòng 3D"
               onPress={onFallback3D}
               style={[styles.btn, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.md }]}
             >
-              <Text style={{ color: theme.colors.primaryText, fontWeight: '600' }}>Xem phòng 3D</Text>
+              <Text style={{ color: theme.colors.primaryText, fontWeight: '600' }}>{t('ui.mobile.ar.open-room', 'Xem phòng 3D')}</Text>
             </Pressable>
           ) : null}
           {onExit ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Thoát chế độ AR"
               onPress={onExit}
               style={[styles.btn, { borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}
             >
-              <Text style={{ color: theme.colors.text, fontWeight: '600' }}>Quay lại</Text>
+              <Text style={{ color: theme.colors.text, fontWeight: '600' }}>{t('ui.mobile.room.back', 'Quay lại')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -253,10 +249,10 @@ export function ArArtifactPlacementView({
 
   const statusHeadline =
     placement.status === 'placed'
-      ? `Đã đặt · Tỷ lệ ${Math.round(placement.scale * 100)}% · Xoay ${Math.round(placement.rotationYDeg)}°`
+      ? t('ui.mobile.ar.placed', 'Đã đặt · Tỷ lệ {scale}% · Xoay {angle}°', { scale: Math.round(placement.scale * 100), angle: Math.round(placement.rotationYDeg) })
       : placement.status === 'plane_detected'
-        ? `Phát hiện ${placement.planeCount} mặt phẳng — chạm vào mặt phẳng để đặt hiện vật`
-        : placement.trackingMessage;
+        ? t('ui.mobile.ar.planes-found', 'Tìm thấy {count} mặt phẳng. Chạm vào mặt phẳng để đặt hiện vật.', { count: placement.planeCount })
+        : describeArHint(t, placement.trackingHint);
 
   return (
     <View style={styles.root} testID="ar-placement-active">
@@ -282,23 +278,23 @@ export function ArArtifactPlacementView({
           <View style={styles.inlineRow}>
             <ActivityIndicator size="small" color={theme.colors.primary} />
             <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>
-              Đang chuẩn bị GLB từ bộ nhớ đệm...
+              {t('ui.mobile.ar.model-loading', 'Đang chuẩn bị mô hình 3D…')}
             </Text>
           </View>
         ) : modelPrep.status === 'ready' ? (
-          <Text testID="ar-model-source" style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>
-            GLB AR: {modelPrep.prepared.source === 'cache' ? 'Bộ nhớ đệm cục bộ' : 'Đã tải & lưu đệm'}
+          <Text testID={`ar-model-from-${modelPrep.prepared.source}`} style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>
+            {t('ui.mobile.ar.model-ready', 'Mô hình 3D đã sẵn sàng')}
           </Text>
         ) : modelPrep.status === 'error' ? (
           <Text testID="ar-model-error" style={{ color: theme.colors.danger, fontSize: theme.fontSize.xs }}>
-            {modelPrep.message} (đang dùng hình khối dự phòng)
+            {t('ui.mobile.ar.model-failed', 'Không tải được mô hình 3D, đang dùng hình khối thay thế.')}
           </Text>
         ) : null}
       </View>
 
       <View style={[styles.viewport, { borderRadius: theme.radius.lg }]}>
         <Scene3DErrorBoundary
-          fallbackTitle="Lỗi camera AR"
+          fallbackTitle={t('ui.mobile.ar.camera-error', 'Lỗi camera AR')}
           onFallback2D={onFallback3D}
         >
           <ViroARSceneNavigator
@@ -318,7 +314,7 @@ export function ArArtifactPlacementView({
       <View style={styles.controlsGrid}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Thu nhỏ hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.shrink', 'Thu nhỏ hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_SCALE', delta: -0.15 })}
           style={[
@@ -334,7 +330,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Phóng to hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.enlarge', 'Phóng to hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_SCALE', delta: 0.15 })}
           style={[
@@ -350,7 +346,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xoay trái hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.rotate-left', 'Xoay trái hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_ROTATE', deltaDeg: -30 })}
           style={[
@@ -366,7 +362,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xoay phải hiện vật AR"
+          accessibilityLabel={t('ui.mobile.ar.rotate-right', 'Xoay phải hiện vật AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'STEP_ROTATE', deltaDeg: 30 })}
           style={[
@@ -382,7 +378,7 @@ export function ArArtifactPlacementView({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Đặt lại kích thước và góc xoay AR"
+          accessibilityLabel={t('ui.mobile.ar.reset-label', 'Đặt lại kích thước và góc xoay AR')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'RESET_TRANSFORM' })}
           style={[
@@ -395,12 +391,12 @@ export function ArArtifactPlacementView({
           ]}
         >
           <Text style={{ color: theme.colors.text, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Đặt lại
+            {t('ui.mobile.ar.reset', 'Đặt lại')}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Chọn mặt phẳng đặt lại hiện vật"
+          accessibilityLabel={t('ui.mobile.ar.move-label', 'Chọn mặt phẳng đặt lại hiện vật')}
           disabled={placement.status !== 'placed'}
           onPress={() => dispatch({ type: 'REPOSITION' })}
           style={[
@@ -413,7 +409,7 @@ export function ArArtifactPlacementView({
           ]}
         >
           <Text style={{ color: theme.colors.primaryText, fontSize: theme.fontSize.xs, fontWeight: '600' }}>
-            Đổi chỗ
+            {t('ui.mobile.ar.move', 'Đổi chỗ')}
           </Text>
         </Pressable>
       </View>

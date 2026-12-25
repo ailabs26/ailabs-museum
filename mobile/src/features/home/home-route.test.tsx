@@ -243,3 +243,8 @@ it('shows scan and saved shortcuts, continues recent visits and saves a featured
   await expect(loadSavedState()).resolves.toMatchObject({ saved: [{ exhibitId: id, roomSlug: firstRoom.slug }] });
   await AsyncStorage.clear();
 });
+
+it('leaves room for the keyboard so the newsletter field stays visible on iPhone', async () => {
+  renderHome(true);
+  expect(await screen.findByTestId('home-scroll')).toHaveProp('automaticallyAdjustKeyboardInsets', true);
+});

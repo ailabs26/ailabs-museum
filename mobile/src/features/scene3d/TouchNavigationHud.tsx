@@ -233,7 +233,7 @@ export function TouchNavigationHud({
         <View style={styles.dpad}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quay camera sang trái"
+            accessibilityLabel={t('ui.mobile.hud.turn-left', 'Quay camera sang trái')}
             onPress={() => onAction('left')}
             style={styles.hudBtn}
           >
@@ -241,7 +241,7 @@ export function TouchNavigationHud({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bước tiến về phía trước"
+            accessibilityLabel={t('ui.mobile.hud.forward', 'Bước tiến về phía trước')}
             onPress={() => onAction('forward')}
             style={styles.hudBtn}
           >
@@ -249,7 +249,7 @@ export function TouchNavigationHud({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bước lùi về phía sau"
+            accessibilityLabel={t('ui.mobile.hud.back', 'Bước lùi về phía sau')}
             onPress={() => onAction('back')}
             style={styles.hudBtn}
           >
@@ -257,7 +257,7 @@ export function TouchNavigationHud({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quay camera sang phải"
+            accessibilityLabel={t('ui.mobile.hud.turn-right', 'Quay camera sang phải')}
             onPress={() => onAction('right')}
             style={styles.hudBtn}
           >
@@ -265,7 +265,7 @@ export function TouchNavigationHud({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Đặt lại góc nhìn ban đầu"
+            accessibilityLabel={t('ui.mobile.hud.reset', 'Đặt lại góc nhìn ban đầu')}
             onPress={() => onAction('reset')}
             style={[styles.hudBtn, styles.resetBtn]}
           >
