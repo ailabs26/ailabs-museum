@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { publicRoomApi } from '@/features/scene3d/publicRoomApi';
 import type { PublicRoomPayload } from '@/features/scene3d/museumTypes';
 import { usePublicRoom } from '@/features/scene3d/usePublicRoom';
-import { OFFLINE_NOT_CACHED_MESSAGE, roomKeys, useRoomsQuery } from './room-queries';
+import { roomKeys, useRoomsQuery } from './room-queries';
 
 const ROOM = { id: 'r1', slug: 'phong-1', name: 'Phòng gốm', description: null, exhibits: [] } as unknown as PublicRoomPayload;
 
@@ -41,18 +41,18 @@ describe('catalogue phòng khi mất mạng', () => {
     act(() => onlineManager.setOnline(false));
     const { wrapper } = setup();
     const { result } = renderHook(() => usePublicRoom('phong-1'), { wrapper });
-    await waitFor(() => expect(result.current.state).toEqual({ status: 'error', message: OFFLINE_NOT_CACHED_MESSAGE }));
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'error', reason: 'offline' }));
     expect(detail).not.toHaveBeenCalled();
 
     act(() => onlineManager.setOnline(true));
     await waitFor(() => expect(result.current.state).toEqual({ status: 'ready', room: ROOM }));
   });
 
-  it('online -> tải từ API; lỗi API hiện message, Thử lại tải lại', async () => {
+  it('online -> tải từ API; lỗi API báo thất bại, Thử lại tải lại', async () => {
     detail.mockRejectedValueOnce(new Error('API trả lỗi 503.'));
     const { wrapper } = setup();
     const { result } = renderHook(() => usePublicRoom('phong-1'), { wrapper });
-    await waitFor(() => expect(result.current.state).toEqual({ status: 'error', message: 'API trả lỗi 503.' }));
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'error', reason: 'failed' }));
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
   });
@@ -60,7 +60,7 @@ describe('catalogue phòng khi mất mạng', () => {
   it('thiếu slug -> lỗi, không gọi API', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => usePublicRoom(undefined), { wrapper });
-    expect(result.current.state).toEqual({ status: 'error', message: 'Thiếu mã phòng trưng bày.' });
+    expect(result.current.state).toEqual({ status: 'error', reason: 'missing-slug' });
     expect(detail).not.toHaveBeenCalled();
   });
 

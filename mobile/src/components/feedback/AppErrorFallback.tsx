@@ -2,15 +2,16 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { ApiException } from '@/core/api/api-error';
+import { getLatestT, type Translator } from '@/core/i18n/I18nProvider';
 import { reportError } from '@/core/observability/sentry';
 import { buildTheme } from '@/theme/tokens';
 
 /** Thông điệp thân thiện; không lộ chi tiết kỹ thuật cho người dùng. */
-export function describeError(error: Error): string {
+export function describeError(error: Error, t: Translator): string {
   if (error instanceof ApiException && error.isNetworkError) {
-    return 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.';
+    return t('ui.mobile.crash.network', 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.');
   }
-  return 'Ứng dụng gặp lỗi khi hiển thị màn hình này. Bạn có thể thử lại.';
+  return t('ui.mobile.crash.generic', 'Ứng dụng gặp lỗi khi hiển thị màn hình này. Bạn có thể thử lại.');
 }
 
 /**
@@ -19,6 +20,7 @@ export function describeError(error: Error): string {
  */
 export function AppErrorFallback({ error, retry }: ErrorBoundaryProps) {
   const theme = buildTheme(useColorScheme());
+  const t = getLatestT();
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => reportError(error), [error]);
@@ -51,7 +53,7 @@ export function AppErrorFallback({ error, retry }: ErrorBoundaryProps) {
           fontWeight: theme.fontWeight.bold,
         }}
       >
-        Đã xảy ra sự cố
+        {t('ui.mobile.crash.title', 'Đã xảy ra sự cố')}
       </Text>
       {/* Trình đọc màn hình đọc ngay lý do lỗi (Android: live region; iOS: role alert). */}
       <Text
@@ -59,7 +61,7 @@ export function AppErrorFallback({ error, retry }: ErrorBoundaryProps) {
         accessibilityLiveRegion="assertive"
         style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.md, textAlign: 'center' }}
       >
-        {describeError(error)}
+        {describeError(error, t)}
       </Text>
       {__DEV__ ? (
         <Text style={{ color: theme.colors.danger, fontSize: theme.fontSize.xs }} selectable>
@@ -68,7 +70,7 @@ export function AppErrorFallback({ error, retry }: ErrorBoundaryProps) {
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Thử lại"
+        accessibilityLabel={t('ui.common.retry', 'Thử lại')}
         accessibilityState={{ disabled: retrying, busy: retrying }}
         disabled={retrying}
         onPress={onRetry}
@@ -88,7 +90,7 @@ export function AppErrorFallback({ error, retry }: ErrorBoundaryProps) {
             fontWeight: theme.fontWeight.semibold,
           }}
         >
-          {retrying ? 'Đang thử lại…' : 'Thử lại'}
+          {retrying ? t('ui.mobile.crash.retrying', 'Đang thử lại…') : t('ui.common.retry', 'Thử lại')}
         </Text>
       </Pressable>
     </View>

@@ -69,7 +69,9 @@ export default function ArExhibitScreen() {
       ) : state.status === 'error' || !exhibit ? (
         <View style={{ flex: 1, justifyContent: 'center', padding: theme.spacing.lg, gap: theme.spacing.md }}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
-            {state.status === 'error'
+            {state.status === 'error' && state.reason === 'offline'
+              ? t('ui.mobile.offline.not-cached', 'Bạn đang offline và nội dung này chưa được tải trước. Kết nối mạng rồi thử lại.')
+              : state.status === 'error'
               ? t('ui.exhibit.load-error', 'Không tải được nội dung')
               : t('ui.mobile.ar.not-found', 'Không tìm thấy hiện vật đã xuất bản trong phòng này.')}
           </Text>

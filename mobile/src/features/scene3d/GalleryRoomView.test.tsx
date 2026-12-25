@@ -1118,6 +1118,13 @@ describe('GalleryRoomView (MOB-E6-04)', () => {
     expect(alert.props.accessibilityLiveRegion).toBe('polite');
     expect(within(alert).queryByRole('button')).toBeNull();
 
+    // Hiện vật đang chọn có nút tải lại riêng, chỉ tải đúng mô hình của nó.
+    fireEvent.press(screen.getByTestId(`gallery-selected-${mapped[0]!.id}`));
+    const before = managerOptions.loaderImpl.mock.calls.length;
+    fireEvent.press(screen.getByRole('button', { name: `Tải lại mô hình 3D của ${mapped[0]!.title}` }));
+    expect(managerOptions.loaderImpl).toHaveBeenCalledTimes(before + 1);
+    await act(async () => {});
+
     fireEvent.press(screen.getByRole('button', { name: 'Xem 2D' }));
     expect(screen.getByTestId('gallery-2d-list')).toBeOnTheScreen();
     expect(screen.getAllByText('Hiện vật bronze').length).toBeGreaterThanOrEqual(1);

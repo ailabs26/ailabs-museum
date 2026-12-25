@@ -8,15 +8,14 @@ import {
   useState,
   type MutableRefObject,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
-import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
+import { VitrineTone } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { saveArReturnState } from '@/features/ar/arReturnState';
@@ -43,7 +42,11 @@ import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomNavigatorSheet } from './RoomNavigatorSheet';
+import { GalleryList } from './GalleryList';
+import { GalleryPill } from './GalleryPill';
+import { RoomModelNotice } from './RoomModelNotice';
 import { RoomTopBar } from './RoomTopBar';
+import { SelectedExhibitCard } from './SelectedExhibitCard';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -64,12 +67,8 @@ import { VrSession } from '@/features/vr/VrSession';
 import { getVrOptics, screenFromDp } from '@/features/vr/vrOptics';
 import { isFeatureEnabled } from '@/config/env';
 import { TouchNavigationHud } from './TouchNavigationHud';
-import {
-  getReadyDisplayAsset,
-  RoomModelManager,
-  type RoomModelManagerOptions,
-  type RoomModelState,
-} from './roomModelManager';
+import { getReadyDisplayAsset, type RoomModelManagerOptions } from './roomModelManager';
+import { useRoomModels, type RoomModelContext } from './useRoomModels';
 
 export interface GalleryRoomViewProps {
   roomId?: string;
@@ -98,18 +97,10 @@ export interface GalleryRoomViewProps {
 }
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
-const EMPTY_MODEL_STATES: ReadonlyMap<string, RoomModelState> = new Map();
-
-interface GalleryModelContext {
-  roomId?: string;
-  displays: readonly MuseumDisplay[];
-  managerOptions?: RoomModelManagerOptions;
-  maxConcurrent: number;
-}
 
 type GalleryFocusIntent = FocusExhibitRequest | {
   selection: HotspotStorySelection;
-  modelContext: GalleryModelContext;
+  modelContext: RoomModelContext;
   manualInputVersion: number;
 };
 
@@ -168,7 +159,6 @@ function GalleryRoomContent({
   const galleryTheme = getGalleryTheme(roomSlug);
   const { prints, publish } = useGalleryPrints();
   const [roomDrawn, setRoomDrawn] = useState(false);
-  const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
@@ -212,18 +202,15 @@ function GalleryRoomContent({
     if (sceneActive) sharedGlbCache.setMaxBytes(quality.profile.maxCacheBytes);
   }, [sceneActive, quality.profile.maxCacheBytes]);
 
-  const maxConcurrent = quality.profile.maxConcurrentGlbLoads;
-  const modelContext = useMemo<GalleryModelContext>(
-    () => ({ roomId, displays, managerOptions, maxConcurrent }),
-    [roomId, displays, managerOptions, maxConcurrent],
+  const modelContext = useMemo<RoomModelContext>(
+    () => ({ roomId, displays, managerOptions }),
+    [roomId, displays, managerOptions],
   );
-  const [modelSnapshot, setModelSnapshot] = useState<{
-    context: GalleryModelContext;
-    states: ReadonlyMap<string, RoomModelState>;
-  }>();
-  // A refetch can render a new revision before its model manager effect starts.
-  const modelStates =
-    modelSnapshot?.context === modelContext ? modelSnapshot.states : EMPTY_MODEL_STATES;
+  const { states: modelStates, retryFailed } = useRoomModels(
+    modelContext,
+    quality.profile.maxConcurrentGlbLoads,
+    selectedId,
+  );
 
   useEffect(() => {
     setSelectedId((current) => {
@@ -318,19 +305,6 @@ function GalleryRoomContent({
       setFocusIntent(null);
     }
   }, [navInput, sceneActive]);
-
-  useEffect(() => {
-    const manager = new RoomModelManager({
-      maxConcurrent: modelContext.maxConcurrent,
-      ...modelContext.managerOptions,
-    });
-    void manager.loadRoomDisplays(modelContext.displays, (nextStates) => {
-      setModelSnapshot({ context: modelContext, states: nextStates });
-    });
-    return () => {
-      manager.dispose();
-    };
-  }, [modelContext]);
 
   const commitSelection = useCallback(
     (display: MuseumDisplay, hotspot: HotspotStorySelection | null, options?: { silent?: boolean }) => {
@@ -433,11 +407,6 @@ function GalleryRoomContent({
     toast?.show(t('ui.mobile.room.gl-unsupported', 'Thiết bị không hỗ trợ 3D, đang hiển thị danh sách'), 'info');
   }, [clearHotspotFocus, switchTo2D, t, toast]);
 
-  const modelDisplays = useMemo(() => displays.filter((item) => Boolean(item.model)), [displays]);
-  const allGlbFailed =
-    modelDisplays.length > 0 &&
-    modelDisplays.every((item) => modelStates.get(item.id)?.status === 'error');
-
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
     if (!target) return;
@@ -477,35 +446,23 @@ function GalleryRoomContent({
     commitSelection(display, selection && resolveHotspotStory(selection, display) ? selection : null);
     setVrCardVisible(true);
   };
-  const ink = immersive ? catalogue.ink : theme.colors.text;
-  const muted = immersive ? catalogue.muted : theme.colors.textMuted;
-
-  const pillButton = (primary: boolean) => [
-    styles.pillBtn,
-    primary
-      ? { backgroundColor: catalogue.action, borderColor: catalogue.action }
-      : { backgroundColor: 'transparent', borderColor: catalogue.hairline },
-  ];
-  const pillText = (primary: boolean) => [catalogue.type.label, styles.pillText, { color: primary ? catalogue.onAction : catalogue.ink }];
 
   const selectedSource = source.find(item => item.id === selectedId);
   const exhibitActions = selectedSource && selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
     <>
       {onOpenDetail ? (
-        <Pressable
+        <GalleryPill
           testID="gallery-open-detail"
-          accessibilityRole="button"
+          label={t('ui.mobile.room.details', 'Chi tiết')}
           accessibilityLabel={t('ui.mobile.room.details-label', 'Xem chi tiết {name}', { name: selectedDisplay.title })}
           onPress={() => onOpenDetail(selectedSource)}
-          style={pillButton(false)}
-        >
-          <Text style={pillText(false)}>{t('ui.mobile.room.details', 'Chi tiết')}</Text>
-        </Pressable>
+        />
       ) : null}
       {onOpenAr ? (
-        <Pressable
-          accessibilityRole="button"
+        <GalleryPill
+          label={t('ui.mobile.room.ar', 'Xem AR')}
           accessibilityLabel={t('ui.mobile.room.ar-label', 'Xem {name} trong AR', { name: selectedDisplay.title })}
+          primary={viewMode !== '3d'}
           onPress={() => {
             if (roomSlug) {
               saveArReturnState({
@@ -517,23 +474,26 @@ function GalleryRoomContent({
             }
             onOpenAr(selectedSource);
           }}
-          style={pillButton(viewMode !== '3d')}
-        >
-          <Text style={pillText(viewMode !== '3d')}>{t('ui.mobile.room.ar', 'Xem AR')}</Text>
-        </Pressable>
+        />
+      ) : null}
+      {viewMode === '3d' && modelStates.get(selectedDisplay.id)?.status === 'error' ? (
+        <GalleryPill
+          testID="gallery-model-retry"
+          label={t('ui.mobile.room.model-retry', 'Tải lại mô hình')}
+          accessibilityLabel={t('ui.mobile.room.model-retry-label', 'Tải lại mô hình 3D của {name}', { name: selectedDisplay.title })}
+          onPress={() => retryFailed(selectedDisplay.id)}
+        />
       ) : null}
       {viewMode === '3d' ? (
-        <Pressable
-          accessibilityRole="button"
+        <GalleryPill
+          label={t('ui.mobile.room.approach', 'Đến gần')}
           accessibilityLabel={t('ui.mobile.room.approach-label', 'Di chuyển camera tới gần {name}', { name: selectedDisplay.title })}
+          primary
           onPress={() => {
             if (guidedTour.tour.status === 'running') guidedTour.pause();
             setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
           }}
-          style={pillButton(true)}
-        >
-          <Text style={pillText(true)}>{t('ui.mobile.room.approach', 'Đến gần')}</Text>
-        </Pressable>
+        />
       ) : null}
     </>
   ) : null;
@@ -568,51 +528,12 @@ function GalleryRoomContent({
       {exhibitActions && <Stack direction="row" gap="xs" wrap>{exhibitActions}</Stack>}
     </HotspotStoryPanel>
   ) : selectedDisplay ? (
-    <View
-      testID="gallery-selected-card"
-      style={immersive ? styles.selectedInDock : [
-        styles.selectedCard,
-        catalogue.cardShadow,
-        { backgroundColor: catalogue.paper, borderColor: catalogue.hairline },
-      ]}
+    <SelectedExhibitCard
+      exhibit={selectedDisplay}
+      dock={immersive ? { open: dockOpen, onToggle: () => setDockOpen((open) => !open) } : undefined}
     >
-      {immersive ? (
-        <Pressable
-          // iOS gộp phần tử con của nút, nên mã để kiểm thử phải nằm trên chính nút.
-          testID={`gallery-selected-${selectedDisplay.id}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: dockOpen }}
-          accessibilityLabel={dockOpen
-            ? t('ui.mobile.room.collapse', 'Thu gọn thông tin {name}', { name: selectedDisplay.title })
-            : t('ui.mobile.room.expand', 'Xem mô tả và thao tác của {name}', { name: selectedDisplay.title })}
-          onPress={() => setDockOpen((open) => !open)}
-          style={styles.dockToggle}
-        >
-          <Text numberOfLines={1}
-            style={[catalogue.type.heading, styles.selectedTitle, styles.dockTitle, { color: ink }]}>
-            {selectedDisplay.title}
-          </Text>
-          <VisitorIcon name={dockOpen ? 'chevron-down' : 'chevron-up'} color={muted} size={20} />
-        </Pressable>
-      ) : (
-        <>
-          <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
-            {t('ui.mobile.room.selected', 'Đang chọn')}
-          </Text>
-          <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
-            {selectedDisplay.title}
-          </Text>
-        </>
-      )}
-      {immersive && !dockOpen ? null : (
-        <>
-          <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
-            {selectedDisplay.description}
-          </Text>
-          {exhibitActions ? <View style={styles.actionRow}>{exhibitActions}</View> : null}
-        </>
-      )}
-    </View>
+      {exhibitActions}
+    </SelectedExhibitCard>
   ) : null;
 
   if (viewMode === '3d') {
@@ -720,25 +641,7 @@ function GalleryRoomContent({
           pointerEvents="box-none"
         >
           {topBar}
-          {allGlbFailed ? (
-            <View
-              testID="gallery-glb-error-banner"
-              style={[styles.banner, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
-            >
-              <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
-                style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
-                {t('ui.mobile.room.glb-failed', 'Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.')}
-              </Text>
-              <Pressable
-                testID="gallery-glb-fallback"
-                accessibilityRole="button"
-                onPress={switchTo2D}
-                style={pillButton(true)}
-              >
-                <Text style={pillText(true)}>{t('ui.mobile.room.glb-failed-action', 'Xem 2D')}</Text>
-              </Pressable>
-            </View>
-          ) : null}
+          <RoomModelNotice states={modelStates} onRetry={() => retryFailed()} onShowList={switchTo2D} />
         </View>
 
         {/* Dock kính nổi: tham quan có hướng dẫn + hiện vật đang chọn (Chi tiết / AR / Đến gần). */}
@@ -781,66 +684,14 @@ function GalleryRoomContent({
           </Text>
         </View>
       ) : null}
-      <ScrollView
-        testID="gallery-2d-list"
-        style={styles.listScroll}
-        contentContainerStyle={styles.listContent}
-      >
-        {displays.map((item) => {
-          const active = item.id === selectedId;
-          const hotspots = roomId && item.roomId === roomId ? item.hotspots : undefined;
-          return (
-            <View key={item.id} style={styles.listItem}>
-              <Pressable
-                testID={`gallery-exhibit-${item.id}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => handleSelectById(item.id)}
-                style={[
-                  styles.listCard,
-                  {
-                    backgroundColor: catalogue.paper,
-                    borderColor: active ? catalogue.bronze : catalogue.hairline,
-                    borderWidth: active ? 1.5 : 1,
-                  },
-                ]}
-              >
-                <Text style={[catalogue.type.heading, styles.listTitle, { color: catalogue.ink }]}>
-                  {item.title}
-                </Text>
-                <Text style={[catalogue.type.body, styles.listBody, { color: catalogue.muted }]}>
-                  {item.description}
-                </Text>
-              </Pressable>
-              {hotspots?.map((hotspot) => {
-                const selected = active && activeHotspotSelection?.hotspotId === hotspot.id;
-                const label = hotspot.label || item.title;
-                return (
-                  <Pressable
-                    key={hotspot.id}
-                    testID={`gallery-hotspot-${hotspot.id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('ui.mobile.room.hotspot-label', 'Điểm tương tác {name}, {label}', { name: item.title, label })}
-                    accessibilityState={{ selected }}
-                    onPress={() => handleSelectHotspot(item.id, hotspot.id)}
-                    style={[
-                      styles.hotspotButton,
-                      {
-                        backgroundColor: selected ? catalogue.action : catalogue.paper,
-                        borderColor: selected ? catalogue.action : catalogue.hairline,
-                      },
-                    ]}
-                  >
-                    <Text style={[catalogue.type.medium, { color: selected ? catalogue.onAction : catalogue.ink }]}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          );
-        })}
-      </ScrollView>
+      <GalleryList
+        displays={displays}
+        roomId={roomId}
+        selectedId={selectedId}
+        activeHotspotId={activeHotspotSelection?.hotspotId}
+        onSelect={handleSelectById}
+        onSelectHotspot={handleSelectHotspot}
+      />
       {selectionPanel}
       {navigator}
     </View>
@@ -857,17 +708,6 @@ const styles = StyleSheet.create({
   renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12, paddingHorizontal: 16 },
-  pillBtn: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: 24,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  pillText: { fontSize: 13 },
   banner: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
@@ -888,19 +728,4 @@ const styles = StyleSheet.create({
   },
   dockScroll: { flexGrow: 0 },
   dockContent: { padding: 12, gap: 10 },
-  listScroll: { flex: 1 },
-  listContent: { gap: 12, paddingBottom: 16 },
-  listItem: { gap: 6 },
-  listCard: { borderRadius: 18, padding: 16, gap: 4 },
-  listTitle: { fontSize: 18 },
-  listBody: { fontSize: 14, lineHeight: 20 },
-  hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
-  selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
-  selectedInDock: { gap: 4 },
-  dockToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  dockTitle: { flex: 1 },
-  eyebrow: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  selectedTitle: { fontSize: 18 },
-  selectedBody: { fontSize: 13, lineHeight: 19 },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });

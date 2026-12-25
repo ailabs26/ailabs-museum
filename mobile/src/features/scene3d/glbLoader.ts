@@ -67,7 +67,16 @@ export interface LoadGlbOptions {
   onProgress?: (ratio: number) => void;
 }
 
-const DEFAULT_TIMEOUT_MS = 25_000;
+const MIN_TIMEOUT_MS = 25_000;
+const MAX_TIMEOUT_MS = 5 * 60_000;
+/** Mạng di động yếu vẫn còn dùng được (khoảng 0,8 Mbps). */
+const SLOW_BYTES_PER_SECOND = 100 * 1024;
+
+/** Tệp lớn được chờ lâu hơn: 25 giây cho mọi cỡ thì mô hình vài MB không bao giờ tải xong trên mạng yếu. */
+export function getModelTimeoutMs(sizeBytes: number): number {
+  const needed = (sizeBytes / SLOW_BYTES_PER_SECOND) * 1000;
+  return Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, Math.ceil(needed)));
+}
 
 /**
  * Chặn các lời gọi `pixelStorei` không được hỗ trợ trên driver `expo-gl` (iOS/Android)
@@ -286,7 +295,7 @@ export async function loadGlbModel(options: LoadGlbOptions): Promise<LoadedGlbAs
   const sha256Impl = options.sha256Impl ?? computeSha256Hex;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const apiBaseUrl = options.apiBaseUrl ?? appConfig.apiUrl;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? getModelTimeoutMs(model.sizeBytes);
 
   let resolvedUrl: string;
   try {
