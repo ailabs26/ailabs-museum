@@ -173,6 +173,8 @@ function GalleryRoomContent({
   const { height } = useWindowDimensions();
   const dockBottom = insets.bottom + DOCK_GAP;
   const [dockHeight, setDockHeight] = useState(0);
+  const [stageHeight, setStageHeight] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
   const toast = useOptionalToast();
   const reducedMotion = useReducedMotion();
   const selectionFeedback = useSelectionFeedback();
@@ -560,6 +562,7 @@ function GalleryRoomContent({
           </Text>
         </Pressable>
         <Pressable
+          testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
           accessibilityRole="button"
           accessibilityLabel={
             viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
@@ -601,7 +604,7 @@ function GalleryRoomContent({
       <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
         {t('ui.mobile.room.selected', 'Đang chọn')}
       </Text>
-      <Text numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
+      <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
         {selectedDisplay.title}
       </Text>
       <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
@@ -612,8 +615,14 @@ function GalleryRoomContent({
   ) : null;
 
   if (viewMode === '3d') {
+    // Màn hình thấp: dock (cuộn được) co lại để không đè lên nút ở thanh trên và cảnh báo lỗi GLB.
+    const dockShare = height < 500 ? 0.32 : 0.58;
+    const dockMaxHeight = stageHeight && topHeight
+      ? Math.min(stageHeight * dockShare, Math.max(DOCK_MIN_HEIGHT, stageHeight - topHeight - dockBottom - DOCK_GAP))
+      : `${dockShare * 100}%` as const;
     return (
-      <View style={styles.stage}>
+      <View style={styles.stage} testID={reducedMotion ? 'gallery-motion-reduced' : 'gallery-motion-full'}
+        onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
             <Canvas
@@ -669,7 +678,12 @@ function GalleryRoomContent({
           </Scene3DErrorBoundary>
         </View>
 
-        <View style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]} pointerEvents="box-none">
+        <View
+          testID="gallery-top-overlay"
+          onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}
+          style={[styles.topOverlay, { paddingTop: insets.top + DOCK_GAP }]}
+          pointerEvents="box-none"
+        >
           {topBar}
           {allGlbFailed ? (
             <View
@@ -681,6 +695,7 @@ function GalleryRoomContent({
                 Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
               </Text>
               <Pressable
+                testID="gallery-glb-fallback"
                 accessibilityRole="button"
                 accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
                 onPress={switchTo2D}
@@ -701,7 +716,7 @@ function GalleryRoomContent({
             catalogue.cardShadow,
             {
               bottom: dockBottom,
-              maxHeight: height < 500 ? '32%' : '58%',
+              maxHeight: dockMaxHeight,
               backgroundColor: catalogue.glass,
               borderColor: catalogue.hairline,
             },
@@ -742,6 +757,7 @@ function GalleryRoomContent({
           return (
             <View key={item.id} style={styles.listItem}>
               <Pressable
+                testID={`gallery-exhibit-${item.id}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => handleSelectById(item.id)}
@@ -767,6 +783,7 @@ function GalleryRoomContent({
                 return (
                   <Pressable
                     key={hotspot.id}
+                    testID={`gallery-hotspot-${hotspot.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
                     accessibilityState={{ selected }}
@@ -796,6 +813,8 @@ function GalleryRoomContent({
 }
 
 const DOCK_GAP = 12;
+/** Đủ một hàng nút 48dp cộng lề của dock. */
+const DOCK_MIN_HEIGHT = 72;
 
 const styles = StyleSheet.create({
   stage: { flex: 1, backgroundColor: '#0B0907' },

@@ -35,7 +35,7 @@ cần cho ESLint 9, nên giữ `9.2.0`. Chỉ bỏ exclude khi nâng SDK lên b�
 
 ## Maestro smoke test
 
-Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra năm tab, vào Catalogue và chi tiết hiện vật qua nút của phòng, rồi mở Tìm kiếm và Cài đặt. API fixture chỉ phục vụ một phòng và một hiện vật cố định trên localhost, nên có thể chạy độc lập với CMS và EAS. Chạy trên emulator/simulator dành cho test vì `launchApp` xóa dữ liệu của app trên thiết bị được chọn.
+Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra năm tab, vào Catalogue và chi tiết hiện vật qua nút của phòng, rồi mở Tìm kiếm và Cài đặt. [Luồng phòng 3D](maestro/scene3d.yaml) dùng cùng API fixture trên localhost, nên có thể chạy độc lập với CMS và EAS. Chạy trên emulator/simulator dành cho test vì `launchApp` xóa dữ liệu của app trên thiết bị được chọn.
 
 1. Cài dependency bằng `npm ci` trong `mobile/`. Cài [Maestro CLI 2.13.0](https://github.com/mobile-dev-inc/Maestro/releases/tag/cli-2.13.0) và Java 17. Khởi động Android emulator hoặc iOS simulator (macOS + Xcode).
 2. Mở một terminal trong `mobile/` và chạy `node maestro/fixture.mjs`. Để tiến trình này chạy trong lúc test.
@@ -46,16 +46,22 @@ Luồng [visitor smoke](maestro/smoke.yaml) mở app, kiểm tra năm tab, vào 
    | `APP_ENV` | `development` |
    | `EXPO_PUBLIC_API_URL` | `http://127.0.0.1:8765/api` |
    | `MAESTRO_2D_SMOKE` | `1` |
-   | `EXPO_PUBLIC_FLAG_SCENE3D`, `EXPO_PUBLIC_FLAG_AR`, `EXPO_PUBLIC_FLAG_ANALYTICS`, `EXPO_PUBLIC_FLAG_OFFLINE_PREFETCH` | `false` |
+   | `EXPO_PUBLIC_FLAG_SCENE3D` | `true` |
+   | `EXPO_PUBLIC_FLAG_AR`, `EXPO_PUBLIC_FLAG_ANALYTICS`, `EXPO_PUBLIC_FLAG_OFFLINE_PREFETCH` | `false` |
 
-   Đặt `MAESTRO_2D_SMOKE=1` trước khi Expo tạo thư mục native của debug build. Chế độ này dành cho smoke 2D trên Android x86_64 và iOS simulator, vì Viro 2.43 giới hạn kiến trúc native hỗ trợ. Với Android, chạy `adb reverse tcp:8765 tcp:8765` rồi `npx expo run:android`. Với iOS, chạy `npx expo run:ios`. Giữ Metro chạy và chọn đúng thiết bị nếu có nhiều emulator/simulator đang mở.
+   Đặt `MAESTRO_2D_SMOKE=1` trước khi Expo tạo thư mục native của debug build để bỏ plugin AR Viro trên Android x86_64 và iOS simulator. Phòng 3D vẫn dùng Expo GL và React Three Fiber. Với Android, chạy `adb reverse tcp:8765 tcp:8765` rồi `npx expo run:android`. Với iOS, chạy `npx expo run:ios`. Giữ Metro chạy và chọn đúng thiết bị nếu có nhiều emulator/simulator đang mở.
 4. Trong terminal khác, chạy lệnh sau từ `mobile/`.
 
    ```bash
    mkdir -p maestro-results
-   maestro test --debug-output maestro-results/debug --format junit \
-     --output maestro-results/junit.xml maestro/smoke.yaml
+   git rev-parse HEAD > maestro-results/checkout-sha.txt
+   maestro test -e MOTION=full --debug-output maestro-results/debug --format junit \
+     --test-output-dir maestro-results/artifacts --output maestro-results/junit.xml maestro/
    ```
+
+   Lặp lại với giảm chuyển động bật trong hệ điều hành và `-e MOTION=reduced`, dùng thư mục kết quả khác để giữ bằng chứng. Biến này chỉ khai báo kết quả mong đợi. CI chạy Android tắt animation và iOS mặc định. Để chạy riêng một luồng, thay `maestro/` ở cuối lệnh bằng tên file YAML.
+
+Trong `smoke-gallery`, chờ camera báo đã đến từng hiện vật, kiểm tra tạm dừng, chuyển bước, tiếp tục và đưa app ra nền. Chọn điểm trên bình qua danh sách của phòng, duyệt hai đoạn rồi quay lại 3D để kiểm tra lựa chọn. Trong `missing-model`, API trả 404 khi tải GLB. Phải có nút chuyển về danh sách 2D và đường quay lại Rooms. Đối chiếu ảnh camera, story, lỗi GLB với JUnit và log fixture cùng SHA. Chạm trực tiếp marker trên mesh, AR và chất lượng hiển thị trên máy thật vẫn cần kiểm tra riêng.
 
 Workflow [Mobile Maestro](../.github/workflows/mobile-maestro.yml) chạy debug build trên Android API 35 và iOS Simulator cho PR vào `dev` có thay đổi ở harness hoặc workflow. Artifact `maestro-<platform>-<SHA>` giữ JUnit, ảnh khi lỗi và log của build, Metro, fixture và Maestro. Khi ghi nghiệm thu, đính kèm SHA, thiết bị/OS và kết quả từ lần chạy native. Nghiệm thu bản phát hành vẫn theo [#268](https://github.com/ailabs26/ailabs-museum/issues/268).
 

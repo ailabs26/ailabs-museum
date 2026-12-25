@@ -89,6 +89,8 @@ describe('GuidedTourBar', () => {
     const { getByRole, getByText } = renderWithProviders(<GuidedTourBar controller={controller} />);
 
     const status = getByText('2/3 hiện vật · Đang xem');
+    expect(status.props.testID).toBe('guided-tour-viewing-2');
+    expect(getByRole('button', { name: 'Tạm dừng' }).props.testID).toBe('guided-tour-pause');
     expect(status.props.accessibilityLiveRegion).toBe('polite');
 
     fireEvent.press(getByRole('button', { name: 'Hiện vật trước' }));
