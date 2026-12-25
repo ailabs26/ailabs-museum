@@ -1,29 +1,20 @@
 import { useRef, useState } from 'react';
 import {
   ActionIcon,
-  Alert,
   Badge,
-  Button,
   Card,
   Center,
-  Drawer,
-  FileButton,
-  Flex,
   Grid,
   Group,
   Image,
-  Modal,
-  Progress,
   Select,
   Stack,
   Text,
-  Textarea,
   TextInput,
   Tooltip,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import {
-  IconAlertTriangle,
   IconBadgeCc,
   IconCube,
   IconEdit,
@@ -31,11 +22,10 @@ import {
   IconMusic,
   IconSearch,
   IconTrash,
-  IconUpload,
 } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiException } from '@/core/api/api-error';
-import { formatBytes, hasMediaRights, MEDIA_ACCEPT, uploadSizeError } from '@/helpers/mediaLibrary';
+import { formatBytes, hasMediaRights, uploadSizeError } from '@/helpers/mediaLibrary';
 import type { MediaItem, MediaKind, MediaProcessingState } from '@/services/media.service';
 import { MEDIA_KIND_LABEL, MEDIA_STATE_LABEL, mediaService } from '@/services/media.service';
 import {
@@ -46,34 +36,22 @@ import { useBulkDelete, useBulkRestore } from '@/shared/hooks/useBulkDelete';
 import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { confirmAction, notify } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { MediaPreview } from '@/shared/components/media/MediaPreview';
-import { mediaVariantUrl } from '@/shared/components/media/responsive-image';
-import { UploadDropzone } from '@/components/cms/UploadDropzone';
 import { StorageQuotaBar } from '@/components/cms/StorageQuotaBar';
-
-const PAGE_SIZE = 15;
-
-const KIND_OPTIONS = (Object.keys(MEDIA_KIND_LABEL) as MediaKind[]).map((value) => ({
-  value,
-  label: MEDIA_KIND_LABEL[value],
-}));
-
-const STATE_COLOR: Record<MediaProcessingState, string> = {
-  pending: 'gray',
-  ready: 'teal',
-  failed: 'red',
-  quarantined: 'orange',
-};
-
-interface MetadataFormValues {
-  altText: string;
-  source: string;
-  author: string;
-  license: string;
-}
-
-/** Chuỗi rỗng sau trim → `null` (xóa giá trị), để back-end không lưu khoảng trắng. */
-const orNull = (value: string) => value.trim() || null;
+import {
+  buildMediaListParams,
+  buildMediaUpdateInput,
+  createInitialMediaMetadataValues,
+  KIND_OPTIONS,
+  MEDIA_METADATA_VALIDATORS,
+  MEDIA_PAGE_SIZE,
+  resolveMediaThumbnailUrl,
+  STATE_COLOR,
+  STATE_OPTIONS,
+  toMediaMetadataValues,
+  type MetadataFormValues,
+} from './media/mediaHelpers';
+import { MediaModals } from './media/MediaModals';
+import { MediaUploadCard } from './media/MediaUploadCard';
 
 function KindIcon({ kind }: { kind: MediaKind }) {
   switch (kind) {
@@ -89,10 +67,10 @@ function KindIcon({ kind }: { kind: MediaKind }) {
 }
 
 function Thumbnail({ media }: { media: MediaItem }) {
-  if (media.kind === 'image' && media.url) {
+  const thumbnail = resolveMediaThumbnailUrl(media);
+  if (thumbnail) {
     // Bản thu nhỏ nhỏ nhất (≥ 48 px × mật độ màn hình) thay vì ảnh gốc; lazy + async decode: bảng 20–100 dòng không
     // tải/giải mã mọi ảnh ngay khi mở trang.
-    const thumbnail = media.variantWidths?.length ? mediaVariantUrl(media.url, media.variantWidths[0]) : media.url;
     return <Image loading="lazy" decoding="async" src={thumbnail} alt="" w={48} h={48} fit="cover" radius="xs" />;
   }
   return (
@@ -125,25 +103,13 @@ export function MediaPage() {
   const mediaQuery = useQuery({
     queryKey: ['admin-media', page, search, kindFilter, stateFilter, trash],
     queryFn: () =>
-      mediaService.list({
-        page,
-        pageSize: PAGE_SIZE,
-        q: search.trim() || undefined,
-        kind: kindFilter ?? undefined,
-        state: stateFilter ?? undefined,
-        deleted: trash || undefined,
-      }),
+      mediaService.list(buildMediaListParams({ page, search, kindFilter, stateFilter, trash })),
     placeholderData: keepPreviousData,
   });
 
   const form = useForm<MetadataFormValues>({
-    initialValues: { altText: '', source: '', author: '', license: '' },
-    validate: {
-      altText: (v) => (v.length > 240 ? 'Tối đa 240 ký tự' : null),
-      source: (v) => (v.length > 500 ? 'Tối đa 500 ký tự' : null),
-      author: (v) => (v.length > 200 ? 'Tối đa 200 ký tự' : null),
-      license: (v) => (v.length > 1000 ? 'Tối đa 1000 ký tự' : null),
-    },
+    initialValues: createInitialMediaMetadataValues(),
+    validate: MEDIA_METADATA_VALIDATORS,
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-media'] });
@@ -160,12 +126,7 @@ export function MediaPage() {
 
   const openEdit = (media: MediaItem) => {
     setEditing(media);
-    form.setValues({
-      altText: media.altText ?? '',
-      source: media.source ?? '',
-      author: media.author ?? '',
-      license: media.license ?? '',
-    });
+    form.setValues(toMediaMetadataValues(media));
     form.resetDirty();
   };
 
@@ -193,12 +154,7 @@ export function MediaPage() {
 
   const saveMutation = useMutation({
     mutationFn: ({ id, values }: { id: string; values: MetadataFormValues }) =>
-      mediaService.update(id, {
-        altText: orNull(values.altText),
-        source: orNull(values.source),
-        author: orNull(values.author),
-        license: orNull(values.license),
-      }),
+      mediaService.update(id, buildMediaUpdateInput(values)),
     onSuccess: () => {
       notify.success('Đã lưu thông tin media');
       setEditing(null);
@@ -350,50 +306,16 @@ export function MediaPage() {
 
       <StorageQuotaBar />
 
-      <Card withBorder p="md" mb="md" radius="sm">
-        <Text fw={600} size="sm" mb="xs">
-          Tải lên media mới
-        </Text>
-        <Group align="flex-end" gap="sm">
-          <Select
-            label="Loại media"
-            data={KIND_OPTIONS}
-            value={uploadKind}
-            onChange={(value) => value && setUploadKind(value as MediaKind)}
-            allowDeselect={false}
-            w={220}
-          />
-          <FileButton onChange={handleFile} accept={MEDIA_ACCEPT[uploadKind]} resetRef={resetUploadRef}>
-            {(props) => (
-              <Button {...props} leftSection={<IconUpload size={16} />} loading={uploadMutation.isPending}>
-                Chọn tệp & tải lên
-              </Button>
-            )}
-          </FileButton>
-          <Text size="xs" c="dimmed">
-            GLB ≤ 10 MB (tài nguyên nhúng) · Ảnh JPEG/PNG/WebP ≤ 2 MB · MP3 ≤ 10 MB · WebVTT ≤ 1 MB
-          </Text>
-        </Group>
-        <div style={{ marginTop: 12 }}>
-          <UploadDropzone onFile={handleFile} disabled={uploadMutation.isPending}
-            hint={`Hoặc thả tệp ${MEDIA_KIND_LABEL[uploadKind]} (${MEDIA_ACCEPT[uploadKind]}) vào vùng này`} />
-        </div>
-        {uploadProgress !== null && (
-          <Progress value={uploadProgress * 100} mt="sm" size="sm" animated aria-label="Tiến độ tải lên" />
-        )}
-        {uploadError && (
-          <Alert
-            mt="sm"
-            color="red"
-            variant="light"
-            icon={<IconAlertTriangle size={16} />}
-            withCloseButton
-            onClose={() => setUploadError(null)}
-          >
-            {uploadError}
-          </Alert>
-        )}
-      </Card>
+      <MediaUploadCard
+        uploadKind={uploadKind}
+        onUploadKindChange={setUploadKind}
+        onFile={handleFile}
+        resetUploadRef={resetUploadRef}
+        isUploading={uploadMutation.isPending}
+        uploadProgress={uploadProgress}
+        uploadError={uploadError}
+        onDismissError={() => setUploadError(null)}
+      />
 
       <Card withBorder p="md" mb="md" radius="sm">
         <Grid gutter="md" align="flex-end">
@@ -423,10 +345,7 @@ export function MediaPage() {
           <Grid.Col span={{ base: 6, sm: 3 }}>
             <Select
               placeholder="Tất cả trạng thái"
-              data={(Object.keys(MEDIA_STATE_LABEL) as MediaProcessingState[]).map((value) => ({
-                value,
-                label: MEDIA_STATE_LABEL[value],
-              }))}
+              data={STATE_OPTIONS}
               value={stateFilter}
               clearable
               onChange={(value) => {
@@ -463,78 +382,22 @@ export function MediaPage() {
           }}
           total={mediaQuery.data?.total ?? 0}
           page={page}
-          pageSize={PAGE_SIZE}
+          pageSize={MEDIA_PAGE_SIZE}
           onPageChange={setPage}
           loading={mediaQuery.isLoading}
           emptyText={trash ? 'Không có media đã xóa phù hợp với bộ lọc.' : 'Chưa có media nào phù hợp với bộ lọc.'}
         />
       </Card>
 
-      <Modal
-        opened={!!previewing}
-        onClose={() => setPreviewing(null)}
-        title={previewing?.originalName ?? 'Xem trước media'}
-        size="lg"
-      >
-        {previewing && (
-          <Stack gap="sm">
-            <MediaPreview kind={previewing.kind} url={previewing.url} altText={previewing.altText} height={360} />
-            <Text size="xs" c="dimmed">
-              {MEDIA_KIND_LABEL[previewing.kind]} · {formatBytes(previewing.sizeBytes)} · SHA-256{' '}
-              {previewing.checksumSha256.slice(0, 12)}…
-            </Text>
-          </Stack>
-        )}
-      </Modal>
-
-      <Drawer
-        opened={!!editing}
-        onClose={() => setEditing(null)}
-        title={<Text fw={700}>Thông tin media</Text>}
-        position="right"
-        size="md"
-      >
-        {editing && (
-          <form onSubmit={form.onSubmit((values) => saveMutation.mutate({ id: editing.id, values }))}>
-            <Stack gap="sm">
-              <MediaPreview kind={editing.kind} url={editing.url} altText={editing.altText} height={200} />
-              <Text size="xs" c="dimmed">
-                {editing.originalName} · {MEDIA_KIND_LABEL[editing.kind]} · {formatBytes(editing.sizeBytes)}
-              </Text>
-              <Alert variant="light" color="blue" p="xs">
-                <Text size="xs">
-                  Nguồn, tác giả và giấy phép là bắt buộc trước khi gửi duyệt hiện vật dùng media này (FR-97). Tệp
-                  đã tải lên không thể thay thế — muốn đổi tệp, hãy tải lên media mới.
-                </Text>
-              </Alert>
-              <TextInput label="Mô tả ngắn (alt text chung)" maxLength={240} {...form.getInputProps('altText')} />
-              <TextInput
-                label="Nguồn"
-                placeholder="Ví dụ: Bảo tàng Lịch sử Quốc gia"
-                maxLength={500}
-                {...form.getInputProps('source')}
-              />
-              <TextInput label="Tác giả" maxLength={200} {...form.getInputProps('author')} />
-              <Textarea
-                label="Giấy phép / điều kiện sử dụng"
-                placeholder="Ví dụ: CC BY 4.0, hoặc 'Đã được bảo tàng cho phép sử dụng trên web'"
-                autosize
-                minRows={2}
-                maxLength={1000}
-                {...form.getInputProps('license')}
-              />
-              <Flex justify="flex-end" gap="sm" mt="sm">
-                <Button variant="default" onClick={() => setEditing(null)}>
-                  Hủy
-                </Button>
-                <Button type="submit" loading={saveMutation.isPending}>
-                  Lưu
-                </Button>
-              </Flex>
-            </Stack>
-          </form>
-        )}
-      </Drawer>
+      <MediaModals
+        previewing={previewing}
+        onClosePreview={() => setPreviewing(null)}
+        editing={editing}
+        onCloseEdit={() => setEditing(null)}
+        form={form}
+        isSaving={saveMutation.isPending}
+        onSaveMetadata={(id, values) => saveMutation.mutate({ id, values })}
+      />
     </>
   );
 }
