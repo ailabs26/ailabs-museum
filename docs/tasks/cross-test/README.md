@@ -1,14 +1,16 @@
 # Test chéo toàn hệ thống: đọc trước khi bắt đầu
 
-Mỗi người một file, làm lần lượt từ trên xuống. Không ai test phần chủ yếu do mình viết.
+Kịch bản chia theo mảng chức năng, mỗi mảng một file, làm lần lượt từ trên xuống. Không ai test phần chủ yếu do mình viết.
 
-| Người test | File | Phạm vi |
+| Mã ca | File | Phạm vi |
 | --- | --- | --- |
-| Thắng | [01-thang.md](01-thang.md) | Phòng 3D web, bài viết, bình luận, bản tin |
-| Quang | [02-quang.md](02-quang.md) | Đăng nhập, 2FA, phân quyền, web khách |
-| Thi | [03-thi.md](03-thi.md) | Hiện vật, media, kiểm duyệt, báo cáo, mobile cơ bản |
-| Tiến | [04-tien.md](04-tien.md) | Dashboard, audit, phòng, QR, API đối tác, bản dịch, AI, mobile nâng cao |
-| Cả nhóm | [05-luong-chung.md](05-luong-chung.md) | Một luồng từ tạo hiện vật đến khách xem |
+| TH-01 đến TH-17 | [01-phong-3d-bai-viet.md](01-phong-3d-bai-viet.md) | Phòng 3D web, bài viết, bình luận, bản tin |
+| QU-01 đến QU-17 | [02-dang-nhap-phan-quyen-web-khach.md](02-dang-nhap-phan-quyen-web-khach.md) | Đăng nhập, 2FA, phân quyền, web khách |
+| TI-01 đến TI-16 | [03-hien-vat-media-kiem-duyet.md](03-hien-vat-media-kiem-duyet.md) | Hiện vật, media, kiểm duyệt, báo cáo, mobile cơ bản |
+| TE-01 đến TE-16 | [04-van-hanh-api-ai-mobile.md](04-van-hanh-api-ai-mobile.md) | Dashboard, audit, phòng, QR, API đối tác, bản dịch, AI, mobile nâng cao |
+| Bước 1 đến 14 | [05-luong-chung.md](05-luong-chung.md) | Một luồng từ tạo hiện vật đến khách xem |
+
+Phần lớn ca web đã có script chạy tự động, xem [chay-tu-dong.md](chay-tu-dong.md). Bảng "Kết quả" cuối mỗi file nối từng ca với script của nó.
 
 ## 1. Dựng môi trường
 
@@ -79,7 +81,7 @@ curl -i "$API/users" -H "Authorization: Bearer $TOKEN"
 
 ## 5. Ghi kết quả
 
-Điền cột **KQ** trong file của mình:
+Điền cột **KQ** trong file kịch bản:
 
 - `PASS`: làm đủ bước và thấy **đúng toàn bộ** mục "Phải thấy".
 - `FAIL #số-issue`: khác dù chỉ một điểm.
@@ -107,6 +109,6 @@ Tìm issue trùng trước khi tạo, nhất là mobile (#268, #270–#284). Ng�
 
 ## 6. Quy tắc
 
-- Đặt tên dữ liệu test bắt đầu bằng `QA-<tên mình>-` để dễ tìm và dọn.
+- Đặt tên dữ liệu test bắt đầu bằng `QA-<mã nhóm ca>-`, ví dụ `QA-TI-`, để dễ tìm và dọn.
 - Gặp lỗi thì thử lại một lần từ đầu trước khi báo.
 - Các test giới hạn (429) làm cuối buổi, vì sẽ bị chặn từ 1 đến 15 phút.

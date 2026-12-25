@@ -1,4 +1,4 @@
-# Thắng: phòng 3D web, bài viết, bình luận, bản tin
+# Phòng 3D web, bài viết, bình luận, bản tin
 
 Đọc [README](README.md) trước. Cần ít nhất một phòng có 3 hiện vật đã xuất bản, trong đó một hiện vật có GLB, hotspot và audio.
 
@@ -115,11 +115,11 @@ Máy và laptop chung Wi-Fi, mở `http://<IP laptop>:5173/tour`. Nếu trang m�
 
 ### TH-13 Vòng đời bài viết
 
-1. Editor: **Viết bài mới**, tiêu đề `QA-Thang-Bai 1`, nội dung có tiêu đề phụ, danh sách, link và ảnh; chọn ảnh bìa. Đợi "Đã lưu lúc…", tải lại trang.
+1. Editor: **Viết bài mới**, tiêu đề `QA-TH-Bai 1`, nội dung có tiêu đề phụ, danh sách, link và ảnh; chọn ảnh bìa. Đợi "Đã lưu lúc…", tải lại trang.
 2. **Gửi duyệt**. Mở `/posts` bằng trình duyệt khách.
 3. Moderator: mở bài, **Trả về** với góp ý `Sửa đoạn 2`.
 4. Editor: xem góp ý, sửa, gửi lại. Moderator: **Xuất bản**.
-5. Editor sửa tiêu đề thành `QA-Thang-Bai 1 (mới)`, **chưa** gửi duyệt. Xem trang khách.
+5. Editor sửa tiêu đề thành `QA-TH-Bai 1 (mới)`, **chưa** gửi duyệt. Xem trang khách.
 6. Gửi duyệt, moderator duyệt bản mới. Sau đó **Gỡ khỏi trang khách**.
 
 **Phải thấy:** tải lại không mất nội dung; khách chỉ thấy bài sau bước 4; ở bước 5 khách **vẫn thấy tiêu đề cũ**; sau khi gỡ, link bài báo "Không tìm thấy bài viết". Editor không có nút **Xuất bản**.
@@ -164,22 +164,24 @@ Máy và laptop chung Wi-Fi, mở `http://<IP laptop>:5173/tour`. Nếu trang m�
 
 ## Kết quả
 
-| Mã | KQ | Ghi chú / issue |
-| --- | --- | --- |
-| TH-01 | | |
-| TH-02 | | |
-| TH-03 | | |
-| TH-04 | | #364 đã sửa, chờ người báo test lại |
-| TH-05 | | #365 đã sửa, chờ người báo test lại |
-| TH-06 | | |
-| TH-07 | | |
-| TH-08 | | |
-| TH-09 | | |
-| TH-10 | | #366 đã sửa, chờ người báo test lại |
-| TH-11 | | |
-| TH-12 | | |
-| TH-13 | | |
-| TH-14 | | #367 đã sửa, chờ người báo test lại |
-| TH-15 | | |
-| TH-16 | | |
-| TH-17 | | |
+**Script** mở đoạn mã chạy ca đó, **Tự động** là kết quả lần chạy 24/12/2026 ([báo cáo](../../plans/reports/qa-261224-1605-cross-test-web-report.md)). **KQ** để người test tay điền.
+
+| Mã | Script | Tự động | KQ | Ghi chú / issue |
+| --- | --- | --- | --- | --- |
+| TH-01 | [th-move](../../../tools/cross-test/cases/th-move.cjs) | PASS | | |
+| TH-02 | [th-move](../../../tools/cross-test/cases/th-move.cjs) | PASS | | |
+| TH-03 | [th-move](../../../tools/cross-test/cases/th-move.cjs) | PASS | | |
+| TH-04 | Chưa có | Chưa chạy | | #364 đã sửa, chờ người báo test lại |
+| TH-05 | Chưa có | Chưa chạy | | #365 đã sửa, chờ người báo test lại |
+| TH-06 | [th-select](../../../tools/cross-test/cases/th-select.cjs) | **FAIL** | | |
+| TH-07 | [th-select](../../../tools/cross-test/cases/th-select.cjs) | PASS | | |
+| TH-08 | [th-tour](../../../tools/cross-test/cases/th-tour.cjs) | **FAIL** | | |
+| TH-09 | [th-render](../../../tools/cross-test/cases/th-render.cjs) | PASS | | |
+| TH-10 | Chưa có | Chưa chạy | | #366 đã sửa, chờ người báo test lại |
+| TH-11 | Chưa có | Cần điện thoại thật | | |
+| TH-12 | [th-render](../../../tools/cross-test/cases/th-render.cjs) | Ảnh PASS, VR BLOCKED | | |
+| TH-13 | [th-posts](../../../tools/cross-test/cases/th-posts.cjs), [limits](../../../tools/cross-test/cases/limits.cjs) | PASS | | |
+| TH-14 | Chưa có | Chưa chạy | | #367 đã sửa, chờ người báo test lại |
+| TH-15 | [th-posts](../../../tools/cross-test/cases/th-posts.cjs) | **FAIL** | | |
+| TH-16 | [th-posts](../../../tools/cross-test/cases/th-posts.cjs) | PASS (hộp thư giả) | | |
+| TH-17 | [limits](../../../tools/cross-test/cases/limits.cjs) | PASS | | |

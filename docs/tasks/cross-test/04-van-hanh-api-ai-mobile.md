@@ -1,4 +1,4 @@
-# Tiến: vận hành, API đối tác, bản dịch, AI, mobile nâng cao
+# Vận hành, API đối tác, bản dịch, AI, mobile nâng cao
 
 Đọc [README](README.md) trước. Phần A đến D dùng tài khoản Admin.
 
@@ -30,7 +30,7 @@ Thực hiện từng việc và ghi giờ: đăng nhập sai một lần; tạo 
 
 ### TE-04 Quản lý phòng
 
-1. Tạo phòng `QA-Tien-Phòng Đông Sơn`, xem slug tự tạo. Tạo phòng thứ hai **cùng slug**. Thử slug `Phòng 1!`.
+1. Tạo phòng `QA-TE-Phòng Đông Sơn`, xem slug tự tạo. Tạo phòng thứ hai **cùng slug**. Thử slug `Phòng 1!`.
 2. Sửa phòng, thử đổi slug.
 3. Chuyển phòng sang **Đã lưu trữ**, khách mở link phòng; chuyển lại.
 4. Xóa phòng có hiện vật; xóa phòng rỗng; khôi phục.
@@ -81,7 +81,7 @@ Thực hiện từng việc và ghi giờ: đăng nhập sai một lần; tạo 
 
 ### TE-08 Sửa chuỗi dịch
 
-1. **Bản dịch đa ngôn ngữ**, chọn English, tìm một chuỗi đang thấy trên trang chủ, ghi lại giá trị cũ, sửa thành `QA-Tien TEST`.
+1. **Bản dịch đa ngôn ngữ**, chọn English, tìm một chuỗi đang thấy trên trang chủ, ghi lại giá trị cũ, sửa thành `QA-TE TEST`.
 2. Khách tải lại trang tiếng Anh và tiếng Việt.
 3. Xóa trống bản dịch, xem trang tiếng Anh. Trả lại giá trị cũ.
 4. Lọc chuỗi còn thiếu của cả 5 ngôn ngữ đích, ghi số lượng.
@@ -123,7 +123,7 @@ Hỏi mỗi câu 2 lần, chép nguyên câu trả lời vào issue nếu sai.
 
 ## E. Mobile nâng cao (máy thật)
 
-Cài app như phần D của [03-thi.md](03-thi.md). Đối chiếu thêm [ma trận thiết bị](../mobile-native-device-matrix.md). Không có máy thật thì ghi `BLOCKED`, không dùng máy ảo để kết luận AR hoặc hiệu năng.
+Cài app như phần D của [03-hien-vat-media-kiem-duyet.md](03-hien-vat-media-kiem-duyet.md). Đối chiếu thêm [ma trận thiết bị](../mobile-native-device-matrix.md). Không có máy thật thì ghi `BLOCKED`, không dùng máy ảo để kết luận AR hoặc hiệu năng.
 
 ### TE-12 Phòng 3D và tour
 
@@ -169,21 +169,23 @@ Cài app như phần D của [03-thi.md](03-thi.md). Đối chiếu thêm [ma tr
 
 ## Kết quả
 
-| Mã | KQ | Ghi chú / issue |
-| --- | --- | --- |
-| TE-01 | | |
-| TE-02 | | |
-| TE-03 | | |
-| TE-04 | | |
-| TE-05 | | |
-| TE-06 | | |
-| TE-07 | | |
-| TE-08 | | |
-| TE-09 | | |
-| TE-10 | | |
-| TE-11 | | |
-| TE-12 | | |
-| TE-13 | | |
-| TE-14 | | |
-| TE-15 | | |
-| TE-16 | | |
+**Script** mở đoạn mã chạy ca đó, **Tự động** là kết quả lần chạy 24/12/2026 ([báo cáo](../../plans/reports/qa-261224-1605-cross-test-web-report.md)). **KQ** để người test tay điền.
+
+| Mã | Script | Tự động | KQ | Ghi chú / issue |
+| --- | --- | --- | --- | --- |
+| TE-01 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-02 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-03 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-04 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-05 | Chưa có | Cần điện thoại thật | | |
+| TE-06 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-07 | [limits](../../../tools/cross-test/cases/limits.cjs) | PASS | | |
+| TE-08 | [te-ops](../../../tools/cross-test/cases/te-ops.cjs) | PASS | | |
+| TE-09 | Chưa có | Cần khóa AI | | |
+| TE-10 | Chưa có | Cần khóa AI | | |
+| TE-11 | Chưa có | Cần khóa AI | | |
+| TE-12 | Chưa có | Cần điện thoại thật | | |
+| TE-13 | Chưa có | Cần điện thoại thật | | |
+| TE-14 | Chưa có | Cần điện thoại thật | | |
+| TE-15 | Chưa có | Cần điện thoại thật | | |
+| TE-16 | Chưa có | Cần điện thoại thật | | |

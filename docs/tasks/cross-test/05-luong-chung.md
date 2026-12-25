@@ -1,16 +1,8 @@
 # Luồng chung: cả nhóm làm cùng lúc
 
-Dùng **một** môi trường chung. Thành ghi kết quả, mỗi người một vai. Làm sau khi bốn file riêng không còn lỗi Nghiêm trọng.
+Dùng **một** môi trường chung, mỗi người một vai: Editor, Moderator, Khách web và 3D, Khách mobile, Admin (kiêm ghi kết quả). Làm sau khi bốn file theo mảng không còn lỗi Nghiêm trọng.
 
-| Vai | Người |
-| --- | --- |
-| Editor | Quang |
-| Moderator | Tiến |
-| Khách web và 3D | Thi |
-| Khách mobile | Thắng |
-| Admin, ghi kết quả | Thành |
-
-| # | Ai | Làm gì | Mọi người kiểm tra | KQ |
+| # | Vai | Làm gì | Mọi người kiểm tra | KQ |
 | --- | --- | --- | --- | --- |
 | 1 | Editor | Upload ảnh, GLB, MP3, VTT; điền đủ quyền sử dụng | Admin: audit có ghi | |
 | 2 | Editor | Tạo `QA-Chung-Trống đồng`, 2 hotspot, gửi duyệt | Khách: **chưa** thấy ở đâu | |
