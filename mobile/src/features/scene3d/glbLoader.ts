@@ -218,6 +218,21 @@ async function parseSelfContainedGlb(buffer: ArrayBuffer, signal?: AbortSignal):
   const loader = new GLTFLoader(manager);
   loader.setDRACOLoader(new GalleryDracoLoader(manager, signal));
   if (globalThis.navigator?.product === 'ReactNative') {
+    // Three r166 uses a 4x MSAA framebuffer for transmission. EXGL cannot allocate it.
+    // Approximate glass with alpha blending, retaining its tint and a faint surface reflection.
+    loader.register(parser => ({
+      name: 'KHR_materials_transmission',
+      extendMaterialParams(index, params) {
+        const material = parser.json.materials[index];
+        const factor = material.extensions?.KHR_materials_transmission?.transmissionFactor;
+        if (Number.isFinite(factor) && factor > 0 && factor <= 1) {
+          // GLTFLoader resolves alphaMode after extension hooks on this parsed copy.
+          material.alphaMode = 'BLEND';
+          params.opacity = (params.opacity ?? 1) * (1 - .85 * factor);
+        }
+        return null;
+      },
+    }));
     // On native, Expo GL decodes embedded WebP. Three's default probe requires a DOM Image.
     loader.register(parser => ({
       name: 'EXT_texture_webp',
