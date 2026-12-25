@@ -1,5 +1,7 @@
 # Đánh giá triển khai Aura Museum
 
+> Báo cáo tại thời điểm 13/12/2026, giữ nguyên để tra cứu. Các thay đổi sau đó: [CHANGELOG](../../CHANGELOG.md) và [bảo mật](security-guide.md).
+
 Ngày 13/12/2026, nhánh `feat/production-docker-cicd` dựa trên `origin/dev` tại `a8952b5a`. Không push, không tạo PR, không merge và không triển khai lên máy chủ. Phê duyệt DB chỉ áp dụng cho migration có sẵn trên container dùng một lần. Không có file migration nào bị sửa.
 
 **Kết luận hiện tại là chưa đủ điều kiện phát hành production.** Hai image, API, CMS, media, WebGL, backup/restore và rollback đã chạy trên máy kiểm thử. Ba cổng bảo mật còn báo lỗi. GitHub Actions, Supabase thật, DNS, chứng thư công khai và VPS cần kiểm tra trên staging sau khi có quyền.

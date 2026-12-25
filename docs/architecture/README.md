@@ -23,7 +23,7 @@ quy ước và ranh giới module. Mỗi người code theo đúng khung ở đ�
 | 08 | [08-usecase-and-diagrams.md](08-usecase-and-diagrams.md) | Sơ đồ use-case tổng thể + các sequence diagram chính (login, publish CMS, client đọc nội dung, fallback) |
 | 09 | [09-roadmap-and-branching.md](09-roadmap-and-branching.md) | Ánh xạ 45 task/3 phase của nhóm vào component kiến trúc + chiến lược nhánh/PR |
 | 10 | [10-scaling-plan.md](10-scaling-plan.md) | Phương án phục vụ 1.000–2.000 khách đồng thời: CDN, cache theo phiên bản nội dung, nhiều instance API + worker, thứ tự làm và tiêu chí đo |
-| — | [be/README.md](be/README.md) | **Kiến trúc back-end và 17 module**: bootstrap/config, `common/`, 28 entity/22 migration, auth+2FA, RBAC, rooms, exhibits, media+upload jobs, moderation/reports, audit/notifications, bài viết/bình luận, bản tin email, trợ lý AI, i18n, partner API, stats/health, kiểm thử & vận hành |
+| — | [be/README.md](be/README.md) | **Kiến trúc back-end và 17 module**: bootstrap/config, `common/`, 28 entity/23 migration, auth+2FA, RBAC, rooms, exhibits, media+upload jobs, moderation/reports, audit/notifications, bài viết/bình luận, bản tin email, trợ lý AI, i18n, partner API, stats/health, kiểm thử & vận hành |
 | — | [mobile/README.md](mobile/README.md) | **Mobile 3D & AR Engine** (E6 + E9): pipeline GLB, phòng 5 bục, điều hướng & va chạm, tầng chất lượng, AR đặt hiện vật + hotspot, kiểm thử, hướng dẫn tích hợp |
 | — | [../supabase/README.md](../supabase/README.md) | **Supabase**: kết nối DB (pooler, TLS, migration DB dùng chung), lưu & phân phối media (driver, URL ký, Range/304), script, kiểm thử E2E, vận hành |
 

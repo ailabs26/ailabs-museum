@@ -2020,4 +2020,4 @@ Mục này ghi lại những chức năng đã được phát triển ngoài Req
 | EXT-09 | Xem hiện vật bằng AR trên mobile | Đặt mô hình vào không gian thật trên thiết bị hỗ trợ | Mục 12: Augmented Reality | [mobile/README](../mobile/README.md) |
 | EXT-10 | Vào phòng bằng kính VR | Nút **Enter VR** chỉ hiện khi trình duyệt và thiết bị hỗ trợ | Mục 12: immersive VR/headset | [fe/museum-experience](architecture/fe/museum-experience.md) |
 
-Các ràng buộc chung vẫn áp dụng cho chức năng bổ sung: phân quyền kiểm tra ở server, chỉ nội dung đã xuất bản mới ra công khai, thao tác quản trị nhạy cảm phải ghi Audit Log. Ngoại lệ đã biết: gửi bản tin thủ công hiện **chưa** ghi Audit Log.
+Các ràng buộc chung vẫn áp dụng cho chức năng bổ sung: phân quyền kiểm tra ở server, chỉ nội dung đã xuất bản mới ra công khai, thao tác quản trị nhạy cảm phải ghi Audit Log.

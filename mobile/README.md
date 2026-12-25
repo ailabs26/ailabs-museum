@@ -10,7 +10,7 @@ Repo **không có root `package.json`** (back-end/front-end là project npm đ�
 
 ## Yêu cầu
 
-- Node 18+ (đã test với 18.20.x)
+- Node 18+ (CI chạy Node 24)
 - Expo SDK 52, CLI qua `npx expo` / `npx eas`
 - iOS: Xcode + simulator · Android: Android Studio + emulator
 

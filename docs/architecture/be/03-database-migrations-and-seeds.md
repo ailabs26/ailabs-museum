@@ -45,9 +45,9 @@
 | 27 | `AiContentChunk` | `ai_content_chunks` | `ai-assistant` |
 | 28 | `AiQuestion` | `ai_questions` | `ai-assistant` |
 
-## 3. Lịch sử 22 Migration (`src/database/migrations/`)
+## 3. Lịch sử 23 Migration (`src/database/migrations/`)
 
-Toàn bộ lược đồ hiện tại được dựng tuần tự qua **22 file migration**:
+Toàn bộ lược đồ hiện tại được dựng tuần tự qua **23 file migration**:
 
 | # | Timestamp & Tên migration | Thay đổi chính |
 |---|---|---|
@@ -73,6 +73,7 @@ Toàn bộ lược đồ hiện tại được dựng tuần tự qua **22 file 
 | 20 | `1794600000000-CreatePosts` | Tạo `posts`, `post_media`, `post_likes`, `post_comments`; thêm 8 quyền `post:*`, `comment:moderate` và gán cho 3 vai trò mặc định |
 | 21 | `1794700000000-CreateNewsletter` | Tạo `newsletter_subscribers`, `newsletter_announced_exhibits`; đánh dấu sẵn mọi hiện vật đang công khai là đã thông báo |
 | 22 | `1794800000000-CreateAiAssistant` | Tạo `ai_providers`, `ai_settings`, `ai_content_chunks`, `ai_questions` |
+| 23 | `1794900000000-FoldExhibitPublicSearchText` | Tạo lại cột `public_search_text` để tìm không dấu. Giống migration 18: ghi lại và khóa ghi bảng `exhibit_revisions` |
 
 > **Migration 18 ghi lại toàn bộ bảng `exhibit_revisions` và khóa ghi trong lúc chạy.** Nên chạy ngoài giờ biên tập.
 >

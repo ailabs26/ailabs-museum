@@ -5,7 +5,9 @@ trường, cách cài đặt – chạy – triển khai, migration/seed, và ru
 
 - **Repository:** `ailabs26/ailabs-museum` (monorepo: `back-end/`, `front-end/`, `mobile/`, `docs/`).
 - **Nhánh tích hợp:** `dev` (PR vào `dev` rồi merge; không merge thẳng `main`).
-- **Ngày bàn giao:** 2026-11-11. **Cập nhật:** 2026-12-24 (bài viết, bình luận, bản tin email, trợ lý AI, ứng dụng mobile).
+- **Ngày bàn giao:** 2026-11-11. **Cập nhật:** 2026-12-25. **Phiên bản:** `v1.0.0-rc.1`, xem [CHANGELOG](../../CHANGELOG.md).
+- **Quyền sở hữu:** nhóm ailabs26, dùng cho học tập, nghiên cứu và phát triển phi thương mại ([LICENSE](../../LICENSE)).
+- **Dựng production từ đầu:** [khởi tạo production lần đầu](../deployment/first-time-setup.md).
 
 ---
 
@@ -43,7 +45,7 @@ Visitor (trình duyệt)                 Admin/Moderator/Editor (trình duyệt)
 - **Front-end:** React 18 + TypeScript + Vite, Mantine 7, React Router 6, TanStack Query 5, axios.
 - **Mobile (`mobile/`):** ứng dụng khách tham quan bằng React Native + Expo SDK 52, project npm độc lập, dùng
   cùng API công khai. Xem [`mobile/README.md`](../../mobile/README.md).
-- **Yêu cầu runtime:** **Node.js ≥ 20**, npm; PostgreSQL 14+.
+- **Yêu cầu runtime:** **Node.js 24** (phiên bản CI và Docker dùng), npm; PostgreSQL 14+.
 
 Chi tiết kiến trúc: [`docs/architecture/`](../architecture/) (`01`–`09`, `README`, thư mục `be/` và `fe/`).
 
@@ -102,7 +104,7 @@ Các biến quan trọng (xem `back-end/.env.example` để biết đầy đủ 
 ## 4. Cài đặt & chạy local
 
 ```bash
-# 0. Yêu cầu: Node >= 20, PostgreSQL đang chạy, đã tạo database trống.
+# 0. Yêu cầu: Node 24, PostgreSQL đang chạy, đã tạo database trống.
 
 # 1. Back-end
 cd back-end
@@ -143,7 +145,7 @@ cả hai app.
 
 ## 6. Database: migration & seed
 
-- Schema **chỉ** thay đổi qua migration (`back-end/src/database/migrations/`, hiện có 22
+- Schema **chỉ** thay đổi qua migration (`back-end/src/database/migrations/`, hiện có 23
   migration). `synchronize` luôn tắt để tránh sửa schema ngoài kiểm soát.
 - Khi đổi entity: `npm run migration:generate` → review file sinh ra → commit → triển khai
   bằng `npm run db:deploy` (= `migration:run` rồi `seed:translations`). Có `migration:revert` để lùi một bước.

@@ -134,11 +134,11 @@ Danh sách này để tham khảo. Các mục chưa được nghiệm thu; cột
 | Tính năng | Tài liệu | Bằng chứng kiểm thử |
 | --- | --- | --- |
 | Bài viết, tim, bình luận có kiểm duyệt | [be/15](../architecture/be/15-posts-and-comments.md) | `modules/posts/tests/` |
-| Bản tin email xác nhận hai bước | [be/16](../architecture/be/16-newsletter.md) | `modules/newsletter/tests/`; phần cần DB bị CI bỏ qua |
+| Bản tin email xác nhận hai bước | [be/16](../architecture/be/16-newsletter.md) | `modules/newsletter/tests/`; phần cần DB chạy trong CI với PostgreSQL tạm |
 | Trợ lý AI trả lời theo nội dung bảo tàng | [be/17](../architecture/be/17-ai-assistant.md) | `modules/ai-assistant/tests/` |
 | Ứng dụng mobile cho khách | [`mobile/README.md`](../../mobile/README.md) | Jest và luồng Maestro trong `mobile/` |
 
-Số liệu tại 2026-12-24: 17 module back-end, 28 entity, 22 migration, 39 quyền, 121 file spec trong
+Số liệu tại 2026-12-25: 17 module back-end, 28 entity, 23 migration, 39 quyền, 138 file spec trong
 `back-end/src`, OpenAPI 132 path. Muốn nghiệm thu các mục này cần chạy lại cổng ở §4 và bộ
 [test chéo](../tasks/cross-test/README.md).
 
