@@ -134,6 +134,7 @@
 .trap { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .formFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .formFoot small { color: var(--public-muted); font: 400 13px/1.4 var(--public-font-body); }
+.formFoot small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .formFoot button {
   min-height: 44px;
   padding: 0 22px;

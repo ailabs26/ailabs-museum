@@ -104,6 +104,7 @@
 }
 .send:disabled { opacity: .45; cursor: not-allowed; }
 .disclaimer { margin: 0; color: var(--public-muted); font-size: 12px; line-height: 1.4; }
+.disclaimer a { text-decoration: underline; text-underline-offset: 2px; }
 .launcher:focus-visible, .close:focus-visible, .suggestion:focus-visible, .input:focus-visible, .send:focus-visible, .cite:focus-visible, .sources a:focus-visible {
   outline: 3px solid var(--public-focus); outline-offset: 2px;
 }

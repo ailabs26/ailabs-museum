@@ -92,6 +92,21 @@ test.describe('Giao diện Client theo ngôn ngữ', () => {
     });
   }
 
+  test('chính sách riêng tư mở từ chân trang và đủ nội dung ở mọi ngôn ngữ', async ({ page }) => {
+    await installStrings(page);
+    await page.goto('/collection');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Chính sách riêng tư' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Chính sách riêng tư' })).toBeVisible();
+    const strings = PUBLIC_UI_STRINGS.filter((item) => item.namespace.startsWith('ui.privacy.'));
+    for (const locale of ['vi', 'en', 'fr', 'zh', 'ko', 'ja'] as const) {
+      if (locale !== 'vi') await chooseLanguage(page, locale);
+      const main = page.getByRole('main');
+      for (const { values } of strings) await expect(main).toContainText(values[locale]);
+      if (locale !== 'vi') await expectNoVietnamese(main);
+    }
+  });
+
   for (const locale of ['vi', 'en', 'fr', 'zh', 'ko', 'ja'] as const) {
     test(`${locale}: gallery detail link and CTA labels use the selected language`, async ({ page }) => {
       await installStrings(page);
