@@ -43,6 +43,7 @@ import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomNavigatorSheet } from './RoomNavigatorSheet';
+import { GalleryPill } from './GalleryPill';
 import { RoomModelNotice } from './RoomModelNotice';
 import { RoomTopBar } from './RoomTopBar';
 import { useSceneQuality } from './useSceneQuality';
@@ -448,32 +449,22 @@ function GalleryRoomContent({
   const ink = immersive ? catalogue.ink : theme.colors.text;
   const muted = immersive ? catalogue.muted : theme.colors.textMuted;
 
-  const pillButton = (primary: boolean) => [
-    styles.pillBtn,
-    primary
-      ? { backgroundColor: catalogue.action, borderColor: catalogue.action }
-      : { backgroundColor: 'transparent', borderColor: catalogue.hairline },
-  ];
-  const pillText = (primary: boolean) => [catalogue.type.label, styles.pillText, { color: primary ? catalogue.onAction : catalogue.ink }];
-
   const selectedSource = source.find(item => item.id === selectedId);
   const exhibitActions = selectedSource && selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
     <>
       {onOpenDetail ? (
-        <Pressable
+        <GalleryPill
           testID="gallery-open-detail"
-          accessibilityRole="button"
+          label={t('ui.mobile.room.details', 'Chi tiết')}
           accessibilityLabel={t('ui.mobile.room.details-label', 'Xem chi tiết {name}', { name: selectedDisplay.title })}
           onPress={() => onOpenDetail(selectedSource)}
-          style={pillButton(false)}
-        >
-          <Text style={pillText(false)}>{t('ui.mobile.room.details', 'Chi tiết')}</Text>
-        </Pressable>
+        />
       ) : null}
       {onOpenAr ? (
-        <Pressable
-          accessibilityRole="button"
+        <GalleryPill
+          label={t('ui.mobile.room.ar', 'Xem AR')}
           accessibilityLabel={t('ui.mobile.room.ar-label', 'Xem {name} trong AR', { name: selectedDisplay.title })}
+          primary={viewMode !== '3d'}
           onPress={() => {
             if (roomSlug) {
               saveArReturnState({
@@ -485,23 +476,18 @@ function GalleryRoomContent({
             }
             onOpenAr(selectedSource);
           }}
-          style={pillButton(viewMode !== '3d')}
-        >
-          <Text style={pillText(viewMode !== '3d')}>{t('ui.mobile.room.ar', 'Xem AR')}</Text>
-        </Pressable>
+        />
       ) : null}
       {viewMode === '3d' ? (
-        <Pressable
-          accessibilityRole="button"
+        <GalleryPill
+          label={t('ui.mobile.room.approach', 'Đến gần')}
           accessibilityLabel={t('ui.mobile.room.approach-label', 'Di chuyển camera tới gần {name}', { name: selectedDisplay.title })}
+          primary
           onPress={() => {
             if (guidedTour.tour.status === 'running') guidedTour.pause();
             setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
           }}
-          style={pillButton(true)}
-        >
-          <Text style={pillText(true)}>{t('ui.mobile.room.approach', 'Đến gần')}</Text>
-        </Pressable>
+        />
       ) : null}
     </>
   ) : null;
@@ -807,17 +793,6 @@ const styles = StyleSheet.create({
   renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12, paddingHorizontal: 16 },
-  pillBtn: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: 24,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  pillText: { fontSize: 13 },
   banner: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,

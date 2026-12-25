@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
+import { GalleryPill } from './GalleryPill';
 import type { RoomModelState } from './roomModelManager';
 
 /** Dưới thanh trên của phòng 3D: tiến độ tải mô hình, rồi báo mô hình còn thiếu kèm cách xử lý. */
@@ -34,18 +35,6 @@ export function RoomModelNotice({ states, onRetry, onShowList }: {
   }
   if (failed === 0) return null;
 
-  const button = (testID: string, label: string, onPress: () => void, primary: boolean) => (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.button, primary
-        ? { backgroundColor: theme.action, borderColor: theme.action }
-        : { borderColor: theme.hairline }]}
-    >
-      <Text style={[theme.type.label, styles.text, { color: primary ? theme.onAction : theme.ink }]}>{label}</Text>
-    </Pressable>
-  );
   return (
     <View testID="gallery-glb-error-banner" style={[styles.banner, surface]}>
       <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[theme.type.body, styles.text, { color: theme.ink }]}>
@@ -54,10 +43,10 @@ export function RoomModelNotice({ states, onRetry, onShowList }: {
           : t('ui.mobile.room.models-failed', 'Chưa tải được {failed}/{total} mô hình.', { failed, total })}
       </Text>
       <View style={styles.actions}>
-        {button('gallery-glb-retry', t('ui.common.retry', 'Thử lại'), onRetry, true)}
-        {failed === total
-          ? button('gallery-glb-fallback', t('ui.mobile.room.glb-failed-action', 'Xem 2D'), onShowList, false)
-          : null}
+        <GalleryPill testID="gallery-glb-retry" primary label={t('ui.common.retry', 'Thử lại')} onPress={onRetry} />
+        {failed === total ? (
+          <GalleryPill testID="gallery-glb-fallback" label={t('ui.mobile.room.glb-failed-action', 'Xem 2D')} onPress={onShowList} />
+        ) : null}
       </View>
     </View>
   );
@@ -69,6 +58,5 @@ const styles = StyleSheet.create({
   },
   banner: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 12, gap: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 14, justifyContent: 'center' },
   text: { fontSize: 13 },
 });
