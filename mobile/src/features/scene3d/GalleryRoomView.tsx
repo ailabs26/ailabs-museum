@@ -13,6 +13,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
+import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
@@ -183,6 +184,8 @@ function GalleryRoomContent({
   const renderScale = getRenderScale(quality.profile);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(initialMode);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
+  // Vào phòng thì dock thu gọn để thấy khung cảnh; khách tự chọn hiện vật mới mở ra.
+  const [dockOpen, setDockOpen] = useState(false);
   const [vrSession, setVrSession] = useState<VrSession | null>(null);
   const [vrHoldSide, setVrHoldSide] = useState<1 | -1>(1);
   const [vrCardVisible, setVrCardVisible] = useState(false);
@@ -438,6 +441,7 @@ function GalleryRoomContent({
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
     if (!target) return;
+    setDockOpen(true);
     if (target.hotspotId === undefined) handleSelectById(target.exhibitId);
     else handleSelectHotspot(target.exhibitId, target.hotspotId);
   };
@@ -572,16 +576,42 @@ function GalleryRoomContent({
         { backgroundColor: catalogue.paper, borderColor: catalogue.hairline },
       ]}
     >
-      <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
-        {t('ui.mobile.room.selected', 'Đang chọn')}
-      </Text>
-      <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
-        {selectedDisplay.title}
-      </Text>
-      <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
-        {selectedDisplay.description}
-      </Text>
-      {exhibitActions ? <View style={styles.actionRow}>{exhibitActions}</View> : null}
+      {immersive ? (
+        <Pressable
+          // iOS gộp phần tử con của nút, nên mã để kiểm thử phải nằm trên chính nút.
+          testID={`gallery-selected-${selectedDisplay.id}`}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: dockOpen }}
+          accessibilityLabel={dockOpen
+            ? t('ui.mobile.room.collapse', 'Thu gọn thông tin {name}', { name: selectedDisplay.title })
+            : t('ui.mobile.room.expand', 'Xem mô tả và thao tác của {name}', { name: selectedDisplay.title })}
+          onPress={() => setDockOpen((open) => !open)}
+          style={styles.dockToggle}
+        >
+          <Text numberOfLines={1}
+            style={[catalogue.type.heading, styles.selectedTitle, styles.dockTitle, { color: ink }]}>
+            {selectedDisplay.title}
+          </Text>
+          <VisitorIcon name={dockOpen ? 'chevron-down' : 'chevron-up'} color={muted} size={20} />
+        </Pressable>
+      ) : (
+        <>
+          <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
+            {t('ui.mobile.room.selected', 'Đang chọn')}
+          </Text>
+          <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
+            {selectedDisplay.title}
+          </Text>
+        </>
+      )}
+      {immersive && !dockOpen ? null : (
+        <>
+          <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
+            {selectedDisplay.description}
+          </Text>
+          {exhibitActions ? <View style={styles.actionRow}>{exhibitActions}</View> : null}
+        </>
+      )}
     </View>
   ) : null;
 
@@ -867,6 +897,8 @@ const styles = StyleSheet.create({
   hotspotButton: { borderWidth: 1, borderRadius: 24, justifyContent: 'center', minHeight: 48, paddingHorizontal: 16 },
   selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
   selectedInDock: { gap: 4 },
+  dockToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  dockTitle: { flex: 1 },
   eyebrow: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
   selectedTitle: { fontSize: 18 },
   selectedBody: { fontSize: 13, lineHeight: 19 },

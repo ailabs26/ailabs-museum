@@ -1684,6 +1684,9 @@ it('renders floating glass top bar and bottom dock with back, exhibit count, and
   fireEvent.press(screen.getByTestId('gallery-back'));
   expect(onBack).toHaveBeenCalledTimes(1);
 
+  // Mặc định thu gọn để chừa chỗ cho khung cảnh; mở ra mới có mô tả và nút.
+  expect(screen.queryByTestId('gallery-open-detail')).toBeNull();
+  fireEvent.press(screen.getByTestId(`gallery-selected-${displays[0]!.id}`));
   fireEvent.press(screen.getByTestId('gallery-open-detail'));
   expect(onOpenDetail).toHaveBeenCalledWith(displays[0]);
 });

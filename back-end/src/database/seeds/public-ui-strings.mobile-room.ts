@@ -257,4 +257,28 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "3D展示室のオプション",
     },
   },
+  {
+    namespace: "ui.mobile.room.expand",
+    context: "Nút mở rộng thẻ hiện vật đang chọn, trình đọc màn hình đọc",
+    values: {
+      vi: "Xem mô tả và thao tác của {name}",
+      en: "Show the description and actions for {name}",
+      fr: "Afficher la description et les actions de {name}",
+      zh: "显示 {name} 的说明和操作",
+      ko: "{name}의 설명과 동작 보기",
+      ja: "{name}の説明と操作を表示",
+    },
+  },
+  {
+    namespace: "ui.mobile.room.collapse",
+    context: "Nút thu gọn thẻ hiện vật đang chọn, trình đọc màn hình đọc",
+    values: {
+      vi: "Thu gọn thông tin {name}",
+      en: "Collapse the information for {name}",
+      fr: "Réduire les informations de {name}",
+      zh: "收起 {name} 的信息",
+      ko: "{name} 정보 접기",
+      ja: "{name}の情報を折りたたむ",
+    },
+  },
 ];
