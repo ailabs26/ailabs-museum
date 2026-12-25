@@ -1,28 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActionIcon,
-  Badge,
-  Box,
-  Card,
-  Checkbox,
-  Code,
-  Group,
-  Pagination,
-  SimpleGrid,
-  Stack,
-  Text,
-  Tooltip,
-} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
-import {
-  IconEdit,
-  IconEye,
-  IconQrcode,
-  IconEyeOff,
-  IconSend,
-  IconTrash,
-} from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiException } from '@/core/api/api-error';
 import type { Page } from '@/core/api/api-response';
@@ -41,10 +19,6 @@ import { exhibitsService } from '@/services/exhibits.service';
 import { saveBlob } from '@/helpers/saveBlob';
 import { roomsService } from '@/services/rooms.service';
 import { moderationService } from '@/services/moderation.service';
-import {
-  BulkActionBar, BulkDeleteFailures, Column, DataTable, RestoreRowButton,
-} from '@/shared/components/data';
-import { formatDeletedAt } from '@/helpers/bulkDelete';
 import { useBulkDelete, useBulkRestore } from '@/shared/hooks/useBulkDelete';
 import { useRowSelection } from '@/shared/hooks/useRowSelection';
 import { confirmAction, notify } from '@/shared/components/feedback';
@@ -56,12 +30,8 @@ import {
   buildExhibitsListParams,
   createInitialExhibitFormValues,
   deletionBlock,
-  EXHIBITS_PAGE_SIZE,
   formatRoomLabel,
   getDisplayText,
-  getExhibitPublishBadge,
-  REVISION_STATE_COLOR,
-  REVISION_STATE_LABEL,
   toExhibitFormValues,
   validateExhibitFormValues,
   type EditLoadState,
@@ -70,6 +40,7 @@ import {
 } from './exhibits/exhibitHelpers';
 import { ExhibitDetailDrawer } from './exhibits/ExhibitDetailDrawer';
 import { ExhibitFormDrawer } from './exhibits/ExhibitFormDrawer';
+import { ExhibitListSection } from './exhibits/ExhibitListSection';
 import { buildExhibitRoomSelectOptions, ExhibitToolbar } from './exhibits/ExhibitToolbar';
 
 export function ExhibitsPage() {
@@ -338,13 +309,6 @@ export function ExhibitsPage() {
     onSuccess: selection.clear, onSettled: refreshLifecycleQueries,
   });
   const bulkAction = trash ? restore : bulk;
-  /** Thùng rác: mọi dòng chọn được để khôi phục (back-end chặn nếu phòng đã xóa). */
-  const selectBlock = (r: ExhibitRow) => (trash ? null : deletionBlock(r));
-  const toggleSelected = (id: string) => selection.setSelectedIds(
-    selection.selectedIds.includes(id)
-      ? selection.selectedIds.filter((item) => item !== id)
-      : [...selection.selectedIds, id],
-  );
 
   const hideMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -519,209 +483,6 @@ export function ExhibitsPage() {
     }
   };
 
-  const columns: Column<ExhibitRow>[] = [
-    {
-      key: 'name',
-      header: 'Hiện vật',
-      render: (r) => {
-        const nameVi = getDisplayText(r.content.name, 'vi');
-        const nameEn = getDisplayText(r.content.name, 'en');
-        return (
-          <Group gap="sm" wrap="nowrap">
-            <Box
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: r.content.placeholderShape === 'sphere' ? '50%' : 2,
-                backgroundColor: r.content.placeholderColor || '#8b7355',
-                flexShrink: 0,
-              }}
-            />
-            <Stack gap={2}>
-              <Text fw={600} size="sm">
-                {nameVi || 'Chưa đặt tên'}
-              </Text>
-              {nameEn && (
-                <Text size="xs" c="dimmed">
-                  {nameEn}
-                </Text>
-              )}
-            </Stack>
-          </Group>
-        );
-      },
-    },
-    {
-      key: 'roomId',
-      header: 'Phòng trưng bày',
-      render: (r) => (
-        <Badge variant="light" color="blue" size="sm">
-          {roomLabel(r.roomId)}
-        </Badge>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Xuất bản',
-      render: (r) => {
-        const badge = getExhibitPublishBadge(r);
-        return (
-          <Badge color={badge.color} variant={badge.variant} size="sm">
-            {badge.label}
-          </Badge>
-        );
-      },
-    },
-    {
-      key: 'revisionState',
-      header: 'Kiểm duyệt',
-      render: (r) => (
-        <Badge
-          color={REVISION_STATE_COLOR[r.revisionState] ?? 'gray'}
-          variant="light"
-          size="sm"
-        >
-          {REVISION_STATE_LABEL[r.revisionState] ?? r.revisionState}
-        </Badge>
-      ),
-    },
-    {
-      key: 'version',
-      header: 'Phiên bản',
-      render: (r) => (
-        <Group gap={4}>
-          <Badge size="xs" variant="outline" color="dark">
-            Bản #{r.currentRevisionNo}
-          </Badge>
-          <Code fz="xs">v{r.version}</Code>
-        </Group>
-      ),
-    },
-    {
-      key: 'hotspotsCount',
-      header: 'Hotspots',
-      render: (r) => (
-        <Badge variant="subtle" color="indigo" size="sm">
-          {r.hotspotsCount} điểm
-        </Badge>
-      ),
-    },
-    {
-      key: 'displayOrder',
-      header: 'Thứ tự',
-      render: (r) => (
-        <Text size="xs" fw={500} c="dimmed">
-          #{r.displayOrder}
-        </Text>
-      ),
-    },
-    ...(trash ? [{
-      key: 'deletedAt',
-      header: 'Ngày xóa',
-      render: (r: ExhibitRow) => <Text size="xs" c="dimmed">{formatDeletedAt(r.deletedAt)}</Text>,
-    }] : []),
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (r) => {
-        if (trash) {
-          return (
-            <Group gap={6} justify="flex-end" wrap="nowrap">
-              <RestoreRowButton label={`Khôi phục hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`}
-                disabled={restore.isPending} onClick={() => restore.confirmRestore([r.id])} />
-            </Group>
-          );
-        }
-        const isPublished = r.status === 'published';
-        const isInReview = r.revisionState === 'in_review';
-        const deleteReason = deletionBlock(r);
-
-        return (
-          <Group gap={6} justify="flex-end" wrap="nowrap">
-            <Tooltip label="Xem chi tiết & lịch sử phiên bản">
-              <ActionIcon variant="subtle" color="blue" onClick={() => openDetail(r)}>
-                <IconEye size={18} />
-              </ActionIcon>
-            </Tooltip>
-
-            {canUpdate && (
-              <Tooltip
-                label={
-                  isInReview
-                    ? 'Chặn sửa: Hiện vật đang trong hàng chờ kiểm duyệt (BR-26)'
-                    : isPublished
-                      ? 'Chỉnh sửa (sẽ tự động phân nhánh revision mới theo BR-21)'
-                      : 'Chỉnh sửa bản nháp hiện vật'
-                }
-              >
-                <ActionIcon
-                  variant="subtle"
-                  disabled={isInReview}
-                  color={isInReview ? 'gray' : 'aura'}
-                  onClick={() => openEdit(r)}
-                >
-                  <IconEdit size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-
-            {canSubmit && (r.revisionState === 'draft' || r.revisionState === 'rejected') && (
-              <Tooltip label="Gửi bản nháp này đi kiểm duyệt">
-                <ActionIcon
-                  variant="subtle"
-                  color="yellow"
-                  aria-label={`Gửi kiểm duyệt hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`}
-                  onClick={() => handleSubmitReview(r)}
-                >
-                  <IconSend size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-
-            {canDelete && (
-              <Tooltip
-                label={deleteReason ?? 'Xóa bản nháp hiện vật'}
-              >
-                <ActionIcon
-                  variant="subtle"
-                  aria-label={`Xóa hiện vật ${getDisplayText(r.content.name)}`}
-                  color={deleteReason ? 'gray' : 'red'}
-                  disabled={!!deleteReason || isActionBusy}
-                  onClick={() => handleDelete(r)}
-                >
-                  <IconTrash size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            {canHide && r.visibility === 'visible' && r.publishedRevisionId && (
-              <Tooltip label="Ẩn khỏi bảo tàng, giữ lịch sử và media">
-                <ActionIcon variant="subtle" color="gray" disabled={isActionBusy}
-                  aria-label={`Ẩn hiện vật ${getDisplayText(r.content.name)}`} onClick={() => handleHide(r)}>
-                  <IconEyeOff size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            {canHide && r.visibility === 'hidden' && r.publishedRevisionId && (
-              <Tooltip label="Bỏ ẩn bản đã xuất bản, giữ bản nháp và lịch sử">
-                <ActionIcon variant="subtle" color="teal" disabled={isActionBusy}
-                  aria-label={`Bỏ ẩn hiện vật ${getDisplayText(r.content.name)}`} onClick={() => handleUnhide(r)}>
-                  <IconEye size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            <Tooltip label="Mã QR dán cạnh hiện vật">
-              <ActionIcon variant="subtle" color="dark" aria-label={`Mã QR hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`}
-                onClick={() => openQr(r)}>
-                <IconQrcode size={18} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-        );
-      },
-    },
-  ];
-
   return (
     <>
       <ExhibitToolbar
@@ -749,120 +510,36 @@ export function ExhibitsPage() {
         onViewChange={setView}
       />
 
-      {canDelete && (
-        <>
-          <BulkActionBar count={selection.selectedIds.length} onClear={selection.clear}
-            action={trash ? 'restore' : 'delete'} loading={bulkAction.isPending}
-            onDelete={() => (trash ? restore.confirmRestore : bulk.confirmDelete)(selection.selectedIds)} />
-          <BulkDeleteFailures failures={bulkAction.failures} onClose={bulkAction.dismissFailures}
-            action={trash ? 'restore' : 'delete'} />
-        </>
-      )}
-
-      {view === 'table' ? (
-        <Card withBorder p={0} radius="sm">
-          <DataTable
-            columns={columns}
-            data={exhibitsQuery.data?.items ?? []}
-            rowKey={(r) => r.id}
-            selection={canDelete ? {
-              selectedIds: selection.selectedIds,
-              onChange: selection.setSelectedIds,
-              disabledReason: selectBlock,
-              rowLabel: (r) => getDisplayText(r.content.name) || 'Chưa đặt tên',
-            } : undefined}
-            total={exhibitsQuery.data?.total ?? 0}
-            page={page}
-            pageSize={EXHIBITS_PAGE_SIZE}
-            onPageChange={setPage}
-            loading={exhibitsQuery.isLoading}
-            emptyText={trash ? 'Không có hiện vật đã xóa phù hợp với bộ lọc.' : 'Không tìm thấy hiện vật nào phù hợp với bộ lọc.'}
-          />
-        </Card>
-      ) : (
-        <>
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
-            {(exhibitsQuery.data?.items ?? []).map((r) => {
-              const deleteReason = selectBlock(r);
-              const isInReview = r.revisionState === 'in_review';
-              return (
-                <Card key={r.id} withBorder radius="md" p="md">
-                  <Group justify="space-between" wrap="nowrap" mb={6}>
-                    <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-                      {canDelete && (
-                        <Checkbox aria-label={`Chọn ${getDisplayText(r.content.name) || 'hiện vật'}`}
-                          checked={selection.selectedIds.includes(r.id)} disabled={!!deleteReason}
-                          title={deleteReason ?? undefined} onChange={() => toggleSelected(r.id)} />
-                      )}
-                      <Box style={{ width: 16, height: 16, flexShrink: 0,
-                        borderRadius: r.content.placeholderShape === 'sphere' ? '50%' : 3,
-                        backgroundColor: r.content.placeholderColor || '#8b7355' }} />
-                      <Text fw={700} size="sm" lineClamp={1}>{getDisplayText(r.content.name) || 'Chưa đặt tên'}</Text>
-                    </Group>
-                    <Badge color={REVISION_STATE_COLOR[r.revisionState] ?? 'gray'} variant="light" size="sm">
-                      {REVISION_STATE_LABEL[r.revisionState] ?? r.revisionState}
-                    </Badge>
-                  </Group>
-                  <Group gap={6} mb="xs">
-                    <Badge variant="light" color="blue" size="xs">{roomLabel(r.roomId)}</Badge>
-                    {(() => {
-                      const badge = getExhibitPublishBadge(r, true);
-                      return (
-                        <Badge color={badge.color} variant={badge.variant} size="xs">
-                          {badge.label}
-                        </Badge>
-                      );
-                    })()}
-                    <Badge variant="subtle" color="indigo" size="xs">{r.hotspotsCount} hotspot</Badge>
-                    <Badge size="xs" variant="outline" color="dark">#{r.displayOrder}</Badge>
-                  </Group>
-                  {trash ? (
-                  <Group gap={4} justify="space-between">
-                    <Text size="xs" c="dimmed">Xóa lúc {formatDeletedAt(r.deletedAt)}</Text>
-                    <RestoreRowButton label={`Khôi phục hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`}
-                      disabled={restore.isPending} onClick={() => restore.confirmRestore([r.id])} />
-                  </Group>
-                  ) : (
-                  <Group gap={4} justify="flex-end">
-                    <Tooltip label="Xem chi tiết"><ActionIcon variant="subtle" color="blue" onClick={() => openDetail(r)}><IconEye size={18} /></ActionIcon></Tooltip>
-                    {canUpdate && (
-                      <Tooltip label={isInReview ? 'Đang chờ kiểm duyệt (BR-26)' : 'Chỉnh sửa'}>
-                        <ActionIcon variant="subtle" disabled={isInReview} color={isInReview ? 'gray' : 'aura'} onClick={() => openEdit(r)}><IconEdit size={18} /></ActionIcon>
-                      </Tooltip>
-                    )}
-                    {canSubmit && (r.revisionState === 'draft' || r.revisionState === 'rejected') && (
-                      <Tooltip label="Gửi kiểm duyệt"><ActionIcon variant="subtle" color="yellow" aria-label={`Gửi kiểm duyệt hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`} onClick={() => handleSubmitReview(r)}><IconSend size={18} /></ActionIcon></Tooltip>
-                    )}
-                    {canHide && r.visibility === 'visible' && r.publishedRevisionId && (
-                      <Tooltip label="Ẩn khỏi bảo tàng"><ActionIcon variant="subtle" color="gray" disabled={isActionBusy} onClick={() => handleHide(r)}><IconEyeOff size={18} /></ActionIcon></Tooltip>
-                    )}
-                    {canHide && r.visibility === 'hidden' && r.publishedRevisionId && (
-                      <Tooltip label="Bỏ ẩn"><ActionIcon variant="subtle" color="teal" disabled={isActionBusy} onClick={() => handleUnhide(r)}><IconEye size={18} /></ActionIcon></Tooltip>
-                    )}
-                    {canDelete && (
-                      <Tooltip label={deleteReason ?? 'Xóa bản nháp'}>
-                        <ActionIcon variant="subtle" color={deleteReason ? 'gray' : 'red'} disabled={!!deleteReason || isActionBusy} onClick={() => handleDelete(r)}><IconTrash size={18} /></ActionIcon>
-                      </Tooltip>
-                    )}
-                    <Tooltip label="Mã QR"><ActionIcon variant="subtle" color="dark" aria-label={`Mã QR hiện vật ${getDisplayText(r.content.name) || 'chưa đặt tên'}`} onClick={() => openQr(r)}><IconQrcode size={18} /></ActionIcon></Tooltip>
-                  </Group>
-                  )}
-                </Card>
-              );
-            })}
-          </SimpleGrid>
-          {!exhibitsQuery.isLoading && (exhibitsQuery.data?.items.length ?? 0) === 0 && (
-            <Text c="dimmed" ta="center" py="xl">
-              {trash ? 'Không có hiện vật đã xóa phù hợp với bộ lọc.' : 'Không tìm thấy hiện vật nào phù hợp với bộ lọc.'}
-            </Text>
-          )}
-          {exhibitsQuery.data && exhibitsQuery.data.total > EXHIBITS_PAGE_SIZE && (
-            <Group justify="center" mt="md">
-              <Pagination value={page} total={Math.ceil(exhibitsQuery.data.total / EXHIBITS_PAGE_SIZE)} onChange={setPage} />
-            </Group>
-          )}
-        </>
-      )}
+      <ExhibitListSection
+        view={view}
+        trash={trash}
+        items={exhibitsQuery.data?.items ?? []}
+        total={exhibitsQuery.data?.total ?? 0}
+        page={page}
+        loading={exhibitsQuery.isLoading}
+        onPageChange={setPage}
+        roomLabel={roomLabel}
+        permissions={{ canUpdate, canDelete, canSubmit, canHide }}
+        actions={{
+          onViewDetail: openDetail,
+          onEdit: (exhibit) => void openEdit(exhibit),
+          onSubmitReview: handleSubmitReview,
+          onDelete: (exhibit) => void handleDelete(exhibit),
+          onHide: handleHide,
+          onUnhide: handleUnhide,
+          onOpenQr: openQr,
+          onRestoreSingle: (id) => restore.confirmRestore([id]),
+        }}
+        isActionBusy={isActionBusy}
+        selectedIds={selection.selectedIds}
+        onSelectedIdsChange={selection.setSelectedIds}
+        onClearSelection={selection.clear}
+        bulkPending={bulkAction.isPending}
+        bulkFailures={bulkAction.failures}
+        onDismissBulkFailures={bulkAction.dismissFailures}
+        onBulkAction={() => (trash ? restore.confirmRestore : bulk.confirmDelete)(selection.selectedIds)}
+        isRestorePending={restore.isPending}
+      />
 
       <ExhibitFormDrawer
         opened={opened}
