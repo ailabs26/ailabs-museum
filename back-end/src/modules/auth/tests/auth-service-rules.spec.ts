@@ -157,7 +157,7 @@ describe('AuthService — quy tắc nghiệp vụ bổ sung', () => {
     await assert.rejects(
       service.changePassword(ACTOR, {
         currentPassword: 'Old-Secret-99',
-        newPassword: 'Thang-Strong-2026',
+        newPassword: 'Thang-Strong-2026', // gitleaks:allow
       }),
       (err: unknown) => {
         assert.ok(err instanceof BadRequestException);
