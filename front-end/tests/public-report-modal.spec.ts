@@ -65,6 +65,16 @@ test('closing the report form returns focus to the button that opened it', async
   }
 });
 
+test('header language select shows a focus ring for keyboard users', async ({ page }) => {
+  await page.goto('/collection');
+  const select = page.getByRole('banner').getByLabel('Ngôn ngữ');
+  await expect(select).toBeVisible();
+  for (let i = 0; i < 20 && !(await select.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(select).toBeFocused();
+  await expect(select).toHaveCSS('outline-style', 'solid');
+  await expect(select).toHaveCSS('outline-width', '3px');
+});
+
 test('detail page and tour panel both open the shared report form', async ({ page }) => {
   const exhibit = roomA.exhibits[1];
   await page.goto(`/collection/sculpture/exhibits/${exhibit.id}`);

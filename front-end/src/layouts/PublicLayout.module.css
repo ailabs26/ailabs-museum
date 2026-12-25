@@ -114,6 +114,7 @@
 
 .headerActions { display: flex; align-items: center; justify-self: end; gap: 8px; }
 .languageSelect select { min-height: 44px; border-color: var(--public-border); background: transparent; color: var(--public-ink); }
+.languageSelect select:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 2px; }
 .header .languageSelect select { border-color: transparent; color-scheme: dark !important; cursor: pointer; }
 .header .languageSelect select:hover { background: rgba(246, 239, 226, .08); }
 /* Danh sách option native không kế thừa nền trong suốt của select: tô theo token theme để chữ
@@ -255,7 +256,6 @@
 .drawerSettings .languageSelect :global(.mantine-Input-section) { color: var(--public-muted); pointer-events: none; }
 .drawerSettings .languageSelect :global(.mantine-Input-section[data-position='left']) { width: 24px; justify-content: flex-start; color: var(--public-forest); }
 .drawerSettings .languageSelect select:hover { color: var(--public-forest); }
-.drawerSettings .languageSelect select:focus-visible { outline: 3px solid var(--public-focus); outline-offset: 2px; }
 .drawerClose { width: 44px; height: 44px; color: var(--public-ink); }
 .drawerClose:hover { background: var(--public-sand); }
 .drawerThemeToggle { width: 44px; height: 44px; border: 0; background: none; color: var(--public-forest); }
