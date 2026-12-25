@@ -312,6 +312,7 @@
   "ui.mobile.ar.model-ready": "3Dモデルの準備完了",
   "ui.mobile.ar.move": "場所を変更",
   "ui.mobile.ar.move-label": "展示物を置く別の平面を選択",
+  "ui.mobile.ar.not-found": "この展示室に該当する展示物はありません。",
   "ui.mobile.ar.open-room": "3D展示室を見る",
   "ui.mobile.ar.page-title": "実際の空間で見る",
   "ui.mobile.ar.placed": "配置済み · 倍率 {scale}% · 回転 {angle}°",

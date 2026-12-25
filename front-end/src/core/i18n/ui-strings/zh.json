@@ -312,6 +312,7 @@
   "ui.mobile.ar.model-ready": "3D 模型已就绪",
   "ui.mobile.ar.move": "换位置",
   "ui.mobile.ar.move-label": "为展品选择其他平面",
+  "ui.mobile.ar.not-found": "此展厅中找不到该展品。",
   "ui.mobile.ar.open-room": "查看 3D 展厅",
   "ui.mobile.ar.page-title": "在实景中查看",
   "ui.mobile.ar.placed": "已放置 · 比例 {scale}% · 旋转 {angle}°",

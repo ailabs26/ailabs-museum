@@ -312,6 +312,7 @@
   "ui.mobile.ar.model-ready": "3D 모델 준비 완료",
   "ui.mobile.ar.move": "위치 변경",
   "ui.mobile.ar.move-label": "전시물을 놓을 다른 평면 선택",
+  "ui.mobile.ar.not-found": "이 전시실에서 전시물을 찾을 수 없습니다.",
   "ui.mobile.ar.open-room": "3D 전시실 보기",
   "ui.mobile.ar.page-title": "내 공간에서 보기",
   "ui.mobile.ar.placed": "배치됨 · 크기 {scale}% · 회전 {angle}°",

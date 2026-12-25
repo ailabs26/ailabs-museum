@@ -312,6 +312,7 @@
   "ui.mobile.ar.model-ready": "Modèle 3D prêt",
   "ui.mobile.ar.move": "Déplacer",
   "ui.mobile.ar.move-label": "Choisir une autre surface pour l'objet",
+  "ui.mobile.ar.not-found": "Cet objet n'est pas disponible dans cette salle.",
   "ui.mobile.ar.open-room": "Voir la salle 3D",
   "ui.mobile.ar.page-title": "Voir dans votre espace",
   "ui.mobile.ar.placed": "Placé · Échelle {scale} % · Rotation {angle}°",

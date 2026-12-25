@@ -312,6 +312,7 @@
   "ui.mobile.ar.model-ready": "3D model ready",
   "ui.mobile.ar.move": "Move",
   "ui.mobile.ar.move-label": "Choose another surface for the exhibit",
+  "ui.mobile.ar.not-found": "This exhibit isn't available in this room.",
   "ui.mobile.ar.open-room": "View 3D room",
   "ui.mobile.ar.page-title": "View in your space",
   "ui.mobile.ar.placed": "Placed · Scale {scale}% · Rotated {angle}°",

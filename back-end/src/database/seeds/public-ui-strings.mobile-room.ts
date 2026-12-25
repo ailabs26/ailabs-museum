@@ -653,4 +653,16 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "ポイント{number}：{label}",
     },
   },
+  {
+    namespace: "ui.mobile.ar.not-found",
+    context: "Thông báo khi hiện vật AR không còn trong phòng",
+    values: {
+      vi: "Không tìm thấy hiện vật đã xuất bản trong phòng này.",
+      en: "This exhibit isn't available in this room.",
+      fr: "Cet objet n'est pas disponible dans cette salle.",
+      zh: "此展厅中找不到该展品。",
+      ko: "이 전시실에서 전시물을 찾을 수 없습니다.",
+      ja: "この展示室に該当する展示物はありません。",
+    },
+  },
 ];
