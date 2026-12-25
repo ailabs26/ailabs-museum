@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Button, Group, Modal, NativeSelect, Stack, Textarea } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { notify } from './notify';
@@ -16,6 +16,9 @@ export function PublicReportModal({ exhibitId, reportedRevisionId, opened, onClo
   const [message, setMessage] = useState('');
   const { locale, t } = usePublicLocale();
   const [validationError, setValidationError] = useState<string | null>(null);
+  // Nơi dùng gắn form khi mở và gỡ hẳn khi đóng, nên Modal của Mantine không kịp tự trả focus về nút vừa bấm.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(() => () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); }, [opener]);
   const mutation = useMutation({
     mutationFn: reportsService.createPublic,
     onSuccess: () => {

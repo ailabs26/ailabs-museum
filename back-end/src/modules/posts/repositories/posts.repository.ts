@@ -123,7 +123,8 @@ export class PostsRepository extends BaseRepository<Post> {
       );
       const liked = inserted.length > 0;
       if (!liked) await em.query('DELETE FROM post_likes WHERE post_id = $1 AND visitor_hash = $2', [postId, visitorHash]);
-      const [row]: { like_count: number }[] = await em.query(
+      // UPDATE … RETURNING: TypeORM trả `[rows, affected]`, khác INSERT ở trên (trả thẳng rows).
+      const [[row]]: [{ like_count: number }[], number] = await em.query(
         `UPDATE posts SET like_count = GREATEST(0, like_count + $2) WHERE id = $1 RETURNING like_count`,
         [postId, liked ? 1 : -1],
       );

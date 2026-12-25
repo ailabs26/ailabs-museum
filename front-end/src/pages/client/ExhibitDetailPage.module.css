@@ -155,7 +155,10 @@
 .hotspotLabel { margin: 0; font-weight: 700; white-space: pre-wrap; }
 .hotspots .body { margin-top: var(--public-space-1); }
 
-.reading .body, .reading .hotspotLabel { font-size: calc(1rem * var(--reading-scale)); line-height: 1.9; }
+/* Mỗi loại chữ phóng từ đúng cỡ gốc của nó, để 100% luôn bằng lúc chưa bật chế độ đọc. */
+.reading .body { font-size: calc(1.25rem * var(--reading-scale)); line-height: 1.9; }
+.reading .hotspotLabel { font-size: calc(1rem * var(--reading-scale)); line-height: 1.9; }
+.reading .credits .body { font-size: calc(.9375rem * var(--reading-scale)); }
 
 .status {
   max-width: 72ch;

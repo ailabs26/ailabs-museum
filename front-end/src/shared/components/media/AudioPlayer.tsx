@@ -61,8 +61,13 @@ function AudioPlayerInstance({ source, label, subtitleUrl, locale, availableLoca
     setCurrentTime(nextDuration === null ? 0 : clampAudioTime(audio.currentTime, nextDuration));
   };
   const resetTimeline = () => { setCurrentTime(0); setDuration(null); };
-  const updateCaption = useCallback(() => setCaption(captionsStoppedRef.current ? '' : Array.from(trackRef.current?.track.activeCues ?? [])
-    .map(cue => (cue as VTTCue).getCueAsHTML().textContent ?? '').join('\n')), []);
+  const updateCaption = useCallback(() => {
+    const now = audioRef.current?.currentTime ?? 0;
+    // Tua đúng mốc nối hai câu, trình duyệt trả cả câu vừa hết (endTime = now) lẫn câu mới: bỏ câu vừa hết.
+    setCaption(captionsStoppedRef.current ? '' : Array.from(trackRef.current?.track.activeCues ?? [])
+      .filter(cue => cue.endTime > now)
+      .map(cue => (cue as VTTCue).getCueAsHTML().textContent ?? '').join('\n'));
+  }, []);
 
   useLayoutEffect(() => {
     const audio = audioRef.current;

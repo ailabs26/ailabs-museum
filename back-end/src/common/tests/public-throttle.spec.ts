@@ -12,7 +12,7 @@ import { PublicReportsController } from '../../modules/content-reports/controlle
 import { ContentReportsService } from '../../modules/content-reports/services/content-reports.service';
 import { PUBLIC_POST_WRITE_LIMIT, PublicPostsController } from '../../modules/posts/controllers/public-posts.controller';
 import { PublicPostsService } from '../../modules/posts/services/public-posts.service';
-import { PublicThrottlerModule } from '../rate-limit/public-throttle';
+import { PUBLIC_WRITE_THROTTLED_MESSAGE, PublicThrottlerModule } from '../rate-limit/public-throttle';
 
 const SRC = join(__dirname, '..', '..');
 const VISITOR = 'abcdef01-2345-4678-9abc-def012345678';
@@ -78,13 +78,14 @@ describe('Giới hạn ghi công khai (issue #377)', () => {
       const res = await report().expect(201);
       assert.equal(res.headers['x-ratelimit-limit'], '5');
     }
-    await report().expect(429);
+    // Khách thấy thẳng câu này trên form, không được lộ tên lỗi của thư viện (issue #386).
+    assert.equal((await report().expect(429)).body.message, PUBLIC_WRITE_THROTTLED_MESSAGE);
 
     for (let i = 1; i <= PUBLIC_POST_WRITE_LIMIT; i++) {
       const res = await like().expect(200);
       assert.equal(res.headers['x-ratelimit-limit'], String(PUBLIC_POST_WRITE_LIMIT));
     }
-    await like().expect(429);
+    assert.equal((await like().expect(429)).body.message, PUBLIC_WRITE_THROTTLED_MESSAGE);
     // Mỗi route đếm riêng: hết lượt tim không chặn lượt đọc.
     await request(server).post('/public/posts/trong-dong/view').expect(200);
   });

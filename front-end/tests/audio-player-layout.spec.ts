@@ -38,6 +38,11 @@ test('paused seeking updates WebVTT without autoplay or empty caption space', as
   await page.getByRole('slider', { name: 'Tua âm thanh' }).fill('3');
   await expect(page.getByLabel('Phụ đề hiện tại')).toHaveText('Cue hai');
   await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+  // Mốc nối hai câu: chỉ hiện câu mới (issue #390).
+  await page.getByRole('slider', { name: 'Tua âm thanh' }).fill('1');
+  await expect(page.getByLabel('Phụ đề hiện tại')).toHaveText('Cue một');
+  await page.getByRole('slider', { name: 'Tua âm thanh' }).fill('2');
+  await expect(page.getByLabel('Phụ đề hiện tại')).toHaveText('Cue hai');
   await page.getByRole('slider', { name: 'Tua âm thanh' }).fill('5');
   await expect(page.getByLabel('Phụ đề hiện tại')).toHaveCount(0);
   await page.getByRole('button', { name: 'Dừng', exact: true }).click();
