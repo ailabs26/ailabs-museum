@@ -427,8 +427,8 @@ function GalleryRoomContent({
     clearHotspotFocus();
     setGlFallbackNotice(true);
     switchTo2D();
-    toast?.show('Thiết bị không hỗ trợ 3D, đang hiển thị danh sách', 'info');
-  }, [clearHotspotFocus, switchTo2D, toast]);
+    toast?.show(t('ui.mobile.room.gl-unsupported', 'Thiết bị không hỗ trợ 3D, đang hiển thị danh sách'), 'info');
+  }, [clearHotspotFocus, switchTo2D, t, toast]);
 
   const modelDisplays = useMemo(() => displays.filter((item) => Boolean(item.model)), [displays]);
   const allGlbFailed =
@@ -501,7 +501,7 @@ function GalleryRoomContent({
       {onOpenAr ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Xem ${selectedDisplay.title} trong AR`}
+          accessibilityLabel={t('ui.mobile.room.ar-label', 'Xem {name} trong AR', { name: selectedDisplay.title })}
           onPress={() => {
             if (roomSlug) {
               saveArReturnState({
@@ -515,20 +515,20 @@ function GalleryRoomContent({
           }}
           style={pillButton(viewMode !== '3d')}
         >
-          <Text style={pillText(viewMode !== '3d')}>Xem AR</Text>
+          <Text style={pillText(viewMode !== '3d')}>{t('ui.mobile.room.ar', 'Xem AR')}</Text>
         </Pressable>
       ) : null}
       {viewMode === '3d' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Di chuyển camera tới gần ${selectedDisplay.title}`}
+          accessibilityLabel={t('ui.mobile.room.approach-label', 'Di chuyển camera tới gần {name}', { name: selectedDisplay.title })}
           onPress={() => {
             if (guidedTour.tour.status === 'running') guidedTour.pause();
             setFocusIntent({ exhibit: selectedDisplay, displays, issuedAt: Date.now() });
           }}
           style={pillButton(true)}
         >
-          <Text style={pillText(true)}>Đến gần</Text>
+          <Text style={pillText(true)}>{t('ui.mobile.room.approach', 'Đến gần')}</Text>
         </Pressable>
       ) : null}
     </>
@@ -602,7 +602,7 @@ function GalleryRoomContent({
           testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
           accessibilityRole="button"
           accessibilityLabel={
-            viewMode === '3d' ? 'Chuyển sang danh sách hiện vật 2D' : 'Quay lại phòng trưng bày 3D'
+            viewMode === '3d' ? t('ui.mobile.room.show-list', 'Chuyển sang danh sách hiện vật 2D') : t('ui.mobile.room.show-scene', 'Quay lại phòng trưng bày 3D')
           }
           onPress={viewMode === '3d' ? switchTo2D : () => setViewMode('3d')}
           style={pillButton(true)}
@@ -763,16 +763,15 @@ function GalleryRoomContent({
             >
               <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
                 style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
-                Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.
+                {t('ui.mobile.room.glb-failed', 'Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.')}
               </Text>
               <Pressable
                 testID="gallery-glb-fallback"
                 accessibilityRole="button"
-                accessibilityLabel="Chuyển sang danh sách 2D từ cảnh báo lỗi GLB"
                 onPress={switchTo2D}
                 style={pillButton(true)}
               >
-                <Text style={pillText(true)}>Xem 2D</Text>
+                <Text style={pillText(true)}>{t('ui.mobile.room.glb-failed-action', 'Xem 2D')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -814,7 +813,7 @@ function GalleryRoomContent({
         >
           <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
             style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
-            Thiết bị không hỗ trợ 3D, đang hiển thị danh sách
+            {t('ui.mobile.room.gl-unsupported', 'Thiết bị không hỗ trợ 3D, đang hiển thị danh sách')}
           </Text>
         </View>
       ) : null}
@@ -857,7 +856,7 @@ function GalleryRoomContent({
                     key={hotspot.id}
                     testID={`gallery-hotspot-${hotspot.id}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`Điểm tương tác ${item.title}, ${label}`}
+                    accessibilityLabel={t('ui.mobile.room.hotspot-label', 'Điểm tương tác {name}, {label}', { name: item.title, label })}
                     accessibilityState={{ selected }}
                     onPress={() => handleSelectHotspot(item.id, hotspot.id)}
                     style={[
