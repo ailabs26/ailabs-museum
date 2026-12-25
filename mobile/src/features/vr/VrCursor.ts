@@ -39,7 +39,7 @@ export class VrCursor {
     const depth = Math.max(MIN_DISTANCE, Math.min(MAX_DISTANCE, distance * 0.97));
     this.pointer.position.copy(camera.position).addScaledVector(gaze, depth);
     this.pointer.quaternion.copy(camera.quaternion);
-    this.pointer.scale.setScalar(depth * 0.022);
+    this.pointer.scale.setScalar(depth * 0.03);
 
     const color = !target ? COLORS.idle : target.kind === 'blocked-floor' ? COLORS.blocked : COLORS.select;
     for (const mesh of [this.dot, this.progress, this.spot]) mesh.material.color.set(color);
