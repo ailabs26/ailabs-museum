@@ -65,4 +65,52 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "最初の視点に戻す",
     },
   },
+  {
+    namespace: "ui.mobile.scene.error-title",
+    context: "Tiêu đề khi phòng 3D không vẽ được",
+    values: {
+      vi: "Không thể hiển thị khung cảnh 3D",
+      en: "The 3D scene can't be displayed",
+      fr: "Impossible d'afficher la scène 3D",
+      zh: "无法显示 3D 场景",
+      ko: "3D 장면을 표시할 수 없습니다",
+      ja: "3Dシーンを表示できません",
+    },
+  },
+  {
+    namespace: "ui.mobile.scene.error-body",
+    context: "Mô tả khi phòng 3D không vẽ được",
+    values: {
+      vi: "Thiết bị gặp lỗi khi vẽ 3D. Bạn có thể thử lại hoặc xem danh sách 2D.",
+      en: "Your device ran into a problem drawing 3D. Try again or use the 2D list.",
+      fr: "Votre appareil a rencontré un problème d'affichage 3D. Réessayez ou utilisez la liste 2D.",
+      zh: "设备绘制 3D 时出现问题。您可以重试或查看 2D 列表。",
+      ko: "기기에서 3D를 그리는 중 문제가 발생했습니다. 다시 시도하거나 2D 목록을 이용하세요.",
+      ja: "3Dの描画中に問題が発生しました。再試行するか、2Dリストをご覧ください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.scene.retry",
+    context: "Nút thử vẽ lại 3D",
+    values: {
+      vi: "Thử lại 3D",
+      en: "Retry 3D",
+      fr: "Réessayer la 3D",
+      zh: "重试 3D",
+      ko: "3D 다시 시도",
+      ja: "3Dを再試行",
+    },
+  },
+  {
+    namespace: "ui.mobile.scene.use-2d",
+    context: "Nút chuyển sang danh sách 2D khi 3D lỗi",
+    values: {
+      vi: "Xem chế độ 2D",
+      en: "View in 2D",
+      fr: "Voir en 2D",
+      zh: "查看 2D 模式",
+      ko: "2D로 보기",
+      ja: "2Dで見る",
+    },
+  },
 ];
