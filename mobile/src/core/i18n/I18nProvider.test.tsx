@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
 import { LOCALE_STORAGE_KEY } from './locale-storage';
-import { I18nProvider, useI18n, useT } from './I18nProvider';
+import { getLatestT, I18nProvider, useI18n, useT } from './I18nProvider';
 import { fetchUiStrings, translationsQueryKey } from './translations-api';
 
 jest.mock('./translations-api', () => ({
@@ -114,4 +114,11 @@ it('ignores a late EN response after switching through FR and stores the last lo
   fireEvent.press(screen.getByLabelText('to-vi'));
   expect(screen.getByTestId('greeting')).toHaveTextContent('Xin chào Lan');
   await expect(AsyncStorage.getItem(LOCALE_STORAGE_KEY)).resolves.toBe('vi');
+});
+
+it('màn lỗi nằm ngoài provider vẫn dịch được sau khi provider bị gỡ', async () => {
+  await renderProvider({ initialLocale: 'en' });
+  await waitFor(() => expect(screen.getByTestId('greeting')).toHaveTextContent('Hello Lan'));
+  screen.unmount();
+  expect(getLatestT()('ui.greeting', 'Xin chào {name}', { name: 'Lan' })).toBe('Hello Lan');
 });

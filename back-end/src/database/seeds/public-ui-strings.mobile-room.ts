@@ -665,4 +665,52 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "この展示室に該当する展示物はありません。",
     },
   },
+  {
+    namespace: "ui.mobile.crash.title",
+    context: "Tiêu đề màn lỗi toàn ứng dụng",
+    values: {
+      vi: "Đã xảy ra sự cố",
+      en: "Something went wrong",
+      fr: "Un problème est survenu",
+      zh: "出现问题",
+      ko: "문제가 발생했습니다",
+      ja: "問題が発生しました",
+    },
+  },
+  {
+    namespace: "ui.mobile.crash.network",
+    context: "Màn lỗi toàn ứng dụng khi mất mạng",
+    values: {
+      vi: "Không có kết nối mạng. Kiểm tra mạng rồi thử lại.",
+      en: "No network connection. Check your connection and try again.",
+      fr: "Pas de connexion réseau. Vérifiez votre connexion, puis réessayez.",
+      zh: "没有网络连接。请检查网络后重试。",
+      ko: "네트워크에 연결되어 있지 않습니다. 연결을 확인한 후 다시 시도하세요.",
+      ja: "ネットワークに接続されていません。接続を確認して、もう一度お試しください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.crash.generic",
+    context: "Màn lỗi toàn ứng dụng khi một màn hình bị lỗi",
+    values: {
+      vi: "Ứng dụng gặp lỗi khi hiển thị màn hình này. Bạn có thể thử lại.",
+      en: "The app couldn't show this screen. You can try again.",
+      fr: "L'application n'a pas pu afficher cet écran. Vous pouvez réessayer.",
+      zh: "应用无法显示此页面。您可以重试。",
+      ko: "앱에서 이 화면을 표시하지 못했습니다. 다시 시도할 수 있습니다.",
+      ja: "この画面を表示できませんでした。もう一度お試しください。",
+    },
+  },
+  {
+    namespace: "ui.mobile.crash.retrying",
+    context: "Nút thử lại khi đang chạy",
+    values: {
+      vi: "Đang thử lại…",
+      en: "Trying again…",
+      fr: "Nouvel essai…",
+      zh: "正在重试…",
+      ko: "다시 시도하는 중…",
+      ja: "再試行中…",
+    },
+  },
 ];
