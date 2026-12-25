@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber/native';
 import { Mesh, Texture, type Object3D } from 'three';
 import type { MuseumDisplay } from './museumTypes';
 import { getSlotPresentation, type PresentedGallery } from './galleryPresentation';
+import { ExhibitLabel } from './ExhibitLabel';
 import { ExhibitMount } from './ExhibitMount';
 import { ExhibitPlaceholder } from './ExhibitPlaceholder';
 import type { PedestalKind } from './GalleryPedestal';
@@ -103,6 +104,7 @@ export function GalleryRoomDisplays3D({
         ) : (
           <ExhibitPlaceholder shape={exhibit.shape} color={exhibit.color} isSelected={isSelected} />
         )}
+        <ExhibitLabel id={exhibit.id} isSelected={isSelected} mount={exhibit.presentation!} />
         {hotspots.map((hotspot) => (
           <ArtifactHotspot3D
             key={hotspot.id}

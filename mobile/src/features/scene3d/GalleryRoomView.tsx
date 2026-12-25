@@ -28,6 +28,7 @@ import { FpsMeter, type FpsSnapshot } from './fpsMeter';
 import { sharedGlbCache } from './glbCache';
 import { configureExpoGlContext } from './glbLoader';
 import { GalleryRoomDisplays3D } from './GalleryRoomComponents';
+import { GalleryPrintContext, GalleryPrints, useGalleryPrints } from './GalleryPrints';
 import { GallerySurfaces } from './GallerySurfaces';
 import { MuseumLighting } from './MuseumLighting';
 import { MuseumRoom } from './MuseumRoom';
@@ -173,6 +174,7 @@ function GalleryRoomContent({
   const layout = useMemo(() => presentGallery(source, roomSlug), [source, roomSlug]);
   const { displays } = layout;
   const galleryTheme = getGalleryTheme(roomSlug);
+  const { prints, publish } = useGalleryPrints();
   const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
@@ -626,6 +628,7 @@ function GalleryRoomContent({
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}>
         <View style={styles.viewport} testID="gallery-3d-viewport">
           <Scene3DErrorBoundary onError={handleGlError} onFallback2D={switchTo2D}>
+            <GalleryPrints displays={displays} selectedId={selectedId} publish={publish} />
             <Canvas
               pointerEvents="none"
               camera={{ position: INITIAL_CAMERA_POSITION, fov: 60, near: .1, far: 56 }}
@@ -658,17 +661,19 @@ function GalleryRoomContent({
                 displays={displays}
                 modelBounds={modelBounds}
               />
-              <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
-                <MuseumLighting quality={quality.profile} layout={layout} />
-                <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
-                <GalleryRoomDisplays3D
-                  layout={layout}
-                  modelStates={modelStates}
-                  selectedExhibitId={selectedId}
-                  activeHotspotSelection={activeHotspotSelection}
-                  quality={quality.profile}
-                />
-              </GallerySurfaces>
+              <GalleryPrintContext.Provider value={prints}>
+                <GallerySurfaces theme={galleryTheme} slug={roomSlug} anisotropy={quality.profile.anisotropy}>
+                  <MuseumLighting quality={quality.profile} layout={layout} />
+                  <MuseumRoom hasHeroHalo={layout.mode === 'slotted'} />
+                  <GalleryRoomDisplays3D
+                    layout={layout}
+                    modelStates={modelStates}
+                    selectedExhibitId={selectedId}
+                    activeHotspotSelection={activeHotspotSelection}
+                    quality={quality.profile}
+                  />
+                </GallerySurfaces>
+              </GalleryPrintContext.Provider>
             </Canvas>
             {sceneActive && (
               <TouchNavigationHud
