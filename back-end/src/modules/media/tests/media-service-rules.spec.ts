@@ -6,7 +6,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import type { EntityManager } from 'typeorm';
 import { TransactionManager } from '../../../common/database/transaction.manager';
 import { ListMediaQueryDto } from '../dto/list-media-query.dto';
 import { UploadMediaDto } from '../dto/upload-media.dto';
@@ -97,7 +96,7 @@ describe('MediaService — khôi phục thùng rác, khóa chống deadlock và 
   it('removeMany khóa media theo thứ tự ID tăng dần để tránh deadlock giữa hai lệnh đồng thời', async () => {
     const lockOrder: string[] = [];
     const mediaRepo = {
-      lockActiveById: async (id: string, _m: EntityManager) => {
+      lockActiveById: async (id: string) => {
         lockOrder.push(id);
         return Object.assign(new Media(), { id, isDeleted: false });
       },
