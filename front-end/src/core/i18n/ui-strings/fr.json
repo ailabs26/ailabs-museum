@@ -439,6 +439,7 @@
   "ui.mobile.room.glb-failed": "Impossible de charger les modèles 3D. Des formes de remplacement sont affichées ; vous pouvez aussi voir la liste 2D.",
   "ui.mobile.room.glb-failed-action": "Voir en 2D",
   "ui.mobile.room.hotspot-label": "Point d'intérêt de {name}, {label}",
+  "ui.mobile.room.options": "Options de la salle 3D",
   "ui.mobile.room.quality": "Qualité : {quality}",
   "ui.mobile.room.quality-label": "Changer la qualité 3D, actuellement {quality}",
   "ui.mobile.room.selected": "Sélectionné",

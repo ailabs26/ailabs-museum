@@ -245,4 +245,16 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "{name}の見どころ、{label}",
     },
   },
+  {
+    namespace: "ui.mobile.room.options",
+    context: "Nút và tiêu đề bảng tùy chọn phòng 3D",
+    values: {
+      vi: "Tùy chọn phòng 3D",
+      en: "3D room options",
+      fr: "Options de la salle 3D",
+      zh: "3D 展厅选项",
+      ko: "3D 전시실 옵션",
+      ja: "3D展示室のオプション",
+    },
+  },
 ];

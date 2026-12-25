@@ -13,7 +13,6 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
-import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
 import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
@@ -43,6 +42,7 @@ import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomNavigatorSheet } from './RoomNavigatorSheet';
+import { RoomTopBar } from './RoomTopBar';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -534,84 +534,18 @@ function GalleryRoomContent({
     </>
   ) : null;
 
-  // Thanh kính nổi: Quay lại · tên phòng + số hiện vật · chất lượng 3D · chuyển 2D/3D.
   const topBar = (
-    <View
-      testID="gallery-top-bar"
-      style={[styles.topBar, catalogue.cardShadow, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
-    >
-      {onBack ? (
-        <Pressable
-          testID="gallery-back"
-          accessibilityRole="button"
-          accessibilityLabel={t('ui.mobile.room.back', 'Quay lại')}
-          onPress={onBack}
-          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
-        >
-          <VisitorIcon name="arrow-back" color={catalogue.ink} size={20} />
-        </Pressable>
-      ) : null}
-      <View style={styles.headerText}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[catalogue.type.title, styles.roomTitle, { color: catalogue.ink }]}>
-            {roomName}
-          </Text>
-          <View testID="gallery-count-badge" style={[styles.countBadge, { backgroundColor: catalogue.bronzeSoft }]}>
-            <Text style={[catalogue.type.label, styles.countText, { color: catalogue.bronzeText }]}>
-              {t('ui.mobile.room.exhibit-count', '{count} hiện vật', { count: String(displays.length) })}
-            </Text>
-          </View>
-        </View>
-      </View>
-      <View style={styles.headerActions}>
-        <Pressable
-          testID="gallery-navigator"
-          accessibilityRole="button"
-          accessibilityLabel={t('ui.minimap.caption', 'Sơ đồ phòng')}
-          onPress={() => setNavigatorOpen(true)}
-          style={[styles.iconBtn, { borderColor: catalogue.hairline }]}
-        >
-          <VisitorIcon name="map-outline" color={catalogue.ink} size={20} />
-        </Pressable>
-        <Pressable
-          testID="gallery-quality-toggle"
-          accessibilityRole="button"
-          accessibilityLabel={t('ui.mobile.room.quality-label', 'Đổi chất lượng 3D, hiện tại {quality}', { quality: qualityName })}
-          onPress={quality.cycleMode}
-          style={pillButton(false)}
-        >
-          <VisitorIcon name="speedometer-outline" color={catalogue.ink} size={16} />
-          <Text style={pillText(false)}>
-            {t('ui.mobile.room.quality', 'Chất lượng: {quality}', { quality: qualityName })}
-          </Text>
-        </Pressable>
-        {immersive && isFeatureEnabled('vr') && width < height ? (
-          <Pressable
-            testID="gallery-enter-vr"
-            accessibilityRole="button"
-            accessibilityLabel={t('ui.mobile.vr.enter-label', 'Xem phòng bằng kính VR')}
-            accessibilityState={{ disabled: !roomDrawn }}
-            disabled={!roomDrawn}
-            onPress={enterVr}
-            style={pillButton(false)}
-          >
-            <Text style={pillText(false)}>{t('ui.mobile.vr.enter', 'Xem VR')}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          testID={viewMode === '3d' ? 'gallery-show-list' : 'gallery-show-scene'}
-          accessibilityRole="button"
-          accessibilityLabel={
-            viewMode === '3d' ? t('ui.mobile.room.show-list', 'Chuyển sang danh sách hiện vật 2D') : t('ui.mobile.room.show-scene', 'Quay lại phòng trưng bày 3D')
-          }
-          onPress={viewMode === '3d' ? switchTo2D : () => setViewMode('3d')}
-          style={pillButton(true)}
-        >
-          <VisitorIcon name={viewMode === '3d' ? 'list-outline' : 'cube-outline'} color={catalogue.onAction} size={16} />
-          <Text style={pillText(true)}>{viewMode === '3d' ? 'Danh sách 2D' : 'Xem 3D'}</Text>
-        </Pressable>
-      </View>
-    </View>
+    <RoomTopBar
+      roomName={roomName}
+      count={displays.length}
+      mode={viewMode}
+      qualityName={qualityName}
+      onBack={onBack}
+      onNavigator={() => setNavigatorOpen(true)}
+      onCycleQuality={quality.cycleMode}
+      onToggleMode={immersive ? switchTo2D : () => setViewMode('3d')}
+      vr={immersive && isFeatureEnabled('vr') && width < height ? { ready: roomDrawn, onEnter: enterVr } : undefined}
+    />
   );
 
   const navigator = (
@@ -893,31 +827,6 @@ const styles = StyleSheet.create({
   renderSurface: { position: 'absolute', top: 0, left: 0, transformOrigin: 'top left' },
   topOverlay: { position: 'absolute', top: 0, left: DOCK_GAP, right: DOCK_GAP, gap: 8 },
   column: { flex: 1, gap: 12, paddingHorizontal: 16 },
-  topBar: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerText: { flexBasis: '40%', flexGrow: 1, flexShrink: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  roomTitle: { fontSize: 18, flexShrink: 1 },
-  countBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  countText: { fontSize: 11, letterSpacing: 0.4 },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
   pillBtn: {
     minHeight: 48,
     paddingHorizontal: 14,

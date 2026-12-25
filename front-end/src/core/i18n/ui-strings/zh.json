@@ -439,6 +439,7 @@
   "ui.mobile.room.glb-failed": "无法加载 3D 模型。目前显示占位形状，您也可以查看 2D 列表。",
   "ui.mobile.room.glb-failed-action": "查看 2D",
   "ui.mobile.room.hotspot-label": "{name} 的互动点，{label}",
+  "ui.mobile.room.options": "3D 展厅选项",
   "ui.mobile.room.quality": "画质：{quality}",
   "ui.mobile.room.quality-label": "更改 3D 画质，当前为{quality}",
   "ui.mobile.room.selected": "当前选中",

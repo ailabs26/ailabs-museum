@@ -439,6 +439,7 @@
   "ui.mobile.room.glb-failed": "3D 모델을 불러오지 못했습니다. 대체 도형을 표시 중이며, 2D 목록을 볼 수도 있습니다.",
   "ui.mobile.room.glb-failed-action": "2D 보기",
   "ui.mobile.room.hotspot-label": "{name}의 탐색 지점, {label}",
+  "ui.mobile.room.options": "3D 전시실 옵션",
   "ui.mobile.room.quality": "품질: {quality}",
   "ui.mobile.room.quality-label": "3D 품질 변경, 현재 {quality}",
   "ui.mobile.room.selected": "선택됨",
