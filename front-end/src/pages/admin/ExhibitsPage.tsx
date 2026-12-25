@@ -14,7 +14,6 @@ import {
   Flex,
   Grid,
   Group,
-  Loader,
   Menu,
   NumberInput,
   Pagination,
@@ -31,10 +30,7 @@ import {
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import {
-  IconAlertCircle,
   IconBox,
-  IconClock,
-  IconCube,
   IconDownload,
   IconFileImport,
   IconEdit,
@@ -54,11 +50,9 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
 import { ApiException } from '@/core/api/api-error';
 import type { Page } from '@/core/api/api-response';
 import { firstTabWithError, mapExhibitErrors } from '@/helpers/exhibitFormErrors';
-import { resolveBilingualText } from '@/helpers/exhibitHotspots';
 import type { ExhibitFormTab } from '@/helpers/exhibitFormErrors';
 import { createDraftAutosaver, type AutosaveStatus, type DraftAutosaver } from '@/helpers/draftAutosave';
 import { PERMISSIONS } from '@/core/auth/permissions';
@@ -67,11 +61,9 @@ import type {
   CreateExhibitInput,
   ExhibitDetail,
   ExhibitRow,
-  RevisionMediaSlot,
   UpdateExhibitInput,
 } from '@/services/exhibits.service';
 import { exhibitsService } from '@/services/exhibits.service';
-import { HotspotEditor } from '@/components/cms/HotspotEditor';
 import { TourOrderModal } from '@/components/cms/TourOrderModal';
 import { ExhibitImportModal } from '@/components/cms/ExhibitImportModal';
 import { saveBlob } from '@/helpers/saveBlob';
@@ -87,7 +79,6 @@ import { confirmAction, notify } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { ExhibitTranslationsPanel } from '@/components/cms/ExhibitTranslationsPanel';
 import { ExhibitQrModal, type ExhibitQrTarget } from '@/components/cms/ExhibitQrModal';
-import { MediaPreview } from '@/shared/components/media/MediaPreview';
 import { MediaSlotSelect } from '@/shared/components/media/MediaSlotSelect';
 import { GallerySlotPicker } from '@/components/cms/GallerySlotPicker';
 import {
@@ -101,12 +92,9 @@ import {
   formatRoomLabel,
   getDisplayText,
   getExhibitPublishBadge,
-  getPreviewSlotMeta,
-  PREVIEW_SLOTS,
   REVISION_STATE_COLOR,
   REVISION_STATE_LABEL,
   SHAPE_OPTIONS,
-  sortExhibitHotspots,
   STATUS_FILTER_OPTIONS,
   toExhibitFormValues,
   validateExhibitFormValues,
@@ -115,39 +103,8 @@ import {
   type ExhibitViewMode,
   type MediaSlotField,
 } from './exhibits/exhibitHelpers';
-
-/** Một slot media trong panel xem trước của drawer chi tiết. */
-function PreviewSlot({ detail, slot, label }: { detail: ExhibitDetail; slot: RevisionMediaSlot; label: string }) {
-  const meta = getPreviewSlotMeta(detail, slot);
-  if (!meta) return null;
-  const { media, subtitle, altText, unavailable, hasRights } = meta;
-  return (
-    <Card withBorder p="xs" radius="xs">
-      <Group justify="space-between" mb={6} wrap="nowrap">
-        <Stack gap={0}>
-          <Text size="sm" fw={600}>{label}</Text>
-          <Text size="xs" c="dimmed" lineClamp={1}>{media.originalName ?? media.id}</Text>
-        </Stack>
-        <Group gap={4} wrap="nowrap">
-          {unavailable && (
-            <Badge size="xs" color="red" variant="light">Không khả dụng</Badge>
-          )}
-          <Badge size="xs" variant="dot" color={hasRights ? 'teal' : 'orange'}>
-            {hasRights ? 'Đủ quyền sử dụng' : 'Thiếu quyền sử dụng'}
-          </Badge>
-        </Group>
-      </Group>
-      <MediaPreview
-        kind={media.kind}
-        url={media.url}
-        altText={altText}
-        subtitleUrl={subtitle?.url ?? null}
-        subtitleLang={slot === 'audioEn' ? 'en' : 'vi'}
-        height={slot === 'model' ? 260 : 200}
-      />
-    </Card>
-  );
-}
+import { ExhibitDetailDrawer } from './exhibits/ExhibitDetailDrawer';
+import { ExhibitHotspotsFormSection } from './exhibits/ExhibitHotspotsSection';
 
 export function ExhibitsPage() {
   const { hasPermission } = useAuth();
@@ -1384,11 +1341,7 @@ export function ExhibitsPage() {
 
               {/* Tab 4: Hotspots */}
               <Tabs.Panel value="hotspots">
-                <HotspotEditor
-                  form={form}
-                  modelId={form.values.modelId}
-                  ready
-                />
+                <ExhibitHotspotsFormSection form={form} modelId={form.values.modelId} />
               </Tabs.Panel>
 
               {/* Tab 5: Bản dịch */}
@@ -1422,208 +1375,12 @@ export function ExhibitsPage() {
         </>}
       </Drawer>
 
-      {/* Drawer Xem Chi Tiết Hiện Vật & Lịch Sử Revisions */}
-      <Drawer
+      <ExhibitDetailDrawer
         opened={detailOpened}
         onClose={detailDrawer.close}
-        title={
-          <Group gap="xs">
-            <IconEye size={20} />
-            <Text fw={700}>Chi tiết hiện vật & Lịch sử phiên bản</Text>
-          </Group>
-        }
-        position="right"
-        size="lg"
-      >
-        {detailQuery.isLoading && (
-          <Flex justify="center" p="xl">
-            <Loader size="md" />
-          </Flex>
-        )}
-
-        {detailQuery.data && (
-          <Stack gap="md">
-            <Card withBorder p="sm" radius="xs">
-              <Group justify="space-between" mb="xs">
-                <Text fw={700} size="md">
-                  {getDisplayText(detailQuery.data.content.name, 'vi')}
-                </Text>
-                <Badge
-                  color={detailQuery.data.status === 'published' ? 'teal' : 'gray'}
-                  variant="filled"
-                >
-                  {detailQuery.data.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}
-                </Badge>
-              </Group>
-
-              <Text size="sm" c="dimmed" mb="xs">
-                {getDisplayText(detailQuery.data.content.description, 'vi') || 'Chưa có mô tả'}
-              </Text>
-
-              <Button
-                component={Link}
-                to={`/admin/exhibits/${detailQuery.data.id}/preview`}
-                size="xs"
-                variant="light"
-                leftSection={<IconCube size={14} />}
-                mb="xs"
-              >
-                Xem trước 3D trong phòng trưng bày
-              </Button>
-
-              <Divider my="xs" />
-
-              <Grid gutter="xs">
-                <Grid.Col span={6}>
-                  <Text size="xs" c="dimmed">
-                    Phòng:
-                  </Text>
-                  <Text size="xs" fw={600}>
-                    {detailQuery.data.room?.name ?? detailQuery.data.roomId}
-                  </Text>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="xs" c="dimmed">
-                    Trạng thái duyệt:
-                  </Text>
-                  <Badge
-                    size="xs"
-                    color={REVISION_STATE_COLOR[detailQuery.data.revisionState]}
-                  >
-                    {REVISION_STATE_LABEL[detailQuery.data.revisionState]}
-                  </Badge>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="xs" c="dimmed">
-                    Phiên bản hiện vật:
-                  </Text>
-                  <Text size="xs" fw={600}>
-                    v{detailQuery.data.version} (Bản #{detailQuery.data.currentRevisionNo})
-                  </Text>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="xs" c="dimmed">
-                    Số Hotspots:
-                  </Text>
-                  <Text size="xs" fw={600}>
-                    {detailQuery.data.hotspotsCount} điểm tương tác
-                  </Text>
-                </Grid.Col>
-              </Grid>
-            </Card>
-
-            <Tabs defaultValue="media">
-              <Tabs.List mb="xs">
-                <Tabs.Tab value="media" leftSection={<IconPhoto size={14} />}>
-                  Media & xem trước
-                </Tabs.Tab>
-                <Tabs.Tab value="revisions" leftSection={<IconClock size={14} />}>
-                  Lịch sử Revisions ({detailQuery.data.revisions.length})
-                </Tabs.Tab>
-                <Tabs.Tab value="hotspots">
-                  Hotspots ({detailQuery.data.hotspots.length})
-                </Tabs.Tab>
-              </Tabs.List>
-
-              <Tabs.Panel value="media">
-                {PREVIEW_SLOTS.some(({ slot }) => detailQuery.data?.media?.[slot]) ? (
-                  <Stack gap="xs">
-                    <Text size="xs" c="dimmed">
-                      Xem trước theo bản nội dung đang hiển thị (cả bản nháp). Liên kết đã ký, hết hạn sau ít phút —
-                      mở lại chi tiết để làm mới.
-                    </Text>
-                    {PREVIEW_SLOTS.map(({ slot, label }) => (
-                      <PreviewSlot key={slot} detail={detailQuery.data!} slot={slot} label={label} />
-                    ))}
-                  </Stack>
-                ) : (
-                  <Text size="sm" c="dimmed" p="md" ta="center">
-                    Hiện vật chưa gắn media nào. Sửa hiện vật → tab “Media & thuyết minh” để gắn.
-                  </Text>
-                )}
-              </Tabs.Panel>
-
-              <Tabs.Panel value="revisions">
-                <Stack gap="xs">
-                  {detailQuery.data.revisions.map((rev) => (
-                    <Card key={rev.id} withBorder p="xs" radius="xs">
-                      <Group justify="space-between" mb={4}>
-                        <Group gap="xs">
-                          <Badge size="sm" variant="outline" color="dark">
-                            Bản #{rev.revisionNo}
-                          </Badge>
-                          <Badge
-                            size="sm"
-                            color={REVISION_STATE_COLOR[rev.state]}
-                            variant="light"
-                          >
-                            {REVISION_STATE_LABEL[rev.state]}
-                          </Badge>
-                        </Group>
-                        <Text size="xs" c="dimmed">
-                          {new Date(rev.createdAt).toLocaleDateString('vi-VN')}
-                        </Text>
-                      </Group>
-
-                      <Text size="xs" c="dimmed">
-                        Người tạo: {rev.createdBy?.name || rev.createdById}
-                      </Text>
-
-                      {rev.reviewedBy && (
-                        <Text size="xs" c="dimmed">
-                          Người duyệt: {rev.reviewedBy.name} (
-                          {rev.reviewedAt
-                            ? new Date(rev.reviewedAt).toLocaleDateString('vi-VN')
-                            : ''}
-                          )
-                        </Text>
-                      )}
-
-                      {rev.reason && (
-                        <Alert
-                          icon={<IconAlertCircle size={14} />}
-                          color="red"
-                          variant="light"
-                          p="xs"
-                          mt="xs"
-                        >
-                          <Text size="xs">Lý do từ chối: {rev.reason}</Text>
-                        </Alert>
-                      )}
-                    </Card>
-                  ))}
-                </Stack>
-              </Tabs.Panel>
-
-              <Tabs.Panel value="hotspots">
-                {detailQuery.data.hotspots.length === 0 ? (
-                  <Text size="sm" c="dimmed" p="md" ta="center">
-                    Hiện vật chưa có điểm tương tác (hotspot) nào.
-                  </Text>
-                ) : (
-                  <Stack gap="xs">
-                    {sortExhibitHotspots(detailQuery.data.hotspots).map((hs, index) => (
-                      <Card key={hs.id} withBorder p="xs" radius="xs">
-                        <Group justify="space-between" mb={2}>
-                          <Text size="xs" fw={600}>
-                            #{index + 1}: {resolveBilingualText(hs.label).vi || resolveBilingualText(hs.label).en}
-                          </Text>
-                          <Code fz="xs">
-                            x:{hs.position.x}, y:{hs.position.y}, z:{hs.position.z}
-                          </Code>
-                        </Group>
-                        <Text size="xs" c="dimmed">
-                          {resolveBilingualText(hs.body).vi || resolveBilingualText(hs.body).en}
-                        </Text>
-                      </Card>
-                    ))}
-                  </Stack>
-                )}
-              </Tabs.Panel>
-            </Tabs>
-          </Stack>
-        )}
-      </Drawer>
+        loading={detailQuery.isLoading}
+        detail={detailQuery.data}
+      />
     </>
   );
 }
