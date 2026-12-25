@@ -151,16 +151,16 @@ describe('Bài viết & bình luận (PostgreSQL thật)', { skip }, () => {
     assert.deepEqual([page.total, page.items.map((item) => item.id)], [1, [approved.id]]);
   });
 
-  // PostsService so sánh nội dung bằng JSON.stringify, nhưng jsonb trả khóa theo thứ tự khác lúc ghi.
+  // jsonb trả khóa theo thứ tự khác lúc ghi, nên so sánh nội dung không được phụ thuộc thứ tự khóa (issue #375).
   describe('jsonb không giữ thứ tự khóa', () => {
-    it('lưu tự động y nguyên không đẩy bài đang chờ duyệt về nháp', { todo: 'BUG-02: so sánh JSON.stringify phụ thuộc thứ tự khóa' }, async () => {
+    it('lưu tự động y nguyên không đẩy bài đang chờ duyệt về nháp', async () => {
       const post = await create('autosave');
       await service.submit(post.id);
       const same = await service.update(post.id, { content: DOC as never });
       assert.equal(same.state, PostState.IN_REVIEW);
     });
 
-    it('sửa ngược về đúng bản đang đăng → lại là "đã xuất bản"', { todo: 'BUG-02: so sánh JSON.stringify phụ thuộc thứ tự khóa' }, async () => {
+    it('sửa ngược về đúng bản đang đăng → lại là "đã xuất bản"', async () => {
       const post = await create('sửa ngược');
       await service.publish(post.id, actor);
       await service.update(post.id, { title: `${tag} đổi tên` });

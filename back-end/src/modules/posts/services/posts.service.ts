@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { TransactionManager } from '../../../common/database/transaction.manager';
 import { AuthUser } from '../../../common/types/auth-user.type';
@@ -63,6 +64,9 @@ export interface PostCounts {
 const brief = (user: { id: string; displayName: string } | null | undefined): UserBrief | null =>
   user ? { id: user.id, displayName: user.displayName } : null;
 
+/** Các trường biên tập viên sửa được. So sánh bằng isDeepStrictEqual vì jsonb đổi thứ tự khóa của `content` (issue #375). */
+const editableFields = (post: Post) => [post.title, post.slug, post.excerpt, post.content, post.coverMediaId];
+
 /** So sánh bản đang soạn với bản đã xuất bản (để báo "có thay đổi chưa đăng"). */
 function differsFromPublished(post: Post): boolean {
   if (!post.published) return false;
@@ -70,7 +74,7 @@ function differsFromPublished(post: Post): boolean {
   return p.title !== post.title
     || p.coverMediaId !== post.coverMediaId
     || p.excerpt !== (post.excerpt ?? autoExcerpt(post.content))
-    || JSON.stringify(p.content) !== JSON.stringify(post.content);
+    || !isDeepStrictEqual(p.content, post.content);
 }
 
 /**
@@ -137,7 +141,7 @@ export class PostsService {
    */
   async update(id: string, dto: UpdatePostDto): Promise<AdminPostDetail> {
     const post = await this.getOrThrow(id);
-    const before = JSON.stringify([post.title, post.slug, post.excerpt, post.content, post.coverMediaId]);
+    const before = editableFields(post);
     if (dto.title !== undefined) post.title = dto.title;
     if (dto.slug !== undefined && dto.slug !== post.slug) post.slug = await this.assertSlugFree(dto.slug, post.id);
     if (dto.excerpt !== undefined) post.excerpt = dto.excerpt || null;
@@ -148,7 +152,7 @@ export class PostsService {
       post.cover = null;
     }
     // Lưu tự động gửi lại y nguyên thì không đổi gì (không đẩy bài đang chờ duyệt về nháp).
-    if (JSON.stringify([post.title, post.slug, post.excerpt, post.content, post.coverMediaId]) === before) return this.detail(post);
+    if (isDeepStrictEqual(editableFields(post), before)) return this.detail(post);
     // Có thay đổi → về nháp (cần duyệt lại); sửa ngược về đúng bản đang đăng → lại là "đã xuất bản".
     post.state = post.published && !differsFromPublished(post) ? PostState.PUBLISHED : PostState.DRAFT;
     await this.tx.run(async (em) => {

@@ -36,7 +36,7 @@ describe('Giới hạn dung lượng body JSON (100KB mặc định)', () => {
   });
 
   // body-parser ném PayloadTooLargeError (http-errors, có `status: 413`), không phải HttpException của Nest.
-  it('body quá giới hạn → 413', { todo: 'BUG-03: AllExceptionsFilter trả 500 cho lỗi 413 của body-parser' }, async () => {
+  it('body quá giới hạn → 413', async () => {
     const response = await post(JSON.stringify({ text: 'a'.repeat(150_000) }));
     assert.equal(response.status, 413);
   });
