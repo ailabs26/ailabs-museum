@@ -8,15 +8,14 @@ import {
   useState,
   type MutableRefObject,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Canvas, useThree } from '@react-three/fiber/native';
 import { useOptionalToast } from '@/components/feedback/ToastProvider';
 import { Stack } from '@/components/ui';
-import { VisitorIcon } from '@/components/ui/VisitorIcon';
 import { useT } from '@/core/i18n/I18nProvider';
 import { useCatalogueTheme } from '@/features/catalogue/catalogueTheme';
-import { useTheme, VitrineTone } from '@/theme/ThemeProvider';
+import { VitrineTone } from '@/theme/ThemeProvider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSelectionFeedback } from '@/hooks/useSelectionFeedback';
 import { saveArReturnState } from '@/features/ar/arReturnState';
@@ -47,6 +46,7 @@ import { GalleryList } from './GalleryList';
 import { GalleryPill } from './GalleryPill';
 import { RoomModelNotice } from './RoomModelNotice';
 import { RoomTopBar } from './RoomTopBar';
+import { SelectedExhibitCard } from './SelectedExhibitCard';
 import { useSceneQuality } from './useSceneQuality';
 import {
   INITIAL_CAMERA_POSITION,
@@ -159,7 +159,6 @@ function GalleryRoomContent({
   const galleryTheme = getGalleryTheme(roomSlug);
   const { prints, publish } = useGalleryPrints();
   const [roomDrawn, setRoomDrawn] = useState(false);
-  const theme = useTheme();
   const catalogue = useCatalogueTheme();
   const t = useT();
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
@@ -447,8 +446,6 @@ function GalleryRoomContent({
     commitSelection(display, selection && resolveHotspotStory(selection, display) ? selection : null);
     setVrCardVisible(true);
   };
-  const ink = immersive ? catalogue.ink : theme.colors.text;
-  const muted = immersive ? catalogue.muted : theme.colors.textMuted;
 
   const selectedSource = source.find(item => item.id === selectedId);
   const exhibitActions = selectedSource && selectedDisplay && (onOpenDetail || onOpenAr || viewMode === '3d') ? (
@@ -531,51 +528,12 @@ function GalleryRoomContent({
       {exhibitActions && <Stack direction="row" gap="xs" wrap>{exhibitActions}</Stack>}
     </HotspotStoryPanel>
   ) : selectedDisplay ? (
-    <View
-      testID="gallery-selected-card"
-      style={immersive ? styles.selectedInDock : [
-        styles.selectedCard,
-        catalogue.cardShadow,
-        { backgroundColor: catalogue.paper, borderColor: catalogue.hairline },
-      ]}
+    <SelectedExhibitCard
+      exhibit={selectedDisplay}
+      dock={immersive ? { open: dockOpen, onToggle: () => setDockOpen((open) => !open) } : undefined}
     >
-      {immersive ? (
-        <Pressable
-          // iOS gộp phần tử con của nút, nên mã để kiểm thử phải nằm trên chính nút.
-          testID={`gallery-selected-${selectedDisplay.id}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: dockOpen }}
-          accessibilityLabel={dockOpen
-            ? t('ui.mobile.room.collapse', 'Thu gọn thông tin {name}', { name: selectedDisplay.title })
-            : t('ui.mobile.room.expand', 'Xem mô tả và thao tác của {name}', { name: selectedDisplay.title })}
-          onPress={() => setDockOpen((open) => !open)}
-          style={styles.dockToggle}
-        >
-          <Text numberOfLines={1}
-            style={[catalogue.type.heading, styles.selectedTitle, styles.dockTitle, { color: ink }]}>
-            {selectedDisplay.title}
-          </Text>
-          <VisitorIcon name={dockOpen ? 'chevron-down' : 'chevron-up'} color={muted} size={20} />
-        </Pressable>
-      ) : (
-        <>
-          <Text style={[catalogue.type.label, styles.eyebrow, { color: catalogue.bronzeText }]}>
-            {t('ui.mobile.room.selected', 'Đang chọn')}
-          </Text>
-          <Text testID={`gallery-selected-${selectedDisplay.id}`} numberOfLines={1} style={[catalogue.type.heading, styles.selectedTitle, { color: ink }]}>
-            {selectedDisplay.title}
-          </Text>
-        </>
-      )}
-      {immersive && !dockOpen ? null : (
-        <>
-          <Text numberOfLines={2} style={[catalogue.type.body, styles.selectedBody, { color: muted }]}>
-            {selectedDisplay.description}
-          </Text>
-          {exhibitActions ? <View style={styles.actionRow}>{exhibitActions}</View> : null}
-        </>
-      )}
-    </View>
+      {exhibitActions}
+    </SelectedExhibitCard>
   ) : null;
 
   if (viewMode === '3d') {
@@ -770,12 +728,4 @@ const styles = StyleSheet.create({
   },
   dockScroll: { flexGrow: 0 },
   dockContent: { padding: 12, gap: 10 },
-  selectedCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 4 },
-  selectedInDock: { gap: 4 },
-  dockToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  dockTitle: { flex: 1 },
-  eyebrow: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  selectedTitle: { fontSize: 18 },
-  selectedBody: { fontSize: 13, lineHeight: 19 },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });
