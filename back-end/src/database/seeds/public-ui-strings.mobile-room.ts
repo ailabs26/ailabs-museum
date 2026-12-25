@@ -713,4 +713,52 @@ export const MOBILE_ROOM_UI_STRINGS: PublicUiString[] = [
       ja: "再試行中…",
     },
   },
+  {
+    namespace: "ui.mobile.room.models-loading",
+    context: "Tiến độ tải mô hình trong phòng 3D",
+    values: {
+      vi: "Đang tải mô hình {done}/{total}",
+      en: "Loading models {done}/{total}",
+      fr: "Chargement des modèles {done}/{total}",
+      zh: "正在加载模型 {done}/{total}",
+      ko: "모델 불러오는 중 {done}/{total}",
+      ja: "モデルを読み込み中 {done}/{total}",
+    },
+  },
+  {
+    namespace: "ui.mobile.room.models-failed",
+    context: "Báo số mô hình chưa tải được trong phòng 3D",
+    values: {
+      vi: "Chưa tải được {failed}/{total} mô hình.",
+      en: "{failed} of {total} models couldn't be loaded.",
+      fr: "{failed} modèles sur {total} n'ont pas pu être chargés.",
+      zh: "{total} 个模型中有 {failed} 个无法加载。",
+      ko: "모델 {total}개 중 {failed}개를 불러오지 못했습니다.",
+      ja: "{total}個中{failed}個のモデルを読み込めませんでした。",
+    },
+  },
+  {
+    namespace: "ui.mobile.room.model-retry",
+    context: "Nút tải lại mô hình của hiện vật đang chọn",
+    values: {
+      vi: "Tải lại mô hình",
+      en: "Reload model",
+      fr: "Recharger le modèle",
+      zh: "重新加载模型",
+      ko: "모델 다시 불러오기",
+      ja: "モデルを再読み込み",
+    },
+  },
+  {
+    namespace: "ui.mobile.room.model-retry-label",
+    context: "Nút tải lại mô hình, trình đọc màn hình đọc",
+    values: {
+      vi: "Tải lại mô hình 3D của {name}",
+      en: "Reload the 3D model of {name}",
+      fr: "Recharger le modèle 3D de {name}",
+      zh: "重新加载{name}的 3D 模型",
+      ko: "{name}의 3D 모델 다시 불러오기",
+      ja: "{name}の3Dモデルを再読み込み",
+    },
+  },
 ];

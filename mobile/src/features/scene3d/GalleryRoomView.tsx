@@ -43,6 +43,7 @@ import { createGalleryAlphaProbe, GalleryRenderer } from './galleryAlphaProbe';
 import { resolveHotspotStory, type HotspotStorySelection, type SelectHotspot } from './hotspotStory';
 import type { MuseumDisplay } from './museumTypes';
 import { RoomNavigatorSheet } from './RoomNavigatorSheet';
+import { RoomModelNotice } from './RoomModelNotice';
 import { RoomTopBar } from './RoomTopBar';
 import { useSceneQuality } from './useSceneQuality';
 import {
@@ -204,7 +205,7 @@ function GalleryRoomContent({
     () => ({ roomId, displays, managerOptions }),
     [roomId, displays, managerOptions],
   );
-  const { states: modelStates } = useRoomModels(
+  const { states: modelStates, retryFailed } = useRoomModels(
     modelContext,
     quality.profile.maxConcurrentGlbLoads,
     selectedId,
@@ -404,11 +405,6 @@ function GalleryRoomContent({
     switchTo2D();
     toast?.show(t('ui.mobile.room.gl-unsupported', 'Thiết bị không hỗ trợ 3D, đang hiển thị danh sách'), 'info');
   }, [clearHotspotFocus, switchTo2D, t, toast]);
-
-  const modelDisplays = useMemo(() => displays.filter((item) => Boolean(item.model)), [displays]);
-  const allGlbFailed =
-    modelDisplays.length > 0 &&
-    modelDisplays.every((item) => modelStates.get(item.id)?.status === 'error');
 
   const handleViewportTap = (x: number, y: number) => {
     const target = pickAt.current?.(x, y);
@@ -692,25 +688,7 @@ function GalleryRoomContent({
           pointerEvents="box-none"
         >
           {topBar}
-          {allGlbFailed ? (
-            <View
-              testID="gallery-glb-error-banner"
-              style={[styles.banner, { backgroundColor: catalogue.glass, borderColor: catalogue.hairline }]}
-            >
-              <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
-                style={[catalogue.type.body, styles.bannerText, { color: catalogue.ink }]}>
-                {t('ui.mobile.room.glb-failed', 'Không tải được mô hình 3D. Đang hiển thị hình khối mẫu hoặc bạn có thể xem danh sách 2D.')}
-              </Text>
-              <Pressable
-                testID="gallery-glb-fallback"
-                accessibilityRole="button"
-                onPress={switchTo2D}
-                style={pillButton(true)}
-              >
-                <Text style={pillText(true)}>{t('ui.mobile.room.glb-failed-action', 'Xem 2D')}</Text>
-              </Pressable>
-            </View>
-          ) : null}
+          <RoomModelNotice states={modelStates} onRetry={() => retryFailed()} onShowList={switchTo2D} />
         </View>
 
         {/* Dock kính nổi: tham quan có hướng dẫn + hiện vật đang chọn (Chi tiết / AR / Đến gần). */}
