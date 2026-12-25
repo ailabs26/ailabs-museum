@@ -3,6 +3,7 @@ import type { GlbCacheAdapter } from './glbCache';
 import {
   GlbLoadError,
   loadGlbModel,
+  type GlbErrorCategory,
   type LoadedGlbAsset,
   type LoadGlbOptions,
 } from './glbLoader';
@@ -34,6 +35,11 @@ export interface RoomModelManagerOptions {
   loaderImpl?: (options: LoadGlbOptions) => Promise<LoadedGlbAsset>;
 }
 
+/** Lỗi thường tự hết sau vài giây. Quá thời gian thì không tự thử: khách đã chờ đủ lâu. */
+const TRANSIENT_CATEGORIES: ReadonlySet<GlbErrorCategory> = new Set(['network', 'server', 'rate_limit']);
+const RETRY_DELAY_MS = 2_000;
+const MAX_RETRY_DELAY_MS = 15_000;
+
 function normalizeConcurrency(value = 2): number {
   return Math.max(1, Math.floor(value));
 }
@@ -55,6 +61,9 @@ export class RoomModelManager {
   private queue: MuseumDisplay[][] = [];
   private groups: MuseumDisplay[][] = [];
   private active = 0;
+  /** Tệp gặp lỗi tạm thời, đang chờ tự tải lại. */
+  private readonly waiting = new Set<ReturnType<typeof setTimeout>>();
+  private readonly retried = new Set<MuseumDisplay[]>();
   private onUpdate: ((states: ReadonlyMap<string, RoomModelState>) => void) | undefined;
   private onIdle: (() => void)[] = [];
 
@@ -123,6 +132,7 @@ export class RoomModelManager {
     for (const group of failed) {
       for (const { id } of group) this.statesByExhibit.set(id, { status: 'loading', progress: 0 });
     }
+    for (const group of failed) this.retried.delete(group);
     this.queue.push(...failed);
     this.notify();
     this.pump();
@@ -146,7 +156,7 @@ export class RoomModelManager {
         this.pump();
       });
     }
-    if (this.active === 0) this.settle();
+    if (this.active === 0 && this.waiting.size === 0) this.settle();
   }
 
   private settle(): void {
@@ -195,6 +205,7 @@ export class RoomModelManager {
       }
     } catch (error) {
       if (signal.aborted) return;
+      if (this.scheduleRetry(group, error)) return;
       const known = error instanceof GlbLoadError;
       const message = known ? error.message : 'Không thể tải mô hình 3D của hiện vật.';
       const category = known ? error.category : 'unknown';
@@ -205,12 +216,30 @@ export class RoomModelManager {
     this.notify();
   }
 
+  /** Lỗi tạm thời thì tự tải lại một lần, trong lúc chờ nhường chỗ cho mô hình khác. */
+  private scheduleRetry(group: MuseumDisplay[], error: unknown): boolean {
+    if (!(error instanceof GlbLoadError) || !TRANSIENT_CATEGORIES.has(error.category)) return false;
+    const delay = error.retryAfterSeconds === undefined ? RETRY_DELAY_MS : error.retryAfterSeconds * 1000;
+    if (this.retried.has(group) || delay > MAX_RETRY_DELAY_MS) return false;
+    this.retried.add(group);
+    const timer = setTimeout(() => {
+      this.waiting.delete(timer);
+      this.queue.push(group);
+      this.pump();
+    }, delay);
+    this.waiting.add(timer);
+    return true;
+  }
+
   /** Hủy mọi tải đang chạy và giải phóng GPU của toàn bộ mô hình đã tải trong phòng. */
   dispose(): void {
     this.controller?.abort();
     this.controller = null;
     this.queue = [];
     this.groups = [];
+    for (const timer of this.waiting) clearTimeout(timer);
+    this.waiting.clear();
+    this.retried.clear();
     this.active = 0;
     this.onUpdate = undefined;
     for (const asset of this.assetsByChecksum.values()) {

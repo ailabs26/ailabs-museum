@@ -202,3 +202,65 @@ it('thử lại chỉ tải các mô hình lỗi, có thể chọn một hiện 
   expect(keys()).toEqual(['a', 'b', 'c', 'd', 'c', 'b']);
   manager.dispose();
 });
+
+describe('tự tải lại khi lỗi tạm thời', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const load = (fail: () => GlbLoadError) => {
+    const loaderImpl = jest.fn(async ({ model }: LoadGlbOptions) => {
+      if (loaderImpl.mock.calls.length <= 1) throw fail();
+      return makeFakeAsset(model.checksumSha256);
+    });
+    const manager = new RoomModelManager({ loaderImpl });
+    void manager.loadRoomDisplays([createExhibitWithModel('a', 'a')]);
+    return { loaderImpl, manager, status: () => manager.getStates().get('a')?.status };
+  };
+
+  it('mất mạng thoáng qua: vẫn báo đang tải, sau 2 giây tải lại và hiện mô hình', async () => {
+    const { loaderImpl, manager, status } = load(() => new GlbLoadError('download', 'network', ''));
+    await jest.advanceTimersByTimeAsync(1_999);
+    expect(status()).toBe('loading');
+    expect(loaderImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(status()).toBe('ready');
+    manager.dispose();
+  });
+
+  it('máy chủ yêu cầu chờ: chờ đúng thời gian; chờ quá lâu thì báo lỗi để khách tự thử lại', async () => {
+    const short = load(() => new GlbLoadError('download', 'rate_limit', '', 10));
+    await jest.advanceTimersByTimeAsync(9_999);
+    expect(short.loaderImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(short.status()).toBe('ready');
+    short.manager.dispose();
+
+    const long = load(() => new GlbLoadError('download', 'rate_limit', '', 60));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(long.status()).toBe('error');
+    long.manager.dispose();
+  });
+
+  it('chỉ tự thử một lần, và không thử với tệp hỏng', async () => {
+    const loaderImpl = jest.fn(async () => { throw new GlbLoadError('download', 'server', ''); });
+    const manager = new RoomModelManager({ loaderImpl });
+    void manager.loadRoomDisplays([createExhibitWithModel('a', 'a')]);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(loaderImpl).toHaveBeenCalledTimes(2);
+    expect(manager.getStates().get('a')?.status).toBe('error');
+    manager.dispose();
+
+    const broken = load(() => new GlbLoadError('verify', 'checksum', ''));
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(broken.loaderImpl).toHaveBeenCalledTimes(1);
+    broken.manager.dispose();
+  });
+
+  it('rời phòng trong lúc chờ thì không tải nữa', async () => {
+    const { loaderImpl, manager } = load(() => new GlbLoadError('download', 'network', ''));
+    await jest.advanceTimersByTimeAsync(0);
+    manager.dispose();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(loaderImpl).toHaveBeenCalledTimes(1);
+  });
+});
