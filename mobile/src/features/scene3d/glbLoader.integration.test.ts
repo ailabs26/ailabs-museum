@@ -110,6 +110,26 @@ describe('loadGlbModel — Kiểm thử tích hợp HTTP thật + Disk Cache + X
     url: `/rooms/dong-son/exhibits/${exhibitId}/model?version=${validSha}`,
   });
 
+  it('decodes an indexed Draco triangle on the native path without a Worker or a decoder URL', async () => {
+    // Same coordinates as triangle.glb, encoded once with the Three.js glTF Draco encoder.
+    const bytes = readFileSync(path.join(__dirname, '../../../test-fixtures/triangle-draco.glb'));
+    const checksumSha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const cache = new InMemoryGlbCache();
+    await cache.putBuffer(checksumSha256, Uint8Array.from(bytes).buffer);
+    const model = { ...makeModel(), sizeBytes: bytes.length, checksumSha256,
+      url: makeModel().url.replace(validSha, checksumSha256) };
+    const asset = await loadGlbModel({ model, cache, apiBaseUrl: baseUrl, sha256Impl: sha256HexNode });
+    try {
+      expect(asset.source).toBe('cache');
+      expect(asset.quarantinedMeshCount).toBe(0);
+      expect(asset.normalization.size[0]).toBeCloseTo(2.2 / 1.5);
+      expect(asset.normalization.size[1]).toBeCloseTo(2.2);
+      expect(asset.normalization.size[2]).toBeCloseTo(.25 * 2.2 / 1.5);
+    } finally {
+      disposeModel(asset.scenes);
+    }
+  });
+
   beforeAll(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'aura-glb-cache-test-'));
     server = http.createServer((req, res) => {

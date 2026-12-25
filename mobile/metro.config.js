@@ -25,6 +25,11 @@ const SENTRY_BROWSER_DIR = /[\\/]@sentry[\\/]browser[\\/]/;
 
 const upstreamResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Three's in-memory JS Draco decoder also ships a Node-only file reader.
+  if ((moduleName === 'fs' || moduleName === 'path') &&
+      /[\\/]draco[\\/]gltf[\\/]draco_decoder\.js$/.test(context.originModulePath)) {
+    return { type: 'empty' };
+  }
   if (
     SENTRY_WEB_ONLY.test(moduleName) ||
     (SENTRY_FEEDBACK_ENTRY.test(moduleName) && SENTRY_BROWSER_DIR.test(context.originModulePath))

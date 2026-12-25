@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { LoadingManager, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GalleryDracoLoader } from './galleryDraco';
 import { appConfig } from '@/config/env';
 import {
   MAX_GLB_BYTES,
@@ -215,6 +216,17 @@ async function parseSelfContainedGlb(buffer: ArrayBuffer, signal?: AbortSignal):
   });
 
   const loader = new GLTFLoader(manager);
+  loader.setDRACOLoader(new GalleryDracoLoader(manager, signal));
+  if (globalThis.navigator?.product === 'ReactNative') {
+    // On native, Expo GL decodes embedded WebP. Three's default probe requires a DOM Image.
+    loader.register(parser => ({
+      name: 'EXT_texture_webp',
+      loadTexture(index) {
+        const source = parser.json.textures[index].extensions?.EXT_texture_webp?.source;
+        return Number.isInteger(source) ? parser.loadTextureImage(index, source, parser.textureLoader) : null;
+      },
+    }));
+  }
   const gltf = await parseWithNativeNavigator(loader, buffer);
   if (signal?.aborted) {
     disposeModel(gltf.scenes);
