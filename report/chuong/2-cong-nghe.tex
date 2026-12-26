@@ -1,0 +1,142 @@
+\chapter{CÔNG NGHỆ SỬ DỤNG}\label{ch:cong-nghe}
+Chương này điểm qua các công nghệ trong Aura Museum. Với mỗi công nghệ, báo cáo nêu ngắn gọn nó là gì và nhóm dùng nó vào việc gì trong bảo tàng.
+
+\section{Một số bảo tàng số đã có}
+\begin{itemize}
+\item \textbf{Bảo tàng Lịch sử Quốc gia} giới thiệu bảo tàng ảo tương tác 3D từ năm 2013 \cite{vnmh2013}.
+\item \textbf{Google Arts \& Culture Pocket Gallery} dựng cả phòng tranh ảo để người xem đi trong đó, một số phòng có tour âm thanh \cite{pocketgallery}.
+\item \textbf{Smithsonian Voyager} cho xem kỹ từng hiện vật 3D, kèm chú thích và tour trên mô hình \cite{voyager}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Cách xem của một số bảo tàng số và của Aura Museum.}\label{bang:so-sanh-bt}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}YY@{}}
+\toprule
+\textbf{Sản phẩm} & \textbf{Khách xem theo cách nào} & \textbf{Điều nhóm học được} \\
+\midrule
+Pocket Gallery & Đi trong một phòng tranh dựng sẵn & Không gian phòng giúp người xem nhớ thứ tự và bối cảnh của tác phẩm \\ \addlinespace
+Smithsonian Voyager & Xoay và phóng to từng hiện vật & Chú thích gắn đúng chỗ trên mô hình dễ hiểu hơn một đoạn mô tả dài \\ \addlinespace
+Aura Museum & Đi trong phòng, bấm hiện vật để lại gần, hoặc đọc ở dạng 2D & Ghép hai cách trên và cho nhân viên tự cập nhật nội dung \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Aura Museum kết hợp hai kiểu xem: khách vừa đi lại được trong phòng, vừa xem kỹ được từng hiện vật. Ngoài ra, bảo tàng có bản 2D cho máy không chạy được 3D và khu quản trị có bước kiểm duyệt.
+
+\section{Tổng quan công nghệ}
+Cả ba ứng dụng đều viết bằng TypeScript. Dùng chung một ngôn ngữ giúp thành viên chuyển qua lại giữa web, API và di động dễ hơn. Bảng~\ref{bang:cong-nghe} liệt kê các công nghệ chính.
+
+\begin{table}[H]
+\centering
+\caption{Công nghệ và phiên bản sử dụng.}\label{bang:cong-nghe}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}P{5.4cm}Y@{}}
+\toprule
+\textbf{Phần} & \textbf{Công nghệ} & \textbf{Dùng để} \\
+\midrule
+Web & React 18, Vite 6, React Router 6 & Giao diện, đóng gói, chuyển trang \\
+ & Mantine 7, Tiptap 3 & Nút, bảng, form; trình soạn bài viết \\
+ & TanStack Query 5, axios, zod & Lấy, đệm và kiểm tra dữ liệu từ API \\
+ & Three.js, React Three Fiber 8, GSAP & Phòng 3D, chuyển động camera \\
+API & NestJS 10, TypeORM 0.3 & Khung ứng dụng, truy vấn dữ liệu \\
+ & PostgreSQL 16 & Cơ sở dữ liệu \\
+ & sharp, otplib, nodemailer & Xử lý ảnh, mã xác thực, gửi email \\
+Di động & Expo SDK 52, React Native 0.76 & Ứng dụng Android và iOS \\
+ & ViroReact, expo-camera & AR, quét mã QR \\
+Kiểm thử & node:test, Vitest, Jest, Playwright, k6 & Test đơn vị, tích hợp, đầu cuối, tải \\
+Vận hành & Docker, GitHub Actions, Caddy, Nginx & Đóng gói, kiểm tra tự động, triển khai \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Công nghệ cho phòng 3D}
+\subsection{WebGL và Three.js}
+WebGL cho phép trang web vẽ hình 3D bằng card đồ họa mà không cần cài thêm gì \cite{webgl2}. Viết trực tiếp bằng WebGL rất dài dòng, nên nhóm dùng Three.js \cite{threejs}. Thư viện này có sẵn cảnh, camera, đèn, vật liệu và bộ đọc mô hình.
+
+Giao diện của nhóm viết bằng React, vì vậy nhóm dùng thêm React Three Fiber \cite{r3f} để viết cảnh 3D dưới dạng component React. Nhờ đó, khi khách bấm vào trống đồng, camera và bảng thông tin cùng nhận một giá trị và cùng thay đổi.
+
+Một phòng trong Aura Museum được vẽ qua các bước sau:
+\begin{enumerate}
+\item Trang web gọi API để lấy thông tin phòng và danh sách hiện vật, gồm vị trí của từng hiện vật.
+\item Three.js dựng tường, sàn, mái vòm và đèn. Phần này nằm sẵn trong mã nguồn nên hiện ra trước.
+\item Mỗi bục đặt một khối tạm, rồi mô hình thật được tải về và thay vào.
+\item Khi khách di chuyển, vị trí camera được tính lại và card đồ họa vẽ lại khung hình.
+\end{enumerate}
+
+WebGL không phải lúc nào cũng chạy được. Máy cũ có thể không hỗ trợ, và trình duyệt có thể thu hồi quyền dùng card đồ họa khi thiếu bộ nhớ. Đây là lý do Aura Museum luôn có bản 2D đi kèm.
+
+\subsection{Mô hình 3D: glTF, Draco và LOD}
+Mô hình hiện vật được lưu ở định dạng GLB, là dạng đóng gói một tệp của glTF 2.0 \cite{gltf}. Một tệp GLB chứa cả hình khối, vật liệu và ảnh bề mặt, nên biên tập viên chỉ phải tải lên một tệp cho mỗi hiện vật.
+
+Mỗi người dựng mô hình theo một cỡ khác nhau, có tệp chỉ bằng ngón tay, có tệp to bằng cả tòa nhà. Vì vậy sau khi tải, phòng 3D tự đo khung bao của mô hình, đưa về cỡ vừa với bục và đặt đáy chạm mặt bục. Biên tập viên chỉ phải chọn vị trí trưng bày.
+
+Mô hình thường nặng. Nhóm dùng Draco \cite{draco} để nén hình khối, và chuẩn bị nhiều mức chi tiết (LOD) cho cùng một mô hình: đứng xa dùng bản đơn giản, lại gần dùng bản đầy đủ.
+
+\subsection{WebXR}
+WebXR là chuẩn để trang web dùng kính VR và thiết bị AR \cite{webxr}. Nhóm dùng nó cho nút vào phòng bằng VR. Nút này chỉ hiện khi thiết bị hỗ trợ, và trang phải chạy qua HTTPS.
+
+Trong VR, bàn phím và chuột không dùng được nên cách điều khiển phải khác. Khách chĩa tay cầm vào hiện vật rồi bóp cò để chọn, hoặc chĩa xuống sàn để dịch chuyển tới chỗ đó, mỗi lần tối đa 8~m. Dịch chuyển từng quãng như vậy đỡ chóng mặt hơn trượt liên tục. Người không có tay cầm nhìn yên vào hiện vật khoảng 1,5 giây để chọn.
+
+\section{Công nghệ cho giao diện web và di động}
+React chia giao diện thành các component nhỏ, dùng lại được ở nhiều trang \cite{react}. Ví dụ, màn hình xem trước trong CMS dùng lại chính các component của trang khách. TanStack Query lo việc gọi API: giữ lại dữ liệu đã tải, thử lại khi lỗi và làm mới sau khi người dùng lưu. Mantine cung cấp sẵn bảng, form và hộp thoại cho khu quản trị.
+
+Vite đóng gói mã nguồn thành các tệp nhỏ. Trang nào cần phần nào thì trình duyệt mới tải phần đó, nên khách đọc bài viết không phải tải thư viện 3D. Trình soạn bài dùng Tiptap, lưu nội dung dưới dạng cây JSON thay vì HTML. Nhờ vậy, máy chủ kiểm tra được từng thành phần trong bài trước khi lưu.
+
+Ứng dụng di động dùng React Native với Expo \cite{expo}. Nhóm đã quen React nên làm được ứng dụng cho cả Android và iOS mà không phải học hai nền tảng riêng.
+
+Phần AR dùng ViroReact, thư viện gọi tới ARKit trên iPhone và ARCore trên Android. Hai nền tảng này nhận ra mặt sàn hay mặt bàn qua camera, để ứng dụng đặt hiện vật đứng yên trên đó. Máy cần iOS 15 trở lên, hoặc Android 8 trở lên có hỗ trợ ARCore.
+
+\section{Công nghệ cho máy chủ và dữ liệu}
+\subsection{NestJS}
+NestJS là khung viết máy chủ trên Node.js, chia mã nguồn thành các module \cite{nestjs}. Trong đồ án, mỗi mảng của bảo tàng là một module: phòng, hiện vật, media, kiểm duyệt, bài viết và các phần khác. Bảng~\ref{bang:nest} cho thấy nhóm dùng các lớp có sẵn của NestJS vào việc gì. Nhờ đặt các việc chung ở đây, từng chức năng không phải tự viết lại phần kiểm quyền hay ghi nhật ký.
+
+\begin{table}[H]
+\centering
+\caption{Các lớp của NestJS và việc chúng làm trong Aura Museum.}\label{bang:nest}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.2cm}Y@{}}
+\toprule
+\textbf{Lớp} & \textbf{Trong Aura Museum} \\
+\midrule
+Guard & Kiểm tra đăng nhập, quyền và giới hạn số lần gọi \\
+Pipe & Kiểm tra dữ liệu gửi lên, từ chối trường lạ \\
+Interceptor & Đóng gói phản hồi theo một mẫu chung, ghi nhật ký thao tác \\
+Exception filter & Đổi lỗi thành thông báo dễ hiểu, không lộ chi tiết bên trong \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{PostgreSQL và TypeORM}
+Toàn bộ dữ liệu của bảo tàng nằm trong PostgreSQL. Nhóm dùng một số khả năng riêng của hệ quản trị này:
+\begin{itemize}
+\item \textbf{Khóa dòng} khi hai người cùng sửa một hiện vật, để không ai ghi đè lên người khác.
+\item \textbf{Cột JSONB} để lưu tên và mô tả bằng sáu ngôn ngữ trong cùng một cột.
+\item \textbf{Chỉ mục trigram} (\texttt{pg\_trgm}) để tìm kiếm nhanh theo một phần của từ \cite{pgtrgm}.
+\end{itemize}
+TypeORM nối bảng dữ liệu với lớp TypeScript và quản lý thay đổi cấu trúc bảng bằng các tệp migration \cite{typeorm}. Mỗi lần đổi cấu trúc đều có tệp ghi lại, xem lại được và hoàn tác được.
+
+\subsection{Đăng nhập và phân quyền}
+Sau khi đăng nhập, người dùng nhận một thẻ JWT \cite{rfc7519} có thời hạn ngắn để gọi API, và một thẻ dài hạn hơn để tự gia hạn. Tài khoản có thể bật thêm xác thực hai lớp bằng mã sáu số từ ứng dụng như Google Authenticator, theo chuẩn TOTP \cite{rfc6238}.
+
+Quyền được gán theo vai trò (RBAC). Mỗi quyền là một việc cụ thể, ví dụ \texttt{revision:publish} là quyền xuất bản. Quản trị viên có thể tạo vai trò mới và chọn quyền cho nó ngay trong CMS.
+
+\section{Công cụ kiểm thử và vận hành}
+\begin{itemize}
+\item \textbf{Playwright} điều khiển trình duyệt thật để bấm, gõ và đọc kết quả. Nhóm dùng nó để thử các luồng như gửi duyệt rồi xuất bản, hoặc đi trong phòng 3D và đo vị trí camera.
+\item \textbf{k6} giả lập nhiều khách cùng gọi API để biết bảo tàng chịu được bao nhiêu người xem.
+\item \textbf{Docker} đóng gói web và API thành các image giống nhau trên mọi máy, nên bản chạy thử và bản chạy thật không lệch nhau.
+\item \textbf{GitHub Actions} tự chạy test, quét bảo mật và đóng gói mỗi khi có pull request.
+\end{itemize}
+
+\section{Trợ lý hỏi đáp}
+Mô hình ngôn ngữ lớn trả lời trôi chảy nhưng đôi khi bịa thông tin. Với bảo tàng, nói sai về một hiện vật còn tệ hơn là không trả lời. Vì vậy nhóm dùng cách RAG: trước hết tìm những đoạn nội dung của bảo tàng có liên quan tới câu hỏi, sau đó mới nhờ mô hình viết câu trả lời dựa trên các đoạn đó. Nếu không tìm được đoạn nào phù hợp, trợ lý nói là chưa có thông tin.
+
+Việc tìm đoạn liên quan dựa trên \emph{vector nhúng}: mỗi đoạn văn được đổi thành một dãy 768 số, hai đoạn gần nghĩa sẽ có hai dãy số gần nhau. Nhờ vậy, khách hỏi ``cái trống tìm thấy ở đâu'' vẫn có thể tìm ra đoạn viết ``được phát hiện tại Cẩm Thủy'', dù hai câu không trùng từ nào quan trọng. Aura Museum dùng mô hình \texttt{gemini-embedding-001} để tạo vector. Mô hình viết câu trả lời do quản trị viên chọn trong CMS và có thể đổi nhà cung cấp mà không phải sửa mã.
+
+\section{Khả năng tiếp cận}
+Bảo tàng phục vụ mọi người, kể cả người khiếm thị, khiếm thính hoặc không dùng được chuột. Nhóm lấy bộ hướng dẫn WCAG 2.1 mức AA \cite{wcag21} làm đích cho phần công khai: dùng được bằng bàn phím, ảnh có mô tả, âm thanh có lời thoại và phụ đề, chữ đủ tương phản, và giảm chuyển động khi người dùng đã chọn như vậy trong hệ điều hành.
+
+\section{Kết luận chương}
+Các công nghệ trên đều phổ biến, có tài liệu đầy đủ và cùng dùng TypeScript, nên hợp với một nhóm năm người. Chương tiếp theo làm rõ người dùng cần gì ở hệ thống.

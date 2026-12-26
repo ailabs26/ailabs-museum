@@ -1,0 +1,215 @@
+\chapter{GIỚI THIỆU ĐỒ ÁN}\label{ch:gioi-thieu}
+Chương này giới thiệu Aura Museum: vì sao nhóm chọn làm bảo tàng số, sản phẩm có gì, làm tới đâu và nhóm đã làm việc với nhau ra sao.
+
+\section{Lý do chọn đồ án}
+Muốn xem một hiện vật trong bảo tàng, người xem thường phải tới tận nơi, đúng giờ mở cửa. Người ở xa hoặc đi lại khó khăn gần như không có cơ hội. Xem qua ảnh và chữ trên trang web thì tiện hơn, nhưng khó hình dung hiện vật to nhỏ ra sao, nhìn từ phía sau thế nào và nằm ở đâu trong phòng trưng bày.
+
+Nhóm chọn làm một bảo tàng mở ngay trên trình duyệt. Khách bấm vào một đường dẫn là bước vào phòng trưng bày 3D, đi lại, tới gần hiện vật và nghe thuyết minh. Khách không phải cài phần mềm hay tạo tài khoản.
+
+Làm phần hiển thị thôi thì chưa đủ. Một bảo tàng thật còn phải thêm hiện vật mới, sửa mô tả, thay ảnh, và mọi thứ cần có người duyệt trước khi công chúng nhìn thấy. Vì vậy đồ án gồm cả khu quản trị, để người làm nội dung tự làm những việc đó mà không cần lập trình viên.
+
+\section{Giới thiệu Aura Museum}
+Aura Museum gồm ba phần dùng chung một nguồn dữ liệu:
+\begin{itemize}
+\item \textbf{Trang web cho khách:} trang chủ, bộ sưu tập, phòng 3D, trang chi tiết hiện vật, bài viết và trợ lý hỏi đáp.
+\item \textbf{Khu quản trị (CMS):} nơi nhân viên bảo tàng soạn, duyệt và xuất bản nội dung, xử lý báo cáo của khách và quản lý tài khoản.
+\item \textbf{Ứng dụng di động:} xem bảo tàng trên điện thoại, quét mã QR đặt cạnh hiện vật và xem khi không có mạng.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/trang-chu.jpg}
+\caption{Trang chủ Aura Museum.}\label{hinh:trang-chu}
+\end{figure}
+
+\subsection{Các phòng trưng bày}
+Bảo tàng hiện có ba phòng với 20 hiện vật đang mở cho khách xem (Bảng~\ref{bang:phong}). Mỗi hiện vật đều có mô hình 3D, ảnh, phần giới thiệu và thuyết minh âm thanh kèm lời thoại. Mỗi phòng có màu sắc và cách trang trí riêng, hợp với chủ đề.
+
+\begin{table}[H]
+\centering
+\caption{Ba phòng trưng bày và các hiện vật đang công khai (25/12/2026).}\label{bang:phong}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.7cm}cY@{}}
+\toprule
+\textbf{Phòng} & \textbf{Số lượng} & \textbf{Hiện vật} \\
+\midrule
+Lịch sử Việt Nam qua các thời kỳ & 5 & Trống đồng Cẩm Giang; kiếm ngắn núi Nưa; thuyền chiến Đông Sơn; nghê đền Vua Đinh; tượng gỗ sơn thời Lê \\ \addlinespace
+Nghệ thuật Việt Nam & 8 & Tranh Đông Hồ Đám cưới chuột; bình gốm dáng ngọc hồ xuân; bình gốm hoa lam vẽ thiên nga; đài thờ Mỹ Sơn E1; Liên Hoa Đài chùa Một Cột; con rối gỗ Chú Tễu; tranh lụa Chơi ô ăn quan; sơn mài Vườn xuân Trung Nam Bắc \\ \addlinespace
+Công nghệ tiên tiến -- Chinh phục không gian & 7 & Kính viễn vọng James Webb, Hubble và Nancy Grace Roman; xe tự hành Perseverance; trực thăng Ingenuity; Trạm Vũ trụ Quốc tế; trạm Gateway \\
+\midrule
+\textbf{Tổng} & \textbf{20} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Phòng Lịch sử Việt Nam qua các thời kỳ}
+Phòng này đi từ văn hóa Đông Sơn tới thời Lê (Hình~\ref{hinh:phong-lich-su}). Trống đồng đặt ở phía trong, khách bước vào là nhìn thấy ngay ở giữa phòng. Tường phòng trang trí theo hoa văn mặt trống.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/phong-lich-su.jpg}
+\caption{Phòng Lịch sử Việt Nam với nghê đền Vua Đinh, trống đồng và tượng gỗ thời Lê.}\label{hinh:phong-lich-su}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Hiện vật trong phòng Lịch sử Việt Nam.}\label{bang:hv-lich-su}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Hiện vật} & \textbf{Nội dung khách đọc và nghe được} \\
+\midrule
+Trống đồng Cẩm Giang & Bảo vật quốc gia, khoảng 2.000 năm tuổi, được tìm thấy ngày 30/9/1992 ở Cẩm Thủy, Thanh Hóa. Mặt trống rộng 73 cm, trống cao 41,9 cm, nặng 60 kg. Giữa mặt là ngôi sao 16 cánh; quanh mép có bốn tượng vịt, khác với những trống thường gắn tượng cóc \\ \addlinespace
+Kiếm ngắn núi Nưa & Bảo vật quốc gia, phát hiện năm 1961, nặng 620 g. Lưỡi kiếm dài 46,5 cm, chuôi 18 cm đúc thành hình một người phụ nữ \\ \addlinespace
+Thuyền chiến Đông Sơn & Mô hình phục dựng theo hình thuyền khắc trên trống đồng, giúp khách hình dung con thuyền mà trên mặt trống chỉ là nét khắc \\ \addlinespace
+Nghê đền Vua Đinh & Tượng nghê bằng đá ở Hoa Lư, khoảng thế kỷ 17 \\ \addlinespace
+Tượng gỗ sơn thời Lê & Tượng gỗ sơn son thếp vàng thời Lê Trung Hưng, thế kỷ 17--18 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Phòng Nghệ thuật Việt Nam}
+Đây là phòng nhiều hiện vật nhất, gồm tranh, gốm, điêu khắc và nghệ thuật biểu diễn (Hình~\ref{hinh:phong-3d}). Kích thước thật của các tác phẩm chênh nhau rất nhiều: bình ngọc hồ xuân cao chưa tới 27 cm, còn đài thờ Mỹ Sơn dài hơn 3,5 m. Vì vậy phòng 3D đưa mọi mô hình về cỡ vừa với bục trưng bày, còn kích thước thật ghi trong phần giới thiệu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/phong-3d.jpg}
+\caption{Phòng Nghệ thuật Việt Nam.}\label{hinh:phong-3d}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Hiện vật trong phòng Nghệ thuật Việt Nam.}\label{bang:hv-nghe-thuat}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Hiện vật} & \textbf{Nội dung khách đọc và nghe được} \\
+\midrule
+Tranh Đám cưới chuột & Tranh khắc gỗ Đông Hồ, in trên giấy dó quét điệp \\ \addlinespace
+Bình gốm dáng ngọc hồ xuân & Cuối thế kỷ 15, cao 26,99 cm, hiện thuộc Viện Mỹ thuật Minneapolis \\ \addlinespace
+Bình hoa lam vẽ thiên nga & Bảo vật quốc gia (2012), thế kỷ 15, cao 56,5 cm, trục vớt từ tàu đắm Cù Lao Chàm \\ \addlinespace
+Đài thờ Mỹ Sơn E1 & Thế kỷ 7--8, kích thước 353 x 271 x 65 cm, ghép từ 12 khối sa thạch, trưng bày tại Bảo tàng Điêu khắc Chăm Đà Nẵng \\ \addlinespace
+Liên Hoa Đài chùa Một Cột & Xây năm 1049, dựng lại năm 1955, mặt sàn vuông mỗi cạnh 3 m \\ \addlinespace
+Con rối gỗ Chú Tễu & Nhân vật dẫn trò của múa rối nước, tạc bằng gỗ sung \\ \addlinespace
+Tranh lụa Chơi ô ăn quan & Tác phẩm của Nguyễn Phan Chánh, vẽ năm 1931 \\ \addlinespace
+Sơn mài Vườn xuân Trung Nam Bắc & Bảo vật quốc gia, Nguyễn Gia Trí sáng tác trong 20 năm (1969--1989), khổ 540 x 200 cm, thuộc Bảo tàng Mỹ thuật TP. Hồ Chí Minh \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Phòng Công nghệ tiên tiến -- Chinh phục không gian}
+Phòng thứ ba nói về các thiết bị khám phá vũ trụ. Đây là chủ đề khó làm ở bảo tàng truyền thống, vì phần lớn thiết bị đang ở ngoài Trái Đất. Các hiện vật lớn được treo trên cao (Hình~\ref{hinh:phong-cong-nghe}), khách có thể nâng góc nhìn lên để xem gần.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/phong-cong-nghe.jpg}
+\caption{Phòng Công nghệ, Trạm Vũ trụ Quốc tế được treo trên cao.}\label{hinh:phong-cong-nghe}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Hiện vật trong phòng Công nghệ.}\label{bang:hv-cong-nghe}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Hiện vật} & \textbf{Nội dung khách đọc và nghe được} \\
+\midrule
+Kính James Webb & Phóng ngày 25/12/2021, gương chính 6,5 m ghép từ 18 mảnh lục giác \\ \addlinespace
+Kính Hubble & Hoạt động từ năm 1990, gương 2,4 m, được phi hành gia lên sửa năm 1993 \\ \addlinespace
+Kính Nancy Grace Roman & Phóng ngày 30/8/2026, gương 2,4 m \\ \addlinespace
+Xe tự hành Perseverance & Đáp xuống hố Jezero trên Sao Hỏa ngày 18/2/2021, nặng 1.025 kg, mang 19 camera \\ \addlinespace
+Trực thăng Ingenuity & Bay lần đầu ngày 19/4/2021, nặng 1,8 kg, hoàn thành 72 chuyến bay trên Sao Hỏa \\ \addlinespace
+Trạm Vũ trụ Quốc tế & Lắp ráp từ năm 1998, dài 109 m, bay ở độ cao khoảng 400 km \\ \addlinespace
+Trạm Gateway & Trạm dự kiến bay quanh Mặt Trăng, mới ở mức thiết kế; NASA tạm dừng dự án từ tháng 3/2026 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Khách làm được gì}
+\begin{itemize}
+\item Đi lại trong phòng 3D bằng bàn phím và chuột, hoặc bằng cần điều khiển ảo trên màn hình cảm ứng.
+\item Bấm vào hiện vật để lại gần, đọc giới thiệu, nghe thuyết minh có phụ đề. Nếu bảo tàng có gắn điểm chú ý, khách bấm vào từng điểm để đọc về chi tiết đó.
+\item Theo tour có hướng dẫn, để hệ thống tự đưa đi qua từng hiện vật.
+\item Xem bộ sưu tập dạng 2D khi máy yếu hoặc không chạy được 3D.
+\item Tìm kiếm, đổi ngôn ngữ, đọc bài viết và hỏi trợ lý AI.
+\item Lưu hiện vật yêu thích, đặt hai hoặc ba hiện vật cạnh nhau để so sánh và viết ghi chú riêng. Các dữ liệu này nằm trong trình duyệt của khách, bảo tàng không thu thập.
+\item Báo lại cho bảo tàng khi thấy nội dung sai.
+\end{itemize}
+
+\textbf{Một buổi tham quan, lấy ví dụ.} Lan ở Cần Thơ muốn xem trống đồng nhưng chưa có dịp ra Thanh Hóa. Lan mở trang web, chọn \emph{Tham quan 3D} rồi vào phòng Lịch sử. Phòng hiện ra, năm mô hình được tải dần, góc màn hình ghi đã tải được mấy mô hình. Lan bấm vào trống đồng: camera tiến lại gần, bảng bên phải mở ra với tên, ảnh và nút nghe thuyết minh. Nghe xong, Lan bấm bắt đầu tour để hệ thống đưa đi qua bốn hiện vật còn lại. Giữa chừng Lan muốn đọc kỹ hơn về thanh kiếm, nên tạm dừng tour và mở trang chi tiết 2D. Đọc thấy một con số khác với sách, Lan bấm \emph{Báo nội dung} và ghi lại thắc mắc. Suốt buổi xem, Lan không phải đăng ký tài khoản nào.
+
+\subsection{Nhân viên bảo tàng làm được gì}
+Khu quản trị có ba vai trò. \textbf{Biên tập viên} soạn phòng, hiện vật, bài viết và gửi duyệt. \textbf{Kiểm duyệt viên} xem lại, xuất bản hoặc trả về, và xử lý báo cáo của khách. \textbf{Quản trị viên} quản lý tài khoản, quyền và cấu hình. Khách chỉ nhìn thấy nội dung đã được xuất bản.
+
+\textbf{Đường đi của một thay đổi.} Tiếp ví dụ trên, báo cáo của Lan hiện trong khu quản trị. Kiểm duyệt viên nhận xử lý và nhờ biên tập viên sửa. Biên tập viên mở hiện vật, sửa con số trong phần mô tả rồi gửi duyệt; trong lúc đó khách vẫn đọc bản cũ. Kiểm duyệt viên xem bản cũ và bản mới đặt cạnh nhau, thấy đúng thì xuất bản. Lần tải trang kế tiếp, khách đọc được con số đã sửa. Báo cáo được đóng kèm ghi chú, và nhật ký lưu lại ai đã làm từng bước.
+
+\section{Mục tiêu}
+\begin{table}[H]
+\centering
+\caption{Mục tiêu của đồ án.}\label{bang:muc-tieu}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{1.9cm}P{4cm}Y@{}}
+\toprule
+\textbf{Mã} & \textbf{Mục tiêu} & \textbf{Kết quả mong muốn} \\
+\midrule
+OBJ-01 & Tham quan từ xa & Khách mở một liên kết là vào xem được, không cần tài khoản hay cài đặt \\
+OBJ-02 & Trải nghiệm tương tác & Khách đi lại trong phòng và chọn hiện vật, thay vì chỉ đọc chữ và xem ảnh \\
+OBJ-03 & Khám phá hiện vật & Mỗi hiện vật có mô tả, và có thể kèm mô hình 3D, điểm chú ý, thuyết minh \\
+OBJ-04 & Nhiều thiết bị & Dùng được trên máy tính và điện thoại với cách điều khiển phù hợp \\
+OBJ-05 & Luôn xem được nội dung & Không có 3D thì vẫn xem được nội dung chính ở dạng 2D \\
+OBJ-06 & Quản lý nội dung & Nội dung được cập nhật qua CMS, không phải sửa mã nguồn \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phạm vi}
+\textbf{Phần bắt buộc} gồm 107 yêu cầu chức năng, chia thành 18 nhóm (Phụ lục 2). Bản tối thiểu phải có ít nhất năm hiện vật đủ nội dung và một tour chạy được ở hai chế độ tự động và thủ công. Kính VR chỉ cần ở mức sẵn sàng mở rộng, không phải điều kiện nghiệm thu.
+
+\textbf{Phần làm thêm} gồm mười chức năng ở Bảng~\ref{bang:mo-rong}. Nhóm ghi riêng để không lẫn với phần đã cam kết ban đầu.
+
+\begin{table}[H]
+\centering
+\caption{Mười chức năng nhóm làm thêm.}\label{bang:mo-rong}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{1.9cm}P{4.6cm}Y@{}}
+\toprule
+\textbf{Mã} & \textbf{Chức năng} & \textbf{Nội dung} \\
+\midrule
+EXT-01 & Bài viết & Blog của bảo tàng, có soạn thảo và kiểm duyệt \\
+EXT-02 & Tim và bình luận & Khách tương tác với bài viết, bình luận phải được duyệt \\
+EXT-03 & Bản tin email & Báo hiện vật mới, đăng ký có xác nhận hai bước \\
+EXT-04 & Trợ lý AI & Trả lời câu hỏi từ nội dung đã xuất bản, có dẫn nguồn \\
+EXT-05 & API đối tác & Cổng đọc dữ liệu bằng khóa riêng, có giới hạn quyền \\
+EXT-06 & Nhập và xuất dữ liệu & Nhập nhiều hiện vật từ CSV hoặc JSON \\
+EXT-07 & Sáu ngôn ngữ & Việt, Anh, Pháp, Trung, Nhật, Hàn \\
+EXT-08 & Ứng dụng di động & Phòng 3D, quét QR, xem ngoại tuyến \\
+EXT-09 & Xem bằng AR & Đặt hiện vật vào không gian thật trên điện thoại \\
+EXT-10 & Vào phòng bằng VR & Chọn hiện vật và dịch chuyển bằng tay cầm hoặc ánh nhìn \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Đồ án không làm} bán vé, thanh toán, nhiều khách cùng tham quan một phòng, sửa hình khối kiến trúc của phòng trong CMS và phân quyền riêng cho từng phòng.
+
+\section{Cách nhóm làm việc}
+Nhóm SE2026-T20 có năm người. Công việc được chia thành 45 đầu việc qua ba giai đoạn, mỗi người phụ trách một mảng. Bảng phân công đầy đủ nằm ở Phụ lục 1.
+
+Trước khi viết mã, nhóm viết tài liệu yêu cầu và quy tắc nghiệp vụ. Mỗi yêu cầu có mã riêng để sau này biết chức năng nào đã làm và đã kiểm thử. Mã nguồn đặt trên GitHub. Mỗi việc làm trên một nhánh riêng tách từ \texttt{dev}, rồi gộp lại qua pull request sau khi kiểm tra tự động chạy đạt. Gần cuối đồ án, các thành viên kiểm thử chéo phần của nhau.
+
+\begin{table}[H]
+\centering
+\caption{Các mốc chính của đồ án.}\label{bang:moc}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}Y@{}}
+\toprule
+\textbf{Ngày} & \textbf{Kết quả} \\
+\midrule
+24/10/2026 & Bản đầu tiên: phòng 3D, tour, bộ sưu tập 2D, CMS có phân quyền và kiểm duyệt \\
+04/11/2026 & Xác thực hai lớp, quản lý phiên, thông báo, API đối tác, chế độ VR, quản lý bản dịch \\
+17/11/2026 & Cải thiện khả năng tiếp cận, âm thanh và phụ đề, trang chủ mới \\
+02/12/2026 & Ứng dụng di động: phòng 3D, AR, điểm chú ý \\
+23/12/2026 & Bài viết, bản tin, trợ lý AI, giao diện web mới, đóng gói Docker \\
+25/12/2026 & Bản ứng viên \texttt{v1.0.0-rc.1} để bàn giao \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Bố cục báo cáo}
+Chương~\ref{ch:cong-nghe} giới thiệu các công nghệ đã dùng. Chương~\ref{ch:yeu-cau} phân tích yêu cầu. Chương~\ref{ch:thiet-ke} trình bày thiết kế. Chương~\ref{ch:cai-dat} đi qua từng chức năng đã xây dựng. Chương~\ref{ch:kiem-thu} là kết quả kiểm thử. Chương~\ref{ch:ket-luan} tổng kết và nêu hướng phát triển. Phụ lục có bảng phân công, danh sách yêu cầu, hướng dẫn cài đặt, hướng dẫn sử dụng, từ điển dữ liệu và danh sách API.
