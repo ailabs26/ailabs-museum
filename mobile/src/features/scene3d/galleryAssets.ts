@@ -1,4 +1,5 @@
-import { Image, Platform } from 'react-native';
+import { Asset } from 'expo-asset';
+import { Platform } from 'react-native';
 import type { GalleryTheme } from './galleryTheme';
 
 // Metro has to see each asset at bundle time.
@@ -35,8 +36,9 @@ export type GalleryAsset = keyof typeof assets;
 
 export function galleryAsset(name: GalleryAsset): string {
   const moduleId = assets[name];
-  // R3F Native patches TextureLoader to resolve Metro module IDs with Expo Asset.
-  return Platform.OS === 'web' ? Image.resolveAssetSource(moduleId).uri : moduleId as unknown as string;
+  // R3F Native patches TextureLoader to resolve Metro module IDs, but only off the web.
+  // react-native-web has no Image.resolveAssetSource, so the web needs the URL from Expo Asset.
+  return Platform.OS === 'web' ? Asset.fromModule(moduleId).uri : moduleId as unknown as string;
 }
 
 export function wallAsset(motif: GalleryTheme['motif'], slug?: string): GalleryAsset {
