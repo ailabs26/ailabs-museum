@@ -1,0 +1,343 @@
+\subsection*{Nhóm nội dung bảo tàng}
+\begin{longtable}{@{}P{4.3cm}P{2.7cm}cP{6.2cm}@{}}
+\caption{Từ điển dữ liệu: nhóm nội dung bảo tàng.}\label{bang:tddl1}\\
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endfirsthead
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{4}{@{}l}{\textbf{rooms} -- Phòng trưng bày.} \\*
+id & uuid & không & Khóa chính \\
+slug & varchar(120) & không & Tên trên đường dẫn, duy nhất, không đổi sau khi tạo \\
+name & varchar(200) & không & Tên phòng bằng tiếng Việt \\
+description & text & có & Mô tả phòng bằng tiếng Việt \\
+status & varchar(12) & không & active hoặc archived (lưu trữ, khách không thấy) \\
+translations & jsonb & không & Bản dịch tên và mô tả sang năm ngôn ngữ còn lại \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{exhibits} -- Hiện vật. Chỉ giữ thông tin không đổi theo phiên bản.} \\*
+id & uuid & không & Khóa chính \\
+room\_id & uuid & không & Phòng chứa hiện vật (khóa ngoại) \\
+published\_revision\_id & uuid & có & Phiên bản khách đang xem; rỗng nếu chưa xuất bản (khóa ngoại) \\
+visibility & varchar(12) & không & visible hoặc hidden \\
+version & integer & không & Số tăng sau mỗi lần ghi, dùng để phát hiện ghi đè \\
+display\_order & integer & không & Thứ tự trong danh sách và trong tour \\
+archived\_at & timestamptz & có & Thời điểm đưa vào lưu trữ \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{exhibit\_revisions} -- Các phiên bản nội dung của một hiện vật.} \\*
+id & uuid & không & Khóa chính \\
+exhibit\_id & uuid & không & Hiện vật mà phiên bản thuộc về (khóa ngoại) \\
+revision\_no & integer & không & Số thứ tự phiên bản, bắt đầu từ 1 \\
+state & varchar(16) & không & draft, in\_review, approved hoặc rejected \\
+content & jsonb & không & Tên, mô tả, lời thoại, vị trí, góc xoay, tỉ lệ, khối tạm \\
+model\_media\_id & uuid & có & Mô hình 3D (khóa ngoại) \\
+image\_media\_id & uuid & có & Ảnh đại diện (khóa ngoại) \\
+audio\_media\_id & uuid & có & Thuyết minh tiếng Việt (khóa ngoại) \\
+created\_by & uuid & không & Người soạn (khóa ngoại) \\
+reviewed\_by & uuid & có & Người duyệt hoặc từ chối (khóa ngoại) \\
+reason & text & có & Lý do từ chối \\
+reviewed\_at & timestamptz & có & Thời điểm duyệt hoặc từ chối \\
+audio\_en\_media\_id & uuid & có & Thuyết minh tiếng Anh (khóa ngoại) \\
+subtitle\_vi\_media\_id & uuid & có & Phụ đề tiếng Việt (khóa ngoại) \\
+subtitle\_en\_media\_id & uuid & có & Phụ đề tiếng Anh (khóa ngoại) \\
+public\_search\_text & text & có & Cột tự sinh: tên và mô tả đã bỏ dấu, dùng để tìm kiếm \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{hotspots} -- Điểm chú ý trên mô hình.} \\*
+id & uuid & không & Khóa chính \\
+revision\_id & uuid & không & Phiên bản mà điểm chú ý thuộc về (khóa ngoại) \\
+label & text & không & Tiêu đề, theo từng ngôn ngữ \\
+body & text & không & Nội dung, theo từng ngôn ngữ \\
+position\_x & numeric & không & Tọa độ X so với mô hình \\
+position\_y & numeric & không & Tọa độ Y so với mô hình \\
+position\_z & numeric & không & Tọa độ Z so với mô hình \\
+display\_order & integer & không & Thứ tự hiển thị \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{media} -- Tệp trong thư viện: mô hình, ảnh, âm thanh, phụ đề.} \\*
+id & uuid & không & Khóa chính \\
+kind & varchar(12) & không & model, image, audio hoặc subtitle \\
+storage\_key & text & không & Vị trí tệp trong kho, duy nhất \\
+mime\_type & varchar(120) & không & Kiểu tệp xác định từ nội dung thật \\
+size\_bytes & bigint & không & Dung lượng tính bằng byte \\
+checksum\_sha256 & char(64) & không & Mã băm nội dung tệp \\
+processing\_state & varchar(12) & không & pending, ready, failed hoặc quarantined \\
+alt\_text & varchar(240) & có & Mô tả thay thế của ảnh \\
+source & text & có & Nguồn tư liệu \\
+license & text & có & Giấy phép sử dụng \\
+created\_by & uuid & có & Người tải lên (khóa ngoại) \\
+original\_name & varchar(255) & có & Tên tệp gốc, chỉ để hiển thị \\
+author & varchar(200) & có & Tác giả \\
+width & integer & có & Chiều rộng ảnh \\
+height & integer & có & Chiều cao ảnh \\
+variants & jsonb & không & Các bản ảnh thu nhỏ và dung lượng từng bản \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{media\_upload\_jobs} -- Công việc tải tệp chạy nền.} \\*
+id & uuid & không & Khóa chính \\
+created\_by & uuid & không & Người tải lên (khóa ngoại) \\
+idempotency\_key & varchar(128) & không & Mã chống tải trùng do trình duyệt tạo \\
+request\_checksum & char(64) & không & Mã băm của tệp và thông tin kèm theo \\
+status & varchar(12) & không & queued, processing, succeeded hoặc failed \\
+progress & smallint & không & Tiến độ từ 0 đến 100 \\
+media\_id & uuid & có & Tệp tạo ra khi thành công (khóa ngoại) \\
+error\_code & varchar(40) & có & Mã lỗi khi thất bại \\
+error\_message & text & có & Mô tả lỗi \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\end{longtable}
+\subsection*{Nhóm người dùng và bảo mật}
+\begin{longtable}{@{}P{4.3cm}P{2.7cm}cP{6.2cm}@{}}
+\caption{Từ điển dữ liệu: nhóm người dùng và bảo mật.}\label{bang:tddl2}\\
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endfirsthead
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{4}{@{}l}{\textbf{users} -- Tài khoản quản trị. Khách tham quan không có tài khoản.} \\*
+id & uuid & không & Khóa chính \\
+email & citext & không & Địa chỉ đăng nhập, duy nhất, không phân biệt hoa thường \\
+password\_hash & text & không & Mật khẩu đã băm bằng bcrypt \\
+display\_name & varchar(160) & không & Tên hiển thị \\
+status & varchar(12) & không & active hoặc disabled (bị khóa) \\
+totp\_enabled\_at & timestamptz & có & Thời điểm bật xác thực hai lớp \\
+totp\_secret\_enc & text & có & Khóa bí mật hai lớp, đã mã hóa \\
+totp\_pending\_enc & text & có & Khóa đang chờ xác nhận lần đầu \\
+totp\_last\_step & bigint & có & Lần dùng mã gần nhất, chống dùng lại mã \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{roles} -- Vai trò.} \\*
+id & uuid & không & Khóa chính \\
+code & varchar(64) & không & Mã vai trò: admin, moderator, editor hoặc vai trò tự tạo \\
+name & varchar(120) & không & Tên hiển thị \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{permissions} -- Danh mục quyền, nạp sẵn khi cài đặt.} \\*
+id & uuid & không & Khóa chính \\
+code & varchar(100) & không & Mã quyền dạng tài nguyên:hành động \\
+description & varchar(240) & có & Mô tả quyền \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{user\_roles} -- Vai trò của từng tài khoản.} \\*
+user\_id & uuid & không & Tài khoản (khóa ngoại) \\
+role\_id & uuid & không & Vai trò (khóa ngoại) \\
+assigned\_at & timestamptz & không & Thời điểm gán \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{role\_permissions} -- Quyền của từng vai trò.} \\*
+role\_id & uuid & không & Vai trò (khóa ngoại) \\
+permission\_id & uuid & không & Quyền (khóa ngoại) \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{refresh\_sessions} -- Phiên đăng nhập trên từng thiết bị.} \\*
+id & uuid & không & Khóa chính \\
+user\_id & uuid & không & Chủ phiên (khóa ngoại) \\
+family\_id & uuid & không & Nhóm các thẻ sinh ra từ một lần đăng nhập \\
+token\_hash & char(64) & không & Mã băm của thẻ gia hạn \\
+replaced\_by\_id & uuid & có & Thẻ kế tiếp sau khi gia hạn (khóa ngoại) \\
+used\_at & timestamptz & có & Thời điểm thẻ được dùng để gia hạn \\
+revoked\_at & timestamptz & có & Thời điểm bị thu hồi \\
+expires\_at & timestamptz & không & Thời điểm hết hạn \\
+signed\_in\_at & timestamptz & không & Thời điểm đăng nhập ban đầu \\
+user\_agent & varchar(512) & có & Trình duyệt, thiết bị \\
+ip & varchar(64) & có & Địa chỉ mạng \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{user\_recovery\_codes} -- Mã khôi phục dùng khi mất thiết bị xác thực.} \\*
+id & uuid & không & Khóa chính \\
+user\_id & uuid & không & Chủ mã (khóa ngoại) \\
+code\_hash & char(64) & không & Mã băm của mã khôi phục \\
+used\_at & timestamptz & có & Thời điểm đã dùng; mỗi mã chỉ dùng một lần \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\end{longtable}
+\subsection*{Nhóm vận hành}
+\begin{longtable}{@{}P{4.3cm}P{2.7cm}cP{6.2cm}@{}}
+\caption{Từ điển dữ liệu: nhóm vận hành.}\label{bang:tddl3}\\
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endfirsthead
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{4}{@{}l}{\textbf{content\_reports} -- Báo cáo nội dung do khách gửi.} \\*
+id & uuid & không & Khóa chính \\
+exhibit\_id & uuid & không & Hiện vật bị báo cáo (khóa ngoại) \\
+reported\_revision\_id & uuid & có & Phiên bản khách đã xem (khóa ngoại) \\
+category & varchar(40) & không & Loại: sai thông tin, lỗi chính tả, không phù hợp, khác \\
+message & text & không & Mô tả của khách \\
+status & varchar(16) & không & open, in\_progress, resolved hoặc dismissed \\
+assigned\_to & uuid & có & Người đang xử lý (khóa ngoại) \\
+resolution & text & có & Kết luận \\
+resolved\_at & timestamptz & có & Thời điểm đóng \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{audit\_logs} -- Nhật ký thao tác, chỉ ghi thêm.} \\*
+id & uuid & không & Khóa chính \\
+actor\_id & uuid & có & Người thao tác; rỗng nếu do hệ thống (khóa ngoại) \\
+action & varchar(100) & không & Hành động, ví dụ revision.publish \\
+resource\_type & varchar(40) & không & Loại đối tượng \\
+resource\_id & uuid & có & Đối tượng bị tác động \\
+revision\_id & uuid & có & Phiên bản liên quan (khóa ngoại) \\
+reason & text & có & Lý do hoặc chi tiết \\
+request\_id & varchar(100) & không & Mã yêu cầu, để đối chiếu với log kỹ thuật \\
+occurred\_at & timestamptz & không & Thời điểm xảy ra \\
+ip & varchar(64) & có & Địa chỉ mạng \\
+user\_agent & varchar(512) & có & Trình duyệt, thiết bị \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{notifications} -- Thông báo trong khu quản trị.} \\*
+id & uuid & không & Khóa chính \\
+user\_id & uuid & không & Người nhận (khóa ngoại) \\
+type & varchar(40) & không & Loại: gửi duyệt, được duyệt, bị từ chối, báo cáo mới, được giao báo cáo \\
+title & varchar(200) & không & Tiêu đề \\
+body & text & có & Nội dung chi tiết \\
+link & varchar(300) & có & Màn hình mở ra khi bấm vào \\
+read\_at & timestamptz & có & Thời điểm đã đọc \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{translations} -- Chuỗi giao diện theo ngôn ngữ.} \\*
+id & uuid & không & Khóa chính \\
+namespace & varchar(160) & không & Khóa của chuỗi, duy nhất \\
+context & varchar(255) & không & Ghi chú chỗ dùng cho người dịch \\
+category & varchar(16) & không & exhibit, room, ui hoặc audio \\
+values & jsonb & không & Nội dung theo từng ngôn ngữ \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{partner\_api\_keys} -- Khóa API cấp cho đối tác.} \\*
+id & uuid & không & Khóa chính \\
+partner\_name & varchar(120) & không & Tên đối tác \\
+label & varchar(160) & không & Ghi chú \\
+scopes & jsonb & không & Phạm vi được phép đọc \\
+status & varchar(16) & không & active hoặc revoked \\
+key\_prefix & varchar(16) & không & Phần đầu của khóa, để nhận diện \\
+key\_hash & char(64) & không & Mã băm của khóa \\
+last4 & varchar(8) & không & Bốn ký tự cuối \\
+expires\_at & timestamptz & có & Ngày hết hạn \\
+last\_used\_at & timestamptz & có & Lần dùng gần nhất \\
+revoked\_at & timestamptz & có & Thời điểm thu hồi \\
+rate\_limit\_per\_minute & integer & không & Số yêu cầu tối đa mỗi phút \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+\end{longtable}
+\subsection*{Nhóm mở rộng}
+\begin{longtable}{@{}P{4.3cm}P{2.7cm}cP{6.2cm}@{}}
+\caption{Từ điển dữ liệu: nhóm mở rộng.}\label{bang:tddl4}\\
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endfirsthead
+\toprule \textbf{Cột} & \textbf{Kiểu} & \textbf{Rỗng} & \textbf{Ý nghĩa} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{4}{@{}l}{\textbf{posts} -- Bài viết.} \\*
+id & uuid & không & Khóa chính \\
+slug & varchar(140) & không & Tên trên đường dẫn \\
+title & varchar(200) & không & Tiêu đề bản đang soạn \\
+excerpt & varchar(400) & có & Tóm tắt; rỗng thì lấy từ nội dung \\
+content & jsonb & không & Nội dung bản đang soạn, dạng cây JSON \\
+cover\_media\_id & uuid & có & Ảnh bìa (khóa ngoại) \\
+state & varchar(16) & không & draft, in\_review, rejected hoặc published \\
+published & jsonb & có & Bản khách đang đọc \\
+published\_at & timestamptz & có & Lần xuất bản đầu tiên \\
+author\_id & uuid & không & Tác giả (khóa ngoại) \\
+reviewer\_id & uuid & có & Người duyệt (khóa ngoại) \\
+review\_note & text & có & Góp ý khi trả về \\
+submitted\_at & timestamptz & có & Thời điểm gửi duyệt \\
+view\_count & integer & không & Số lượt đọc \\
+like\_count & integer & không & Số lượt tim \\
+comment\_count & integer & không & Số bình luận đã duyệt \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+is\_deleted & boolean & không & Đã vào thùng rác hay chưa \\
+deleted\_at & timestamptz & có & Thời điểm vào thùng rác \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{post\_media} -- Tệp mà bài viết đang dùng.} \\*
+post\_id & uuid & không & Bài viết (khóa ngoại) \\
+media\_id & uuid & không & Tệp (khóa ngoại) \\
+live & boolean & không & Tệp có thuộc bản đã xuất bản không \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{post\_likes} -- Lượt tim.} \\*
+post\_id & uuid & không & Bài viết (khóa ngoại) \\
+visitor\_hash & char(64) & không & Mã băm của thiết bị khách \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{post\_comments} -- Bình luận của khách.} \\*
+id & uuid & không & Khóa chính \\
+post\_id & uuid & không & Bài viết (khóa ngoại) \\
+author\_name & varchar(80) & không & Tên người bình luận tự nhập \\
+body & text & không & Nội dung \\
+status & varchar(12) & không & pending, approved hoặc rejected \\
+visitor\_hash & char(64) & không & Mã băm của thiết bị, để chống spam \\
+moderated\_by & uuid & có & Người duyệt (khóa ngoại) \\
+moderated\_at & timestamptz & có & Thời điểm duyệt \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{newsletter\_subscribers} -- Người nhận bản tin.} \\*
+id & uuid & không & Khóa chính \\
+email & varchar(254) & không & Địa chỉ nhận tin, duy nhất \\
+locale & varchar(2) & không & Ngôn ngữ email: vi hoặc en \\
+status & varchar(12) & không & pending (chờ xác nhận) hoặc active \\
+confirm\_token\_hash & char(64) & có & Mã băm của mã xác nhận trong email \\
+confirm\_expires\_at & timestamptz & có & Hạn của liên kết xác nhận \\
+confirm\_sent\_at & timestamptz & có & Lần gửi email xác nhận gần nhất \\
+unsubscribe\_token & varchar(64) & không & Mã trong liên kết hủy đăng ký \\
+consented\_at & timestamptz & không & Thời điểm khách đồng ý nhận tin \\
+confirmed\_at & timestamptz & có & Thời điểm xác nhận \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{newsletter\_announced\_exhibits} -- Hiện vật đã được báo trong bản tin.} \\*
+exhibit\_id & uuid & không & Hiện vật (khóa ngoại) \\
+announced\_at & timestamptz & không & Thời điểm đưa vào bản tin \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{ai\_providers} -- Nhà cung cấp mô hình ngôn ngữ.} \\*
+id & uuid & không & Khóa chính \\
+name & varchar(80) & không & Tên hiển thị \\
+kind & varchar(16) & không & Loại nhà cung cấp \\
+base\_url & varchar(300) & không & Địa chỉ dịch vụ \\
+model & varchar(120) & không & Tên mô hình \\
+api\_key\_sealed & text & có & Khóa API, đã mã hóa \\
+api\_key\_last4 & varchar(4) & có & Bốn ký tự cuối của khóa \\
+temperature & real & không & Độ ngẫu nhiên của câu trả lời \\
+max\_tokens & integer & không & Độ dài tối đa của câu trả lời \\
+is\_active & boolean & không & Nhà cung cấp đang dùng; chỉ một dòng được bật \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{ai\_settings} -- Cài đặt trợ lý, luôn có đúng một dòng.} \\*
+id & smallint & không & Khóa chính \\
+enabled & boolean & không & Bật hoặc tắt trợ lý cho khách \\
+daily\_limit & integer & không & Số câu hỏi tối đa mỗi ngày; 0 là không giới hạn \\
+top\_k & smallint & không & Số đoạn nội dung đưa cho mô hình \\
+min\_score & real & không & Ngưỡng liên quan tối thiểu \\
+extra\_instructions & text & có & Lời dặn thêm của bảo tàng \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{ai\_content\_chunks} -- Các đoạn nội dung đã lập chỉ mục.} \\*
+id & uuid & không & Khóa chính \\
+source\_type & varchar(16) & không & exhibit hoặc post \\
+source\_id & uuid & không & Hiện vật hoặc bài viết gốc \\
+chunk\_index & smallint & không & Thứ tự đoạn \\
+title & varchar(300) & không & Tiêu đề nguồn \\
+url & varchar(300) & không & Đường dẫn tới nguồn \\
+content & text & không & Nội dung đoạn \\
+embedding & real{[]} & không & Vector 768 chiều \\
+content\_hash & char(64) & không & Mã băm, để biết đoạn nào đã đổi \\
+updated\_at & timestamptz & không & Lần sửa gần nhất \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{ai\_questions} -- Lịch sử câu hỏi, không lưu địa chỉ mạng của khách.} \\*
+id & uuid & không & Khóa chính \\
+question & text & không & Câu hỏi \\
+answer & text & có & Câu trả lời \\
+sources & jsonb & không & Các nguồn được trích \\
+status & varchar(12) & không & answered, no\_context, error, limited hoặc disabled \\
+provider\_name & varchar(80) & có & Nhà cung cấp đã dùng \\
+model & varchar(120) & có & Mô hình đã dùng \\
+prompt\_tokens & integer & không & Số token gửi đi \\
+completion\_tokens & integer & không & Số token nhận về \\
+latency\_ms & integer & không & Thời gian trả lời \\
+top\_score & real & có & Điểm của đoạn liên quan nhất \\
+locale & varchar(5) & không & Ngôn ngữ giao diện của khách \\
+scope\_type & varchar(16) & có & Khách đang xem hiện vật hay bài viết \\
+scope\_id & varchar(140) & có & Hiện vật hoặc bài viết đang xem \\
+error & varchar(300) & có & Mô tả lỗi ngắn \\
+created\_at & timestamptz & không & Thời điểm tạo \\
+\end{longtable}

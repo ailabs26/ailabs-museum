@@ -1,0 +1,216 @@
+\begin{longtable}{@{}P{1.9cm}P{6.6cm}P{5.9cm}@{}}
+\caption{159 thao tác của API.}\label{bang:api-day-du}\\
+\toprule \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Việc làm} \\ \midrule \endfirsthead
+\toprule \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Việc làm} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{3}{@{}l}{\textbf{1. Nội dung công khai (6)}} \\*
+GET & \texttt{/\allowbreak rooms} & Danh sách phòng công khai \\
+GET & \texttt{/\allowbreak rooms/\allowbreak search} & Tìm kiếm hiện vật công khai \\
+GET & \texttt{/\allowbreak rooms/\allowbreak \{slug\}} & Một phòng và các hiện vật công khai \\
+GET & \texttt{/\allowbreak rooms/\allowbreak \{slug\}/\allowbreak exhibits/\allowbreak \{exhibitId\}/\allowbreak model} & Mô hình 3D của hiện vật đã xuất bản \\
+GET & \texttt{/\allowbreak public/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak location} & Phòng chứa hiện vật, dùng cho mã QR \\
+GET & \texttt{/\allowbreak public/\allowbreak sitemap.xml} & Sơ đồ trang cho máy tìm kiếm \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{2. Chuỗi giao diện công khai (1)}} \\*
+GET & \texttt{/\allowbreak public/\allowbreak translations} & Chuỗi giao diện của một ngôn ngữ \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{3. Gửi báo cáo (1)}} \\*
+POST & \texttt{/\allowbreak public/\allowbreak reports} & Khách gửi báo cáo nội dung sai \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{4. Bài viết công khai (6)}} \\*
+GET & \texttt{/\allowbreak public/\allowbreak posts} & Bài viết đã xuất bản, mới nhất trước \\
+GET & \texttt{/\allowbreak public/\allowbreak posts/\allowbreak \{slug\}} & Đọc một bài đã xuất bản \\
+POST & \texttt{/\allowbreak public/\allowbreak posts/\allowbreak \{slug\}/\allowbreak like} & Thả tim hoặc bỏ tim \\
+POST & \texttt{/\allowbreak public/\allowbreak posts/\allowbreak \{slug\}/\allowbreak view} & Đếm một lượt đọc \\
+GET & \texttt{/\allowbreak public/\allowbreak posts/\allowbreak \{slug\}/\allowbreak comments} & Bình luận đã duyệt, cũ trước mới sau \\
+POST & \texttt{/\allowbreak public/\allowbreak posts/\allowbreak \{slug\}/\allowbreak comments} & Gửi bình luận \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{5. Đăng ký bản tin (3)}} \\*
+POST & \texttt{/\allowbreak public/\allowbreak newsletter/\allowbreak subscribe} & Đăng ký nhận bản tin \\
+POST & \texttt{/\allowbreak public/\allowbreak newsletter/\allowbreak confirm} & Xác nhận đăng ký bằng mã trong email \\
+POST & \texttt{/\allowbreak public/\allowbreak newsletter/\allowbreak unsubscribe} & Hủy đăng ký \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{6. Hỏi trợ lý AI (2)}} \\*
+GET & \texttt{/\allowbreak public/\allowbreak ai/\allowbreak status} & Trợ lý AI có đang mở cho khách không \\
+POST & \texttt{/\allowbreak public/\allowbreak ai/\allowbreak ask} & Hỏi trợ lý \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{7. Đăng nhập và phiên làm việc (16)}} \\*
+POST & \texttt{/\allowbreak auth/\allowbreak login} & Đăng nhập \\
+POST & \texttt{/\allowbreak auth/\allowbreak login/\allowbreak 2fa} & Bước hai của đăng nhập khi bật xác thực hai lớp \\
+POST & \texttt{/\allowbreak auth/\allowbreak refresh} & Gia hạn đăng nhập \\
+POST & \texttt{/\allowbreak auth/\allowbreak logout} & Đăng xuất \\
+GET & \texttt{/\allowbreak auth/\allowbreak me} & Thông tin tài khoản, vai trò và quyền hiện tại \\
+PATCH & \texttt{/\allowbreak auth/\allowbreak me} & Tự sửa hồ sơ \\
+POST & \texttt{/\allowbreak auth/\allowbreak change-password} & Tự đổi mật khẩu \\
+GET & \texttt{/\allowbreak auth/\allowbreak 2fa} & Trạng thái xác thực hai lớp \\
+POST & \texttt{/\allowbreak auth/\allowbreak 2fa/\allowbreak setup} & Bắt đầu bật xác thực hai lớp, trả mã QR \\
+POST & \texttt{/\allowbreak auth/\allowbreak 2fa/\allowbreak enable} & Xác nhận mã đầu tiên, trả 10 mã khôi phục \\
+POST & \texttt{/\allowbreak auth/\allowbreak 2fa/\allowbreak disable} & Tắt xác thực hai lớp \\
+POST & \texttt{/\allowbreak auth/\allowbreak 2fa/\allowbreak recovery-codes} & Tạo 10 mã khôi phục mới \\
+GET & \texttt{/\allowbreak auth/\allowbreak sessions} & Các thiết bị đang đăng nhập của chính mình \\
+DELETE & \texttt{/\allowbreak auth/\allowbreak sessions/\allowbreak \{id\}} & Đăng xuất một thiết bị của chính mình \\
+POST & \texttt{/\allowbreak auth/\allowbreak sessions/\allowbreak revoke-others} & Đăng xuất mọi thiết bị khác, giữ thiết bị hiện tại \\
+POST & \texttt{/\allowbreak auth/\allowbreak logout-all} & Đăng xuất khỏi tất cả thiết bị, kể cả thiết bị hiện tại \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{8. Quản lý phòng (7)}} \\*
+GET & \texttt{/\allowbreak admin/\allowbreak rooms} & Danh sách phòng trưng bày \\
+POST & \texttt{/\allowbreak admin/\allowbreak rooms} & Tạo phòng trưng bày mới \\
+GET & \texttt{/\allowbreak admin/\allowbreak rooms/\allowbreak \{id\}} & Chi tiết phòng trưng bày \\
+PATCH & \texttt{/\allowbreak admin/\allowbreak rooms/\allowbreak \{id\}} & Cập nhật phòng (không đổi được slug) \\
+DELETE & \texttt{/\allowbreak admin/\allowbreak rooms/\allowbreak \{id\}} & Chuyển phòng trưng bày vào thùng rác \\
+POST & \texttt{/\allowbreak admin/\allowbreak rooms/\allowbreak bulk-delete} & Chuyển nhiều phòng vào thùng rác \\
+POST & \texttt{/\allowbreak admin/\allowbreak rooms/\allowbreak bulk-restore} & Khôi phục phòng đã xóa \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{9. Quản lý hiện vật (15)}} \\*
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak export} & Xuất hiện vật \\
+POST & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak import} & Nhập hiện vật từ CSV hoặc JSON \\
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits} & Danh sách hiện vật \\
+POST & \texttt{/\allowbreak admin/\allowbreak exhibits} & Tạo bản nháp hiện vật mới \\
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}} & Chi tiết của một hiện vật \\
+PATCH & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}} & Cập nhật bản nháp hiện vật \\
+DELETE & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}} & Chuyển bản nháp hiện vật vào thùng rác \\
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak preview} & Dữ liệu để xem trước như khách \\
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak revisions} & Lịch sử các phiên bản của một hiện vật \\
+GET & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak revisions/\allowbreak \{revId\}} & Chi tiết một phiên bản \\
+DELETE & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak revisions/\allowbreak \{revId\}} & Xóa một phiên bản nháp \\
+POST & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak submit-review} & Gửi bản nháp hiện vật đi kiểm duyệt \\
+POST & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak bulk-delete} & Chuyển nhiều hiện vật nháp vào thùng rác \\
+POST & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak bulk-restore} & Khôi phục hiện vật đã xóa \\
+PUT & \texttt{/\allowbreak admin/\allowbreak exhibits/\allowbreak rooms/\allowbreak \{roomId\}/\allowbreak reorder} & Sắp xếp lại thứ tự hiển thị hiện vật trong phòng \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{10. Quản lý media (10)}} \\*
+GET & \texttt{/\allowbreak admin/\allowbreak media} & Thư viện media \\
+GET & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak \{id\}} & Chi tiết media \\
+PATCH & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak \{id\}} & Cập nhật mô tả, nguồn, tác giả, giấy phép \\
+DELETE & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak \{id\}} & Chuyển media vào thùng rác \\
+GET & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak \{id\}/\allowbreak content} & Nội dung tệp để xem trước \\
+POST & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak upload} & Tải tệp lên và kiểm tra ngay \\
+POST & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak bulk-delete} & Chuyển nhiều media vào thùng rác \\
+POST & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak bulk-restore} & Khôi phục media đã xóa \\
+POST & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak upload-jobs} & Tải tệp lên và xử lý nền \\
+GET & \texttt{/\allowbreak admin/\allowbreak media/\allowbreak upload-jobs/\allowbreak \{id\}} & Tiến độ của công việc tải tệp \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{11. Kiểm duyệt (8)}} \\*
+GET & \texttt{/\allowbreak moderation/\allowbreak queue} & Hàng chờ kiểm duyệt \\
+GET & \texttt{/\allowbreak moderation/\allowbreak revisions/\allowbreak \{id\}} & Chi tiết một phiên bản nội dung \\
+GET & \texttt{/\allowbreak moderation/\allowbreak revisions/\allowbreak \{id\}/\allowbreak diff} & So sánh phiên bản này với bản đang xuất bản \\
+GET & \texttt{/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak revisions} & Lịch sử phiên bản của một hiện vật \\
+POST & \texttt{/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak hide} & Tạm ẩn hiện vật khỏi trang khách \\
+POST & \texttt{/\allowbreak exhibits/\allowbreak \{id\}/\allowbreak unhide} & Hiện lại hiện vật \\
+POST & \texttt{/\allowbreak revisions/\allowbreak \{id\}/\allowbreak publish} & Xuất bản \\
+POST & \texttt{/\allowbreak revisions/\allowbreak \{id\}/\allowbreak reject} & Từ chối phiên bản kèm lý do \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{12. Xử lý báo cáo (6)}} \\*
+GET & \texttt{/\allowbreak reports} & Danh sách báo cáo vi phạm \\
+GET & \texttt{/\allowbreak reports/\allowbreak assignees} & Người có thể được giao báo cáo \\
+GET & \texttt{/\allowbreak reports/\allowbreak \{id\}} & Chi tiết báo cáo và phiên bản bị báo cáo \\
+POST & \texttt{/\allowbreak reports/\allowbreak \{id\}/\allowbreak assign} & Tiếp nhận hoặc giao báo cáo \\
+POST & \texttt{/\allowbreak reports/\allowbreak \{id\}/\allowbreak resolve} & Xử lý xong báo cáo \\
+POST & \texttt{/\allowbreak reports/\allowbreak \{id\}/\allowbreak dismiss} & Bác bỏ báo cáo \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{13. Quản lý bài viết (10)}} \\*
+GET & \texttt{/\allowbreak posts} & Danh sách bài viết \\
+POST & \texttt{/\allowbreak posts} & Tạo bài viết nháp \\
+GET & \texttt{/\allowbreak posts/\allowbreak counts} & Số bài theo trạng thái, số bình luận chờ duyệt \\
+GET & \texttt{/\allowbreak posts/\allowbreak \{id\}} & Chi tiết bản đang soạn \\
+PATCH & \texttt{/\allowbreak posts/\allowbreak \{id\}} & Lưu bản đang soạn \\
+DELETE & \texttt{/\allowbreak posts/\allowbreak \{id\}} & Chuyển bài viết vào thùng rác \\
+POST & \texttt{/\allowbreak posts/\allowbreak \{id\}/\allowbreak submit} & Gửi duyệt \\
+POST & \texttt{/\allowbreak posts/\allowbreak \{id\}/\allowbreak publish} & Duyệt và xuất bản bài viết \\
+POST & \texttt{/\allowbreak posts/\allowbreak \{id\}/\allowbreak reject} & Từ chối bài đang chờ duyệt, kèm lý do \\
+POST & \texttt{/\allowbreak posts/\allowbreak \{id\}/\allowbreak unpublish} & Gỡ bài khỏi trang khách \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{14. Quản lý bình luận (4)}} \\*
+GET & \texttt{/\allowbreak post-comments} & Bình luận của khách \\
+POST & \texttt{/\allowbreak post-comments/\allowbreak \{id\}/\allowbreak approve} & Duyệt bình luận \\
+POST & \texttt{/\allowbreak post-comments/\allowbreak \{id\}/\allowbreak reject} & Ẩn bình luận \\
+DELETE & \texttt{/\allowbreak post-comments/\allowbreak \{id\}} & Xóa hẳn bình luận \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{15. Gửi bản tin (2)}} \\*
+GET & \texttt{/\allowbreak newsletter/\allowbreak stats} & Số người đăng ký và số hiện vật chờ vào bản tin \\
+POST & \texttt{/\allowbreak newsletter/\allowbreak digest/\allowbreak send} & Gửi ngay bản tin hiện vật mới \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{16. Quản lý tài khoản (11)}} \\*
+POST & \texttt{/\allowbreak users/\allowbreak \{id\}/\allowbreak 2fa/\allowbreak reset} & Tắt xác thực hai lớp của một tài khoản \\
+GET & \texttt{/\allowbreak users} & Danh sách người dùng \\
+POST & \texttt{/\allowbreak users} & Tạo người dùng mới \\
+GET & \texttt{/\allowbreak users/\allowbreak \{id\}} & Chi tiết người dùng \\
+PATCH & \texttt{/\allowbreak users/\allowbreak \{id\}} & Cập nhật người dùng \\
+DELETE & \texttt{/\allowbreak users/\allowbreak \{id\}} & Chuyển người dùng vào thùng rác \\
+POST & \texttt{/\allowbreak users/\allowbreak bulk-delete} & Chuyển nhiều tài khoản vào thùng rác \\
+POST & \texttt{/\allowbreak users/\allowbreak bulk-restore} & Khôi phục tài khoản đã xóa \\
+POST & \texttt{/\allowbreak users/\allowbreak \{id\}/\allowbreak roles} & Gán vai trò cho người dùng \\
+PUT & \texttt{/\allowbreak users/\allowbreak \{id\}/\allowbreak roles} & Thay toàn bộ vai trò của người dùng \\
+DELETE & \texttt{/\allowbreak users/\allowbreak \{id\}/\allowbreak roles/\allowbreak \{roleId\}} & Bỏ một vai trò khỏi người dùng \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{17. Quản lý vai trò (9)}} \\*
+GET & \texttt{/\allowbreak roles} & Danh sách vai trò kèm quyền \\
+POST & \texttt{/\allowbreak roles} & Tạo vai trò \\
+PUT & \texttt{/\allowbreak roles/\allowbreak permission-matrix} & Cập nhật quyền của nhiều vai trò cùng lúc \\
+GET & \texttt{/\allowbreak roles/\allowbreak \{id\}/\allowbreak permissions} & Danh sách quyền của vai trò \\
+PUT & \texttt{/\allowbreak roles/\allowbreak \{id\}/\allowbreak permissions} & Đặt lại toàn bộ quyền của vai trò \\
+PATCH & \texttt{/\allowbreak roles/\allowbreak \{id\}} & Đổi tên vai trò \\
+DELETE & \texttt{/\allowbreak roles/\allowbreak \{id\}} & Chuyển vai trò vào thùng rác \\
+POST & \texttt{/\allowbreak roles/\allowbreak bulk-delete} & Chuyển nhiều vai trò vào thùng rác \\
+POST & \texttt{/\allowbreak roles/\allowbreak bulk-restore} & Khôi phục vai trò đã xóa \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{18. Danh mục quyền (1)}} \\*
+GET & \texttt{/\allowbreak permissions} & Danh mục toàn bộ quyền hệ thống \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{19. Nhật ký (3)}} \\*
+GET & \texttt{/\allowbreak audit} & Nhật ký hệ thống \\
+GET & \texttt{/\allowbreak audit/\allowbreak export} & Xuất nhật ký ra CSV \\
+GET & \texttt{/\allowbreak audit/\allowbreak \{id\}} & Chi tiết một bản ghi nhật ký \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{20. Thông báo (5)}} \\*
+GET & \texttt{/\allowbreak notifications} & Thông báo của tôi, mới nhất trước \\
+GET & \texttt{/\allowbreak notifications/\allowbreak unread-count} & Số thông báo chưa đọc \\
+POST & \texttt{/\allowbreak notifications/\allowbreak read-all} & Đánh dấu tất cả đã đọc \\
+PATCH & \texttt{/\allowbreak notifications/\allowbreak \{id\}/\allowbreak read} & Đánh dấu một thông báo đã đọc \\
+DELETE & \texttt{/\allowbreak notifications/\allowbreak \{id\}} & Xóa một thông báo \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{21. Quản lý bản dịch (5)}} \\*
+GET & \texttt{/\allowbreak translations} & Danh sách chuỗi dịch đa ngôn ngữ \\
+POST & \texttt{/\allowbreak translations} & Thêm chuỗi dịch \\
+GET & \texttt{/\allowbreak translations/\allowbreak stats} & Tiến độ dịch theo từng ngôn ngữ \\
+PATCH & \texttt{/\allowbreak translations/\allowbreak \{id\}} & Cập nhật bản dịch của một chuỗi \\
+DELETE & \texttt{/\allowbreak translations/\allowbreak \{id\}} & Xóa chuỗi dịch \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{22. Quản lý khóa API đối tác (4)}} \\*
+GET & \texttt{/\allowbreak partner-api-keys} & Danh sách khóa API đối tác \\
+POST & \texttt{/\allowbreak partner-api-keys} & Tạo khóa API \\
+POST & \texttt{/\allowbreak partner-api-keys/\allowbreak \{id\}/\allowbreak revoke} & Thu hồi khóa API \\
+DELETE & \texttt{/\allowbreak partner-api-keys/\allowbreak \{id\}} & Chuyển khóa API vào thùng rác \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{23. API cho đối tác (4)}} \\*
+GET & \texttt{/\allowbreak partner/\allowbreak v1/\allowbreak rooms} & Danh sách phòng công khai \\
+GET & \texttt{/\allowbreak partner/\allowbreak v1/\allowbreak rooms/\allowbreak \{slug\}} & Phòng và hiện vật đã xuất bản \\
+GET & \texttt{/\allowbreak partner/\allowbreak v1/\allowbreak rooms/\allowbreak \{slug\}/\allowbreak tour} & Thứ tự tham quan của phòng để nhúng tour \\
+GET & \texttt{/\allowbreak partner/\allowbreak v1/\allowbreak rooms/\allowbreak \{slug\}/\allowbreak exhibits/\allowbreak \{exhibitId\}/\allowbreak model} & Mô hình 3D của hiện vật \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{24. Quản lý trợ lý AI (15)}} \\*
+GET & \texttt{/\allowbreak ai/\allowbreak providers} & Danh sách nhà cung cấp mô hình ngôn ngữ \\
+POST & \texttt{/\allowbreak ai/\allowbreak providers} & Thêm nhà cung cấp mô hình ngôn ngữ \\
+PATCH & \texttt{/\allowbreak ai/\allowbreak providers/\allowbreak \{id\}} & Sửa nhà cung cấp \\
+DELETE & \texttt{/\allowbreak ai/\allowbreak providers/\allowbreak \{id\}} & Xóa nhà cung cấp \\
+POST & \texttt{/\allowbreak ai/\allowbreak providers/\allowbreak \{id\}/\allowbreak activate} & Dùng nhà cung cấp này để trả lời \\
+POST & \texttt{/\allowbreak ai/\allowbreak providers/\allowbreak \{id\}/\allowbreak test} & Gửi câu hỏi thử tới nhà cung cấp \\
+GET & \texttt{/\allowbreak ai/\allowbreak settings} & Cài đặt trợ lý AI \\
+PATCH & \texttt{/\allowbreak ai/\allowbreak settings} & Sửa cài đặt trợ lý \\
+GET & \texttt{/\allowbreak ai/\allowbreak index} & Tình trạng chỉ mục nội dung \\
+POST & \texttt{/\allowbreak ai/\allowbreak index/\allowbreak rebuild} & Lập lại chỉ mục ngay \\
+GET & \texttt{/\allowbreak ai/\allowbreak stats} & Thống kê theo ngày, mô hình, ngôn ngữ \\
+GET & \texttt{/\allowbreak ai/\allowbreak stats/\allowbreak export} & Xuất thống kê theo ngày ra CSV \\
+GET & \texttt{/\allowbreak ai/\allowbreak report} & Báo cáo đầy đủ về trợ lý \\
+GET & \texttt{/\allowbreak ai/\allowbreak questions} & Lịch sử câu hỏi \\
+GET & \texttt{/\allowbreak ai/\allowbreak questions/\allowbreak export} & Xuất lịch sử câu hỏi ra CSV \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{25. Số liệu tổng quan (3)}} \\*
+GET & \texttt{/\allowbreak admin/\allowbreak stats/\allowbreak overview} & Số liệu tổng quan trang tổng quan \\
+GET & \texttt{/\allowbreak admin/\allowbreak stats/\allowbreak charts} & Dữ liệu biểu đồ trang tổng quan \\
+GET & \texttt{/\allowbreak admin/\allowbreak stats/\allowbreak storage} & Dung lượng lưu trữ media theo từng loại tệp \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{26. Kiểm tra tình trạng (2)}} \\*
+GET & \texttt{/\allowbreak health} & Máy chủ còn chạy không \\
+GET & \texttt{/\allowbreak health/\allowbreak ready} & Máy chủ và cơ sở dữ liệu đã sẵn sàng chưa \\
+\end{longtable}
