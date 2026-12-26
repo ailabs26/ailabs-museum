@@ -1,0 +1,9 @@
+# Tệp tạm khi biên dịch LaTeX (giữ lại main.pdf)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.lof
+*.lot
+*.toc
+*.out

@@ -1,0 +1,388 @@
+\phan{PHỤ LỤC}
+\newcommand{\phuluc}[1]{\section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}}
+\phuluc{Phụ lục 1. Phân công công việc}
+Bảng~\ref{bang:phan-cong} tổng hợp từ danh sách 45 đầu việc của nhóm và hồ sơ các bài tập VT-077 đến VT-080. Các phần làm thêm ngoài danh sách này (bài viết, bản tin, trợ lý AI, ứng dụng di động) được ghi theo lịch sử mã nguồn của nhóm.
+
+\begin{table}[H]
+\centering
+\caption{Phân công theo kế hoạch.}\label{bang:phan-cong}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}P{3.1cm}Y@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Đầu việc} & \textbf{Phần việc chính} \\
+\midrule
+Nguyễn Trọng Thành\newline 23001934, nhóm trưởng & 6--10, 28--29, 38--39, VT-078 & Phòng, hiện vật và phiên bản; tải lên và gắn media; xem trước; đo tải API; nhập, xuất dữ liệu; nội dung đa ngôn ngữ; chống tải trùng; bài viết, bản tin và trợ lý AI \\ \addlinespace
+Nguyễn Văn Thắng\newline 23001938 & 1--5, 26--27, 36--37, VT-079 & Lược đồ dữ liệu; đăng nhập, tài khoản, phân quyền; test back-end; sao lưu, phục hồi; API đối tác; lưu nháp tự động; âm thanh khi mất mạng và tối ưu dung lượng ứng dụng di động \\ \addlinespace
+Đinh Bá Thi\newline 23001942 & 11--15, 30--31, 40--41, VT-080 & Phòng 3D, mô hình, điểm chú ý, điều khiển; WebXR; đo hiệu năng 3D; camera của tour; nén mô hình và LOD; phục hồi khi lỗi đồ họa; phòng 3D và điểm chú ý trên ứng dụng di động \\ \addlinespace
+Đinh Quang Tiến\newline 23001943 & 16--20, 32--33, 42--43 & Trang chủ, bộ sưu tập, chi tiết 2D; âm thanh và phụ đề; khả năng tiếp cận; form báo cáo; điều khiển tour; ngôn ngữ giao diện; mở hiện vật từ liên kết và mã QR trên ứng dụng di động \\ \addlinespace
+Nguyễn Đức Quang\newline 23001918 & 21--25, 34--35, 44--45, VT-077 & Tổng quan, kiểm duyệt, xử lý báo cáo, nhật ký; test đầu cuối CMS; quản lý lỗi; giao diện bản dịch và khóa API; tài liệu; tìm kiếm công khai; phần chính của ứng dụng di động \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\phuluc{Phụ lục 2. Danh sách yêu cầu chức năng}
+Danh sách gồm 107 yêu cầu theo 18 nhóm, giữ nguyên mã trong tài liệu đặc tả của nhóm.
+
+\begin{longtable}{@{}P{1.8cm}P{12.6cm}@{}}
+\caption{107 yêu cầu chức năng.}\label{bang:107fr}\\
+\toprule \textbf{Mã} & \textbf{Yêu cầu} \\ \midrule \endfirsthead
+\toprule \textbf{Mã} & \textbf{Yêu cầu} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{2}{@{}l}{\textbf{1. Truy cập và điều hướng chung}} \\*
+FR-01 & Vào bảo tàng không cần đăng nhập \\
+FR-02 & Tải trải nghiệm bảo tàng \\
+FR-03 & Di chuyển trong không gian 3D \\
+FR-04 & Cách điều khiển phù hợp với thiết bị \\
+FR-05 & Trở về vị trí ban đầu \\
+FR-06 & Thoát khỏi trải nghiệm 3D \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{2. Khám phá và xem hiện vật}} \\*
+FR-07 & Hiển thị hiện vật đã xuất bản \\
+FR-08 & Chọn một hiện vật \\
+FR-09 & Hiển thị thông tin hiện vật \\
+FR-10 & Đóng thông tin hiện vật \\
+FR-11 & Đổi ngôn ngữ của hiện vật \\
+FR-12 & Giữ ngôn ngữ đã chọn \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{3. Tương tác hotspot}} \\*
+FR-13 & Hiển thị hotspot của hiện vật \\
+FR-14 & Chọn hotspot \\
+FR-15 & Hiển thị thông tin hotspot \\
+FR-16 & Gắn hotspot với hiện vật \\
+FR-17 & Ẩn hotspot không khả dụng \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{4. Thuyết minh âm thanh}} \\*
+FR-18 & Phát thuyết minh của hiện vật \\
+FR-19 & Điều khiển phát âm thanh \\
+FR-20 & Phát âm thanh theo ngôn ngữ \\
+FR-21 & Xử lý khi thiếu âm thanh \\
+FR-22 & Ngăn âm thanh phát chồng nhau \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{5. Tour có hướng dẫn}} \\*
+FR-23 & Bắt đầu tour \\
+FR-24 & Đi theo thứ tự đã định \\
+FR-25 & Hiển thị bước hiện tại \\
+FR-26 & Sang hiện vật tiếp theo \\
+FR-27 & Về hiện vật trước \\
+FR-28 & Chỉ hướng tới hiện vật \\
+FR-29 & Dịch chuyển tới hiện vật \\
+FR-30 & Thoát tour \\
+FR-31 & Hoàn thành tour \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{6. Sẵn sàng mở rộng WebXR}} \\*
+FR-32 & Nhận biết khả năng WebXR của thiết bị \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{7. Dự phòng theo tầng}} \\*
+FR-39 & 3D trên trình duyệt là trải nghiệm chính \\
+FR-40 & Có bản 2D dự phòng \\
+FR-41 & Danh sách hiện vật ở chế độ 2D \\
+FR-42 & Nội dung chính của hiện vật ở chế độ 2D \\
+FR-43 & Đổi ngôn ngữ ở chế độ 2D \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{8. Xác thực và phân quyền quản trị}} \\*
+FR-44 & Đăng nhập khu quản trị \\
+FR-45 & Từ chối đăng nhập sai \\
+FR-46 & Duy trì phiên đã đăng nhập \\
+FR-47 & Đăng xuất \\
+FR-48 & Bảo vệ các chức năng quản trị \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{9. Quản lý hiện vật}} \\*
+FR-49 & Xem danh sách hiện vật \\
+FR-50 & Tạo hiện vật \\
+FR-51 & Sửa phiên bản hiện vật \\
+FR-52 & Xóa bản nháp, hiện vật một cách an toàn \\
+FR-53 & Quản lý nội dung tiếng Việt \\
+FR-54 & Quản lý nội dung tiếng Anh \\
+FR-55 & Quản lý ảnh hiện vật \\
+FR-56 & Quản lý mô hình 3D \\
+FR-57 & Quản lý thuyết minh \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{10. Vị trí hiện vật}} \\*
+FR-58 & Đặt vị trí \\
+FR-59 & Đặt góc quay \\
+FR-60 & Đặt tỉ lệ \\
+FR-61 & Hiển thị theo vị trí đã đặt \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{11. Quản lý hotspot}} \\*
+FR-62 & Tạo hotspot \\
+FR-63 & Sửa hotspot \\
+FR-64 & Xóa hotspot \\
+FR-65 & Đặt vị trí hotspot \\
+FR-66 & Nội dung hotspot đa ngôn ngữ \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{12. Nháp, xem trước, duyệt, xuất bản}} \\*
+FR-67 & Lưu bản nháp \\
+FR-68 & Không cho khách thấy bản chưa xuất bản \\
+FR-69 & Xem trước bản nháp \\
+FR-70 & Xem trước vị trí trưng bày \\
+FR-71 & Xem trước hotspot và media \\
+FR-72 & Xuất bản phiên bản đã duyệt \\
+FR-73 & Đưa bản đã xuất bản tới khách \\
+FR-74 & Ẩn hoặc gỡ hiện vật \\
+FR-75 & Loại hiện vật đã ẩn khỏi trang khách \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{13. Quản lý tour}} \\*
+FR-76 & Xem thứ tự tour \\
+FR-77 & Đặt thứ tự tour \\
+FR-78 & Không cho hiện vật chưa xuất bản vào tour \\
+FR-79 & Lưu cấu hình tour \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{14. Khả năng tiếp cận}} \\*
+FR-80 & Dùng được bằng bàn phím \\
+FR-81 & Thấy rõ vị trí con trỏ bàn phím \\
+FR-82 & Có văn bản thay thế \\
+FR-83 & Có lời thoại của thuyết minh \\
+FR-84 & Có nhãn cho công nghệ hỗ trợ \\
+FR-85 & Giữ khả năng tiếp cận ở bản 2D \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{15. Xử lý lỗi}} \\*
+FR-86 & Xử lý lỗi tải mô hình \\
+FR-87 & Xử lý lỗi tải âm thanh \\
+FR-88 & Xử lý khi phòng 3D hỏng \\
+FR-89 & Dành cho xử lý lỗi WebXR về sau \\
+FR-90 & Kiểm tra dữ liệu nhập trong CMS \\
+FR-91 & Báo lỗi nhập liệu trong CMS \\
+FR-92 & Xử lý khi API nội dung lỗi \\
+FR-93 & Xử lý khi thao tác CMS lỗi \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{16. Phụ đề, chuyển động, chất lượng}} \\*
+FR-94 & Phụ đề khớp với âm thanh \\
+FR-95 & Tôn trọng chế độ giảm chuyển động \\
+FR-96 & Điều chỉnh chất lượng 3D khi cần \\
+FR-97 & Quản lý thông tin quyền sử dụng media \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{17. Tour tự động}} \\*
+FR-98 & Tự động dẫn khách qua các hiện vật \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{18. Quản trị hệ thống và RBAC}} \\*
+FR-99 & Áp dụng quyền theo vai trò \\
+FR-100 & Xem danh sách tài khoản \\
+FR-101 & Tạo, cập nhật tài khoản \\
+FR-102 & Kích hoạt hoặc khóa tài khoản \\
+FR-103 & Gán, thu hồi vai trò \\
+FR-104 & Quản lý vai trò \\
+FR-105 & Quản lý ma trận quyền \\
+FR-106 & Ghi nhật ký quản trị \\
+FR-107 & Xem, lọc nhật ký \\
+FR-108 & Quản lý thông tin phòng \\
+FR-109 & Gửi phiên bản đi duyệt \\
+FR-110 & Xem xét và quyết định phiên bản \\
+FR-111 & Giữ lịch sử phiên bản \\
+FR-112 & Gửi báo cáo nội dung \\
+FR-113 & Xử lý báo cáo nội dung \\
+\end{longtable}
+
+\phuluc{Phụ lục 3. Hướng dẫn cài đặt}
+\subsection*{Chạy từng ứng dụng}
+Cần Node.js 24, npm và PostgreSQL 16.
+\begin{enumerate}
+\item Tạo một cơ sở dữ liệu PostgreSQL trống.
+\item Trong thư mục \texttt{back-end}, chép tệp cấu hình mẫu rồi điền chuỗi kết nối (\texttt{DATABASE\_URL}), các khóa bí mật và mật khẩu của quản trị viên đầu tiên (\texttt{SEED\_ADMIN\_PASSWORD}).
+\item Chạy back-end:
+\begin{ma}
+cd back-end
+cp .env.example .env      # điền giá trị trước khi chạy tiếp
+npm ci
+npm run migration:run     # tạo 28 bảng
+npm run seed              # tạo vai trò, quyền, tài khoản quản trị
+npm run dev               # http://localhost:3001/api/docs
+\end{ma}
+\item Mở cửa sổ dòng lệnh khác và chạy web:
+\begin{ma}
+cd front-end
+npm ci
+npm run dev               # http://localhost:5173
+\end{ma}
+\item Đăng nhập CMS tại \texttt{http://localhost:5173/admin/login}.
+\end{enumerate}
+Nếu chưa điền cấu hình SMTP và khóa của trợ lý AI, hai chức năng này tự tắt, phần còn lại vẫn chạy bình thường. Mô hình 3D của các phòng nằm trong kho Supabase; khi chạy không có kho này, phòng hiện khối tạm thay cho mô hình.
+
+\subsection*{Chạy bằng Docker}
+\begin{ma}
+make validate             # kiểm tra cấu hình
+make up                   # dựng và chạy, mở http://127.0.0.1:8080
+make status               # xem trạng thái
+make logs                 # xem log
+make down                 # dừng
+\end{ma}
+
+\subsection*{Chạy kiểm thử}
+\begin{ma}
+cd back-end  && npm test
+cd front-end && npm run test:unit
+cd mobile    && npm test
+\end{ma}
+
+\phuluc{Phụ lục 4. Hướng dẫn sử dụng}
+\subsection*{Khách tham quan}
+Mở trang web, chọn \textbf{Tham quan 3D}, chọn phòng rồi bấm vào khung 3D một lần để dùng được bàn phím.
+
+\begin{table}[H]
+\centering
+\caption{Thao tác trong phòng 3D.}\label{bang:phim}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}P{5.4cm}Y@{}}
+\toprule
+\textbf{Việc cần làm} & \textbf{Máy tính} & \textbf{Điện thoại} \\
+\midrule
+Đi lại & W, A, S, D; giữ Shift để đi nhanh & Cần điều khiển bên trái \\
+Nhìn quanh & Kéo chuột hoặc phím mũi tên & Vuốt vùng bên phải \\
+Lên, xuống & E hoặc Space để lên, Q để xuống & Nâng góc nhìn, Hạ góc nhìn \\
+Lại gần, lùi xa & Lăn chuột hoặc phím +, $-$ & Thêm điều khiển \\
+Về vị trí đầu & Home & Góc nhìn ban đầu \\
+Nhìn thẳng hiện vật & F & Tập trung hiện vật \\
+Đóng bảng đang mở & Esc & Nút đóng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Theo tour:} bấm Bắt đầu tham quan có hướng dẫn. Có thể tạm dừng, chuyển hiện vật hoặc thoát bất cứ lúc nào.
+\item \textbf{Vào VR:} nút Enter VR chỉ hiện khi thiết bị hỗ trợ. Chĩa tay cầm vào hiện vật và bóp cò để chọn, chĩa xuống sàn để dịch chuyển.
+\item \textbf{Máy yếu hoặc không có 3D:} dùng trang Bộ sưu tập.
+\item \textbf{Thấy nội dung sai:} bấm Báo cáo nội dung ở trang hiện vật.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Sự cố thường gặp của khách.}\label{bang:sc-khach}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}Y@{}}
+\toprule
+\textbf{Hiện tượng} & \textbf{Cách xử lý} \\
+\midrule
+Không vào được 3D & Cập nhật trình duyệt, bật tăng tốc phần cứng, hoặc xem ở trang Bộ sưu tập \\ \addlinespace
+3D bị giật & Đóng bớt tab; trên ứng dụng thì chọn chất lượng 3D Thấp \\ \addlinespace
+Phím không điều khiển được & Bấm vào khung 3D một lần \\ \addlinespace
+Bị lạc trong phòng & Bấm Home hoặc nút Góc nhìn ban đầu \\ \addlinespace
+Không có tiếng & Bấm nút phát và kiểm tra âm lượng; một số hiện vật chưa có thuyết minh \\ \addlinespace
+Không thấy nút Enter VR & Thiết bị, trình duyệt hoặc kết nối chưa hỗ trợ WebXR \\ \addlinespace
+Không nhận được email xác nhận & Xem mục thư rác rồi đăng ký lại; liên kết xác nhận có hạn 48 giờ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Biên tập viên}
+\textbf{Thêm hoặc sửa một hiện vật}
+\begin{enumerate}
+\item Đăng nhập CMS, mở mục \textbf{Hiện vật}, bấm \textbf{Thêm hiện vật} hoặc chọn hiện vật cần sửa.
+\item Ở thẻ thông tin cơ bản, chọn phòng, nhập tên và mô tả tiếng Việt, tiếng Anh.
+\item Ở thẻ vị trí, bấm vào một bục còn trống.
+\item Ở thẻ media, chọn mô hình 3D, ảnh, âm thanh và phụ đề từ thư viện. Tệp phải có đủ nguồn, tác giả và giấy phép.
+\item Nếu cần, mở thẻ điểm chú ý, bấm \textbf{Chọn trên mô hình} rồi bấm vào chi tiết muốn giới thiệu.
+\item Lưu lại, mở trang xem trước để đọc soát nội dung, rồi bấm gửi duyệt.
+\end{enumerate}
+Khi đang chờ duyệt, hiện vật bị khóa sửa. Nếu bị từ chối, đọc lý do trong thông báo, sửa rồi gửi lại.
+
+\textbf{Tải tệp lên thư viện}
+\begin{enumerate}
+\item Mở mục \textbf{Media}, kéo thả tệp vào khung hoặc bấm để chọn.
+\item Điền nguồn, tác giả, giấy phép; với ảnh thì viết thêm mô tả thay thế.
+\item Tệp đang được dùng thì không xóa được. Cần gỡ khỏi hiện vật trước.
+\end{enumerate}
+
+\textbf{Viết bài}
+\begin{enumerate}
+\item Mở mục \textbf{Bài viết}, bấm \textbf{Viết bài mới}, nhập tiêu đề và nội dung.
+\item Chọn ảnh bìa, viết tóm tắt. Để trống tóm tắt thì hệ thống lấy đoạn đầu bài.
+\item Đợi dòng báo đã lưu rồi bấm \textbf{Gửi duyệt}.
+\end{enumerate}
+
+\subsection*{Kiểm duyệt viên}
+\begin{enumerate}
+\item Mở mục kiểm duyệt, chọn phiên bản đang chờ và xem phần khác nhau so với bản cũ.
+\item Bấm \textbf{Xuất bản}, hoặc \textbf{Từ chối} kèm lý do để người soạn biết cần sửa gì.
+\item Với báo cáo của khách: tiếp nhận hoặc giao cho người khác, xử lý xong thì đóng kèm kết luận. Báo cáo đã đóng không mở lại được.
+\item Khi cần gấp, tạm ẩn hiện vật trước rồi yêu cầu sửa sau.
+\item Duyệt bình luận ở mục \textbf{Bình luận}. Bình luận chưa duyệt không hiện ra cho khách.
+\end{enumerate}
+
+\subsection*{Quản trị viên}
+\begin{table}[H]
+\centering
+\caption{Việc của quản trị viên.}\label{bang:viec-admin}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}Y@{}}
+\toprule
+\textbf{Việc} & \textbf{Cách làm} \\
+\midrule
+Tạo tài khoản & Mục Tài khoản, nhập email, tên, mật khẩu ban đầu rồi gán vai trò \\ \addlinespace
+Người dùng mất thiết bị xác thực & Mở tài khoản đó, tắt xác thực hai lớp; mọi thiết bị của người đó bị đăng xuất \\ \addlinespace
+Đổi quyền của vai trò & Mục Ma trận quyền, đánh dấu ô rồi lưu; có hiệu lực muộn nhất sau 15 phút \\ \addlinespace
+Cấp khóa cho đối tác & Mục API Key đối tác, chọn ít phạm vi nhất có thể, đặt ngày hết hạn; chép khóa ngay vì chỉ hiện một lần \\ \addlinespace
+Bật trợ lý AI & Mục Trợ lý AI: thêm nhà cung cấp, đặt trần câu hỏi mỗi ngày (0 là không giới hạn), lập chỉ mục rồi bật \\ \addlinespace
+Gỡ một phòng & Đổi trạng thái phòng sang Đã lưu trữ; không xóa được phòng còn hiện vật \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Quản trị viên và kiểm duyệt viên nên bật xác thực hai lớp ở phần cài đặt tài khoản và cất mã khôi phục ở nơi an toàn.
+
+\begin{table}[H]
+\centering
+\caption{Sự cố thường gặp trong CMS.}\label{bang:sc-cms}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}Y@{}}
+\toprule
+\textbf{Hiện tượng} & \textbf{Cách xử lý} \\
+\midrule
+Báo không có quyền truy cập & Vai trò thiếu quyền; nhờ quản trị viên cấp thêm \\ \addlinespace
+Sửa xong nhưng khách chưa thấy & Bản mới đang chờ duyệt; cần kiểm duyệt viên xuất bản \\ \addlinespace
+Hiện vật biến mất khỏi trang khách & Hiện vật bị tạm ẩn hoặc phòng đã lưu trữ; kiểm tra ở mục kiểm duyệt \\ \addlinespace
+Không gửi duyệt được bài viết & Thiếu tiêu đề, nội dung, hoặc đường dẫn trùng bài khác \\ \addlinespace
+Khách đã bình luận mà không thấy & Bình luận đang ở thẻ Chờ duyệt \\ \addlinespace
+Nút Gửi bản tin ngay bị mờ & Chưa có hiện vật mới kể từ lần gửi trước \\ \addlinespace
+Khách không thấy nút hỏi trợ lý & Trợ lý đang tắt, chưa chọn nhà cung cấp hoặc máy chủ thiếu khóa dịch vụ \\ \addlinespace
+Trợ lý ngừng trả lời giữa ngày & Có thể đã hết trần câu hỏi trong ngày; xem thẻ Tổng quan \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Đối tác dùng API}
+Mỗi lần gọi gửi khóa trong header \texttt{X-API-Key}. Địa chỉ gốc kết thúc bằng \texttt{/api/partner/v1}. Ví dụ lấy danh sách phòng và tải một mô hình 3D:
+\begin{ma}
+curl -s -H "X-API-Key: $AURA_API_KEY" "$AURA_API/rooms?lang=vi"
+
+curl -f -H "X-API-Key: $AURA_API_KEY" -o hien-vat.glb \
+  "$AURA_API/rooms/<slug>/exhibits/<id>/model"
+\end{ma}
+\begin{table}[H]
+\centering
+\caption{Các API dành cho đối tác.}\label{bang:api-doi-tac}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{5cm}Y@{}}
+\toprule
+\textbf{Đường dẫn} & \textbf{Phạm vi và dữ liệu trả về} \\
+\midrule
+\texttt{GET /rooms} & Phạm vi \texttt{rooms:read}. Danh sách phòng, số hiện vật, ảnh bìa \\ \addlinespace
+\texttt{GET /rooms/\{slug\}} & Phạm vi \texttt{exhibits:read}. Phòng và toàn bộ hiện vật \\ \addlinespace
+\texttt{GET /rooms/\{slug\}/tour} & Phạm vi \texttt{tour:embed}. Thứ tự tham quan, bản rút gọn \\ \addlinespace
+\texttt{GET /rooms/\{slug\}/ exhibits/\{id\}/model} & Phạm vi \texttt{media:read}. Tệp mô hình 3D \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Mã lỗi của API đối tác.}\label{bang:loi-api}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{2cm}Y@{}}
+\toprule
+\textbf{Mã} & \textbf{Nguyên nhân} \\
+\midrule
+400 & Tham số sai, ví dụ ngôn ngữ không hỗ trợ \\ \addlinespace
+401 & Thiếu khóa, khóa sai, bị thu hồi hoặc hết hạn \\ \addlinespace
+403 & Khóa thiếu phạm vi; phản hồi ghi rõ phạm vi cần thêm \\ \addlinespace
+404 & Phòng, hiện vật hoặc mô hình không công khai \\ \addlinespace
+429 & Gọi quá nhanh; chờ số giây ghi trong header \texttt{Retry-After} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Đối tác cần gọi API từ máy chủ của mình, không gọi từ trình duyệt, vì khóa sẽ bị lộ. Khi hiển thị hiện vật phải kèm thông tin bản quyền ở trường \texttt{rights}.
+
+\phuluc{Phụ lục 5. Từ điển dữ liệu}
+\input{chuong/pl-tu-dien}
+
+\phuluc{Phụ lục 6. Danh sách API}
+\input{chuong/pl-api}
