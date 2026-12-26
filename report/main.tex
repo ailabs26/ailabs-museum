@@ -1,0 +1,246 @@
+% !TeX program = pdflatex
+% Mẫu báo cáo tốt nghiệp - Trường Đại học Khoa học Tự nhiên, ĐHQGHN.
+% Trình bày theo mục 1.3.2 và Phụ lục 1 của Hướng dẫn 334/HD-ĐHKHTN.
+% Tài liệu tham khảo nằm trong thư mục tai-lieu/, hình đặt trong thư mục hinh/.
+\documentclass[a4paper,oneside,12pt]{report}
+
+%======================================================================
+% 1. THÔNG TIN BÁO CÁO (thay chỗ còn dấu ngoặc vuông)
+%======================================================================
+\newcommand{\LoaiBaoCao}{Báo cáo đồ án} 
+\newcommand{\SinhVien}{Nguyễn Đức Quang -- 23001918\\Nguyễn Trọng Thành -- 23001934\\Nguyễn Văn Thắng -- 23001938\\Đinh Bá Thi -- 23001942\\Đinh Quang Tiến -- 23001943}
+\newcommand{\Khoa}{Toán - Cơ - Tin học}            % Không ghi lại chữ “Khoa”.
+\newcommand{\Nganh}{Khoa học máy tính và thông tin}
+\newcommand{\ChuongTrinh}{chuẩn}
+\newcommand{\NamBaoVe}{2026}
+\newcommand{\HuongDan}{Thầy Bùi Sỹ Nguyên}     % Thêm học hàm, học vị nếu cần.
+\newcommand*{\HuongDanPhu}{}
+\newcommand{\DeTai}{Aura Museum: Bảo tàng WebXR có hướng dẫn tương tác}
+
+% Đổi thành \bannhapfalse để ẩn các đoạn gợi ý \goiy{...} khi đã viết xong.
+\newif\ifbannhap
+\bannhapfalse
+
+%======================================================================
+% 2. ĐỊNH DẠNG
+%======================================================================
+\usepackage{iftex}
+\usepackage{mathptmx}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage{tgtermes}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}
+    {\setmainfont{TeX Gyre Termes}}
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage[fontsize=13bp]{fontsize}
+\usepackage[a4paper,top=2.5cm,bottom=3cm,left=3.5cm,right=2cm,footskip=1.5cm]{geometry}
+\usepackage{setspace,indentfirst,needspace}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,longtable}
+\usepackage{tikz}
+\usepackage[figuresright]{rotating}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\usepackage{caption}
+\usepackage[nospace]{cite}
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={\DeTai},pdfauthor={Nhóm SE2026-T20},pdflang={vi-VN}}
+
+% Cỡ chữ 13, giãn dòng 1,3, cách đoạn 6 pt, thụt đầu dòng 1,27 cm.
+\setstretch{1.3}
+\setlength{\parskip}{6bp}
+\setlength{\parindent}{1.27cm}
+% Số trang căn giữa tờ A4 (lề trái lớn hơn lề phải 1,5 cm).
+\makeatletter
+\renewcommand{\ps@plain}{%
+  \let\@oddhead\@empty\let\@evenhead\@empty
+  \def\@oddfoot{\hfil\normalfont\thepage\hfil\hspace*{1.5cm}}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{plain}
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\addto\captionsvietnamese{%
+  \renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\chaptername}{Chương}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+}
+\titleformat{\chapter}[display]
+  {\centering\bfseries\fontsize{15bp}{18bp}\selectfont}
+  {\chaptername~\thechapter}{4bp}{}
+\titlespacing*{\chapter}{0pt}{0pt}{14bp}
+\titleformat{\section}{\bfseries\fontsize{14bp}{17bp}\selectfont}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection.}{0.5em}{}
+\titlespacing{\section}{0pt}{10bp}{2bp}
+\titlespacing{\subsection}{0pt}{6bp}{2bp}
+% Phần không đánh số nhưng có trong mục lục (Mở đầu, Kết luận, ...).
+\newcommand{\phan}[1]{\chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}}
+
+% Mục lục.
+\renewcommand{\cftchappresnum}{Chương~}
+\renewcommand{\cftchapaftersnum}{.}
+\setlength{\cftchapnumwidth}{5.5em}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{5bp}
+\cftsetindents{section}{1.2em}{2.4em}
+\cftsetindents{subsection}{3.6em}{3.2em}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+
+% Hình và bảng có hai dãy số riêng, xuyên suốt báo cáo.
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\captionsetup{font=normalsize,labelfont=bf,labelsep=period,skip=6bp}
+\captionsetup[table]{position=above}
+\captionsetup[figure]{position=below}
+
+% Danh mục tài liệu chia nhóm theo ngôn ngữ, đánh số liên tục giữa các nhóm.
+\renewcommand{\citedash}{\mbox{-}}
+\makeatletter
+\renewcommand{\@biblabel}[1]{#1.}
+\newenvironment{nhomtailieu}[1]{%
+  \raggedright
+  \ifx\relax#1\relax\else\par\noindent\textbf{#1}\par\nobreak\fi
+  \begin{list}{\@biblabel{\arabic{enumiv}}}{%
+    \@nmbrlisttrue\def\@listctr{enumiv}%
+    \setlength{\leftmargin}{1cm}\setlength{\labelwidth}{1cm}%
+    \setlength{\labelsep}{0pt}\setlength{\itemsep}{6bp}\setlength{\parsep}{0pt}%
+    \setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}%
+    \renewcommand{\makelabel}[1]{##1\hfil}}%
+}{\end{list}}
+\makeatother
+% Gợi ý in nghiêng màu xám, ẩn khi đặt \bannhapfalse.
+\newcommand{\goiy}[1]{\ifbannhap\par\noindent
+  {\color{black!65}\itshape [#1]\par}\fi}
+
+
+% ---- Phần nhóm thêm vào mẫu ----
+\usepackage[scale=0.88]{tgcursor}
+\usepackage{float,enumitem,fancyvrb,subcaption,xurl}
+\urlstyle{same}
+\captionsetup[sub]{font=small}
+\setlist{topsep=2bp,itemsep=2bp,parsep=0pt,leftmargin=1.27cm}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\definecolor{xanhnhat}{rgb}{0.86,0.92,0.97}
+\newcommand{\TODO}[1]{\textcolor{red}{[Cần bổ sung: #1]}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\bangnho}{\fontsize{11bp}{14bp}\selectfont}
+\AtBeginEnvironment{longtable}{\setstretch{1.1}\renewcommand{\arraystretch}{1.12}\bangnho\setlength{\parskip}{0pt}}
+\AtBeginEnvironment{table}{\renewcommand{\arraystretch}{1.12}\setstretch{1.1}\setlength{\parskip}{0pt}}
+\AtBeginEnvironment{figure}{\setstretch{1.05}\setlength{\parskip}{0pt}}
+\DefineVerbatimEnvironment{ma}{Verbatim}{fontsize=\fontsize{10.5bp}{13bp}\selectfont,baselinestretch=1,samepage=true,frame=single,framesep=6pt,rulecolor=\color{black!40}}
+\tikzset{
+  hop/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,inner sep=4pt,fill=white},
+  xam/.style={hop,fill=black!6}, xanh/.style={hop,fill=xanhnhat},
+  re/.style={draw,diamond,aspect=2.2,align=center,font=\footnotesize,inner sep=1pt,fill=white},
+  mt/.style={-{Stealth[length=4pt]},semithick},
+  nhan/.style={font=\scriptsize,align=center,fill=white,inner sep=1pt},
+  uc/.style={draw,ellipse,align=center,font=\footnotesize,inner sep=1pt,minimum width=3.9cm,minimum height=.78cm,fill=white},
+  bang/.style={draw,rounded corners=1.5pt,align=left,font=\scriptsize,inner sep=3.5pt,fill=white,text width=3.1cm}}
+% Hình người trong sơ đồ use case: \nguoi{x}{y}{tên}
+\newcommand{\nguoi}[3]{\begin{scope}[shift={(#1,#2)}]
+  \draw[semithick] (0,.55) circle (.15) (0,.4)--(0,0) (-.24,.26)--(.24,.26) (0,0)--(-.2,-.32) (0,0)--(.2,-.32);
+  \node[align=center,font=\footnotesize\bfseries] at (0,-.62) {#3};\end{scope}}
+% Sơ đồ tuần tự: \doituong{tên nút}{x}{nhãn}{y cuối}; \tin và \traloi {từ}{đến}{y}{nội dung}; \tu là tự gọi
+\newcommand{\doituong}[4]{\node[xanh,minimum width=2cm,minimum height=.8cm] (#1) at (#2,0) {#3};\draw[dashed,black!55] (#1.south)--(#2,#4);}
+\newcommand{\tin}[4]{\draw[mt] (#1|-0,#3)--node[nhan,above=1pt]{#4}(#2|-0,#3);}
+\newcommand{\traloi}[4]{\draw[mt,dashed] (#1|-0,#3)--node[nhan,above=1pt]{#4}(#2|-0,#3);}
+\newcommand{\viec}[3]{\node[xam,font=\scriptsize,inner sep=3pt] at (#1|-0,#2) {#3};}
+
+% Bìa và phụ bìa (Phụ lục 1.1 và 1.2): khung kép dọc biên vùng in.
+\newcommand{\trangbia}[1]{%
+  \clearpage\thispagestyle{empty}
+  \begingroup
+  \setstretch{1}\centering
+  \setlength{\parskip}{0pt}
+  \noindent\begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1bp,double distance=1.5bp]
+      ([xshift=3.5cm,yshift=-2.5cm]current page.north west)
+      rectangle ([xshift=-2cm,yshift=3cm]current page.south east);
+  \end{tikzpicture}\par
+  \vspace{2mm}
+  {\fontsize{13bp}{16bp}\selectfont
+    ĐẠI HỌC QUỐC GIA HÀ NỘI\par
+    TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN\par
+    \textbf{KHOA \MakeUppercase{\Khoa}}\par}
+  \vspace{\stretch{2}}
+  {\fontsize{14bp}{18bp}\selectfont\bfseries \SinhVien\par}
+  \vspace{\stretch{1.6}}
+  \begin{minipage}{0.91\linewidth}
+    \centering\bfseries\fontsize{18bp}{23bp}\selectfont
+    \MakeUppercase{\DeTai}\par
+  \end{minipage}\par
+  \vspace{\stretch{2.2}}
+  {\fontsize{14bp}{21bp}\selectfont
+    \LoaiBaoCao\par
+    Ngành \Nganh\par
+    (Chương trình đào tạo \ChuongTrinh)\par}
+  \vspace{\stretch{1.5}}
+  \begin{minipage}[c][2.5cm][c]{0.92\linewidth}
+    \centering\bfseries\fontsize{14bp}{19bp}\selectfont
+    \ifnum#1=2
+      \ifx\HuongDanPhu\empty
+        Giảng viên hướng dẫn: \HuongDan
+      \else
+        Giảng viên hướng dẫn chính: \HuongDan\par
+        Giảng viên hướng dẫn phụ: \HuongDanPhu
+      \fi
+    \fi
+  \end{minipage}\par
+  \vspace{\stretch{1.5}}
+  {\fontsize{14bp}{17bp}\selectfont\bfseries Hà Nội - \NamBaoVe\par}
+  \vspace*{8mm}
+  \clearpage\endgroup
+}
+
+%======================================================================
+% 3. NỘI DUNG
+%======================================================================
+\usepackage{placeins}
+\begin{document}
+% Bìa và phần đầu không đánh số trang.
+\hypersetup{pageanchor=false}
+\pagenumbering{gobble}
+\trangbia{1}
+\trangbia{2}
+
+\input{chuong/0-phan-dau}
+
+\tableofcontents
+\begingroup
+\renewcommand{\listfigurename}{DANH MỤC HÌNH}\renewcommand{\listtablename}{DANH MỤC BẢNG}
+\listoffigures
+\listoftables
+\endgroup
+
+%------------------------------------------------------------------ Nội dung
+\clearpage
+\pagenumbering{arabic}
+\setcounter{table}{0}
+\hypersetup{pageanchor=true}
+\input{chuong/1-gioi-thieu}
+\input{chuong/2-cong-nghe}
+\input{chuong/3-phan-tich-yeu-cau}
+\input{chuong/4-thiet-ke}
+\input{chuong/5-xay-dung}
+\input{chuong/6-kiem-thu}
+\input{chuong/7-ket-luan}
+
+%-------------------------------------------------------- Tài liệu tham khảo
+\phan{TÀI LIỆU THAM KHẢO}
+\setcounter{enumiv}{0}
+\begin{nhomtailieu}{}
+  \input{tai-lieu/tai-lieu}
+\end{nhomtailieu}
+
+\input{chuong/phu-luc}
+
+\end{document}

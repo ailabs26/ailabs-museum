@@ -1,0 +1,770 @@
+\chapter{THIẾT KẾ HỆ THỐNG}\label{ch:thiet-ke}
+Chương này trình bày cách hệ thống được chia thành các phần, dữ liệu được tổ chức ra sao và các phần trao đổi với nhau thế nào.
+
+\section{Kiến trúc tổng thể}
+\subsection{Các thành phần}
+Hệ thống gồm ba ứng dụng trong cùng một kho mã nguồn: ứng dụng web, máy chủ API và ứng dụng di động. Ứng dụng web phục vụ cả khách tham quan lẫn khu quản trị (CMS). Web và di động không truy cập thẳng cơ sở dữ liệu hay kho tệp, mọi dữ liệu đều đi qua API (Hình~\ref{hinh:kien-truc}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[xanh,minimum width=4.2cm] (web) at (2.1,0) {\textbf{Web khách}\\React, Three.js, WebXR};
+\node[xanh,minimum width=4.2cm] (cms) at (7.2,0) {\textbf{CMS}\\React, Mantine};
+\node[xanh,minimum width=4.2cm] (mob) at (12.3,0) {\textbf{Ứng dụng di động}\\React Native, Expo};
+\node[hop,minimum width=14.4cm,minimum height=3.1cm] (api) at (7.2,-3.4) {};
+\node[font=\footnotesize\bfseries] at (7.2,-2.15) {API NestJS};
+\node[xam,minimum width=13.6cm] (g) at (7.2,-2.75) {Kiểm tra phiên, quyền, dữ liệu vào; giới hạn tần suất; ghi nhật ký};
+\node[xam,minimum width=4.2cm] at (2.5,-3.95) {Nội dung: phòng, hiện vật,\\media, kiểm duyệt};
+\node[xam,minimum width=4.2cm] at (7.2,-3.95) {Người dùng: tài khoản,\\vai trò, nhật ký};
+\node[xam,minimum width=4.2cm] at (11.9,-3.95) {Mở rộng: bài viết,\\bản tin, trợ lý AI};
+\node[xam,minimum width=4.2cm] (db) at (2.1,-6.5) {\textbf{PostgreSQL 16}\\28 bảng};
+\node[xam,minimum width=4.2cm] (st) at (7.2,-6.5) {\textbf{Kho tệp riêng tư}\\mô hình, ảnh, âm thanh};
+\node[xam,minimum width=4.2cm] (ex) at (12.3,-6.5) {\textbf{Dịch vụ ngoài}\\SMTP, mô hình ngôn ngữ};
+\foreach \n/\x in {web/2.1,cms/7.2,mob/12.3} \draw[mt] (\n.south)--(\x,-1.85);
+\foreach \n/\x in {db/2.1,st/7.2,ex/12.3} \draw[mt] (\x,-4.95)--(\n.north);
+\node[nhan] at (7.2,-1.2) {HTTPS, JSON};
+\end{tikzpicture}
+\caption{Kiến trúc tổng thể của Aura Museum.}\label{hinh:kien-truc}
+\end{figure}
+
+Kho tệp được đặt ở chế độ riêng tư. Trình duyệt không nhận đường dẫn trực tiếp tới tệp gốc mà lấy tệp qua API. Ở đó, hệ thống kiểm tra tệp có thuộc một nội dung đang công khai hay không. Đổi lại, API phải gánh thêm băng thông của media. Mục~\ref{sec:media} nói kỹ hơn về lựa chọn này.
+
+\subsection{Vì sao chọn một khối thống nhất}
+Nhóm xây dựng back-end như một khối duy nhất nhưng chia module rõ ràng (modular monolith), không tách thành nhiều dịch vụ nhỏ. Có ba lý do:
+\begin{itemize}
+\item Thao tác xuất bản phải sửa hiện vật, phiên bản và kiểm tra media trong cùng một giao dịch. Nếu ba phần này nằm ở ba cơ sở dữ liệu, việc giữ nhất quán sẽ khó hơn nhiều.
+\item Mục tiêu ban đầu là 100 khách đồng thời. Kết quả đo ở Chương~\ref{ch:kiem-thu} cho thấy một tiến trình đáp ứng được.
+\item Nhóm có năm người. Vận hành nhiều dịch vụ sẽ chiếm thời gian đáng ra dành cho sản phẩm.
+\end{itemize}
+Cái giá là toàn bộ API phải mở rộng cùng nhau. Vài bộ đếm và hàng đợi đang nằm trong bộ nhớ tiến trình, nên hiện chỉ chạy được một bản API. Muốn chạy nhiều bản, cần đưa các phần đó ra kho dùng chung.
+
+\subsection{Triển khai}
+Hình~\ref{hinh:trien-khai} là sơ đồ triển khai. Caddy nhận kết nối HTTPS và tự gia hạn chứng chỉ. Nginx phục vụ tệp tĩnh của web và chuyển các đường dẫn \texttt{/api}, \texttt{/media} tới NestJS. Cơ sở dữ liệu và kho tệp dùng dịch vụ Supabase.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.92cm,y=1cm]
+\node[xanh,minimum width=2.1cm] (u) at (0,0) {Trình duyệt,\\di động};
+\node[xam,minimum width=2cm] (c) at (3.7,0) {Caddy\\TLS};
+\node[xam,minimum width=2cm] (n) at (6.7,0) {Nginx\\tệp tĩnh};
+\node[xam,minimum width=2.2cm] (a) at (10,0) {NestJS\\API và lịch nền};
+\node[hop,minimum width=2.7cm] (d) at (13.4,1.2) {Supabase\\PostgreSQL};
+\node[hop,minimum width=2.7cm] (s) at (13.4,0) {Supabase\\Storage};
+\node[hop,minimum width=2.7cm] (m) at (13.4,-1.2) {SMTP, Gemini,\\mô hình ngôn ngữ};
+\node[hop,minimum width=2.2cm] (g) at (6.7,-2.6) {Kho image\\GHCR};
+\node[hop,minimum width=2.2cm] (ci) at (2.4,-2.6) {GitHub Actions};
+\draw[mt] (u)--node[nhan,above]{HTTPS}(c);
+\draw[mt] (c)--(n);
+\draw[mt] (n)--node[nhan,above]{/api}(a);
+\draw[mt] (a.east)--(d.west);\draw[mt] (a.east)--(s.west);\draw[mt] (a.east)--(m.west);
+\draw[mt] (ci)--node[nhan,above]{kiểm tra đạt}(g);
+\draw[mt,dashed] (g.north)--node[nhan]{kéo theo mã băm}(6.7,-1.05);
+\begin{scope}[on background layer]
+\draw[dashed,rounded corners,fill=black!2] (2.4,-1) rectangle (11.4,1.1);
+\end{scope}
+\node[font=\scriptsize\itshape] at (6.9,.85) {Máy chủ, chạy bằng Docker Compose};
+\end{tikzpicture}
+\caption{Sơ đồ triển khai.}\label{hinh:trien-khai}
+\end{figure}
+
+Bản phát hành được đóng gói thành image Docker và chỉ được tạo khi mọi kiểm tra tự động đạt. Máy chủ kéo image theo mã băm thay vì theo tên phiên bản, nên biết chắc bản đang chạy đúng là bản đã được kiểm tra. Môi trường phát triển dùng cùng cấu trúc nhưng thay Supabase bằng PostgreSQL và thư mục trên máy.
+
+\section{Thiết kế back-end}
+\subsection{Các module}
+Back-end có 17 module theo nghiệp vụ (Bảng~\ref{bang:module}). Phần dùng chung như bộ lọc lỗi, bộ bọc phản hồi, lớp truy vấn cơ sở và quản lý giao dịch nằm ở thư mục \texttt{common}.
+
+\begin{table}[H]
+\centering
+\caption{17 module của back-end.}\label{bang:module}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{1.9cm}P{3.6cm}Y@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Module} & \textbf{Nhiệm vụ} \\
+\midrule
+Nội dung & \texttt{rooms} & Phòng, trạng thái, ảnh bìa, bản dịch tên phòng \\
+ & \texttt{exhibits} & Hiện vật, phiên bản, điểm chú ý, tìm kiếm, nhập và xuất dữ liệu \\
+ & \texttt{media} & Tải lên, kiểm tra, tạo ảnh nhỏ, phân phối, dọn tệp \\
+ & \texttt{moderation} & Hàng chờ, so sánh, xuất bản, từ chối, ẩn \\
+ & \texttt{content-reports} & Nhận và xử lý báo cáo của khách \\
+ & \texttt{translations} & Chuỗi giao diện theo ngôn ngữ \\
+\midrule
+Người dùng & \texttt{auth} & Đăng nhập, phiên, xác thực hai lớp \\
+ & \texttt{users}, \texttt{roles} & Tài khoản, vai trò, ma trận quyền \\
+ & \texttt{audit} & Nhật ký thao tác \\
+ & \texttt{notifications} & Thông báo trong CMS \\
+\midrule
+Mở rộng & \texttt{posts} & Bài viết, lượt tim, bình luận \\
+ & \texttt{newsletter} & Đăng ký và gửi bản tin \\
+ & \texttt{ai-assistant} & Lập chỉ mục, trả lời câu hỏi \\
+ & \texttt{partner-api-keys} & Khóa và cổng dữ liệu cho đối tác \\
+\midrule
+Vận hành & \texttt{stats}, \texttt{health} & Số liệu tổng quan, kiểm tra tình trạng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong mỗi module, mã nguồn chia làm ba tầng. Controller nhận yêu cầu và khai báo quyền. Service chứa quy tắc nghiệp vụ. Repository là nơi duy nhất được truy vấn cơ sở dữ liệu. Nhờ ranh giới này, quy tắc nghiệp vụ test được mà không cần cơ sở dữ liệu, còn câu truy vấn được test riêng với PostgreSQL thật.
+
+\subsection{Đường đi của một yêu cầu}
+Hình~\ref{hinh:request} mô tả một yêu cầu vào khu quản trị. Các bước kiểm tra xếp từ rẻ đến đắt: đọc token trước, sau đó mới tra phiên, tra quyền và kiểm tra dữ liệu. Yêu cầu sai bị chặn sớm nên không tốn công xử lý phía sau.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{C}{0.9}{Trình duyệt}{-9}
+\doituong{G}{4.3}{Lớp bảo vệ}{-9}
+\doituong{K}{7.6}{Controller}{-9}
+\doituong{S}{10.7}{Service}{-9}
+\doituong{R}{14}{Repository}{-9}
+\tin{C}{G}{-1.1}{yêu cầu kèm token}
+\viec{G}{-1.7}{1. Token hợp lệ?}
+\viec{G}{-2.35}{2. Phiên còn hiệu lực?}
+\viec{G}{-3}{3. Đủ quyền?}
+\traloi{G}{C}{-3.7}{401 hoặc 403}
+\viec{G}{-4.25}{4. Dữ liệu đúng dạng?}
+\traloi{G}{C}{-4.95}{400 kèm lỗi từng ô}
+\tin{G}{K}{-5.4}{dữ liệu sạch}
+\tin{K}{S}{-5.9}{gọi nghiệp vụ}
+\tin{S}{R}{-6.4}{đọc, ghi}
+\traloi{R}{S}{-7}{bản ghi}
+\traloi{S}{K}{-7.5}{kết quả}
+\traloi{K}{C}{-8.3}{phản hồi theo khung chung, kèm ghi nhật ký}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự xử lý một yêu cầu quản trị.}\label{hinh:request}
+\end{figure}
+
+Bước kiểm tra dữ liệu dùng danh sách cho phép: trường lạ trong thân yêu cầu bị từ chối, không bị lặng lẽ bỏ qua. Cách này ngăn người dùng gửi thêm những trường như trạng thái hay người duyệt để tự nâng quyền cho nội dung của mình.
+
+\section{Thiết kế web và ứng dụng di động}
+\subsection{Ứng dụng web}
+Bảng~\ref{bang:fe} mô tả cách chia mã nguồn của web. Trang không gọi API trực tiếp mà qua tầng dịch vụ. Dữ liệu từ máy chủ do TanStack Query quản lý; thư viện này lo bộ nhớ đệm, gọi lại và làm mới sau khi ghi.
+
+\begin{table}[H]
+\centering
+\caption{Các tầng của ứng dụng web.}\label{bang:fe}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Thư mục} & \textbf{Vai trò} \\
+\midrule
+\texttt{core} & Gọi HTTP, làm mới phiên, thông tin đăng nhập, cấu hình \\
+\texttt{services} & Hàm gọi API theo từng nghiệp vụ \\
+\texttt{shared/components} & Bảng, form, thông báo, khung trang dùng chung \\
+\texttt{components/museum} & Phòng 3D, mô hình, điều khiển, tour, bản đồ nhỏ \\
+\texttt{pages}, \texttt{layouts} & Trang và khung cho khách, cho quản trị \\
+\texttt{app} & Định tuyến, giao diện màu, bộ bảo vệ theo quyền \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Phần 3D và phần quản trị được tải riêng. Khách chỉ đọc bài viết sẽ không phải tải thư viện đồ họa, và khách tham quan không phải tải mã của CMS. Giao diện ẩn những mục mà tài khoản không có quyền, nhưng đó chỉ là để dễ dùng. Chốt chặn thật nằm ở API.
+
+\subsection{Ứng dụng di động}
+Ứng dụng di động có năm thẻ: trang chủ, bộ sưu tập, tour, bài viết và cá nhân. Nó dùng chung API với web, không có đường riêng. Phần khác biệt nằm ở khả năng của điện thoại: quét mã QR để mở hiện vật, đặt hiện vật vào không gian thật bằng AR và lưu phòng để xem khi mất mạng. Token được giữ trong vùng lưu trữ bảo mật của hệ điều hành.
+
+Nhóm giữ ứng dụng di động là một dự án npm độc lập, không dùng chung gói mã với web. Vài hàm phải chép sang hai nơi, bù lại hai bên nâng cấp thư viện không ảnh hưởng nhau.
+
+\begin{table}[H]
+\centering
+\caption{Ba mức chất lượng 3D trên ứng dụng di động.}\label{bang:chat-luong}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}Yccc@{}}
+\toprule
+\textbf{Thiết lập} & \textbf{Thấp} & \textbf{Cân bằng} & \textbf{Cao} \\
+\midrule
+Giới hạn mật độ điểm ảnh & 1 & 1,5 & 2 \\
+Khử răng cưa, bóng đổ, đèn phụ & Tắt & Bật & Bật \\
+Số mô hình tải cùng lúc & 1 & 2 & 3 \\
+Bộ nhớ đệm mô hình & 64 MB & 150 MB & 256 MB \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ứng dụng chọn mức ban đầu theo máy (Bảng~\ref{bang:chat-luong}). Máy từ 4~GB RAM trở xuống, đời 2019 trở về trước hoặc màn hình hẹp dùng mức thấp. Máy từ 8~GB RAM, đời 2023 trở lên dùng mức cao. Khi đang xem, ứng dụng đo tốc độ khung hình mỗi giây và tự hạ mức nếu máy không theo kịp.
+
+Với AR, ứng dụng kiểm tra lần lượt hệ điều hành, máy thật hay máy ảo, phiên bản và thư viện cần thiết. Thiếu điều kiện nào thì báo đúng lý do đó và mời khách xem trong phòng 3D.
+
+\section{Thiết kế cơ sở dữ liệu}
+\subsection{Tổng quan}
+Cơ sở dữ liệu có 28 bảng, được tạo bằng 23 migration. Lược đồ chỉ thay đổi qua migration; chế độ tự đồng bộ của TypeORM luôn tắt để tránh mất dữ liệu ngoài ý muốn. Bảng~\ref{bang:28bang} chia 28 bảng thành bốn nhóm.
+
+\begin{table}[H]
+\centering
+\caption{28 bảng theo nhóm nghiệp vụ.}\label{bang:28bang}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3cm}cY@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Số} & \textbf{Bảng} \\
+\midrule
+Nội dung bảo tàng & 6 & rooms, exhibits, exhibit\_revisions, hotspots, media, media\_upload\_jobs \\
+Người dùng, bảo mật & 7 & users, roles, permissions, user\_roles, role\_permissions, refresh\_sessions, user\_recovery\_codes \\
+Vận hành & 5 & content\_reports, audit\_logs, notifications, translations, partner\_api\_keys \\
+Mở rộng & 10 & posts, post\_media, post\_likes, post\_comments, newsletter\_subscribers, newsletter\_announced\_exhibits, ai\_providers, ai\_settings, ai\_content\_chunks, ai\_questions \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Nhóm nội dung}
+Đây là phần quan trọng nhất của lược đồ (Hình~\ref{hinh:erd-noi-dung}). Bảng \texttt{exhibits} chỉ giữ những gì thuộc về bản thân hiện vật: nằm ở phòng nào, thứ tự trong tour, có đang hiển thị không và phiên bản nào đang công khai. Tên, mô tả, vị trí và media nằm ở \texttt{exhibit\_revisions}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.98cm,y=1cm]
+\node[bang] (room) at (0,0) {\textbf{rooms}\\\underline{id}\\slug (duy nhất)\\name, description\\translations\\status};
+\node[bang] (ex) at (5.6,0) {\textbf{exhibits}\\\underline{id}\\room\_id \emph{(FK)}\\published\_revision\_id \emph{(FK)}\\visibility, version\\display\_order\\archived\_at};
+\node[bang] (rev) at (11.4,0) {\textbf{exhibit\_revisions}\\\underline{id}\\exhibit\_id \emph{(FK)}\\revision\_no, state\\content (JSONB)\\6 cột media \emph{(FK)}\\created\_by, reviewed\_by\\reason, reviewed\_at};
+\node[bang] (hot) at (11.4,-4.3) {\textbf{hotspots}\\\underline{id}\\revision\_id \emph{(FK)}\\label, body\\position\_x, \_y, \_z\\display\_order};
+\node[bang] (med) at (5.6,-4.3) {\textbf{media}\\\underline{id}\\kind, mime\_type\\storage\_key, size\_bytes\\checksum\_sha256\\processing\_state\\alt\_text, author, license\\variants};
+\node[bang] (job) at (0,-4.3) {\textbf{media\_upload\_jobs}\\\underline{id}\\created\_by \emph{(FK)}\\idempotency\_key\\request\_checksum\\status, media\_id \emph{(FK)}};
+\draw (room.east)--node[nhan,above]{1\,:\,n}(ex.west);
+\draw ([yshift=5pt]ex.east)--node[nhan,above]{1\,:\,n}([yshift=5pt]rev.west);
+\draw[dashed,mt] ([yshift=-9pt]ex.east)--node[nhan,below]{bản công khai}([yshift=-9pt]rev.west);
+\draw (rev.south)--node[nhan]{1\,:\,n}(hot.north);
+\draw (rev.south west)--node[nhan]{n\,:\,1}(med.north east);
+\draw (job.east)--node[nhan,above]{1\,:\,1}(med.west);
+\end{tikzpicture}
+\caption{Quan hệ giữa các bảng nội dung.}\label{hinh:erd-noi-dung}
+\end{figure}
+
+Các quyết định chính:
+\begin{itemize}
+\item \textbf{Tách hiện vật và phiên bản.} Sửa một hiện vật đang trưng bày sẽ tạo phiên bản mới. Con trỏ \texttt{published\_revision\_id} vẫn trỏ tới bản cũ, nên khách không thấy nội dung đang sửa dở. Khi duyệt, hệ thống chỉ cần đổi con trỏ.
+\item \textbf{Nội dung đa ngôn ngữ dùng JSONB.} Tên và mô tả được lưu theo dạng \texttt{\{vi, en, fr, \ldots\}}. Thêm ngôn ngữ không phải thêm cột. Cái giá là truy vấn trên JSONB chậm hơn, và Mục~\ref{sec:tim-kiem} trình bày cách khắc phục.
+\item \textbf{Media có khóa ngoại thật.} Sáu cột media trong phiên bản (mô hình, ảnh, hai âm thanh, hai phụ đề) là khóa ngoại, không nằm trong JSONB. Cơ sở dữ liệu vì thế từ chối xóa tệp đang được dùng.
+\item \textbf{Cột \texttt{version} để chống ghi đè.} Mỗi lần ghi, số này tăng một. Yêu cầu mang số cũ sẽ bị từ chối.
+\item \textbf{Xóa mềm.} Phòng và hiện vật vào thùng rác trước khi mất hẳn, có thể khôi phục.
+\end{itemize}
+
+\subsection{Nhóm người dùng và bảo mật}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\node[bang] (u) at (0,0) {\textbf{users}\\\underline{id}\\email (duy nhất)\\password\_hash\\display\_name, status\\totp\_secret\_enc};
+\node[bang,text width=2.5cm] (ur) at (4.6,0) {\textbf{user\_roles}\\user\_id \emph{(FK)}\\role\_id \emph{(FK)}};
+\node[bang,text width=2.5cm] (r) at (8.6,0) {\textbf{roles}\\\underline{id}\\code (duy nhất)\\name};
+\node[bang,text width=2.6cm] (rp) at (12.7,0) {\textbf{role\_permissions}\\role\_id \emph{(FK)}\\permission\_id \emph{(FK)}};
+\node[bang,text width=2.6cm] (p) at (12.7,-3) {\textbf{permissions}\\\underline{id}\\code, dạng\\resource:action};
+\node[bang] (s) at (0,-3.6) {\textbf{refresh\_sessions}\\\underline{id}\\user\_id \emph{(FK)}, family\_id\\token\_hash\\replaced\_by\_id\\used\_at, revoked\_at\\expires\_at, ip};
+\node[bang,text width=3.2cm] (c) at (4.9,-3.3) {\textbf{user\_recovery\_codes}\\user\_id \emph{(FK)}\\code\_hash, used\_at};
+\node[bang,text width=2.5cm] (a) at (8.9,-3.3) {\textbf{audit\_logs}\\actor\_id, action\\resource\_type, id\\reason, ip\\occurred\_at};
+\draw (u)--node[nhan,above]{1\,:\,n}(ur);
+\draw (ur)--node[nhan,above]{n\,:\,1}(r);
+\draw (r)--node[nhan,above]{1\,:\,n}(rp);
+\draw (rp)--node[nhan]{n\,:\,1}(p);
+\draw (u)--node[nhan]{1\,:\,n}(s);
+\draw (u.south east)--node[nhan]{1\,:\,n}(c.north);
+\end{tikzpicture}
+\caption{Quan hệ giữa các bảng người dùng và bảo mật. Bảng nhật ký chỉ lưu mã người thao tác.}\label{hinh:erd-nguoi-dung}
+\end{figure}
+
+Một tài khoản có thể có nhiều vai trò, mỗi vai trò có nhiều quyền (Hình~\ref{hinh:erd-nguoi-dung}). Không bảng nào lưu mật khẩu, refresh token hay mã khôi phục ở dạng đọc được; tất cả chỉ có mã băm. Riêng khóa bí mật của xác thực hai lớp phải giải mã lại để tính mã, nên được mã hóa thay vì băm.
+
+\subsection{Nhóm vận hành}
+Nhóm này gồm năm bảng phục vụ việc theo dõi và điều hành bảo tàng (Hình~\ref{hinh:erd-van-hanh}). Báo cáo của khách nối tới cả hiện vật lẫn phiên bản khách đã xem. Bản dịch và khóa API đứng riêng vì không phụ thuộc bảng nào.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\node[bang] (cr) at (5.2,0) {\textbf{content\_reports}\\\underline{id}\\exhibit\_id \emph{(FK)}\\reported\_revision\_id \emph{(FK)}\\category, message\\status, assigned\_to\\resolution, resolved\_at};
+\node[bang,text width=2.5cm] (ex) at (0,.9) {\textbf{exhibits}\\\underline{id}};
+\node[bang,text width=2.5cm] (rv) at (0,-1) {\textbf{exhibit\_revisions}\\\underline{id}};
+\node[bang,text width=2.3cm] (u) at (10.2,0) {\textbf{users}\\\underline{id}};
+\node[bang,text width=2.6cm] (n) at (13.6,0) {\textbf{notifications}\\\underline{id}\\user\_id \emph{(FK)}\\type, title, body\\link, read\_at};
+\node[bang] (au) at (0.3,-4) {\textbf{audit\_logs}\\\underline{id}, actor\_id\\action, resource\_type\\resource\_id, reason\\request\_id, ip\\occurred\_at};
+\node[bang] (t) at (5.4,-4) {\textbf{translations}\\\underline{id}\\namespace, context\\category\\values (JSONB)};
+\node[bang,text width=3.7cm] (p) at (11,-4) {\textbf{partner\_api\_keys}\\\underline{id}, partner\_name\\scopes, status\\key\_hash, last4\\rate\_limit\_per\_minute\\expires\_at, revoked\_at};
+\draw (ex.east)--node[nhan,above]{1\,:\,n}([yshift=26pt]cr.west);
+\draw (rv.east)--node[nhan,below]{1\,:\,n}([yshift=-26pt]cr.west);
+\draw (cr.east)--node[nhan,above]{người xử lý}(u.west);
+\draw (u.east)--node[nhan,above]{1\,:\,n}(n.west);
+\end{tikzpicture}}
+\caption{Các bảng vận hành.}\label{hinh:erd-van-hanh}
+\end{figure}
+
+\subsection{Nhóm mở rộng}
+Hình~\ref{hinh:erd-mo-rong} là các bảng của bài viết, bản tin và trợ lý AI. Bảng \texttt{posts} có hai cột nội dung: \texttt{content} là bản đang soạn, \texttt{published} là bản khách đang đọc. Bài viết ít người cùng sửa và không cần so sánh nhiều phiên bản như hiện vật, nên hai cột là đủ, không cần thêm bảng phiên bản.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\node[bang] (p) at (5.2,0) {\textbf{posts}\\\underline{id}, slug, title\\content, published\\state, review\_note\\author\_id, reviewer\_id\\cover\_media\_id\\view\_count, like\_count};
+\node[bang,text width=2.7cm] (l) at (0,.9) {\textbf{post\_likes}\\post\_id \emph{(FK)}\\visitor\_hash};
+\node[bang,text width=2.7cm] (c) at (0,-1.2) {\textbf{post\_comments}\\post\_id \emph{(FK)}\\author\_name, body\\status};
+\node[bang,text width=2.5cm] (pm) at (10,0) {\textbf{post\_media}\\post\_id \emph{(FK)}\\media\_id \emph{(FK)}\\live};
+\node[bang,text width=2cm] (m) at (13.8,0) {\textbf{media}\\\underline{id}};
+\node[bang] (ns) at (0.3,-4.3) {\textbf{newsletter\_subscribers}\\\underline{id}, email, locale\\status, consented\_at\\confirm\_token\_hash\\unsubscribe\_token};
+\node[bang] (na) at (4.6,-4.3) {\textbf{newsletter\_\\announced\_exhibits}\\exhibit\_id \emph{(FK)}\\announced\_at};
+\node[bang,text width=2.8cm] (ac) at (8.8,-4.3) {\textbf{ai\_content\_chunks}\\\underline{id}, source\_type\\source\_id, content\\embedding\\content\_hash};
+\node[bang,text width=2.8cm] (aq) at (12.9,-3.6) {\textbf{ai\_questions}\\\underline{id}, question\\answer, sources\\status, latency\_ms};
+\node[bang,text width=2.8cm] (ap) at (12.9,-5.6) {\textbf{ai\_providers}, \textbf{ai\_settings}\\cấu hình trợ lý};
+\draw ([yshift=26pt]p.west)--node[nhan,above]{1\,:\,n}(l.east);
+\draw ([yshift=-30pt]p.west)--node[nhan,above]{1\,:\,n}(c.east);
+\draw (p)--node[nhan,above]{1\,:\,n}(pm);\draw (pm)--node[nhan,above]{n\,:\,1}(m);
+\end{tikzpicture}}
+\caption{Các bảng của bài viết, bản tin và trợ lý AI.}\label{hinh:erd-mo-rong}
+\end{figure}
+
+Lượt tim không cần tài khoản, nên hệ thống nhận ra thiết bị bằng một mã ngẫu nhiên do trình duyệt tạo và chỉ lưu mã băm của nó. Cặp (bài viết, mã băm) là khóa chính, vì vậy một thiết bị không thể thả tim hai lần cho cùng một bài. Với bản tin, bảng \texttt{newsletter\_announced\_exhibits} nhớ hiện vật nào đã được báo để không gửi lại.
+
+\subsection{Mô tả các bảng chính}
+Bảng~\ref{bang:cot} mô tả những cột quyết định hành vi của hệ thống. Từ điển dữ liệu đầy đủ của 28 bảng nằm ở Phụ lục 5.
+
+\begin{longtable}{@{}P{3.5cm}P{3.9cm}P{7.2cm}@{}}
+\caption{Các cột quan trọng trong lược đồ.}\label{bang:cot}\\
+\toprule \textbf{Bảng} & \textbf{Cột} & \textbf{Ý nghĩa} \\ \midrule \endfirsthead
+\toprule \textbf{Bảng} & \textbf{Cột} & \textbf{Ý nghĩa} \\ \midrule \endhead
+\bottomrule \endfoot
+rooms & slug & Tên trên đường dẫn, duy nhất \\
+ & status & Chỉ phòng đang hoạt động mới xuất hiện với khách \\
+exhibits & published\_revision\_id & Phiên bản khách đang xem; rỗng nếu chưa từng xuất bản \\
+ & visibility & Hiện hoặc ẩn, đổi được mà không mất lịch sử \\
+ & version & Số phiên bản dùng để phát hiện ghi đè \\
+ & display\_order & Thứ tự trong danh sách và trong tour \\
+exhibit\_revisions & state & draft, in\_review, approved hoặc rejected \\
+ & content & Tên, mô tả theo ngôn ngữ; vị trí, góc quay, tỉ lệ \\
+ & public\_search\_text & Cột sinh tự động, gom tên và mô tả để tìm kiếm \\
+ & reason & Lý do từ chối \\
+hotspots & position\_x, \_y, \_z & Tọa độ x, y, z so với mô hình \\
+media & processing\_state & pending, ready, failed hoặc quarantined; chỉ ready mới gắn được \\
+ & checksum\_sha256 & Dấu vân tay của nội dung tệp \\
+ & source, author, license & Nguồn, tác giả, giấy phép; thiếu thì không xuất bản được \\
+media\_upload\_jobs & idempotency\_key & Khóa chống tải trùng, duy nhất theo người tải \\
+refresh\_sessions & family\_id & Nhóm mọi token sinh ra từ một lần đăng nhập \\
+ & replaced\_by\_id & Token kế tiếp trong chuỗi xoay vòng \\
+content\_reports & reported\_revision\_id & Phiên bản khách đã thấy lúc báo cáo \\
+audit\_logs & request\_id & Nối nhật ký với log kỹ thuật của cùng yêu cầu \\
+partner\_api\_keys & key\_hash, last4 & Mã băm của khóa và bốn ký tự cuối để nhận diện \\
+posts & content, published & Bản đang sửa và bản khách đang đọc \\
+ai\_content\_chunks & embedding & Vector 768 chiều của một đoạn nội dung \\
+ & content\_hash & Biết đoạn nào đổi để không tính lại vector \\
+\end{longtable}
+
+\section{Vòng đời nội dung}\label{sec:vong-doi}
+\subsection{Trạng thái của phiên bản}
+Một phiên bản đi qua bốn trạng thái (Hình~\ref{hinh:trang-thai}). Muốn đưa phiên bản sang trạng thái đã duyệt, tài khoản phải có quyền \texttt{revision:publish}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.94cm,y=1cm]
+\node[circle,fill=black,inner sep=2.5pt] (o) at (-2.8,0) {};
+\node[xanh,minimum width=2.6cm] (d) at (0.4,0) {\textbf{draft}\\bản nháp};
+\node[xanh,minimum width=2.6cm] (r) at (6.2,0) {\textbf{in\_review}\\chờ duyệt};
+\node[xanh,minimum width=2.6cm] (a) at (12,0) {\textbf{approved}\\đã duyệt};
+\node[xam,minimum width=2.6cm] (x) at (6.2,-2.6) {\textbf{rejected}\\bị từ chối};
+\draw[mt] (o)--node[nhan,above]{tạo}(d);
+\draw[mt] (d)--node[nhan,above]{gửi duyệt}(r);
+\draw[mt] (r)--node[nhan,above]{xuất bản}(a);
+\draw[mt] (r)--node[nhan]{từ chối, kèm lý do}(x);
+\draw[mt] (x)-|node[nhan,pos=.25]{sửa lại}(d);
+\draw[mt] (a.north)--++(0,.6)-|node[nhan,pos=.25]{sửa tiếp: tạo phiên bản nháp mới, bản này giữ nguyên}(d.north);
+\end{tikzpicture}
+\caption{Biểu đồ trạng thái của một phiên bản hiện vật.}\label{hinh:trang-thai}
+\end{figure}
+
+Việc ẩn hiện vật không đổi trạng thái phiên bản mà đổi cột \texttt{visibility} của hiện vật. Nhờ vậy, khi hiện lại, hệ thống biết ngay phải dùng bản nào.
+
+\subsection{Xuất bản}
+Hình~\ref{hinh:xuat-ban} mô tả lúc kiểm duyệt viên bấm xuất bản. Mọi bước kiểm tra và ghi nằm trong một giao dịch.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{M}{1}{Moderator}{-9.4}
+\doituong{S}{5}{Moderation\\service}{-9.4}
+\doituong{G}{9.4}{Bộ kiểm tra\\xuất bản}{-9.4}
+\doituong{D}{13.7}{PostgreSQL}{-9.4}
+\tin{M}{S}{-1.1}{xuất bản, version = 7}
+\viec{S}{-1.7}{đang chờ duyệt?}
+\tin{S}{D}{-2.4}{bắt đầu giao dịch}
+\tin{S}{G}{-3}{kiểm tra phiên bản}
+\tin{G}{D}{-3.6}{khóa các dòng media}
+\viec{G}{-4.2}{nội dung, quyền, phụ đề}
+\traloi{G}{S}{-4.85}{đạt, hoặc danh sách lỗi (422)}
+\tin{S}{D}{-5.45}{khóa hiện vật trong phòng, kiểm tra bục trống}
+\tin{S}{D}{-6.1}{đổi con trỏ, tăng version nếu version = 7}
+\traloi{D}{S}{-6.7}{0 dòng: có người sửa trước (409)}
+\tin{S}{D}{-7.3}{phiên bản thành approved, kết thúc giao dịch}
+\traloi{S}{M}{-8}{thành công}
+\viec{S}{-8.7}{gửi thông báo cho người soạn}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự xuất bản một phiên bản.}\label{hinh:xuat-ban}
+\end{figure}
+
+Bộ kiểm tra yêu cầu đủ tên và mô tả tiếng Việt lẫn tiếng Anh, ảnh có mô tả thay thế, âm thanh có lời thoại và phụ đề, media có thông tin quyền sử dụng. Các dòng media bị khóa trong lúc kiểm tra, nên không ai xóa được tệp ngay giữa lúc xuất bản. Thông báo được gửi sau khi giao dịch kết thúc. Nếu việc gửi lỗi, nội dung vẫn được xuất bản, vì mất một thông báo nhẹ hơn nhiều so với hủy cả thao tác.
+
+\subsection{Vòng đời bài viết}
+Bài viết đi qua các trạng thái tương tự hiện vật: nháp, chờ duyệt, đã xuất bản hoặc bị trả về. Điểm khác là chỉ có một bản ghi cho mỗi bài. Khi tác giả sửa bài đang đăng, trạng thái quay về nháp nhưng cột \texttt{published} giữ nguyên, nên khách vẫn đọc bản cũ. Khi bản mới được duyệt, nội dung từ \texttt{content} được chép sang \texttt{published}. Gỡ bài khỏi trang khách là xóa giá trị ở \texttt{published}, còn bản đang soạn không mất.
+
+\section{Các luồng xử lý chính}
+\subsection{Tải tệp lên thư viện}
+Tạo ảnh nhỏ và kiểm tra mô hình tốn thời gian, nên máy chủ không bắt trình duyệt chờ. Máy chủ nhận tệp, ghi một công việc rồi trả lời ngay; trình duyệt hỏi lại tiến độ (Hình~\ref{hinh:tai-tep}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{T}{1}{Trình duyệt}{-9}
+\doituong{A}{5.2}{Media API}{-9}
+\doituong{H}{9.6}{Hàng đợi}{-9}
+\doituong{K}{13.6}{CSDL và\\kho tệp}{-9}
+\tin{T}{A}{-1.1}{tệp kèm mã chống trùng}
+\viec{A}{-1.7}{tính mã băm của tệp}
+\tin{A}{K}{-2.4}{tạo công việc, duy nhất theo người và mã}
+\tin{A}{H}{-3.1}{xếp hàng}
+\traloi{A}{T}{-3.7}{202, mã công việc}
+\viec{H}{-4.3}{tối đa 3 việc cùng lúc}
+\viec{H}{-4.95}{kiểm nội dung, cấu trúc}
+\viec{H}{-5.6}{ảnh: tạo bản 320 đến 1280 px}
+\tin{H}{K}{-6.3}{lưu tệp, ghi media}
+\tin{T}{A}{-7}{hỏi tiến độ}
+\traloi{A}{T}{-7.6}{xong, hoặc lỗi kèm lý do}
+\tin{T}{A}{-8.4}{điền nguồn, tác giả, giấy phép}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự tải tệp lên.}\label{hinh:tai-tep}
+\end{figure}
+
+Ảnh được tạo thêm các bản rộng 320, 640, 960 và 1280 điểm ảnh ở định dạng WebP. Trình duyệt trên điện thoại lấy bản nhỏ, màn hình lớn lấy bản lớn. Bản nào nặng hơn ảnh gốc thì không tạo. Nếu bước tạo ảnh nhỏ lỗi, tệp gốc vẫn dùng được.
+
+\subsection{Gửi và xử lý báo cáo}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{K}{1}{Khách}{-8.2}
+\doituong{A}{5.2}{API}{-8.2}
+\doituong{D}{9.6}{PostgreSQL}{-8.2}
+\doituong{M}{13.6}{Kiểm duyệt\\viên}{-8.2}
+\tin{K}{A}{-1.1}{loại lỗi, mô tả}
+\viec{A}{-1.7}{quá 5 lần mỗi phút?}
+\viec{A}{-2.35}{hiện vật đang công khai?}
+\tin{A}{D}{-3}{lưu báo cáo kèm phiên bản hiện hành}
+\traloi{A}{K}{-3.6}{đã nhận}
+\tin{A}{M}{-4.2}{thông báo trong CMS}
+\tin{M}{A}{-4.9}{nhận xử lý}
+\tin{A}{D}{-5.5}{open thành in\_progress}
+\tin{M}{A}{-6.2}{kết luận kèm ghi chú}
+\tin{A}{D}{-6.8}{resolved hoặc dismissed, ghi nhật ký}
+\traloi{A}{M}{-7.5}{đã đóng, không mở lại được}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự gửi và xử lý báo cáo.}\label{hinh:bao-cao}
+\end{figure}
+
+Hệ thống tự ghi phiên bản đang công khai vào báo cáo, khách không phải khai (Hình~\ref{hinh:bao-cao}). Khi kiểm duyệt viên mở báo cáo sau vài ngày, nội dung có thể đã đổi, nhưng họ vẫn biết khách nói về bản nào. Việc ẩn hiện vật là một thao tác riêng, để không ai làm biến mất hiện vật chỉ bằng cách gửi thật nhiều báo cáo.
+
+\subsection{Đăng ký và gửi bản tin}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{K}{1}{Khách}{-9}
+\doituong{A}{5.2}{API và\\lịch nền}{-9}
+\doituong{D}{9.6}{PostgreSQL}{-9}
+\doituong{S}{13.6}{Máy chủ\\email}{-9}
+\tin{K}{A}{-1.1}{email, đồng ý nhận tin}
+\tin{A}{D}{-1.7}{lưu ở trạng thái chờ, băm mã xác nhận}
+\tin{A}{S}{-2.3}{thư xác nhận, hạn 48 giờ}
+\traloi{A}{K}{-2.9}{câu trả lời luôn giống nhau}
+\tin{K}{A}{-3.6}{bấm liên kết xác nhận}
+\tin{A}{D}{-4.2}{chờ thành đang nhận, xóa mã}
+\draw[black!40] (0,-4.8)--(14.4,-4.8);
+\node[nhan,font=\scriptsize\itshape] at (1.9,-4.8) {8 giờ mỗi sáng};
+\tin{A}{D}{-5.5}{tìm hiện vật công khai chưa báo}
+\tin{A}{D}{-6.15}{đánh dấu đã báo}
+\tin{A}{S}{-6.8}{gửi theo lô 100 người}
+\traloi{S}{K}{-7.5}{bản tin kèm liên kết hủy}
+\tin{K}{A}{-8.2}{hủy: xóa hẳn email}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự đăng ký và gửi bản tin.}\label{hinh:ban-tin}
+\end{figure}
+
+Hiện vật được đánh dấu đã báo \emph{trước khi} gửi thư (Hình~\ref{hinh:ban-tin}). Nếu lịch tự động và nút gửi tay chạy cùng lúc, chỉ một bên giành được, nên khách không nhận hai thư giống nhau. Cái giá là khi máy chủ email lỗi giữa chừng, phần chưa gửi của đợt đó không tự gửi lại. Nhóm chấp nhận điều này vì gửi trùng làm khách khó chịu hơn là thiếu một bản tin.
+
+\section{Thiết kế API}\label{sec:api}
+API theo kiểu REST, có 132 đường dẫn và 159 thao tác, được mô tả bằng OpenAPI. Bảng~\ref{bang:api} liệt kê các vùng chính; danh sách đủ 159 thao tác nằm ở Phụ lục 6.
+
+\begin{table}[H]
+\centering
+\caption{Các vùng của API.}\label{bang:api}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}P{2.9cm}Y@{}}
+\toprule
+\textbf{Đường dẫn} & \textbf{Ai gọi} & \textbf{Nội dung} \\
+\midrule
+\texttt{/rooms}, \texttt{/rooms/search} & Khách & Phòng, hiện vật đang công khai, tìm kiếm \\
+\texttt{/public/*} & Khách & Media, chuỗi giao diện, báo cáo nội dung \\
+\texttt{/posts}, \texttt{/newsletter}, \texttt{/ai} & Khách & Bài viết, bản tin, trợ lý \\
+\texttt{/auth} & Người có tài khoản & Đăng nhập, phiên, xác thực hai lớp \\
+\texttt{/admin/*}, \texttt{/moderation} & Editor, Moderator, Admin & Quản lý và duyệt nội dung \\
+\texttt{/users}, \texttt{/roles}, \texttt{/audit} & Admin, Moderator (nhật ký) & Tài khoản, quyền, nhật ký \\
+\texttt{/partner/v1/*} & Đối tác & Dữ liệu công khai, xác thực bằng khóa API \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mọi phản hồi có cùng một khung, nên phía gọi chỉ cần một cách xử lý:
+
+\begin{ma}
+{ "success": true,
+  "data": [ { "id": "...", "slug": "lich-su-viet-nam", "name": "..." } ],
+  "message": null,
+  "meta": { "page": 1, "pageSize": 20, "total": 3 } }
+
+{ "success": false,
+  "message": "Dữ liệu không hợp lệ",
+  "errors": [ { "field": "content.name.en", "code": "required",
+                "message": "..." } ] }
+\end{ma}
+
+Mã trạng thái được dùng thống nhất: 400 cho dữ liệu sai dạng, 401 cho chưa đăng nhập, 403 cho thiếu quyền, 409 cho xung đột phiên bản, 422 cho nội dung chưa đủ điều kiện duyệt và 429 khi gọi quá nhanh. Lỗi 500 chỉ trả một câu chung, chi tiết nằm trong log máy chủ.
+
+Ngôn ngữ được chọn bằng tham số \texttt{lang} với sáu giá trị: Việt, Anh, Pháp, Trung, Hàn, Nhật. Nếu thiếu bản dịch, hệ thống lấy tiếng Việt rồi tới tiếng Anh. Âm thanh thì không tự thay ngôn ngữ, vì khách chọn tiếng Anh mà nghe tiếng Việt sẽ khó hiểu hơn là không có tiếng.
+
+\section{Thiết kế bảo mật}\label{sec:bao-mat}
+\subsection{Đăng nhập và phiên làm việc}
+Hệ thống dùng hai loại token. Access token sống khoảng 15 phút, được gửi kèm từng yêu cầu. Refresh token là chuỗi ngẫu nhiên 32 byte, sống 7 ngày, nằm trong cookie mà mã JavaScript không đọc được. Máy chủ chỉ lưu mã băm SHA-256 của nó.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{B}{1.2}{Trình duyệt}{-9.2}
+\doituong{A}{7.2}{API}{-9.2}
+\doituong{D}{13}{PostgreSQL}{-9.2}
+\tin{B}{A}{-1}{email, mật khẩu}
+\viec{A}{-1.55}{kiểm tra mật khẩu, giới hạn số lần sai}
+\traloi{A}{B}{-2.2}{cần mã 6 số (nếu bật hai lớp)}
+\tin{B}{A}{-2.75}{mã 6 số}
+\tin{A}{D}{-3.3}{lưu mã băm refresh token R1, tạo family}
+\traloi{A}{B}{-3.9}{access token, cookie R1}
+\draw[black!40] (0,-4.4)--(14.4,-4.4);
+\node[nhan,font=\scriptsize\itshape] at (1.9,-4.4) {sau khoảng 15 phút};
+\tin{B}{A}{-5.1}{làm mới, gửi R1}
+\tin{A}{D}{-5.7}{khóa R1, đánh dấu đã dùng, lưu R2}
+\traloi{A}{B}{-6.3}{access token mới, cookie R2}
+\draw[black!40] (0,-6.8)--(14.4,-6.8);
+\node[nhan,font=\scriptsize\itshape] at (2.6,-6.8) {R1 bị gửi lại sau 10 giây};
+\tin{B}{A}{-7.5}{làm mới, gửi R1}
+\tin{A}{D}{-8.1}{thu hồi toàn bộ family}
+\traloi{A}{B}{-8.7}{401, phải đăng nhập lại}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự đăng nhập và làm mới phiên.}\label{hinh:dang-nhap}
+\end{figure}
+
+Mỗi lần làm mới, refresh token cũ bị thay bằng token mới (Hình~\ref{hinh:dang-nhap}). Nếu token đã dùng xuất hiện lại, rất có thể nó đã bị lấy cắp, nên hệ thống thu hồi mọi token sinh ra từ lần đăng nhập đó. Khoảng ân hạn 10 giây dành cho trường hợp nhiều tab cùng làm mới; Mục~\ref{sec:nhieu-tab} giải thích chi tiết.
+
+Tài khoản quản trị có thể bật xác thực hai lớp theo chuẩn TOTP: mã 6 số đổi sau mỗi 30 giây, kèm 10 mã khôi phục dùng một lần. Mật khẩu tối thiểu 10 ký tự và được băm bằng bcrypt với 12 vòng.
+
+\subsection{Phân quyền}
+Hệ thống có 39 quyền dạng \texttt{tài nguyên:hành động}. Mỗi đường dẫn quản trị khai báo quyền nó cần. Bảng~\ref{bang:quyen} là cấu hình mặc định; Admin sửa được trong CMS mà không phải sửa mã.
+
+\begin{table}[H]
+\centering
+\caption{Quyền mặc định của ba vai trò.}\label{bang:quyen}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}Yccc@{}}
+\toprule
+\textbf{Thao tác} & \textbf{Editor} & \textbf{Moderator} & \textbf{Admin} \\
+\midrule
+Xem phòng, hiện vật trong CMS & \checkmark & \checkmark & \checkmark \\
+Tạo, sửa, xóa phòng & \checkmark & & \checkmark \\
+Tạo, sửa hiện vật; gửi duyệt & \checkmark & & \checkmark \\
+Tải lên, gắn media & \checkmark & & \checkmark \\
+Xuất bản, từ chối, ẩn phiên bản & & \checkmark & \checkmark \\
+Xử lý báo cáo của khách & & \checkmark & \checkmark \\
+Soạn bài viết, gửi duyệt & \checkmark & & \checkmark \\
+Xuất bản bài viết, duyệt bình luận & & \checkmark & \checkmark \\
+Xem nhật ký & & \checkmark & \checkmark \\
+Quản lý tài khoản, vai trò, quyền & & & \checkmark \\
+Quản lý bản dịch, khóa API & & & \checkmark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Quyền nằm sẵn trong access token để không phải tra cơ sở dữ liệu ở mọi yêu cầu. Nhược điểm là quyền vừa đổi có thể chưa có hiệu lực cho tới khi token hết hạn. Vì vậy, hệ thống có thêm bước kiểm tra phiên: khi phiên bị thu hồi, yêu cầu kế tiếp bị chặn ngay dù token còn hạn.
+
+\subsection{Giới hạn tần suất}
+\begin{table}[H]
+\centering
+\caption{Giới hạn tần suất mặc định.}\label{bang:tan-suat}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}Y@{}}
+\toprule
+\textbf{Thao tác} & \textbf{Mức giới hạn} \\
+\midrule
+Đăng nhập & 20 lần/phút theo IP; 5 lần sai trong 15 phút theo email \\
+Làm mới phiên & 300 lần/phút theo IP; 30 lần/phút theo phiên \\
+Đọc nội dung công khai & 600 yêu cầu/phút theo IP \\
+Tải media công khai & 3.000 yêu cầu/phút theo IP \\
+Gửi báo cáo, đăng ký bản tin & 5 lần/phút theo IP \\
+Hỏi trợ lý AI & 10 câu/phút theo IP, kèm hạn mức chung theo ngày \\
+Bình luận & 3 bình luận trong 10 phút theo thiết bị \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các mức trong Bảng~\ref{bang:tan-suat} đều chỉnh được bằng biến môi trường. Khi nhiều khách dùng chung một mạng Wi-Fi, giới hạn theo IP có thể chặn nhầm; Chương~\ref{ch:kiem-thu} có số đo cho trường hợp này.
+
+\subsection{Kiểm soát media}\label{sec:media}
+Tệp tải lên là nguồn rủi ro lớn vì nội dung do người dùng quyết định. Hệ thống xử lý theo bốn bước:
+\begin{enumerate}
+\item \textbf{Nhận diện bằng nội dung.} Loại tệp được xác định từ các byte đầu, không tin tên tệp hay kiểu do trình duyệt khai. SVG và HTML bị cấm vì có thể chứa mã chạy trong trình duyệt.
+\item \textbf{Giới hạn kích thước.} Mô hình và âm thanh tối đa 10~MB, ảnh tối đa 2~MB. Ảnh không quá 8.192 điểm ảnh mỗi chiều, để tránh tệp nhỏ nhưng giải nén ra rất lớn.
+\item \textbf{Chờ xử lý.} Tệp ở trạng thái chờ cho tới khi kiểm tra xong. Chỉ tệp sẵn sàng mới gắn được vào hiện vật.
+\item \textbf{Phân phối có điều kiện.} Khách chỉ tải được tệp mà một nội dung đang công khai có dùng. Người soạn xem trước bằng đường dẫn có chữ ký, hết hạn sau 15 phút. Trường hợp khác đều trả 404.
+\end{enumerate}
+
+\section{Thiết kế phòng 3D}\label{sec:phong3d}
+\subsection{Không gian và hệ tọa độ}
+Các phòng dùng chung một khung kiến trúc rộng 35~m, sâu 36~m, cao 12~m. Đơn vị là mét, trục Y hướng lên, gốc tọa độ ở tâm sàn. Vị trí nhập trong CMS chính là vị trí trong phòng, không qua phép đổi nào.
+
+Mẫu trưng bày chuẩn có năm bục (Hình~\ref{hinh:mat-bang}). Biên tập viên chọn bục thay vì gõ tọa độ, và mỗi bục chỉ nhận một hiện vật đang công khai. Phòng cần nhiều hiện vật hơn thì nhập tọa độ tự do.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.72cm,y=.72cm]
+\draw[fill=black!3,semithick] (-7,-5.4) rectangle (7,6.2);
+\draw[black!20] (-7,0)--(7,0) (0,-5.4)--(0,6.2);
+\foreach \x/\y/\n/\t in {0/2/S01/{(0; $-$2)},-4.3/4.2/S02/{($-$4,3; $-$4,2)},4.3/4.2/S03/{(4,3; $-$4,2)},-4.3/-2.1/S04/{($-$4,3; 2,1)},4.3/-2.1/S05/{(4,3; 2,1)}}{
+ \node[draw,circle,fill=xanhnhat,font=\scriptsize\bfseries,minimum size=.95cm,inner sep=0pt] at (\x,\y) {\n};
+ \node[font=\scriptsize] at (\x,\y-1.05) {\t};}
+\draw[mt] (0,0)--(1.6,0) node[right,font=\scriptsize]{X};
+\draw[mt] (0,0)--(0,-1.6) node[below,font=\scriptsize]{Z};
+\draw[mt,dashed] (0,-4.9)--(0,-3.2);
+\node[font=\scriptsize,anchor=west] at (.2,-4.3) {hướng khách bước vào};
+\end{tikzpicture}
+\caption{Vị trí năm bục nhìn từ trên xuống, tọa độ (X; Z) tính bằng mét. Hình chỉ vẽ khu vực giữa phòng.}\label{hinh:mat-bang}
+\end{figure}
+
+\subsection{Các thành phần của khung cảnh}
+\begin{table}[H]
+\centering
+\caption{Các thành phần chính của phòng 3D.}\label{bang:tp3d}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}Y@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Nhiệm vụ} \\
+\midrule
+\texttt{ImmersiveTour} & Khung ngoài: chọn phòng, bảng thông tin, chuyển giữa 3D và 2D \\
+\texttt{MuseumRoom} & Khung vẽ, ánh sáng, danh sách hiện vật trong phòng \\
+\texttt{RotundaArchitecture} & Tường, sàn, mái vòm dùng chung \\
+\texttt{ArtifactModel} & Tải và đặt một mô hình lên bục \\
+\texttt{ArtifactModelBoundary} & Bắt lỗi của từng mô hình, thay bằng khối tạm \\
+\texttt{SceneLifecycle} & Theo dõi việc mất và phục hồi ngữ cảnh đồ họa \\
+\texttt{MuseumXr} & Phiên VR: di chuyển, chọn hiện vật, trả lại camera khi thoát \\
+\texttt{GuidedTourBar} & Thanh điều khiển tour \\
+\texttt{SpatialMinimap} & Bản đồ nhỏ cho biết khách đang ở đâu \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Khung cảnh chỉ vẽ lại khi có thay đổi, chẳng hạn camera di chuyển hay mô hình vừa tải xong. Khi khách đứng yên đọc nội dung, bộ xử lý đồ họa được nghỉ, giúp máy mát và tiết kiệm pin.
+
+Mức chất lượng được chọn một lần lúc mở phòng, dựa vào số nhân xử lý, bộ nhớ và loại màn hình. Máy yếu dùng độ phân giải thấp hơn và tắt bóng đổ. Nhóm không đổi chất lượng giữa chừng, vì hình ảnh tự nhiên mờ đi trong lúc xem dễ bị hiểu là lỗi.
+
+\subsection{Ba tầng hiển thị}\label{sec:ba-tang}
+Nguyên tắc thiết kế là nội dung luôn có sẵn ở dạng 2D, còn 3D và VR là lớp thêm vào (Hình~\ref{hinh:ba-tang}). Khi chuyển tầng, phòng, hiện vật đang chọn và ngôn ngữ được giữ nguyên.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[xam] (s) at (0,0) {Mở phòng};
+\node[re] (g) at (3.4,0) {Có WebGL?};
+\node[xanh,minimum width=2.4cm,minimum height=1cm] (d3) at (7.7,0) {\textbf{Tầng 3D}};
+\node[xanh,minimum width=2.4cm,minimum height=1cm] (vr) at (13,0) {\textbf{Tầng VR}};
+\node[xanh,minimum width=2.4cm,minimum height=1cm] (d2) at (7.7,-3) {\textbf{Tầng 2D}};
+\draw[mt] (s)--(g);
+\draw[mt] (g)--node[nhan,above]{có}(d3);
+\draw[mt] (g.south)|-node[nhan,pos=.3]{không}(d2.west);
+\draw[mt] ([yshift=6pt]d3.east)--node[nhan,above]{có kính, bấm Enter VR}([yshift=6pt]vr.west);
+\draw[mt] ([yshift=-6pt]vr.west)--node[nhan,below]{rời kính, mất phiên}([yshift=-6pt]d3.east);
+\draw[mt] ([xshift=-10pt]d3.south)--node[nhan,left]{không phục hồi\\được đồ họa,\\hoặc khách chọn}([xshift=-10pt]d2.north);
+\draw[mt] ([xshift=10pt]d2.north)--node[nhan,right]{khách bấm\\thử lại 3D}([xshift=10pt]d3.south);
+\end{tikzpicture}
+\caption{Ba tầng hiển thị và điều kiện chuyển tầng.}\label{hinh:ba-tang}
+\end{figure}
+
+\subsection{Tour có hướng dẫn}
+Tour được thiết kế như một máy trạng thái (Hình~\ref{hinh:tour}). Chỉ một nơi trong mã nguồn quyết định đang ở bước nào. Camera, bảng thông tin, âm thanh và thanh điều khiển đều nghe theo nơi đó, nên không thể xảy ra tình huống camera ở hiện vật này còn thuyết minh thuộc hiện vật khác.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.93cm,y=1cm]
+\node[xam,minimum width=2.3cm] (f) at (0,0) {Tự do};
+\node[xanh,minimum width=2.5cm] (m) at (4.6,0) {Đang tới\\hiện vật};
+\node[xanh,minimum width=2.5cm] (p) at (9.4,0) {Thuyết minh\\hoặc chờ 15 giây};
+\node[xam,minimum width=2.3cm] (z) at (14,0) {Hoàn thành};
+\node[xanh,minimum width=2.5cm] (q) at (9.4,-2.7) {Tạm dừng};
+\draw[mt] (f)--node[nhan,above]{bắt đầu}(m);
+\draw[mt] (m)--node[nhan,above]{camera tới nơi}(p);
+\draw[mt] (p)--node[nhan,above]{hết}(z);
+\draw[mt] (p.north)--++(0,.55)-|node[nhan,pos=.25]{còn hiện vật: sang bước kế}(m.north);
+\draw[mt] ([xshift=-8pt]p.south)--node[nhan,left]{bấm dừng, ẩn tab,\\bị chặn âm thanh}([xshift=-8pt]q.north);
+\draw[mt] ([xshift=8pt]q.north)--node[nhan,right]{tiếp tục}([xshift=8pt]p.south);
+\draw[mt] (q.west)-|node[nhan,pos=.25]{thoát}(f.south);
+\end{tikzpicture}
+\caption{Máy trạng thái của tour ở chế độ tự động.}\label{hinh:tour}
+\end{figure}
+
+Trong VR, tour và cách chọn hiện vật vẫn dùng chung nơi quyết định đó. Phần riêng của VR là di chuyển: khách chỉ dịch chuyển được tới chỗ sàn trống trong vòng 8~m và xoay từng nấc 30 độ. Khi thoát VR, camera trở lại đúng chỗ trước khi vào.
+
+\section{Thiết kế trợ lý AI}\label{sec:tro-ly}
+Trợ lý trả lời câu hỏi của khách về bảo tàng. Rủi ro lớn nhất là mô hình ngôn ngữ tự bịa thông tin lịch sử. Vì vậy trợ lý chỉ được trả lời dựa trên nội dung đã xuất bản, theo hướng sinh văn bản có truy hồi (Hình~\ref{hinh:tro-ly}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\doituong{K}{0.9}{Khách}{-9.3}
+\doituong{A}{4.9}{Trợ lý}{-9.3}
+\doituong{E}{9.2}{Dịch vụ\\tính vector}{-9.3}
+\doituong{L}{13.5}{Mô hình\\ngôn ngữ}{-9.3}
+\tin{K}{A}{-1.1}{câu hỏi}
+\viec{A}{-1.7}{trợ lý đang bật?}
+\tin{A}{E}{-2.35}{đổi câu hỏi thành vector}
+\traloi{E}{A}{-2.95}{vector 768 chiều}
+\viec{A}{-3.6}{chọn tối đa 5 đoạn đủ gần}
+\viec{A}{-4.3}{bỏ đoạn không còn công khai}
+\traloi{A}{K}{-5}{không còn đoạn nào: ``chưa có thông tin''}
+\viec{A}{-5.55}{giữ chỗ trong hạn mức ngày}
+\tin{A}{L}{-6.15}{câu hỏi kèm các đoạn tìm được}
+\traloi{L}{A}{-6.75}{câu trả lời}
+\viec{A}{-7.3}{ghi thống kê, không lưu IP}
+\traloi{A}{K}{-7.95}{câu trả lời kèm nguồn}
+\tin{K}{A}{-8.6}{bấm nguồn để mở hiện vật}
+\end{tikzpicture}
+\caption{Biểu đồ tuần tự trả lời một câu hỏi.}\label{hinh:tro-ly}
+\end{figure}
+
+Nội dung được cắt thành các đoạn khoảng 1.200 ký tự, chồng nhau 150 ký tự để câu ở chỗ cắt không mất nghĩa. Mỗi đoạn có mã băm; khi lập lại chỉ mục, chỉ đoạn thay đổi mới phải tính vector lại. Chỉ mục được làm mới sau khi nội dung thay đổi khoảng một phút và chạy lại toàn bộ lúc 4 giờ sáng.
+
+Có hai chi tiết đáng chú ý. Thứ nhất, nếu không có đoạn nào đủ gần câu hỏi, hệ thống trả lời là chưa có thông tin và không gọi mô hình. Việc này vừa tránh bịa vừa tiết kiệm chi phí. Thứ hai, trước khi gửi cho mô hình, hệ thống kiểm tra lại nội dung có còn công khai không. Hiện vật vừa bị ẩn sẽ không lọt vào câu trả lời, kể cả khi chỉ mục chưa kịp cập nhật.
+
+\section{Thiết kế giao diện}
+Giao diện khách và CMS theo hai hướng khác nhau. Trang khách dùng nền tối, ảnh lớn và ít nút để hiện vật nổi bật. CMS ưu tiên bảng, bộ lọc và form vì người dùng làm việc lâu và lặp lại. Bảng~\ref{bang:man-hinh} liệt kê các màn hình chính.
+
+\begin{table}[H]
+\centering
+\caption{Các màn hình chính của ứng dụng web.}\label{bang:man-hinh}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.7cm}P{4.6cm}Y@{}}
+\toprule
+\textbf{Màn hình} & \textbf{Đường dẫn} & \textbf{Nội dung chính} \\
+\midrule
+Trang chủ & \texttt{/} & Giới thiệu, phòng nổi bật, bài viết mới, trợ lý \\
+Bộ sưu tập & \texttt{/collection} & Tìm kiếm, lọc theo phòng \\
+Chi tiết hiện vật & \texttt{/collection/:room/\allowbreak exhibits/:id} & Mô tả, ảnh, mô hình, thuyết minh, báo cáo \\
+Tham quan & \texttt{/tour} & Phòng 3D, tour, bản đồ nhỏ, chuyển 2D \\
+Bài viết & \texttt{/posts} & Danh sách, bài, tim, bình luận \\
+\midrule
+Tổng quan & \texttt{/admin} & Số liệu, việc cần làm \\
+Phòng, hiện vật & \texttt{/admin/rooms}, \texttt{exhibits} & Danh sách, form soạn, xem trước, nhập dữ liệu \\
+Media & \texttt{/admin/media} & Thư viện tệp, quyền sử dụng, thùng rác \\
+Kiểm duyệt & \texttt{/admin/moderation} & Hàng chờ, so sánh, xuất bản, từ chối \\
+Báo cáo & \texttt{/admin/reports} & Báo cáo của khách, người xử lý, kết quả \\
+Tài khoản, quyền & \texttt{/admin/users}, \texttt{roles}, \texttt{permission-matrix} & Gán vai trò, ma trận quyền \\
+Nhật ký & \texttt{/admin/audit} & Lọc theo người, thao tác, thời gian; xuất CSV \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Về khả năng tiếp cận, nhóm lấy WCAG 2.1 mức AA làm mốc. Mọi thao tác chính dùng được bằng bàn phím, âm thanh có phụ đề và lời thoại, và chuyển động của camera được giảm khi hệ điều hành bật chế độ giảm chuyển động.
+
+\section{Kết luận chương}
+Chương này đã trình bày kiến trúc một khối chia module, lược đồ dữ liệu tách hiện vật khỏi phiên bản, quy trình xuất bản trong một giao dịch và phòng 3D có ba tầng hiển thị. Hai điều nhóm giữ xuyên suốt là khách không bao giờ thấy nội dung chưa duyệt, và không có 3D thì vẫn xem được nội dung. Chương~\ref{ch:cai-dat} trình bày các chức năng đã xây dựng từ thiết kế này.

@@ -1,0 +1,515 @@
+\chapter{PHÂN TÍCH YÊU CẦU}\label{ch:yeu-cau}
+Chương này xác định ai dùng hệ thống, họ cần làm gì, và hệ thống phải đạt những ràng buộc nào. Yêu cầu được chia thành yêu cầu chức năng (FR), yêu cầu phi chức năng (NFR) và quy tắc nghiệp vụ (BR).
+
+\section{Mô tả bài toán}
+Một bảo tàng có nhiều phòng trưng bày. Mỗi phòng có nhiều hiện vật, đặt tại vị trí cố định và có thứ tự tham quan. Mỗi hiện vật có tên và mô tả bằng nhiều ngôn ngữ, có thể kèm ảnh, mô hình 3D, thuyết minh, phụ đề và các điểm chú ý.
+
+Khách mở trang web, chọn phòng rồi tự đi hoặc theo tour. Khi thiết bị không hỗ trợ 3D, khách phải đọc được cùng nội dung ở dạng 2D. Nếu thấy thông tin sai, khách gửi báo cáo.
+
+Phía sau, biên tập viên soạn nội dung và gửi duyệt. Kiểm duyệt viên xem lại, xuất bản hoặc trả về kèm lý do. Khi sửa một hiện vật đang trưng bày, khách vẫn phải thấy bản cũ cho tới khi bản mới được duyệt. Mọi thao tác quan trọng phải truy được ai làm và làm lúc nào.
+
+Từ mô tả này, nhóm tách ra bốn câu hỏi mà hệ thống phải trả lời được:
+\begin{enumerate}
+\item Khách dùng máy yếu, mạng chậm hoặc không có 3D thì xem bằng cách nào?
+\item Làm sao để khách không bao giờ thấy nội dung đang sửa dở?
+\item Hai người cùng sửa một hiện vật thì giữ bản của ai?
+\item Khi nội dung có vấn đề, ai được ẩn nó và ẩn nhanh tới mức nào?
+\end{enumerate}
+Các use case và quy tắc ở những mục sau lần lượt trả lời bốn câu hỏi này.
+
+\section{Tác nhân}
+\begin{table}[H]
+\centering
+\caption{Các tác nhân của hệ thống.}\label{bang:tac-nhan}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.4cm}P{2.6cm}Y@{}}
+\toprule
+\textbf{Tác nhân} & \textbf{Đăng nhập} & \textbf{Việc chính} \\
+\midrule
+Khách tham quan & Không cần & Xem phòng, hiện vật, theo tour, nghe thuyết minh, gửi báo cáo \\
+Biên tập viên (Editor) & Có & Soạn phòng, hiện vật, media và bài viết, rồi gửi duyệt \\
+Kiểm duyệt viên (Moderator) & Có & Duyệt, từ chối, ẩn nội dung; xử lý báo cáo; xem nhật ký \\
+Quản trị viên (Admin) & Có & Quản lý tài khoản, vai trò, quyền, khóa API và cấu hình trợ lý \\
+Hệ thống đối tác & Khóa API & Đọc nội dung đã xuất bản qua cổng riêng \\
+Bộ lập lịch & Không & Gửi bản tin, dọn tệp thừa, lập lại chỉ mục cho trợ lý \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mặc định, kiểm duyệt viên không có quyền soạn hiện vật, còn biên tập viên không có quyền xuất bản. Cách tách này buộc nội dung phải qua ít nhất hai vai trò. Admin có đủ quyền của cả hai nhóm.
+
+\section{Biểu đồ use case}
+\subsection{Use case tổng quát}
+Hình~\ref{hinh:uc-tong} là sơ đồ tổng quát. Viền đứt đánh dấu chức năng thuộc phần mở rộng.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.93cm,y=1cm]
+\nguoi{0}{2}{Khách}
+\nguoi{14.6}{4.4}{Editor}
+\nguoi{14.6}{1.9}{Moderator}
+\nguoi{14.6}{-.8}{Admin}
+\foreach \n/\y/\t in {a1/5/{Tham quan phòng 3D},a2/4/{Xem hiện vật, hotspot},a3/3/{Nghe thuyết minh},a4/2/{Theo tour},a5/1/{Báo cáo nội dung}}
+  \node[uc] (\n) at (3.9,\y) {\t};
+\node[uc,dashed] (a6) at (3.9,0) {Hỏi trợ lý AI};
+\node[uc,dashed] (a7) at (3.9,-1) {Đọc bài, nhận bản tin};
+\foreach \n/\y/\t in {b1/5/{Quản lý phòng, media},b2/4/{Soạn và gửi duyệt},b3/3/{Duyệt, xuất bản, ẩn},b4/2/{Xử lý báo cáo},b5/1/{Quản lý tài khoản, quyền},b6/0/{Xem nhật ký}}
+  \node[uc] (\n) at (10.5,\y) {\t};
+\node[uc,dashed] (b7) at (10.5,-1) {Cấu hình trợ lý AI};
+\foreach \n in {a1,a2,a3,a4,a5,a6,a7} \draw (.35,2.2)--(\n.west);
+\foreach \n in {b1,b2} \draw (14.25,4.6)--(\n.east);
+\foreach \n in {b3,b4,b6} \draw (14.25,2.1)--(\n.east);
+\foreach \n in {b5,b6,b7} \draw (14.25,-.6)--(\n.east);
+\begin{scope}[on background layer]
+\draw[rounded corners,fill=black!3] (1.6,-1.7) rectangle (12.8,6.1);
+\end{scope}
+\node[font=\footnotesize\bfseries] at (7.2,5.8) {Hệ thống Aura Museum};
+\end{tikzpicture}
+\caption{Use case tổng quát. Admin có đủ quyền của Editor và Moderator nên không vẽ lại các đường nối đó.}
+\label{hinh:uc-tong}
+\end{figure}
+
+\subsection{Phân rã nhóm tham quan}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\nguoi{0}{1.8}{Khách}
+\node[uc] (m) at (4,3.6) {Tham quan phòng 3D};
+\node[uc] (t) at (4,1.8) {Theo tour};
+\node[uc] (h) at (4,0) {Xem chi tiết hiện vật};
+\node[uc] (c) at (11,4.6) {Di chuyển trong phòng};
+\node[uc] (s) at (11,3.6) {Chọn hiện vật};
+\node[uc] (f) at (11,2.6) {Chuyển sang 2D};
+\node[uc] (a) at (11,1.6) {Nghe thuyết minh};
+\node[uc] (o) at (11,.6) {Xem điểm chú ý};
+\node[uc] (l) at (11,-.4) {Đổi ngôn ngữ};
+\node[uc] (r) at (11,-1.4) {Gửi báo cáo nội dung};
+\foreach \n in {m,t,h} \draw (.35,2)--(\n.west);
+\draw[mt,dashed] (m.east)--node[nhan]{«include»}(c.west);
+\draw[mt,dashed] (m.east)--node[nhan]{«include»}(s.west);
+\draw[mt,dashed] (f.west)--node[nhan]{«extend»}(m.south east);
+\draw[mt,dashed] (a.west)--node[nhan]{«extend»}(t.east);
+\draw[mt,dashed] (a.west)--node[nhan,pos=.35]{«extend»}(h.north east);
+\draw[mt,dashed] (o.west)--node[nhan]{«extend»}(h.east);
+\draw[mt,dashed] (l.west)--node[nhan]{«extend»}(h.east);
+\draw[mt,dashed] (r.west)--node[nhan]{«extend»}(h.south east);
+\end{tikzpicture}
+\caption{Phân rã use case của khách tham quan.}\label{hinh:uc-khach}
+\end{figure}
+
+Trong Hình~\ref{hinh:uc-khach}, ``Chuyển sang 2D'' là use case mở rộng. Nó chỉ xảy ra khi thiết bị không chạy được 3D, hoặc khi khách tự chọn.
+
+\subsection{Phân rã nhóm nội dung và kiểm duyệt}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\nguoi{0}{3.4}{Editor}
+\nguoi{0}{-.6}{Moderator}
+\node[uc] (s) at (4,4.2) {Soạn bản nháp};
+\node[uc] (g) at (4,2.7) {Gửi duyệt};
+\node[uc] (p) at (4,.9) {Xuất bản};
+\node[uc] (x) at (4,-.3) {Từ chối kèm lý do};
+\node[uc] (h) at (4,-1.5) {Ẩn hoặc hiện lại};
+\node[uc] (m) at (11,4.8) {Tải lên, gắn media};
+\node[uc] (v) at (11,3.8) {Xem trước};
+\node[uc] (k) at (11,1.8) {Kiểm tra đủ điều kiện};
+\node[uc] (d) at (11,.6) {So sánh hai phiên bản};
+\node[uc] (n) at (11,-1) {Ghi nhật ký};
+\foreach \n in {s,g} \draw (.35,3.6)--(\n.west);
+\foreach \n in {p,x,h} \draw (.35,-.4)--(\n.west);
+\draw[mt,dashed] (m.west)--node[nhan]{«extend»}(s.east);
+\draw[mt,dashed] (v.west)--node[nhan]{«extend»}(s.east);
+\draw[mt,dashed] (g.east)--node[nhan]{«include»}(k.west);
+\draw[mt,dashed] (p.east)--node[nhan]{«include»}(k.west);
+\draw[mt,dashed] (d.west)--node[nhan]{«extend»}(p.east);
+\foreach \n in {p,x,h} \draw[mt,dashed] (\n.east)--node[nhan,pos=.6]{«include»}(n.west);
+\end{tikzpicture}
+\caption{Phân rã use case soạn và duyệt nội dung.}\label{hinh:uc-noi-dung}
+\end{figure}
+
+Hình~\ref{hinh:uc-noi-dung} cho thấy bước kiểm tra điều kiện chạy hai lần, khi gửi duyệt và khi xuất bản. Giữa hai thời điểm đó, media có thể đã thay đổi, nên kết quả kiểm tra lần đầu không còn chắc chắn đúng.
+
+\subsection{Phân rã nhóm quản trị hệ thống}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.96cm,y=1cm]
+\nguoi{0}{1.4}{Admin}
+\node[uc] (u) at (4,3.4) {Quản lý tài khoản};
+\node[uc] (r) at (4,2.2) {Quản lý vai trò};
+\node[uc] (a) at (4,1) {Xem, xuất nhật ký};
+\node[uc,dashed] (k) at (4,-.2) {Quản lý khóa API};
+\node[uc,dashed] (i) at (4,-1.4) {Quản lý trợ lý AI};
+\node[uc] (g) at (11,3.9) {Gán vai trò};
+\node[uc] (o) at (11,2.9) {Khóa, xóa, khôi phục};
+\node[uc] (m) at (11,1.9) {Sửa ma trận quyền};
+\node[uc] (l) at (11,.4) {Đăng nhập, xác thực hai lớp};
+\node[uc,dashed] (x) at (11,-1.4) {Lập chỉ mục, đặt hạn mức};
+\foreach \n in {u,r,a,k,i} \draw (.35,1.6)--(\n.west);
+\draw[mt,dashed] (g.west)--node[nhan]{«extend»}(u.east);
+\draw[mt,dashed] (o.west)--node[nhan]{«extend»}(u.east);
+\draw[mt,dashed] (m.west)--node[nhan]{«extend»}(r.east);
+\draw[mt,dashed] (a.east)--node[nhan]{«include»}(l.west);
+\draw[mt,dashed] (x.west)--node[nhan]{«extend»}(i.east);
+\end{tikzpicture}
+\caption{Phân rã use case quản trị. Mọi use case ở cột trái đều cần đăng nhập; hình chỉ vẽ một đường để dễ đọc.}\label{hinh:uc-quan-tri}
+\end{figure}
+
+\section{Đặc tả use case}
+Phần này đặc tả 18 use case. Bảy use case đầu là luồng cốt lõi, phần còn lại là các chức năng hỗ trợ và mở rộng. Mã yêu cầu trong ngoặc trỏ tới Phụ lục 2.
+
+\newenvironment{dactauc}[2]{%
+  \begin{table}[H]\centering\caption{Đặc tả #1.}\label{#2}\bangnho
+  \begin{tabular}{@{}P{0.21\linewidth} P{0.74\linewidth}@{}}\toprule}
+  {\bottomrule\end{tabular}\end{table}}
+
+\begin{dactauc}{UC-01 Tham quan phòng 3D}{bang:uc01}
+Tác nhân & Khách tham quan \\ \midrule
+Yêu cầu & FR-01 đến FR-11, FR-39, FR-40, FR-86, FR-88 \\ \midrule
+Điều kiện trước & Phòng đang hoạt động và có ít nhất một hiện vật đã xuất bản \\ \midrule
+Luồng chính & 1. Khách mở trang tham quan và chọn phòng.\newline 2. Hệ thống tải dữ liệu phòng, rồi dựng không gian 3D.\newline 3. Mô hình được tải dần; trong lúc chờ, bục hiện khối tạm và tiến độ tải.\newline 4. Khách di chuyển bằng bàn phím, chuột hoặc cần điều khiển ảo.\newline 5. Khách bấm vào hiện vật. Camera lại gần, bảng thông tin mở ra.\newline 6. Khách đóng bảng và tiếp tục đi, hoặc thoát về trang 2D. \\ \midrule
+Luồng thay thế & 2a. Trình duyệt không có WebGL: hệ thống mở bản 2D của cùng phòng.\newline 3a. Một mô hình tải lỗi: hiện khối tạm và nút thử lại; các hiện vật khác vẫn chạy.\newline 4a. Mất ngữ cảnh đồ họa: chờ phục hồi tối đa 8 giây, quá hạn thì chuyển sang 2D và giữ hiện vật đang chọn. \\ \midrule
+Kết quả & Khách xem được nội dung hiện vật ở tầng 3D hoặc 2D \\
+\end{dactauc}
+
+\begin{dactauc}{UC-02 Theo tour có hướng dẫn}{bang:uc02}
+Tác nhân & Khách tham quan \\ \midrule
+Yêu cầu & FR-23 đến FR-31, FR-98 \\ \midrule
+Điều kiện trước & Phòng có hiện vật đã xuất bản; thứ tự tham quan được đặt trong CMS \\ \midrule
+Luồng chính & 1. Khách bắt đầu tour và chọn chế độ tự động hoặc thủ công.\newline 2. Camera đi tới hiện vật đầu tiên, bảng thông tin mở ra.\newline 3. Ở chế độ tự động, thuyết minh phát rồi tour sang hiện vật kế tiếp.\newline 4. Tour lặp lại cho tới hiện vật cuối và báo hoàn thành. \\ \midrule
+Luồng thay thế & 3a. Hiện vật không có âm thanh: dừng khoảng 15 giây rồi đi tiếp.\newline 3b. Trình duyệt chặn phát âm thanh: tour tạm dừng và chờ khách bấm phát.\newline 3c. Khách bấm Tiếp hoặc Lùi: tour chuyển sang thủ công.\newline 3d. Khách chuyển sang tab khác: tour tạm dừng.\newline *. Khách thoát tour bất cứ lúc nào; âm thanh dừng ngay. \\ \midrule
+Kết quả & Khách đi hết tour hoặc trở lại chế độ tự do \\
+\end{dactauc}
+
+\begin{dactauc}{UC-03 Soạn hiện vật và gửi duyệt}{bang:uc03}
+Tác nhân & Biên tập viên \\ \midrule
+Yêu cầu & FR-49 đến FR-71, FR-90, FR-91, FR-109 \\ \midrule
+Điều kiện trước & Đã đăng nhập; có quyền sửa hiện vật và gửi duyệt \\ \midrule
+Luồng chính & 1. Biên tập viên mở hiện vật; hệ thống trả nội dung kèm số phiên bản.\newline 2. Biên tập viên nhập tên, mô tả, vị trí, điểm chú ý và gắn media.\newline 3. Sau 1,5 giây ngừng gõ, hệ thống tự lưu bản nháp.\newline 4. Biên tập viên xem trước bằng chính giao diện của khách.\newline 5. Biên tập viên gửi duyệt. Hệ thống kiểm đủ điều kiện và chuyển sang chờ duyệt.\newline 6. Hệ thống báo cho người có quyền duyệt. \\ \midrule
+Luồng thay thế & 1a. Hiện vật đang chờ duyệt: không cho sửa.\newline 1b. Hiện vật đã xuất bản: lần lưu đầu tạo bản nháp mới, bản công khai giữ nguyên.\newline 3a. Có người vừa lưu bản mới hơn: hệ thống trả 409, dừng tự lưu, giữ nội dung đang gõ và cảnh báo.\newline 5a. Thiếu nội dung bắt buộc: hệ thống trả 422 kèm danh sách lỗi theo từng ô. \\ \midrule
+Kết quả & Phiên bản ở trạng thái chờ duyệt; khách chưa thấy thay đổi \\
+\end{dactauc}
+
+\begin{dactauc}{UC-04 Duyệt và xuất bản}{bang:uc04}
+Tác nhân & Kiểm duyệt viên \\ \midrule
+Yêu cầu & FR-72 đến FR-75, FR-106, FR-110, FR-111 \\ \midrule
+Điều kiện trước & Có phiên bản đang chờ duyệt; có quyền \texttt{revision:publish} \\ \midrule
+Luồng chính & 1. Kiểm duyệt viên mở hàng chờ và chọn một phiên bản.\newline 2. Hệ thống hiện phần khác nhau so với bản đang công khai.\newline 3. Kiểm duyệt viên bấm xuất bản.\newline 4. Hệ thống khóa hiện vật và media liên quan, kiểm lại toàn bộ điều kiện.\newline 5. Bản mới thay bản cũ trong cùng một giao dịch; thao tác được ghi nhật ký. \\ \midrule
+Luồng thay thế & 3a. Từ chối: bắt buộc nhập lý do; phiên bản chuyển sang bị từ chối, biên tập viên sửa lại.\newline 4a. Bục trưng bày đã có hiện vật khác: không cho xuất bản.\newline 4b. Có người khác vừa xử lý phiên bản này: trả 409 và yêu cầu tải lại. \\ \midrule
+Kết quả & Yêu cầu công khai tiếp theo nhận bản mới \\
+\end{dactauc}
+
+\begin{dactauc}{UC-05 Gửi và xử lý báo cáo nội dung}{bang:uc05}
+Tác nhân & Khách tham quan, kiểm duyệt viên \\ \midrule
+Yêu cầu & FR-112, FR-113 \\ \midrule
+Điều kiện trước & Hiện vật đang công khai \\ \midrule
+Luồng chính & 1. Khách mở form ở hiện vật, chọn loại, nhập mô tả rồi gửi.\newline 2. Hệ thống lưu báo cáo kèm phiên bản khách đang xem.\newline 3. Kiểm duyệt viên nhận báo cáo, chuyển sang đang xử lý.\newline 4. Kiểm duyệt viên kết luận đã xử lý hoặc bỏ qua, kèm ghi chú. \\ \midrule
+Luồng thay thế & 1a. Gửi quá 5 lần mỗi phút từ một địa chỉ IP: hệ thống chặn và báo thử lại sau.\newline 4a. Nội dung sai nghiêm trọng: kiểm duyệt viên ẩn hiện vật bằng một thao tác riêng. \\ \midrule
+Kết quả & Báo cáo có kết luận. Báo cáo không tự làm thay đổi trạng thái hiện vật (BR-27) \\
+\end{dactauc}
+
+\begin{dactauc}{UC-06 Đăng nhập khu quản trị}{bang:uc06}
+Tác nhân & Biên tập viên, kiểm duyệt viên, quản trị viên \\ \midrule
+Yêu cầu & FR-44 đến FR-48 \\ \midrule
+Điều kiện trước & Tài khoản đang hoạt động \\ \midrule
+Luồng chính & 1. Người dùng nhập email và mật khẩu.\newline 2. Hệ thống kiểm mật khẩu. Nếu tài khoản bật xác thực hai lớp thì yêu cầu mã sáu số.\newline 3. Hệ thống tạo phiên, trả access token và đặt cookie chứa refresh token.\newline 4. Giao diện chỉ hiện các mục người dùng có quyền. \\ \midrule
+Luồng thay thế & 2a. Sai thông tin: báo lỗi chung, không nói sai ở email hay mật khẩu.\newline 2b. Sai quá nhiều lần: tạm chặn đăng nhập.\newline 2c. Mất điện thoại: dùng một trong mười mã khôi phục. \\ \midrule
+Kết quả & Có phiên đăng nhập, thấy được trong danh sách thiết bị \\
+\end{dactauc}
+
+\begin{dactauc}{UC-07 Hỏi trợ lý AI (phần mở rộng)}{bang:uc07}
+Tác nhân & Khách tham quan \\ \midrule
+Yêu cầu & EXT-04 \\ \midrule
+Điều kiện trước & Quản trị viên đã bật trợ lý và lập chỉ mục nội dung \\ \midrule
+Luồng chính & 1. Khách nhập câu hỏi từ 2 đến 500 ký tự.\newline 2. Hệ thống tìm các đoạn nội dung đã xuất bản gần nghĩa nhất.\newline 3. Hệ thống gửi các đoạn đó cùng câu hỏi tới mô hình ngôn ngữ.\newline 4. Khách nhận câu trả lời kèm liên kết tới nguồn. \\ \midrule
+Luồng thay thế & 2a. Không có đoạn đủ liên quan: trả lời chưa có thông tin, không gọi mô hình.\newline 3a. Hết hạn mức trong ngày: báo hết lượt.\newline 3b. Dịch vụ bên ngoài lỗi hoặc quá 30 giây: báo lỗi, các phần khác của trang vẫn chạy. \\ \midrule
+Kết quả & Câu hỏi được lưu để thống kê, không kèm địa chỉ IP \\
+\end{dactauc}
+
+\begin{dactauc}{UC-08 Xem và tìm hiện vật ở dạng 2D}{bang:uc08}
+Tác nhân & Khách tham quan \\ \midrule
+Yêu cầu & FR-40 đến FR-43, FR-85 \\ \midrule
+Điều kiện trước & Có ít nhất một phòng đang hoạt động \\ \midrule
+Luồng chính & 1. Khách mở trang bộ sưu tập và chọn phòng.\newline 2. Hệ thống hiện danh sách hiện vật của phòng theo thứ tự trưng bày.\newline 3. Khách gõ từ khóa, có dấu hoặc không dấu.\newline 4. Hệ thống lọc danh sách và cho biết có bao nhiêu hiện vật khớp.\newline 5. Khách mở trang chi tiết để đọc, xem ảnh và nghe thuyết minh. \\ \midrule
+Luồng thay thế & 4a. Từ khóa khớp hiện vật ở phòng khác: hiện thêm mục kết quả ở phòng khác.\newline 4b. Không có kết quả: báo không tìm thấy, giữ nguyên từ khóa để khách sửa.\newline 5a. Đường dẫn sai hoặc hiện vật đã bị ẩn: báo không tìm thấy và có lối về bộ sưu tập. \\ \midrule
+Kết quả & Khách đọc được cùng nội dung với phòng 3D \\
+\end{dactauc}
+
+\begin{dactauc}{UC-09 Tải lên và quản lý media}{bang:uc09}
+Tác nhân & Biên tập viên \\ \midrule
+Yêu cầu & FR-55 đến FR-57, FR-97 \\ \midrule
+Điều kiện trước & Có quyền tải lên media \\ \midrule
+Luồng chính & 1. Biên tập viên chọn hoặc kéo thả tệp vào thư viện media.\newline 2. Trình duyệt gửi tệp kèm một mã chống trùng.\newline 3. Máy chủ nhận tệp, xếp vào hàng đợi và trả lời ngay.\newline 4. Máy chủ kiểm nội dung tệp; ảnh được tạo thêm các bản nhỏ.\newline 5. Biên tập viên điền nguồn, tác giả, giấy phép và mô tả thay thế.\newline 6. Tệp sẵn sàng để gắn vào hiện vật hoặc bài viết. \\ \midrule
+Luồng thay thế & 2a. Mất mạng giữa chừng: báo lỗi; gửi lại cùng mã không tạo tệp trùng.\newline 4a. Tệp quá lớn, sai loại hoặc hỏng: từ chối và nói rõ lý do.\newline *. Xóa tệp đang được dùng: không cho xóa. Tệp không dùng thì vào thùng rác 30 ngày. \\ \midrule
+Kết quả & Tệp nằm trong thư viện, có đủ thông tin quyền sử dụng \\
+\end{dactauc}
+
+\begin{dactauc}{UC-10 Quản lý phòng trưng bày}{bang:uc10}
+Tác nhân & Biên tập viên \\ \midrule
+Yêu cầu & FR-76 đến FR-79, FR-108 \\ \midrule
+Điều kiện trước & Có quyền tạo và sửa phòng \\ \midrule
+Luồng chính & 1. Biên tập viên tạo phòng, nhập tên và mô tả.\newline 2. Hệ thống tự tạo tên trên đường dẫn, không dấu và không trùng.\newline 3. Biên tập viên nhập bản dịch tên phòng.\newline 4. Biên tập viên sắp thứ tự hiện vật trong phòng, cũng là thứ tự của tour.\newline 5. Biên tập viên in trang mã QR để dán cạnh hiện vật. \\ \midrule
+Luồng thay thế & 2a. Đường dẫn đã có phòng khác dùng: báo trùng.\newline *. Chuyển phòng sang lưu trữ: phòng biến mất khỏi trang khách, dữ liệu giữ nguyên.\newline *. Xóa phòng còn hiện vật: không cho xóa và nói rõ lý do. \\ \midrule
+Kết quả & Phòng xuất hiện ở trang khách khi đang hoạt động \\
+\end{dactauc}
+
+\begin{dactauc}{UC-11 Gắn điểm chú ý lên mô hình}{bang:uc11}
+Tác nhân & Biên tập viên \\ \midrule
+Yêu cầu & FR-62 đến FR-66, FR-71 \\ \midrule
+Điều kiện trước & Hiện vật đã có mô hình 3D và không ở trạng thái chờ duyệt \\ \midrule
+Luồng chính & 1. Biên tập viên mở thẻ điểm chú ý trong form hiện vật.\newline 2. Biên tập viên thêm một điểm, nhập tiêu đề và nội dung tiếng Việt, tiếng Anh.\newline 3. Biên tập viên bấm chọn trên mô hình rồi bấm vào chỗ cần gắn.\newline 4. Hệ thống ghi tọa độ theo hệ trục của mô hình và vẽ dấu tại đó.\newline 5. Biên tập viên đổi thứ tự các điểm nếu cần, rồi lưu. \\ \midrule
+Luồng thay thế & 3a. Hiện vật chưa có mô hình: tọa độ tính quanh tâm bục trưng bày.\newline 5a. Thiếu nội dung một ngôn ngữ: vẫn lưu nháp được nhưng không gửi duyệt được. \\ \midrule
+Kết quả & Điểm chú ý thuộc phiên bản đang soạn, khách chỉ thấy sau khi phiên bản được xuất bản \\
+\end{dactauc}
+
+\begin{dactauc}{UC-12 Nhập hiện vật hàng loạt}{bang:uc12}
+Tác nhân & Biên tập viên \\ \midrule
+Yêu cầu & EXT-06 \\ \midrule
+Điều kiện trước & Có quyền tạo hiện vật; tệp theo đúng tên cột của tệp xuất \\ \midrule
+Luồng chính & 1. Biên tập viên chọn tệp CSV hoặc JSON.\newline 2. Hệ thống kiểm từng dòng và hiện dòng nào hợp lệ, dòng nào lỗi, chưa ghi gì.\newline 3. Biên tập viên bấm nhập các dòng hợp lệ.\newline 4. Mỗi dòng hợp lệ thành một hiện vật mới ở trạng thái nháp. \\ \midrule
+Luồng thay thế & 1a. Tệp quá 2~MB hoặc quá 500 dòng: từ chối.\newline 2a. Dòng thiếu tên hoặc trỏ tới phòng không có: đánh dấu lỗi, các dòng khác vẫn nhập được. \\ \midrule
+Kết quả & Có thêm các bản nháp; hiện vật cũ không bị ghi đè \\
+\end{dactauc}
+
+\begin{dactauc}{UC-13 Viết và duyệt bài viết}{bang:uc13}
+Tác nhân & Biên tập viên, kiểm duyệt viên \\ \midrule
+Yêu cầu & EXT-01 \\ \midrule
+Điều kiện trước & Có quyền soạn hoặc quyền xuất bản bài viết \\ \midrule
+Luồng chính & 1. Biên tập viên viết bài, chèn ảnh từ thư viện, chọn ảnh bìa và đường dẫn.\newline 2. Hệ thống tự lưu khi ngừng gõ.\newline 3. Biên tập viên xem trước rồi gửi duyệt.\newline 4. Kiểm duyệt viên đọc và xuất bản. \\ \midrule
+Luồng thay thế & 3a. Thiếu tiêu đề hoặc nội dung: không gửi được.\newline 4a. Trả về cho tác giả: bắt buộc ghi góp ý.\newline *. Sửa bài đang đăng: khách đọc bản cũ cho tới khi bản mới được duyệt.\newline *. Gỡ khỏi trang khách: bài quay về nháp, nội dung còn nguyên. \\ \midrule
+Kết quả & Bài hiện ở trang bài viết \\
+\end{dactauc}
+
+\begin{dactauc}{UC-14 Thả tim và bình luận}{bang:uc14}
+Tác nhân & Khách tham quan, kiểm duyệt viên \\ \midrule
+Yêu cầu & EXT-02 \\ \midrule
+Điều kiện trước & Bài viết đang được đăng \\ \midrule
+Luồng chính & 1. Khách bấm tim; mỗi thiết bị tính một lần, bấm lại để bỏ.\newline 2. Khách nhập tên hiển thị và nội dung bình luận rồi gửi.\newline 3. Bình luận nằm ở hàng chờ duyệt.\newline 4. Kiểm duyệt viên duyệt; bình luận hiện dưới bài. \\ \midrule
+Luồng thay thế & 2a. Gửi quá 3 bình luận trong 10 phút: hệ thống chặn.\newline 2b. Nội dung có thẻ HTML: hiện thành chữ thường, không chạy.\newline 4a. Ẩn: không hiện nhưng duyệt lại được. Xóa: mất hẳn. \\ \midrule
+Kết quả & Chỉ bình luận đã duyệt mới xuất hiện \\
+\end{dactauc}
+
+\begin{dactauc}{UC-15 Đăng ký và nhận bản tin}{bang:uc15}
+Tác nhân & Khách tham quan, bộ lập lịch \\ \midrule
+Yêu cầu & EXT-03 \\ \midrule
+Điều kiện trước & Máy chủ email đã được cấu hình \\ \midrule
+Luồng chính & 1. Khách nhập email và đánh dấu đồng ý nhận tin.\newline 2. Hệ thống gửi email chứa liên kết xác nhận, có hạn 48 giờ.\newline 3. Khách bấm liên kết; đăng ký có hiệu lực.\newline 4. 8 giờ sáng mỗi ngày, nếu có hiện vật mới, hệ thống gửi bản tin. \\ \midrule
+Luồng thay thế & 1a. Email đã đăng ký: trả lời giống hệt lần đầu, để người lạ không dò được.\newline 2a. Bấm đăng ký lại trong 10 phút: không gửi thêm email.\newline 3a. Không xác nhận sau 7 ngày: xóa email khỏi hệ thống.\newline *. Bấm hủy trong bản tin: xóa hẳn email. \\ \midrule
+Kết quả & Mỗi hiện vật mới chỉ được báo một lần \\
+\end{dactauc}
+
+\begin{dactauc}{UC-16 Quản lý tài khoản và quyền}{bang:uc16}
+Tác nhân & Quản trị viên \\ \midrule
+Yêu cầu & FR-99 đến FR-105 \\ \midrule
+Điều kiện trước & Có quyền quản lý tài khoản \\ \midrule
+Luồng chính & 1. Quản trị viên tạo tài khoản, đặt mật khẩu ban đầu và gán vai trò.\newline 2. Khi cần, quản trị viên tạo vai trò mới.\newline 3. Quản trị viên đánh dấu quyền cho vai trò trong ma trận quyền rồi lưu.\newline 4. Hệ thống ghi thay đổi vào nhật ký. \\ \midrule
+Luồng thay thế & 1a. Mật khẩu ngắn, phổ biến hoặc chứa tên người dùng: từ chối.\newline 3a. Sửa quyền của vai trò Admin: không cho phép.\newline *. Khóa hoặc xóa quản trị viên cuối cùng: không cho phép.\newline *. Xóa vai trò đang có người dùng: không cho phép. \\ \midrule
+Kết quả & Quyền mới có hiệu lực muộn nhất khi token cũ hết hạn, khoảng 15 phút \\
+\end{dactauc}
+
+\begin{dactauc}{UC-17 Đọc dữ liệu qua API đối tác}{bang:uc17}
+Tác nhân & Hệ thống đối tác, quản trị viên \\ \midrule
+Yêu cầu & EXT-05 \\ \midrule
+Điều kiện trước & Quản trị viên đã cấp khóa với phạm vi phù hợp \\ \midrule
+Luồng chính & 1. Quản trị viên tạo khóa, chọn phạm vi, ngày hết hạn và giới hạn số lần gọi.\newline 2. Hệ thống hiện khóa đúng một lần.\newline 3. Đối tác gọi API kèm khóa trong tiêu đề \texttt{X-API-Key}.\newline 4. Hệ thống trả phòng, hiện vật, thứ tự tour hoặc mô hình đã xuất bản. \\ \midrule
+Luồng thay thế & 3a. Thiếu khóa, sai khóa hoặc khóa đã thu hồi: 401.\newline 3b. Khóa không đủ phạm vi: 403, nói rõ phạm vi còn thiếu.\newline 3c. Gọi quá giới hạn: 429 kèm số giây phải chờ. \\ \midrule
+Kết quả & Đối tác nhận dữ liệu chỉ đọc, không thấy bản nháp \\
+\end{dactauc}
+
+\begin{dactauc}{UC-18 Tham quan bằng ứng dụng di động}{bang:uc18}
+Tác nhân & Khách tham quan \\ \midrule
+Yêu cầu & EXT-08, EXT-09 \\ \midrule
+Điều kiện trước & Đã cài ứng dụng do nhóm cung cấp \\ \midrule
+Luồng chính & 1. Khách quét mã QR cạnh hiện vật hoặc chọn từ bộ sưu tập.\newline 2. Ứng dụng mở trang hiện vật: ảnh, mô tả, thuyết minh.\newline 3. Khách bấm xem trong không gian thật.\newline 4. Khách đưa máy quét mặt sàn, chạm để đặt hiện vật, rồi xoay hoặc phóng to. \\ \midrule
+Luồng thay thế & 1a. Không quét được mã: nhập mã bằng tay.\newline 3a. Máy không hỗ trợ AR: nói rõ lý do và mời xem trong phòng 3D.\newline *. Mất mạng: phòng đã tải trước vẫn xem được thông tin và mô hình. \\ \midrule
+Kết quả & Khách xem được hiện vật trên điện thoại \\
+\end{dactauc}
+
+\section{Yêu cầu chức năng}
+Đặc tả có 107 yêu cầu chức năng, chia thành 18 nhóm như Bảng~\ref{bang:nhom-fr}. Danh sách đầy đủ nằm ở Phụ lục 2. Các mã từ FR-33 đến FR-38 được để dành cho phần XR về sau nên không tính vào tổng số. FR-89 cũng dành cho XR nhưng vẫn giữ trong danh sách của đặc tả.
+
+\begin{table}[H]
+\centering
+\caption{107 yêu cầu chức năng theo nhóm.}\label{bang:nhom-fr}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}rYrP{2.6cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Nhóm} & \textbf{Số lượng} & \textbf{Mã FR} \\
+\midrule
+1 & Truy cập và điều hướng chung & 6 & 01--06 \\
+2 & Khám phá và xem hiện vật & 6 & 07--12 \\
+3 & Tương tác hotspot & 5 & 13--17 \\
+4 & Thuyết minh âm thanh & 5 & 18--22 \\
+5 & Tour có hướng dẫn & 9 & 23--31 \\
+6 & Sẵn sàng mở rộng WebXR & 1 & 32 \\
+7 & Dự phòng theo tầng & 5 & 39--43 \\
+8 & Xác thực và phân quyền quản trị & 5 & 44--48 \\
+9 & Quản lý hiện vật & 9 & 49--57 \\
+10 & Vị trí hiện vật & 4 & 58--61 \\
+11 & Quản lý hotspot & 5 & 62--66 \\
+12 & Nháp, xem trước, duyệt, xuất bản & 9 & 67--75 \\
+13 & Quản lý tour & 4 & 76--79 \\
+14 & Khả năng tiếp cận & 6 & 80--85 \\
+15 & Xử lý lỗi & 8 & 86--93 \\
+16 & Phụ đề, chuyển động, chất lượng, quyền media & 4 & 94--97 \\
+17 & Tour tự động & 1 & 98 \\
+18 & Quản trị hệ thống và RBAC & 15 & 99--113 \\
+\midrule
+ & \textbf{Tổng} & \textbf{107} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Quy tắc nghiệp vụ và ràng buộc dữ liệu}
+Đặc tả có 27 quy tắc nghiệp vụ. Bảng~\ref{bang:br} liệt kê đầy đủ, kèm use case chịu ảnh hưởng nhiều nhất.
+
+\begin{longtable}{@{}P{1.6cm}P{10.4cm}P{2.2cm}@{}}
+\caption{27 quy tắc nghiệp vụ.}\label{bang:br}\\
+\toprule \textbf{Mã} & \textbf{Nội dung} & \textbf{Liên quan} \\ \midrule \endfirsthead
+\toprule \textbf{Mã} & \textbf{Nội dung} & \textbf{Liên quan} \\ \midrule \endhead
+\bottomrule \endfoot
+BR-01 & Khách xem nội dung công khai không cần tài khoản & UC-01 \\
+BR-02 & Chỉ người có phiên quản trị hợp lệ mới vào được CMS; máy chủ kiểm quyền từng thao tác & UC-06 \\
+BR-03 & Phân quyền theo vai trò, mặc định có Admin, Editor và Moderator & UC-16 \\
+BR-04 & Khách chỉ thấy phiên bản đang xuất bản, kể cả khi truy vấn thẳng bằng mã định danh & UC-04 \\
+BR-05 & Xem trước không làm bản nháp trở thành công khai & UC-03 \\
+BR-06 & Bản nghiệm thu có tối thiểu năm hiện vật đủ nội dung & -- \\
+BR-07 & Kiến trúc phòng cố định; CMS chỉ sửa thông tin phòng & UC-10 \\
+BR-08 & Editor hoặc Admin đặt vị trí, góc xoay và tỉ lệ của hiện vật & UC-03 \\
+BR-09 & Bản được xuất bản phải đủ nội dung tiếng Việt và tiếng Anh & UC-04 \\
+BR-10 & Âm thanh quản lý riêng từng ngôn ngữ, phải kèm lời thoại và phụ đề cùng ngôn ngữ; không tự phát ngôn ngữ khác & UC-02 \\
+BR-11 & Mỗi điểm chú ý thuộc đúng một phiên bản hiện vật & UC-11 \\
+BR-12 & Điểm chú ý có vị trí tính theo mô hình & UC-11 \\
+BR-13 & Mỗi phòng có một tour chính, đi tuần tự & UC-02 \\
+BR-14 & Tour có Tiếp, Lùi, Thoát, chạy tự động hoặc thủ công; ở dạng 2D thì dùng danh sách & UC-02 \\
+BR-15 & VR không phải điều kiện nghiệm thu & -- \\
+BR-16 & Thứ tự trải nghiệm là 3D rồi 2D & UC-01 \\
+BR-17 & Nội dung cốt lõi không được chỉ có trong 3D & UC-08 \\
+BR-18 & Phần công khai theo WCAG 2.1 mức A và AA; CMS dùng được bằng bàn phím & -- \\
+BR-19 & Cập nhật nội dung qua CMS, không phải đóng gói lại ứng dụng & UC-03 \\
+BR-20 & Xóa phải có xác nhận và không làm hỏng nội dung đang dùng & UC-09, 10 \\
+BR-21 & Phiên bản đã xuất bản không sửa tại chỗ; muốn sửa thì tạo bản nháp mới & UC-03 \\
+BR-22 & Xuất bản và ẩn có hiệu lực với mọi yêu cầu mới, kể cả qua bộ nhớ đệm & UC-04 \\
+BR-23 & Máy chủ kiểm quyền; giao diện ẩn nút chỉ để dễ dùng & UC-16 \\
+BR-24 & Không ai tự nâng quyền của mình & UC-16 \\
+BR-25 & Nhật ký chỉ ghi thêm, không có chức năng sửa hay xóa & UC-04 \\
+BR-26 & Phiên bản đang chờ duyệt không sửa được; từ chối phải giữ lý do và lịch sử & UC-03, 04 \\
+BR-27 & Báo cáo của khách không tự thay đổi trạng thái hiện vật & UC-05 \\
+\end{longtable}
+
+Ba quy tắc ảnh hưởng nhiều nhất tới thiết kế là BR-04, BR-21 và BR-22. Cả ba cùng nói một ý: khách luôn thấy một bản hoàn chỉnh đã được duyệt, dù phía sau đang sửa gì. Vì vậy nhóm phải tách hiện vật và phiên bản thành hai bảng, sẽ nói ở Chương~\ref{ch:thiet-ke}.
+
+Bản nháp được phép thiếu nội dung, nhưng những gì đã nhập phải đúng kiểu và giới hạn. Khi gửi duyệt và xuất bản, điều kiện chặt hơn (Bảng~\ref{bang:rang-buoc}).
+
+\begin{table}[H]
+\centering
+\caption{Ràng buộc dữ liệu của hiện vật. 1 MB = 1.000.000 byte.}\label{bang:rang-buoc}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{2.7cm}YY@{}}
+\toprule
+\textbf{Dữ liệu} & \textbf{Khi lưu nháp, tải lên} & \textbf{Khi xuất bản} \\
+\midrule
+Tên & Tối đa 200 ký tự mỗi ngôn ngữ & Bắt buộc có tiếng Việt và tiếng Anh \\
+Mô tả & Tối đa 10.000 ký tự mỗi ngôn ngữ & Bắt buộc có tiếng Việt và tiếng Anh \\
+Mô hình 3D & GLB tối đa 10 MB, tài nguyên nhúng sẵn & Không bắt buộc; thiếu thì dùng khối tạm \\
+Ảnh & JPEG, PNG, WebP tối đa 2 MB & Có ảnh thì phải có mô tả thay thế vi, en \\
+Âm thanh & MP3 tối đa 10 MB mỗi ngôn ngữ & Có âm thanh thì phải có lời thoại và phụ đề cùng ngôn ngữ \\
+Lời thoại, phụ đề & 20.000 ký tự; WebVTT tối đa 1 MB & Không rỗng khi có âm thanh \\
+Vị trí, góc xoay, tỉ lệ & Số hữu hạn; mét, trục Y hướng lên; radian; tỉ lệ lớn hơn 0 & Đủ ba trục \\
+Điểm chú ý & Tọa độ theo hệ của mô hình & Tiêu đề và nội dung đủ vi, en \\
+Quyền media & Lưu nguồn, tác giả, giấy phép & Bắt buộc đủ cả ba \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Yêu cầu phi chức năng}
+Đặc tả có 57 yêu cầu phi chức năng, gộp thành 11 nhóm trong Bảng~\ref{bang:nfr}. Kết quả đối chiếu nằm ở Chương~\ref{ch:kiem-thu}.
+
+\begin{longtable}{@{}P{1.9cm}P{12.5cm}@{}}
+\caption{57 yêu cầu phi chức năng.}\label{bang:nfr}\\
+\toprule \textbf{Mã} & \textbf{Yêu cầu} \\ \midrule \endfirsthead
+\toprule \textbf{Mã} & \textbf{Yêu cầu} \\ \midrule \endhead
+\bottomrule \endfoot
+\multicolumn{2}{@{}l}{\textbf{Hiệu năng}} \\*
+NFR-01 & Trang công khai dùng được trong 5 giây \\
+NFR-02 & Tài nguyên nặng chỉ được tải khi cần \\
+NFR-03 & Phòng 3D đạt tối thiểu 30 FPS trên thiết bị được hỗ trợ, khuyến nghị 60 \\
+NFR-04 & Phản hồi thao tác giao diện có p95 không quá 500 ms \\
+NFR-05 & Thao tác CMS có p95 không quá 2 giây \\
+NFR-06 & Mô hình 3D được tối ưu cho web \\
+NFR-07 & Tải không quá 20 MB tới khi vào được phòng 3D \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Mở rộng}} \\*
+NFR-08 & Phục vụ 100 phiên đồng thời, p95 không quá 2 giây \\
+NFR-09 & Không giới hạn cứng số hiện vật trong mã nguồn \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Tin cậy}} \\*
+NFR-10 & Hoạt động ít nhất 99\% thời gian trong 30 ngày vận hành \\
+NFR-11 & Lỗi một thành phần không làm hỏng cả phiên \\
+NFR-12 & Yêu cầu mới luôn nhận bản đang xuất bản \\
+NFR-13 & Dữ liệu đã lưu còn nguyên sau khi đăng xuất hoặc khởi động lại \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Bảo mật}} \\*
+NFR-14 & Dùng HTTPS trên môi trường triển khai \\
+NFR-15 & Không lưu mật khẩu dạng đọc được \\
+NFR-16 & Mọi API quản trị đều kiểm quyền theo vai trò \\
+NFR-17 & Access token 15 phút, refresh token 7 ngày, thu hồi được \\
+NFR-18 & Dữ liệu gửi lên được kiểm tra ở máy chủ \\
+NFR-19 & Kiểm nội dung thật của tệp tải lên \\
+NFR-20 & Trả đúng mã 401 khi chưa đăng nhập, 403 khi thiếu quyền \\
+NFR-21 & Phản hồi và log không lộ thông tin nhạy cảm \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Dễ dùng}} \\*
+NFR-22 & Khách mới hiểu thao tác chính mà không cần đọc tài liệu \\
+NFR-23 & Có hướng dẫn ngắn khi vào phòng 3D lần đầu \\
+NFR-24 & Cách điều khiển nhất quán giữa các phòng \\
+NFR-25 & Trạng thái đang tải, thành công, lỗi được báo rõ \\
+NFR-26 & Hỏi lại trước thao tác làm mất dữ liệu \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Tiếp cận}} \\*
+NFR-27 & Phần công khai theo WCAG 2.1 mức AA \\
+NFR-28 & Phần 2D dùng được không cần chuột \\
+NFR-29 & Luôn thấy rõ phần tử đang chọn \\
+NFR-30 & Chữ đủ tương phản theo mức AA \\
+NFR-31 & Phóng chữ 200\% vẫn dùng được \\
+NFR-32 & Âm thanh có lời thoại và phụ đề \\
+NFR-33 & Xem được nội dung mà không cần 3D \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Tương thích}} \\*
+NFR-34 & Chrome, Edge, Firefox trên máy tính \\
+NFR-35 & Chrome trên Android, Safari trên iOS \\
+NFR-36 & Sẵn sàng mở rộng WebXR \\
+NFR-37 & Dùng được trên máy tính, máy tính bảng, điện thoại \\
+NFR-38 & Tự phát hiện tính năng thiết bị không hỗ trợ \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Bảo trì}} \\*
+NFR-39 & Tách phần hiển thị, nghiệp vụ và dữ liệu \\
+NFR-40 & Đổi nội dung không phải sửa mã \\
+NFR-41 & Nội dung là dữ liệu, không viết cứng trong giao diện \\
+NFR-42 & Dùng TypeScript và quy ước mã thống nhất \\
+NFR-43 & Lỗi được ghi log mà không lộ thông tin \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Kiểm thử}} \\*
+NFR-44 & Truy vết được từ yêu cầu tới bài kiểm thử \\
+NFR-45 & Mỗi luồng chính có ca kiểm thử \\
+NFR-46 & Có danh sách thiết bị cần kiểm \\
+NFR-47 & Kiểm thử các tình huống dự phòng \\
+NFR-48 & Đo hiệu năng trước khi nghiệm thu \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Đa ngôn ngữ}} \\*
+NFR-49 & Hỗ trợ UTF-8 trong toàn hệ thống \\
+NFR-50 & Ngôn ngữ nhất quán trong cả phiên xem \\
+NFR-51 & Xử lý rõ ràng khi thiếu bản dịch \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Riêng tư}} \\*
+NFR-52 & Khách không phải cung cấp dữ liệu cá nhân để xem \\
+NFR-53 & Dữ liệu tài khoản quản trị được bảo vệ \\
+NFR-54 & Trình duyệt không lưu thông tin xác thực dạng rõ \\
+NFR-55 & Quyền được kiểm tại máy chủ \\
+NFR-56 & Nhật ký không bị sửa \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Chống lạm dụng}} \\*
+NFR-57 & Giới hạn tần suất cho đăng nhập, làm mới phiên và cổng gửi báo cáo \\
+\end{longtable}
+
+\section{Kết luận chương}
+Hệ thống phục vụ hai nhóm người dùng. Khách cần vào nhanh, dễ dùng và xem được trên nhiều loại máy. Nhân viên bảo tàng cần quy trình rõ ràng, biết ai đã sửa gì và không ghi đè lên nhau. Chương~\ref{ch:thiet-ke} trình bày thiết kế đáp ứng cả hai.

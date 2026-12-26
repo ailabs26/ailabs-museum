@@ -1,0 +1,38 @@
+\chapter{KẾT LUẬN}\label{ch:ket-luan}
+\section{Kết quả đạt được}
+Nhóm đã xây dựng được một bảo tàng số chạy trên trình duyệt, gồm trang cho khách, khu quản trị và ứng dụng di động. Những phần chính đã hoàn thành:
+\begin{itemize}
+\item Ba phòng trưng bày 3D với 20 hiện vật, có thuyết minh, phụ đề và tour có hướng dẫn. Chức năng điểm chú ý đã xong, chờ biên soạn nội dung.
+\item Bản 2D giữ đủ nội dung chính cho máy không chạy được 3D.
+\item Khu quản trị cho phép soạn, duyệt và xuất bản nội dung mà không cần sửa mã nguồn.
+\item Mười chức năng làm thêm, trong đó có bài viết, bản tin, trợ lý AI, sáu ngôn ngữ và ứng dụng di động.
+\item Hơn 5.000 test tự động và bộ 48 ca kiểm thử theo kịch bản.
+\end{itemize}
+
+Qua đồ án, nhóm được làm trọn quy trình của một sản phẩm phần mềm: viết yêu cầu, thiết kế, lập trình, kiểm thử, đóng gói và viết tài liệu. Ba bài học đáng nhớ nhất:
+\begin{itemize}
+\item \textbf{Phần khó thường không nằm ở chỗ nhìn thấy.} Dựng phòng 3D hấp dẫn hơn, nhưng các tình huống như hai người cùng sửa một hiện vật, mất mạng giữa lúc tải tệp hay mở nhiều tab mới là nơi tốn công xử lý.
+\item \textbf{Test tự động không thay được việc dùng thử.} Hàng nghìn test đều đạt, vậy mà 48 ca thao tác vẫn tìm ra lỗi mức cao, và lỗi ở trang xem trước chỉ lộ ra khi nhóm mở trang để chụp ảnh.
+\item \textbf{Nội dung cần nhiều công hơn dự tính.} Mỗi hiện vật phải có mô hình, ảnh, lời thuyết minh hai ngôn ngữ, phụ đề và thông tin bản quyền trước khi được trưng bày.
+\end{itemize}
+
+\section{Hạn chế}
+\begin{itemize}
+\item Chế độ VR chưa được thử trên kính thật. AR và ứng dụng di động chưa được nghiệm thu trên điện thoại thật.
+\item 20 hiện vật đang công khai chưa được gắn điểm chú ý.
+\item Khung 3D ở trang xem trước của CMS đang lỗi (Mục~\ref{sec:loi-con-lai}), nên người soạn chưa xem được hiện vật trong phòng trước khi gửi duyệt.
+\item Phòng 3D tự căn cỡ và hướng của mô hình, chưa dùng góc xoay và tỉ lệ nhập trong CMS.
+\item Phòng Công nghệ còn nặng (19,9~MB mô hình): lần đầu vào phải chờ lâu nếu mạng chậm, và chỉ đạt khoảng 20 FPS khi nhìn toàn cảnh trên laptop dùng đồ họa tích hợp.
+\item Máy chủ hiện chỉ chạy được một bản, chưa mở rộng ra nhiều máy.
+\item Nếu máy chủ email lỗi giữa chừng, bản tin của đợt đó không tự gửi lại.
+\item Chưa có bảo tàng nào dùng thử, nên chưa có phản hồi từ người làm nội dung thật.
+\end{itemize}
+
+\section{Hướng phát triển}
+\textbf{Trước mắt}, nhóm muốn sửa trang xem trước 3D, biên soạn điểm chú ý cho các hiện vật, thử trên điện thoại và kính VR thật, chạy lại toàn bộ kịch bản kiểm thử và nén mô hình để mỗi phòng dưới 8~MB.
+
+\textbf{Về nội dung và trải nghiệm}, bảo tàng có thể thêm phòng và hiện vật mới, cho nhiều người cùng tham quan với một người dẫn, cho phép kéo thả hiện vật ngay trong phòng 3D khi bài trí, và thống kê hiện vật nào được xem nhiều.
+
+\textbf{Về hệ thống}, khi lượng khách tăng lên hàng nghìn, cần đưa ảnh và mô hình lên mạng phân phối nội dung (CDN) và cho phép chạy nhiều máy chủ API cùng lúc.
+
+Bước nhóm mong làm nhất là đưa Aura Museum cho một bảo tàng thật dùng thử, để biết phần nào hữu ích và phần nào cần sửa.

@@ -1,0 +1,491 @@
+\chapter{XÂY DỰNG HỆ THỐNG}\label{ch:cai-dat}
+Chương này đi qua từng chức năng đã làm được, trước là phần cho khách, sau là phần quản trị. Cuối chương là một số vấn đề nhóm gặp phải khi làm và cách xử lý. Các đoạn mã được rút gọn từ mã nguồn của đồ án. Ảnh khu quản trị được chụp trên một môi trường thử riêng, có nội dung hiện vật thật, còn tài khoản, báo cáo và bình luận là dữ liệu minh họa.
+
+\section{Chức năng cho khách tham quan}
+\subsection{Trang chủ và bộ sưu tập}
+Trang chủ (Hình~\ref{hinh:trang-chu}, Chương~\ref{ch:gioi-thieu}) giới thiệu bảo tàng, các phòng và bài viết mới, rồi dẫn khách vào phòng 3D. Trang bộ sưu tập (Hình~\ref{hinh:bo-suu-tap}) giới thiệu hiện vật nổi bật của phòng đang chọn, bên dưới là toàn bộ hiện vật của phòng. Hai trang này xem được cả trên máy không chạy được 3D.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/bo-suu-tap.jpg}
+\caption{Trang bộ sưu tập.}\label{hinh:bo-suu-tap}
+\end{figure}
+
+Ô tìm kiếm nhận cả chữ có dấu lẫn không dấu. Trong Hình~\ref{hinh:tim}, từ khóa ``trong dong'' ra hai hiện vật: trống đồng Cẩm Giang và thuyền chiến Đông Sơn, vì phần mô tả con thuyền có nhắc tới trống đồng. Trang ghi rõ có 2 trên 5 hiện vật khớp. Khách cũng có thể chỉ xem những hiện vật mình đã đánh dấu yêu thích.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/k-tim.jpg}
+\caption{Tìm ``trong dong'' trong phòng Lịch sử (môi trường thử).}\label{hinh:tim}
+\end{figure}
+
+Trên điện thoại, các trang tự xếp lại thành một cột, nút bấm to hơn và menu thu gọn vào góc phải (Hình~\ref{hinh:dien-thoai}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.3\linewidth]{hinh/dt-trang-chu.jpg}\hspace{1cm}
+\includegraphics[width=.3\linewidth]{hinh/dt-bo-suu-tap.jpg}
+\caption{Trang chủ và bộ sưu tập ở khung hình cỡ điện thoại.}\label{hinh:dien-thoai}
+\end{figure}
+
+\subsection{Phòng 3D}
+Ba phòng 3D đã được giới thiệu ở Chương~\ref{ch:gioi-thieu}. Màn hình có năm nhóm điều khiển, đặt sát mép để không che hiện vật:
+\begin{itemize}
+\item \textbf{Bên trái, phía trên:} tên phòng và các nút đổi phòng, tìm hiện vật, bắt đầu tour, mở danh mục và xem điểm chú ý.
+\item \textbf{Bên phải, phía trên:} nút thoát, về góc nhìn ban đầu, nhìn thẳng hiện vật, chụp ảnh và mở thêm điều khiển.
+\item \textbf{Bên trái, phía dưới:} bản đồ nhỏ cho biết khách đang đứng ở đâu và quay về hướng nào.
+\item \textbf{Ở giữa, phía dưới:} dải ảnh hiện vật theo thứ tự tham quan, bấm vào là đi tới nơi.
+\item \textbf{Bên phải, phía dưới:} số mô hình đã tải xong, ví dụ ``Đã tải 3/5 mô hình 3D''.
+\end{itemize}
+
+Khách đi bằng phím WASD, nhìn quanh bằng chuột hoặc dùng cần điều khiển ảo trên màn hình cảm ứng. Tốc độ đi là 4,5~m/s và tăng lên 7,5~m/s khi giữ Shift. Camera luôn cách tường tối thiểu 0,65~m nên không nhìn xuyên ra ngoài phòng. Khi khách chuyển sang tab khác, các phím đang giữ được coi như đã thả, nếu không camera sẽ tự trôi lúc khách quay lại.
+
+Khách tìm hiện vật ngay trong phòng bằng ô tìm kiếm rồi bấm \emph{Đi tới hiện vật}. Hệ thống tính đường đi vòng qua các bục, không đi xuyên qua chúng, và khách dừng lại giữa chừng được.
+
+Khi khách chọn một hiện vật, camera di chuyển tới vị trí nhìn trọn mô hình rồi mở bảng thông tin (Hình~\ref{hinh:phong-3d-chi-tiet}). Khoảng cách dừng được tính từ kích thước thật của mô hình và tỉ lệ màn hình, nên hiện vật cao hay thấp đều nằm gọn trong khung.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/phong-3d-chi-tiet.jpg}
+\caption{Camera lại gần hiện vật được chọn.}\label{hinh:phong-3d-chi-tiet}
+\end{figure}
+
+\subsection{Chi tiết hiện vật, thuyết minh và điểm chú ý}
+Mỗi hiện vật có trang riêng (Hình~\ref{hinh:chi-tiet}) với ảnh, mô tả, thuyết minh và khung xem mô hình. Trang 2D và phòng 3D đọc cùng một nguồn dữ liệu, nên nội dung không thể lệch nhau. Ngoài phần giới thiệu, trang còn có bản lời thuyết minh, thông tin nguồn và bản quyền, chế độ đọc với cỡ chữ điều chỉnh được và ô ghi chú (Hình~\ref{hinh:cau-chuyen}). Ghi chú tối đa 2.000 ký tự và chỉ nằm trong trình duyệt của khách.
+
+Đường dẫn của trang chia sẻ được, và CMS in được mã QR trỏ tới nó để dán cạnh hiện vật thật.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/chi-tiet.jpg}
+\caption{Trang chi tiết hiện vật ở dạng 2D.}\label{hinh:chi-tiet}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/k-cau-chuyen.jpg}
+\caption{Phần câu chuyện, chế độ đọc và ghi chú ở trang chi tiết (môi trường thử).}\label{hinh:cau-chuyen}
+\end{figure}
+
+Phụ đề hiện theo từng câu của lời thuyết minh. Khi khách tua, phụ đề nhảy theo đúng đoạn. Tiếng Việt và tiếng Anh có bản thu riêng; hiện vật chưa có bản thu ở ngôn ngữ khách chọn thì trang báo là chưa có, không tự phát ngôn ngữ khác.
+
+Điểm chú ý là các dấu gắn trên mô hình. Khách bấm vào để đọc về một chi tiết, chẳng hạn ngôi sao ở giữa mặt trống, rồi chuyển sang điểm trước hoặc điểm sau (Hình~\ref{hinh:diem-chu-y}). Trên điện thoại, nội dung mở thành khung ở cạnh dưới để không che mô hình (Hình~\ref{hinh:hotspot}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/k-diem-chu-y.jpg}
+\caption{Hai điểm chú ý gắn thử trên trống đồng Cẩm Giang (môi trường thử).}\label{hinh:diem-chu-y}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.3\linewidth]{hinh/hotspot-dien-thoai.png}
+\caption{Điểm chú ý trên khung hình cỡ điện thoại, chụp từ trình duyệt với phòng mẫu trong quá trình phát triển (18/11/2026).}\label{hinh:hotspot}
+\end{figure}
+
+Chức năng này đã hoàn chỉnh từ lúc nhập tới lúc hiển thị. Tuy vậy, 20 hiện vật đang công khai chưa được gắn điểm chú ý nào, vì nhóm chưa kịp biên soạn nội dung cho phần này.
+
+\subsection{Báo nội dung sai}
+Ở trang chi tiết và trong phòng 3D đều có nút \emph{Báo nội dung}. Khách chọn loại vấn đề, viết mô tả rồi gửi (Hình~\ref{hinh:form-bao-cao}), không cần để lại tên hay email. Hệ thống tự ghi kèm hiện vật và phiên bản khách đang xem. Khi khách gửi quá nhanh, form báo chờ và giữ nguyên chữ đã gõ.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/k-bao-cao.jpg}
+\caption{Form báo nội dung mở trên trang chi tiết (môi trường thử).}\label{hinh:form-bao-cao}
+\end{figure}
+
+\subsection{Tour có hướng dẫn}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/tour.jpg}
+\caption{Tour đang dừng ở tranh Đám cưới chuột (ảnh chụp 13/12/2026). Bảng điều khiển tour ở góc trái, thông tin hiện vật ở bên phải.}\label{hinh:anh-tour}
+\end{figure}
+
+Tour (Hình~\ref{hinh:anh-tour}) đi theo thứ tự hiện vật đặt trong CMS. Ở chế độ tự động, tour sang bước sau khi thuyết minh kết thúc; hiện vật không có âm thanh được dừng 15 giây. Cả hệ thống chỉ có một trình phát âm thanh, nên hai đoạn thuyết minh không bao giờ phát chồng lên nhau.
+
+Thanh điều khiển tour cho biết khách đang ở bước mấy trên tổng số, kèm các nút tạm dừng, lùi, tiếp và thoát. Khi khách tự đi bằng bàn phím, tour nhường quyền điều khiển thay vì kéo camera trở lại. Khách cũng có thể tiếp tục tour ở dạng 2D: thứ tự hiện vật giữ nguyên, chỉ thay phòng 3D bằng ảnh và chữ.
+
+Trình duyệt thường chặn âm thanh khi khách chưa thao tác; lúc đó tour tạm dừng và hiện nút phát, không âm thầm bỏ qua lời thuyết minh. Khi khách chuyển sang tab khác, tour cũng tạm dừng để khách không lỡ nội dung.
+
+\subsection{Trợ lý AI}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/tro-ly.jpg}
+\caption{Khung trợ lý AI mở trên trang chủ.}\label{hinh:anh-tro-ly}
+\end{figure}
+
+Trợ lý nằm ở góc màn hình (Hình~\ref{hinh:anh-tro-ly}). Khách hỏi bằng lời thường và nhận câu trả lời kèm nguồn. Khi khách đang xem một hiện vật, đoạn nội dung của hiện vật đó được cộng thêm một ít điểm lúc xếp hạng, nên câu hỏi trống chủ ngữ như ``cái này làm bằng gì'' có nhiều khả năng tìm đúng.
+
+Admin đổi nhà cung cấp mô hình, ngưỡng liên quan và hạn mức ngày trong CMS. Hạn mức được giữ chỗ trước khi gọi mô hình. Nếu chỉ đếm sau khi gọi xong, nhiều câu hỏi đến cùng lúc có thể cùng vượt qua giới hạn.
+
+\subsection{Bài viết và bản tin}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/bai-viet.jpg}
+\caption{Trang danh sách bài viết.}\label{hinh:bai-viet}
+\end{figure}
+
+Mục bài viết (Hình~\ref{hinh:bai-viet}) kể thêm câu chuyện phía sau hiện vật. Mỗi bài có ảnh bìa và thời gian đọc ước tính. Khách thả tim và bình luận mà không cần tài khoản; bình luận chỉ hiện sau khi được duyệt. Bài viết có quy trình duyệt giống hiện vật. Khi tác giả sửa một bài đang đăng, khách vẫn đọc bản cũ. Nội dung soạn ra được lưu dưới dạng cây JSON và lọc theo danh sách thành phần cho phép, vì vậy mã độc chèn vào bài không chạy được trên máy người đọc.
+
+Đăng ký bản tin cần xác nhận qua email. Dù email đã đăng ký hay chưa, hệ thống trả lời như nhau, để người lạ không dò được ai là người nhận tin. Bản tin gửi lúc 8 giờ sáng khi có nội dung mới.
+
+\subsection{Ứng dụng di động}
+Ứng dụng có năm mục ở thanh dưới: Trang chủ, Bộ sưu tập, Tham quan, Bài viết và Của tôi. Bảng~\ref{bang:di-dong} liệt kê các chức năng chính.
+
+\begin{table}[H]
+\centering
+\caption{Chức năng của ứng dụng di động.}\label{bang:di-dong}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Chức năng} & \textbf{Cách hoạt động} \\
+\midrule
+Phòng 3D & Cần điều khiển bên trái để đi, vuốt bên phải để nhìn; cùng cách bố trí bục và va chạm như trên web \\ \addlinespace
+Quét mã QR & Mở camera, đưa mã cạnh hiện vật vào khung là tới đúng trang; không quét được thì nhập mã bằng tay \\ \addlinespace
+Xem trong không gian thật & Quét mặt sàn hoặc mặt bàn, chạm để đặt hiện vật, dùng hai ngón để xoay và phóng to \\ \addlinespace
+Tải để xem khi mất mạng & Lưu thông tin phòng và mô hình 3D; ảnh vẫn cần mạng, thuyết minh tải riêng \\ \addlinespace
+Của tôi & Hiện vật đã lưu, xem gần đây, ngôn ngữ, chất lượng 3D và nút xóa bộ nhớ đệm \\ \addlinespace
+Bài viết, báo cáo & Đọc bài và gửi báo cáo nội dung như trên web \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mô hình tải về được kiểm tra cấu trúc và mã băm trước khi mở, rồi giữ trong bộ nhớ đệm. Phòng 3D và AR dùng chung bộ nhớ này, nên hiện vật đã xem trong phòng thường không phải tải lại khi mở AR. Khi bộ nhớ đầy, mô hình lâu không dùng bị xóa trước.
+
+Ứng dụng chưa phát hành trên kho ứng dụng và chưa được nghiệm thu trên máy thật. Hiện ứng dụng mới được chạy tự động trên máy ảo Android và iOS mỗi khi có thay đổi mã nguồn. Hình~\ref{hinh:app} là một màn hình chụp trong lần chạy như vậy.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.3\linewidth]{hinh/app-cai-dat.jpg}
+\caption{Màn hình Cài đặt của ứng dụng, chụp trên máy ảo iPhone khi chạy kiểm thử tự động (26/12/2026).}\label{hinh:app}
+\end{figure}
+
+\FloatBarrier
+\section{Chức năng quản trị}
+\subsection{Đăng nhập và trang tổng quan}
+Trang đăng nhập (Hình~\ref{hinh:dang-nhap-cms}) mở từ liên kết \emph{Cổng Quản trị viên} ở chân trang khách. Khi nhập sai, hệ thống chỉ báo email hoặc mật khẩu không đúng, không nói sai ở phần nào. Tài khoản bật xác thực hai lớp phải nhập thêm mã sáu số.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.76\linewidth]{hinh/k-dang-nhap.jpg}
+\caption{Trang đăng nhập khu quản trị.}\label{hinh:dang-nhap-cms}
+\end{figure}
+
+Đăng nhập xong, người dùng vào trang tổng quan (Hình~\ref{hinh:cms-dashboard}). Trang này cho biết số phòng, hiện vật, phiên bản chờ duyệt và báo cáo chưa xử lý, kèm biểu đồ hoạt động trong 14 ngày. Thanh bên chỉ hiện các mục tài khoản có quyền: biên tập viên thấy năm mục, còn quản trị viên thấy tất cả.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/cms-dashboard.jpg}
+\caption{Trang tổng quan của Admin, chụp trên môi trường kiểm thử với dữ liệu thử.}\label{hinh:cms-dashboard}
+\end{figure}
+
+\subsection{Quản lý phòng và in mã QR}
+Danh sách phòng (Hình~\ref{hinh:q-phong}) cho biết số hiện vật và trạng thái của từng phòng. Khi tạo phòng, hệ thống tự sinh đường dẫn không dấu từ tên phòng. Đường dẫn không đổi được sau khi tạo, vì đổi thì mã QR đã in và liên kết khách đã lưu sẽ hỏng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-phong.jpg}
+\caption{Danh sách phòng trưng bày.}\label{hinh:q-phong}
+\end{figure}
+
+Mỗi phòng có một trang in mã QR (Hình~\ref{hinh:q-qr}). Nhân viên in ra, cắt từng ô rồi dán cạnh hiện vật thật; khách quét bằng camera điện thoại là mở đúng trang. Trang in mặc định chỉ lấy hiện vật đã xuất bản, để tránh dán mã của hiện vật chưa ai xem được.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-qr.jpg}
+\caption{Trang in mã QR của phòng Lịch sử Việt Nam.}\label{hinh:q-qr}
+\end{figure}
+
+\subsection{Soạn hiện vật}
+Danh sách hiện vật (Hình~\ref{hinh:q-hien-vat}) có ô tìm kiếm, bộ lọc theo phòng và trạng thái, cùng các nút đổi thứ tự tour, nhập, xuất dữ liệu. Hiện vật đang chờ duyệt bị khóa nút sửa và xóa.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-hien-vat.jpg}
+\caption{Danh sách hiện vật trong CMS.}\label{hinh:q-hien-vat}
+\end{figure}
+
+Form soạn hiện vật chia thành năm thẻ. Thẻ thông tin cơ bản có tên, mô tả và thứ tự trong phòng (Hình~\ref{hinh:q-form-1}a). Thẻ vị trí vẽ sẵn năm bục nhìn từ trên xuống; biên tập viên bấm vào bục còn trống thay vì gõ tọa độ (Hình~\ref{hinh:q-form-1}b).
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{.48\linewidth}\centering\includegraphics[width=\linewidth]{hinh/q-form.jpg}\caption{Thông tin cơ bản}\end{subfigure}\hfill
+\begin{subfigure}[t]{.48\linewidth}\centering\includegraphics[width=\linewidth]{hinh/q-form-vi-tri.jpg}\caption{Chọn bục trưng bày}\end{subfigure}
+\caption{Hai thẻ đầu của form hiện vật.}\label{hinh:q-form-1}
+\end{figure}
+
+Thẻ media gắn mô hình, ảnh, âm thanh và phụ đề từ thư viện (Hình~\ref{hinh:q-form-2}a). Mỗi ngôn ngữ có bộ âm thanh, phụ đề và lời thoại riêng. Thẻ điểm chú ý hiện mô hình để biên tập viên bấm thẳng lên chỗ cần gắn (Hình~\ref{hinh:q-form-2}b). Cách này nhanh và chính xác hơn nhập ba số tọa độ. Thẻ cuối dành cho bản dịch sang các ngôn ngữ còn lại.
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{.48\linewidth}\centering\includegraphics[width=\linewidth]{hinh/q-form-media.jpg}\caption{Media và thuyết minh}\end{subfigure}\hfill
+\begin{subfigure}[t]{.48\linewidth}\centering\includegraphics[width=\linewidth]{hinh/q-form-hotspot.jpg}\caption{Điểm chú ý}\end{subfigure}
+\caption{Hai thẻ tiếp theo của form hiện vật.}\label{hinh:q-form-2}
+\end{figure}
+
+Khi mở một hiện vật đang trưng bày, form nhắc rằng việc lưu sẽ tạo bản nháp mới và khách không bị ảnh hưởng. Bản nháp được lưu tự động sau 1,5 giây ngừng gõ, kèm dòng ghi giờ lưu gần nhất.
+
+Trước khi gửi duyệt, biên tập viên mở trang xem trước để đọc nội dung, nghe thuyết minh và đổi thử ngôn ngữ. Trang này dùng lại các thành phần của trang khách. Tuy nhiên, khi chụp ảnh cho báo cáo ngày 26/12/2026, nhóm phát hiện khung 3D của trang xem trước không mở được, chỉ phần nội dung bên cạnh còn chạy. Nguyên nhân và hướng sửa được ghi ở Mục~\ref{sec:loi-con-lai}.
+
+\subsection{Nhập dữ liệu hàng loạt}
+Biên tập viên nhập hiện vật từ tệp CSV hoặc JSON, tối đa 2~MB và 500 dòng. Tệp xuất ra từ CMS dùng luôn làm tệp mẫu. Hệ thống kiểm tra từng dòng và cho xem trước kết quả (Hình~\ref{hinh:cms-nhap}), lúc này chưa ghi gì vào cơ sở dữ liệu. Dòng hợp lệ được tạo ở trạng thái nháp, không bao giờ được xuất bản thẳng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/cms-nhap.jpg}
+\caption{Kiểm tra tệp trước khi nhập: 2 trên 4 dòng hợp lệ.}\label{hinh:cms-nhap}
+\end{figure}
+
+\subsection{Thư viện media}
+Mọi tệp nằm chung trong một thư viện (Hình~\ref{hinh:q-media}). Phía trên là dung lượng đã dùng theo từng loại: mô hình, âm thanh, ảnh và phụ đề. Người dùng kéo thả tệp vào khung hoặc bấm chọn; giới hạn kích thước ghi ngay bên cạnh.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-media.jpg}
+\caption{Thư viện media.}\label{hinh:q-media}
+\end{figure}
+
+Tệp thiếu nguồn, tác giả hoặc giấy phép được đánh dấu là thiếu quyền sử dụng. Hiện vật dùng tệp như vậy không gửi duyệt được. Nhóm đặt quy định này vì phần lớn ảnh và mô hình lấy từ nguồn ngoài, công bố mà không ghi tác giả là vi phạm bản quyền.
+
+\subsection{Kiểm duyệt}
+Hàng chờ (Hình~\ref{hinh:q-kiem-duyet}) xếp phiên bản gửi trước lên đầu, kèm tên người gửi và giờ gửi.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-kiem-duyet.jpg}
+\caption{Hàng chờ kiểm duyệt.}\label{hinh:q-kiem-duyet}
+\end{figure}
+
+Khi mở một phiên bản, kiểm duyệt viên thấy bản đang công khai và bản mới đặt cạnh nhau (Hình~\ref{hinh:q-so-sanh}). Phần cũ gạch ngang trên nền đỏ, phần mới trên nền xanh, mỗi ngôn ngữ một dòng. Kiểm duyệt viên không phải đọc lại toàn bộ hiện vật mà chỉ cần xem chỗ đã đổi. Thẻ bên cạnh là lịch sử mọi phiên bản.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.62\linewidth]{hinh/q-so-sanh.jpg}
+\caption{So sánh bản đang xuất bản với bản mới của trống đồng Cẩm Giang.}\label{hinh:q-so-sanh}
+\end{figure}
+
+Từ chối thì bắt buộc ghi lý do. Người soạn nhận thông báo ở biểu tượng chuông, mở ra là tới thẳng hiện vật cần sửa. Khi nội dung có vấn đề nghiêm trọng, kiểm duyệt viên ẩn hiện vật và nó biến mất khỏi trang khách ở lần tải kế tiếp.
+
+\subsection{Báo cáo của khách}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-bao-cao.jpg}
+\caption{Danh sách báo cáo của khách.}\label{hinh:q-bao-cao}
+\end{figure}
+
+Mỗi báo cáo (Hình~\ref{hinh:q-bao-cao}) có loại vấn đề, nội dung khách viết, trạng thái và người đang xử lý. Báo cáo gắn với đúng phiên bản khách đã xem. Nếu nội dung đã được sửa sau đó, kiểm duyệt viên vẫn biết khách nói về bản nào. Khi đóng báo cáo, người xử lý chọn đã giải quyết hoặc bỏ qua và ghi kết luận.
+
+\subsection{Bài viết và bình luận}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-soan-bai.jpg}
+\caption{Trình soạn bài viết, bài đang ở trạng thái chờ duyệt.}\label{hinh:cms-bai-viet}
+\end{figure}
+
+Trình soạn bài (Hình~\ref{hinh:cms-bai-viet}) hiện chữ gần giống trang khách, nên tác giả thấy ngay bài sẽ trông thế nào. Thanh công cụ có tiêu đề, danh sách, trích dẫn, liên kết, ảnh và video YouTube. Cột phải để chọn ảnh bìa, viết tóm tắt và đặt đường dẫn. Ảnh lấy từ thư viện media chung, nên cũng phải có mô tả thay thế và thông tin quyền sử dụng.
+
+Bình luận của khách vào hàng chờ (Hình~\ref{hinh:q-binh-luan}). Kiểm duyệt viên có thể duyệt, ẩn hoặc xóa hẳn. Ẩn thì sau này duyệt lại được, còn xóa thì không.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-binh-luan.jpg}
+\caption{Duyệt bình luận bài viết.}\label{hinh:q-binh-luan}
+\end{figure}
+
+\subsection{Bản dịch giao diện}
+Chữ trên nút và menu của trang khách được quản lý ở màn hình bản dịch (Hình~\ref{hinh:q-ban-dich}). Vòng tròn phía trên cho biết mỗi ngôn ngữ đã dịch bao nhiêu phần trăm. Quản trị viên lọc các chuỗi còn thiếu và sửa ngay tại chỗ, trang khách đổi theo mà không phải phát hành lại.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-ban-dich.jpg}
+\caption{Quản lý bản dịch giao diện.}\label{hinh:q-ban-dich}
+\end{figure}
+
+\subsection{Tài khoản, vai trò và quyền}
+Quản trị viên tạo tài khoản, gán vai trò, khóa hoặc khôi phục tài khoản (Hình~\ref{hinh:q-tai-khoan}). Hệ thống không cho khóa hay xóa quản trị viên cuối cùng, nếu không sẽ chẳng còn ai vào sửa được.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-tai-khoan.jpg}
+\caption{Danh sách tài khoản quản trị (dữ liệu minh họa).}\label{hinh:q-tai-khoan}
+\end{figure}
+
+Ma trận quyền (Hình~\ref{hinh:q-ma-tran}) xếp quyền theo hàng, vai trò theo cột. Bảo tàng muốn cho biên tập viên xem nhật ký thì chỉ cần đánh dấu một ô rồi lưu. Cột của quản trị viên bị khóa để không ai lỡ tay tự bỏ quyền của mình.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-ma-tran.jpg}
+\caption{Ma trận phân quyền.}\label{hinh:q-ma-tran}
+\end{figure}
+
+Trong phần cài đặt, mỗi người xem được tài khoản của mình đang đăng nhập ở những thiết bị nào (Hình~\ref{hinh:q-phien}) và đăng xuất từ xa. Đây cũng là nơi đổi mật khẩu và bật xác thực hai lớp.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.86\linewidth]{hinh/q-phien.jpg}
+\caption{Các phiên đang đăng nhập của một tài khoản.}\label{hinh:q-phien}
+\end{figure}
+
+\subsection{Nhật ký}
+Nhật ký (Hình~\ref{hinh:q-nhat-ky}) ghi lại thao tác quan trọng và cả những lần bị từ chối vì thiếu quyền. Người xem lọc theo hành động, đối tượng, người làm và khoảng thời gian, đổi sang dạng dòng thời gian hoặc xuất ra CSV. Màn hình không có nút sửa hay xóa, và API cũng không có đường dẫn nào làm việc đó.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.66\linewidth]{hinh/q-nhat-ky.jpg}
+\caption{Nhật ký hệ thống (tài khoản minh họa).}\label{hinh:q-nhat-ky}
+\end{figure}
+
+\subsection{Khóa API đối tác}
+Trường học hoặc trang du lịch muốn đưa nội dung bảo tàng vào hệ thống của mình thì xin một khóa API. Quản trị viên chọn phạm vi, ngày hết hạn và số lần gọi mỗi phút (Hình~\ref{hinh:q-khoa}). Khóa đầy đủ chỉ hiện một lần lúc tạo; sau đó danh sách chỉ còn vài ký tự để nhận diện. Thu hồi có hiệu lực ngay ở lần gọi kế tiếp.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.66\linewidth]{hinh/q-khoa-api.jpg}
+\caption{Quản lý khóa API đối tác (dữ liệu minh họa).}\label{hinh:q-khoa}
+\end{figure}
+
+\subsection{Cấu hình trợ lý AI}
+Màn hình trợ lý (Hình~\ref{hinh:q-tro-ly}) có bốn thẻ: tổng quan, nhà cung cấp, cài đặt và lịch sử câu hỏi. Quản trị viên xem được mỗi ngày khách hỏi bao nhiêu câu, tỉ lệ trả lời được và thời gian chờ. Những câu trợ lý không trả lời được rất có ích, vì chúng cho biết khách quan tâm điều gì mà bảo tàng chưa viết. Trên môi trường thử không có khóa dịch vụ AI nên các số đều bằng 0.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.66\linewidth]{hinh/q-tro-ly.jpg}
+\caption{Trang tổng quan của trợ lý AI trong CMS.}\label{hinh:q-tro-ly}
+\end{figure}
+
+\FloatBarrier
+\section{Một số vấn đề gặp phải và cách xử lý}\label{sec:bai-toan-kho}
+\subsection{Hai người cùng sửa một hiện vật}\label{sec:ghi-de}
+CMS tự lưu bản nháp khi người dùng ngừng gõ. Khi hai biên tập viên cùng mở một hiện vật, hoặc một người mở ở hai tab, bản lưu sau có thể đè mất nội dung của bản lưu trước mà không ai hay biết.
+
+Nhóm xử lý bằng cách đánh số phiên bản. Mỗi lần lưu, trình duyệt gửi kèm số phiên bản mà nó đang thấy. Máy chủ khóa dòng dữ liệu, so sánh hai số rồi mới ghi:
+
+\begin{ma}
+return this.tx.run(async (manager) => {
+  const current = await this.exhibits.findForUpdate(id, manager);
+  if (current.version !== dto.expectedVersion) {
+    throw new ConflictException('Hiện vật đã có bản lưu mới hơn...');
+  }
+  current.version = current.version + 1;
+  await this.exhibits.save(current, manager);
+  // Phiên bản đã duyệt thì tạo bản nháp mới, ngược lại ghi vào bản nháp
+});
+\end{ma}
+
+Nếu số không khớp, CMS dừng tự lưu, giữ nguyên phần đang gõ và báo cho người dùng biết đã có bản mới hơn. Nhóm thử gửi 200 yêu cầu lưu cùng lúc với cùng một số phiên bản: đúng một yêu cầu được nhận, 199 yêu cầu còn lại bị từ chối. Hệ thống chưa tự gộp nội dung của hai người, nên người lưu sau phải tải bản mới và chép phần của mình sang.
+
+\subsection{Tải tệp bị đứt mạng rồi gửi lại}\label{sec:tai-trung}
+Tệp mô hình có thể nặng tới 10~MB. Nếu mạng đứt giữa chừng, người dùng bấm tải lại và thư viện media có thể xuất hiện hai tệp giống nhau.
+
+Mỗi lần tải lên, trình duyệt tạo một mã riêng và gửi kèm. Máy chủ nhận tệp, trả lời ngay rồi xử lý sau, tối đa ba tệp một lúc. Khi nhận lại đúng mã đó, máy chủ trả về kết quả của lần trước thay vì tạo tệp mới (Bảng~\ref{bang:tai-trung}).
+
+\begin{table}[H]
+\centering
+\caption{Cách máy chủ xử lý khi nhận tệp.}\label{bang:tai-trung}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}YcY@{}}
+\toprule
+\textbf{Tình huống} & \textbf{Mã HTTP} & \textbf{Kết quả} \\
+\midrule
+Mã mới & 202 & Tạo công việc mới \\
+Mã cũ, cùng tệp & 200 & Trả lại công việc đã có \\
+Mã cũ, tệp khác & 409 & Từ chối \\
+Thiếu mã hoặc mã sai dạng & 400 & Từ chối \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hàng đợi đang nằm trong bộ nhớ của máy chủ. Nếu máy chủ khởi động lại, tệp đang xử lý dở được báo thất bại và người dùng phải tải lại.
+
+\subsection{Mở nhiều tab CMS thì bị đăng xuất}\label{sec:nhieu-tab}
+Khi hai tab CMS cùng tự gia hạn đăng nhập, cả hai gửi cùng một thẻ. Thẻ này chỉ dùng được một lần, nên yêu cầu đến sau trông giống như thẻ bị đánh cắp. Hệ thống khóa phiên để bảo vệ, và người dùng thật bị đẩy ra màn hình đăng nhập.
+
+Nhóm sửa ở cả hai phía. Trên trình duyệt, các tab xếp hàng, tab sau chỉ gia hạn khi tab trước đã xong. Trên máy chủ, thẻ vừa dùng được chấp nhận thêm trong 10 giây nếu đến từ cùng trình duyệt và cùng địa chỉ mạng. Sau 10 giây, dùng lại thẻ cũ vẫn bị coi là dấu hiệu bị lộ.
+
+\begin{ma}
+function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = navigator.locks;
+  return locks ? locks.request('aura-auth-refresh', work) : work();
+}
+\end{ma}
+
+Trước khi sửa, hai tab tải lại cùng lúc bị đăng xuất ngay ở vòng thử thứ ba. Sau khi sửa, cả 20 vòng thử đều giữ được đăng nhập.
+
+\subsection{Phòng 3D bị lỗi khi khách đang xem}\label{sec:hong-3d}
+Một tệp mô hình có thể hỏng, và trình duyệt có thể ngắt card đồ họa khi thiếu bộ nhớ. Nếu không xử lý, khách sẽ thấy cả trang trắng.
+
+Mỗi hiện vật trong phòng được bọc riêng. Mô hình nào hỏng thì hiện khối tạm kèm nút thử lại, các hiện vật khác không bị ảnh hưởng (Hình~\ref{hinh:mo-hinh-loi}). Khi card đồ họa bị ngắt, hệ thống chờ phục hồi tối đa 8 giây. Quá thời gian này, hoặc bị ngắt đến lần thứ ba, trang chuyển sang bản 2D và mở đúng hiện vật khách đang xem.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\linewidth]{hinh/mo-hinh-loi.png}
+\caption{Phòng mẫu khi một trong năm mô hình không tải được. Khối tạm thay cho mô hình lỗi và có nút thử lại.}\label{hinh:mo-hinh-loi}
+\end{figure}
+
+\subsection{Mô hình 3D quá nặng}\label{sec:dung-luong}
+Mô hình là phần nặng nhất khi vào phòng. Phòng Công nghệ có 7 mô hình, tổng 19,9~MB. Với đường truyền 10~Mb/s, khách phải chờ khoảng 16 giây.
+
+Nhóm làm một công cụ xử lý mô hình trước khi tải lên. Công cụ nén hình khối bằng Draco và tạo ba mức chi tiết. Trên mô hình mẫu, tệp giảm từ 94,7~KB xuống 23,1~KB, tức khoảng 76\%, mà mắt thường khó thấy khác biệt (Hình~\ref{hinh:lod}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.6\linewidth]{hinh/lod.png}
+\caption{Mô hình mẫu: bản gốc và ba mức chi tiết.}\label{hinh:lod}
+\end{figure}
+
+Phần tự đổi mức chi tiết theo khoảng cách mới chạy trong kiểm thử, chưa bật cho các phòng đang trưng bày. Trong lúc chờ, phòng hiện khối tạm và tiến độ tải để khách biết còn bao nhiêu mô hình.
+
+\subsection{Tìm kiếm tiếng Việt}\label{sec:tim-kiem}
+Khách thường gõ không dấu. Ở bản đầu, gõ ``trong dong'' không ra ``Trống đồng''. Tìm kiếm cũng chậm dần khi có nhiều hiện vật, vì phải dò qua tên và mô tả của cả sáu ngôn ngữ.
+
+Nhóm thêm một cột chứa sẵn tên và mô tả của mọi ngôn ngữ, đã đổi thành chữ thường và bỏ dấu, rồi đánh chỉ mục trên cột đó. Từ khóa của khách cũng được bỏ dấu theo đúng cách ấy trước khi tìm.
+
+\begin{ma}
+ALTER TABLE exhibit_revisions ADD public_search_text text
+  GENERATED ALWAYS AS (
+    CASE WHEN state = 'approved'
+      THEN translate(lower(normalize(<tên và mô tả>, NFC)),
+                     'àáạảã...đ', 'aaaaa...d')
+    END) STORED;
+
+CREATE INDEX ... USING gin (public_search_text gin_trgm_ops)
+  WHERE state = 'approved';
+\end{ma}
+
+Khi thử với 30.000 hiện vật giả lập, tìm từ ``champa'' giảm từ 302 xuống 19~ms. Từ khóa chỉ có hai ký tự gần như không nhanh hơn, vì chỉ mục này cần ít nhất ba ký tự.
+
+\FloatBarrier
+\section{Triển khai và vận hành}
+\subsection{Kiểm tra và phát hành tự động}
+Mỗi pull request chạy sáu nhóm việc song song: back-end, front-end, di động, test đầu cuối của CMS, test đầu cuối của phòng 3D (chia sáu phần) và quét bảo mật. Phần quét bảo mật tìm khóa bí mật lọt vào mã nguồn, thư viện có lỗ hổng và lỗi trong image Docker.
+
+Khi mọi việc đạt, hệ thống tạo image và đẩy lên kho GHCR. Việc triển khai lên máy chủ thật mặc định tắt và phải bật bằng tay, để không ai vô tình phát hành từ một lần gộp mã.
+
+\subsection{Các công việc chạy định kỳ}
+\begin{table}[H]
+\centering
+\caption{Công việc định kỳ của máy chủ.}\label{bang:dinh-ky}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3cm}Y@{}}
+\toprule
+\textbf{Thời điểm} & \textbf{Việc làm} \\
+\midrule
+03:00 mỗi ngày & Xóa các phiên đăng nhập đã hết hạn \\ \addlinespace
+03:15 mỗi ngày & Xóa đăng ký nhận tin không được xác nhận \\ \addlinespace
+03:30 mỗi ngày & Xóa hẳn media nằm trong thùng rác quá 30 ngày và tệp mồ côi trong kho. Mặc định chỉ liệt kê, phải bật mới xóa thật \\ \addlinespace
+03:45 mỗi ngày & Xóa câu hỏi gửi trợ lý AI đã quá 365 ngày \\ \addlinespace
+04:00 mỗi ngày & Lập lại chỉ mục cho trợ lý AI \\ \addlinespace
+08:00 mỗi ngày & Gửi bản tin nếu có hiện vật mới và đã cấu hình máy chủ email \\ \addlinespace
+Sau khi nội dung đổi & Cập nhật chỉ mục của trợ lý, khoảng 60 giây sau lần ghi cuối \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cấu hình và dữ liệu}
+Mọi cấu hình đọc từ biến môi trường và được kiểm tra lúc khởi động. Thiếu hoặc sai một biến, ứng dụng dừng ngay và chỉ in tên biến, không in giá trị. Lược đồ được cập nhật bằng migration trước khi bản mới nhận yêu cầu.
+
+Nhóm đã diễn tập sao lưu và phục hồi cơ sở dữ liệu trên môi trường thử, hết 38,95 giây. Con số này ứng với lượng dữ liệu nhỏ lúc thử nên không dùng để ước lượng cho hệ thống lớn.
+
+\FloatBarrier
+\section{Kết luận chương}
+Các chức năng chính cho khách và cho khu quản trị đều đã chạy được, từ phòng 3D, tour, bài viết tới quy trình duyệt nội dung. Chương~\ref{ch:kiem-thu} trình bày cách nhóm kiểm thử và kết quả.

@@ -1,0 +1,304 @@
+\chapter{KIỂM THỬ VÀ KẾT QUẢ}\label{ch:kiem-thu}
+Chương này trình bày nhóm đã kiểm thử bảo tàng thế nào, kết quả ra sao, lỗi nào đã tìm thấy và phần nào chưa kiểm được.
+
+\section{Cách kiểm thử}
+Nhóm kiểm thử bằng cả test tự động lẫn kịch bản thao tác theo từng chức năng (Bảng~\ref{bang:lop-test}). Test tự động chạy lại mỗi khi có thay đổi mã nguồn. Kịch bản thao tác được viết cho các thành viên kiểm thử chéo, người này kiểm phần của người kia.
+
+\begin{table}[H]
+\centering
+\caption{Các loại kiểm thử.}\label{bang:lop-test}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{3.1cm}P{3.9cm}Y@{}}
+\toprule
+\textbf{Loại} & \textbf{Công cụ} & \textbf{Kiểm tra điều gì} \\
+\midrule
+Đơn vị & node:test, Vitest, Jest & Từng hàm, từng quy tắc nghiệp vụ, từng thành phần giao diện \\
+Tích hợp & node:test, PostgreSQL thật & Truy vấn, ràng buộc dữ liệu, nhiều yêu cầu cùng lúc \\
+Đầu cuối & Playwright & Thao tác của khách và của CMS trên trình duyệt \\
+Tải & k6 & Thời gian phản hồi khi nhiều khách cùng truy cập \\
+Theo kịch bản & 48 ca viết sẵn & Từng chức năng, đối chiếu với kết quả mong đợi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kiểm thử theo chức năng}
+Ngày 24/12/2026, nhóm chạy 48 ca theo kịch bản. Các ca được chạy bằng script điều khiển trình duyệt thật: bấm chuột, gõ phím và đọc kết quả trên màn hình. Kết quả ghi trong các bảng dưới đây là của ngày hôm đó, trước khi sửa lỗi. Mã trong cột cuối là mã lỗi ở Bảng~\ref{bang:loi}.
+
+\subsection{Phòng 3D và bài viết}
+Nhóm ca này kiểm tra những gì khách dùng nhiều nhất: đi lại, mở hiện vật, nghe thuyết minh và đọc bài (Bảng~\ref{bang:ca-khach}).
+
+\begingroup\bangnho
+\begin{longtable}{@{}P{1.15cm}P{5.5cm}P{5.1cm}P{1.65cm}@{}}
+\caption{Kiểm thử phòng 3D và bài viết (24/12/2026).}\label{bang:ca-khach}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endhead
+\bottomrule \endfoot
+TH-01 & Đi thẳng vào tường, vào bục; giữ Shift; chuyển tab khi đang đi & Không xuyên tường hay bục; quay lại tab thì đứng yên & Đạt \\ \addlinespace
+TH-02 & Kéo chuột một vòng, nhìn lên xuống hết cỡ; dùng phím mũi tên, +, $-$, Home & Không lật ngược; Home về góc ban đầu & Đạt \\ \addlinespace
+TH-03 & Lên, xuống từng nấc rồi 30 lần liền; bấm Về tầm mắt & Các nấc đều nhau; không xuyên trần, sàn & Đạt \\ \addlinespace
+TH-06 & Bấm hiện vật và điểm chú ý, rồi đi tiếp bằng bàn phím & Mở đúng thông tin; phím di chuyển vẫn dùng được & Trượt\newline BUG-08 \\ \addlinespace
+TH-07 & Tìm trong phòng: có dấu, không dấu, từ không có & Có dấu và không dấu ra cùng kết quả; từ lạ thì báo không thấy & Đạt \\ \addlinespace
+TH-08 & Chạy tour, tạm dừng, chuyển bước, tua thuyết minh & Đúng thứ tự; phụ đề khớp tiếng; không phát hai âm thanh & Trượt\newline BUG-17 \\ \addlinespace
+TH-09 & Ngắt mạng khi đang tải; tắt WebGL; làm mất ngữ cảnh đồ họa & Có nút thử lại; vẫn đọc được bản 2D & Đạt \\ \addlinespace
+TH-12 & Chụp ảnh trong phòng; vào VR rồi thoát ra & Ảnh đúng góc nhìn; thoát VR thì điều khiển lại được & Một phần \\ \addlinespace
+TH-13 & Viết bài, gửi duyệt, trả về, sửa, xuất bản, sửa tiếp, gỡ bài & Khách thấy bản cũ cho tới khi bản mới được duyệt & Đạt \\ \addlinespace
+TH-15 & Thả tim, tải lại; gửi bình luận chứa mã HTML; duyệt, ẩn, xóa & Số tim đúng; mã HTML chỉ hiện thành chữ; bình luận hiện sau khi duyệt & Trượt\newline BUG-01 \\ \addlinespace
+TH-17 & Đăng ký nhận tin 6 lần trong một phút & Lần thứ 6 bị chặn với mã 429 & Đạt \\ \addlinespace
+\end{longtable}\endgroup
+
+\subsection{Tài khoản, phân quyền và trang khách}
+Phần đăng nhập và phân quyền đạt gần hết, chỉ trượt ở câu báo lỗi mật khẩu. Các ca trượt còn lại nằm ở trang khách (Bảng~\ref{bang:ca-qu}).
+
+\begingroup\bangnho
+\begin{longtable}{@{}P{1.15cm}P{5.5cm}P{5.1cm}P{1.65cm}@{}}
+\caption{Kiểm thử tài khoản, phân quyền và trang khách (24/12/2026).}\label{bang:ca-qu}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endhead
+\bottomrule \endfoot
+QU-01 & Sai mật khẩu; email không tồn tại; tài khoản bị khóa & Hai trường hợp đầu báo cùng một câu; tài khoản khóa không vào được & Đạt \\ \addlinespace
+QU-02 & Thử mật khẩu ngắn, thiếu số, phổ biến, chứa tên, quá dài & Từng trường hợp bị từ chối và nói rõ lý do & Trượt\newline BUG-12 \\ \addlinespace
+QU-03 & Đổi mật khẩu ở máy A khi máy B đang đăng nhập; đăng xuất từ xa & Máy B phải đăng nhập lại ngay ở thao tác kế tiếp & Đạt \\ \addlinespace
+QU-04 & Để form mở hơn 15 phút rồi lưu; tải lại ba tab cùng lúc & Tự gia hạn đăng nhập; nội dung đang nhập còn nguyên & Đạt \\ \addlinespace
+QU-05 & Bật xác thực hai lớp; nhập mã sai; dùng lại mã khôi phục & Mã sai bị từ chối; mỗi mã khôi phục dùng một lần & Đạt \\ \addlinespace
+QU-06 & Nhập sai mật khẩu 5 lần, lần thứ 6 nhập đúng & Lần thứ 6 vẫn bị chặn; tài khoản khác không bị ảnh hưởng & Đạt \\ \addlinespace
+QU-07 & Với từng vai trò, xem menu rồi gõ thẳng địa chỉ trang & Trang ngoài quyền báo không có quyền truy cập & Đạt \\ \addlinespace
+QU-08 & Dùng tài khoản biên tập, kiểm duyệt gọi thẳng API ngoài quyền & Máy chủ từ chối với mã 403 & Đạt \\ \addlinespace
+QU-09 & Bỏ một quyền của kiểm duyệt viên khi người đó đang đăng nhập & Có hiệu lực muộn nhất sau 15 phút; không sửa được quyền Admin & Đạt \\ \addlinespace
+QU-10 & Khóa, xóa quản trị viên cuối cùng; xóa rồi khôi phục tài khoản & Không cho khóa hay xóa; khôi phục xong đăng nhập được & Đạt \\ \addlinespace
+QU-11 & Tìm mật khẩu, mã băm, khóa bí mật trong dữ liệu trả về & Không lộ dữ liệu nhạy cảm & Đạt \\ \addlinespace
+QU-12 & Tìm hiện vật: có dấu, không dấu, chữ hoa, thừa dấu cách, ký tự lạ & Bốn cách gõ đầu cho cùng kết quả & Trượt \\ \addlinespace
+QU-13 & Mở liên kết ngắn, sửa sai mã hiện vật, bấm Back & Mở đúng trang; mã sai có thông báo và lối quay về & Đạt \\ \addlinespace
+QU-14 & Yêu thích, ghi chú, so sánh; đóng trình duyệt rồi mở lại & Dữ liệu còn nguyên & Trượt \\ \addlinespace
+QU-15 & Đổi qua sáu ngôn ngữ & Giao diện đổi theo ngôn ngữ đã chọn & Đạt \\ \addlinespace
+QU-16 & Chỉ dùng bàn phím: mở hiện vật, nghe thuyết minh, đóng form báo cáo & Đóng form thì trở về đúng nút vừa bấm & Trượt\newline BUG-14 \\ \addlinespace
+QU-17 & Giả lập mạng chậm; tắt máy chủ rồi bật lại & Báo lỗi dễ hiểu, có nút thử lại & Trượt\newline BUG-11 \\ \addlinespace
+\end{longtable}\endgroup
+
+Hai ca trượt không có mã lỗi riêng. Ở ca QU-12, tìm kiếm trên trang khách không ra kết quả khi gõ không dấu; chỗ này đã được sửa và cho kết quả đúng khi thử lại ngày 26/12 (Hình~\ref{hinh:tim}). Ở ca QU-14, danh sách so sánh không còn sau khi tải lại trang. Nhóm chưa quyết định có cần giữ danh sách này hay không.
+
+\subsection{Hiện vật, media và kiểm duyệt}
+Bảng~\ref{bang:ca-cms} kiểm tra đường đi của nội dung, từ lúc tải tệp tới lúc xuất bản.
+
+\begingroup\bangnho
+\begin{longtable}{@{}P{1.15cm}P{5.5cm}P{5.1cm}P{1.65cm}@{}}
+\caption{Kiểm thử hiện vật, media và kiểm duyệt (24/12/2026).}\label{bang:ca-cms}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endhead
+\bottomrule \endfoot
+TI-01 & Tải lên ảnh, mô hình, âm thanh, phụ đề; điền quyền sử dụng & Xem trước được; ghi Thiếu tới khi đủ nguồn, tác giả, giấy phép & Đạt \\ \addlinespace
+TI-02 & Tải tệp quá cỡ, tệp giả dạng ảnh, tệp hỏng, tệp rỗng & Từ chối từng tệp, không lưu & Đạt \\ \addlinespace
+TI-03 & Ngắt mạng khi đang tải; tải cùng tệp hai lần thật nhanh & Báo lỗi, không treo; tải lại được & Đạt \\ \addlinespace
+TI-04 & Xóa ảnh đang gắn ở hiện vật đã xuất bản & Không cho xóa và nói rõ lý do & Đạt \\ \addlinespace
+TI-05 & Tạo hiện vật thiếu tên, tỉ lệ bằng 0; để hệ thống tự lưu & Báo lỗi tại ô nhập; nội dung tự lưu còn nguyên & Trượt\newline BUG-16 \\ \addlinespace
+TI-06 & Hai người cùng sửa một hiện vật & Người lưu sau được báo có bản mới hơn; bản trước không mất & Đạt \\ \addlinespace
+TI-07 & Chọn bục; thêm, đổi thứ tự, xóa điểm chú ý; đổi thứ tự hiện vật & Giữ đúng vị trí và nội dung; tour theo thứ tự mới & Đạt \\ \addlinespace
+TI-08 & Gửi duyệt khi thiếu tên tiếng Anh, mô tả ảnh, giấy phép, phụ đề & Báo đúng mục còn thiếu, không cho gửi & Đạt \\ \addlinespace
+TI-09 & Từ chối, sửa, gửi lại, xuất bản, sửa tiếp bản đã xuất bản & Từ chối phải có lý do; khách vẫn thấy bản cũ & Đạt \\ \addlinespace
+TI-10 & Hai người cùng bấm xuất bản; đặt hai hiện vật vào một bục & Một người thành công, người kia nhận báo xung đột; bục trùng bị chặn & Đạt \\ \addlinespace
+TI-11 & Tạm ẩn hiện vật rồi mở liên kết cũ; xóa ở các trạng thái & Khách không còn thấy; chỉ bản nháp xóa và khôi phục được & Đạt \\ \addlinespace
+TI-12 & Nhập CSV có dòng thiếu tên tiếng Việt & Báo lỗi ở dòng đó & Trượt\newline BUG-09 \\ \addlinespace
+TI-13 & Gửi, giao, đóng báo cáo; gửi 6 báo cáo trong một phút & Lần thứ 6 bị chặn, có thông báo dễ hiểu & Trượt\newline BUG-04, 13 \\ \addlinespace
+\end{longtable}\endgroup
+
+\subsection{Vận hành, API đối tác và bản dịch}
+\begingroup\bangnho
+\begin{longtable}{@{}P{1.15cm}P{5.5cm}P{5.1cm}P{1.65cm}@{}}
+\caption{Kiểm thử vận hành, API đối tác và bản dịch (24/12/2026).}\label{bang:ca-te}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \midrule
+\endhead
+\bottomrule \endfoot
+TE-01 & So số trên trang tổng quan với danh sách; gửi thêm một báo cáo & Số khớp; báo cáo mở tăng đúng 1 & Đạt \\ \addlinespace
+TE-02 & Đăng nhập sai, sửa phòng, đổi quyền, thu hồi khóa, xuất bản & Mỗi việc có một dòng nhật ký đúng người, đúng giờ & Đạt \\ \addlinespace
+TE-03 & Lọc nhật ký theo người, đối tượng, ngày rồi xuất CSV & Tệp chỉ chứa dữ liệu đã lọc, tiếng Việt không lỗi & Đạt \\ \addlinespace
+TE-04 & Tạo phòng trùng đường dẫn; lưu trữ phòng; xóa phòng có hiện vật & Báo trùng; phòng lưu trữ ẩn khỏi trang khách; không cho xóa & Đạt \\ \addlinespace
+TE-06 & Gọi API đối tác không khóa, sai khóa, khóa thiếu quyền & Chỉ khóa đúng quyền đọc được dữ liệu & Đạt \\ \addlinespace
+TE-07 & Gọi quá số lần cho phép; thu hồi khóa rồi gọi ngay & Trả 429 rồi dùng lại được sau một phút; khóa thu hồi trả 401 & Đạt \\ \addlinespace
+TE-08 & Sửa một chuỗi tiếng Anh; xóa trống bản dịch & Chỉ tiếng Anh đổi; để trống thì có chữ thay thế & Đạt \\ \addlinespace
+\end{longtable}\endgroup
+
+\subsection{Tổng hợp}
+\begin{table}[H]
+\centering
+\caption{Tổng hợp 48 ca kiểm thử ngày 24/12/2026.}\label{bang:48ca}
+\bangnho
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Mảng} & \textbf{Số ca} & \textbf{Đạt} & \textbf{Trượt} & \textbf{Một phần} \\
+\midrule
+Phòng 3D, bài viết & 11 & 7 & 3 & 1 \\
+Đăng nhập, phân quyền, trang khách & 17 & 12 & 5 & 0 \\
+Hiện vật, media, kiểm duyệt & 13 & 10 & 3 & 0 \\
+Vận hành, API đối tác, bản dịch & 7 & 7 & 0 & 0 \\
+\midrule
+Tổng & 48 & 36 & 11 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ca chỉ đạt một phần là ca về chụp ảnh và VR: phần chụp ảnh đạt, phần VR chưa kiểm được vì nhóm không có kính. Một số ca khác cần điện thoại thật hoặc khóa dịch vụ AI nên không nằm trong 48 ca này.
+
+\section{Lỗi tìm thấy và đã sửa}
+Hai đợt kiểm thử ngày 23 và 24/12/2026 ghi nhận 17 lỗi: 4 lỗi mức cao, 8 mức trung bình và 5 mức thấp. Bảng~\ref{bang:loi} liệt kê đủ các lỗi này.
+
+\begingroup\bangnho
+\begin{longtable}{@{}P{1.7cm}P{2.1cm}P{9.9cm}@{}}
+\caption{Các lỗi tìm thấy trong hai đợt kiểm thử.}\label{bang:loi}\\
+\toprule
+\textbf{Mã} & \textbf{Mức} & \textbf{Hiện tượng} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Mức} & \textbf{Hiện tượng} \\ \midrule
+\endhead
+\bottomrule \endfoot
+BUG-01 & Cao & Thả tim bài viết xong, số tim hiện về 0 cho tới khi tải lại trang \\
+BUG-02 & Cao & Bấm lưu mà không sửa gì làm bài đang chờ duyệt quay về nháp \\
+BUG-04 & Cao & Khách gửi được 30 báo cáo mỗi phút thay vì 5, do hai mức giới hạn bị đổi chỗ \\
+BUG-08 & Cao & Sau khi chọn hiện vật, phím di chuyển mất tác dụng \\
+BUG-05 & Trung bình & Tải lại CMS nhiều lần thật nhanh thì bị đăng xuất \\
+BUG-06 & Trung bình & Bật chế độ đọc làm chữ nhỏ đi, từ 20 xuống 16 điểm ảnh \\
+BUG-09 & Trung bình & Nhập CSV: dòng thiếu tên tiếng Việt vẫn được coi là hợp lệ \\
+BUG-10 & Trung bình & Mất mạng đúng lúc mở form media làm cả trang CMS thành màn hình lỗi \\
+BUG-11 & Trung bình & Trang bài viết thiếu nút thử lại khi máy chủ ngừng \\
+BUG-12 & Trung bình & Mật khẩu quá phổ biến được chấm ``Mạnh'', khi lưu bị từ chối mà không rõ lý do \\
+BUG-13 & Trung bình & Gửi báo cáo quá nhanh thì hiện nguyên tên lỗi kỹ thuật \texttt{ThrottlerException} \\
+BUG-14 & Trung bình & Đóng form báo cáo, con trỏ bàn phím không trở về nút đã bấm \\
+BUG-03 & Thấp & Gửi dữ liệu quá lớn nhận mã lỗi 500 thay vì 413 \\
+BUG-07 & Thấp & Bấm liên kết ở chân trang đôi khi không về đầu trang mới \\
+BUG-15 & Thấp & Danh sách ghi ``0 điểm'' ở hiện vật chưa có điểm chú ý \\
+BUG-16 & Thấp & Nhập tỉ lệ bằng 0 thì tự đổi thành 0,01 mà không báo \\
+BUG-17 & Thấp & Tua thuyết minh đúng mốc nối hai câu thì hiện cả hai phụ đề \\
+\end{longtable}\endgroup
+
+Đến ngày 25/12/2026, cả 17 lỗi đã có bản sửa và được đóng trên GitHub. Nhóm chưa chạy lại trọn bộ 48 ca sau khi sửa, nên bảng tổng hợp vẫn giữ kết quả ngày 24/12.
+
+\subsection{Lỗi phát hiện sau đợt kiểm thử}\label{sec:loi-con-lai}
+Ngày 26/12/2026, khi chụp ảnh cho báo cáo, nhóm phát hiện khung 3D ở trang xem trước của CMS không mở được. Trang báo trình duyệt không hỗ trợ 3D, nhưng đó không phải nguyên nhân thật. Các thành phần của phòng 3D cần biết khách đang dùng ngôn ngữ nào, và thông tin này chỉ có ở khung trang khách. Trang xem trước nằm ngoài khung đó nên gặp lỗi ngay khi dựng.
+
+Lỗi chỉ ảnh hưởng tới người soạn nội dung; phòng 3D của khách vẫn chạy bình thường. Hướng sửa là bọc trang xem trước bằng cùng thành phần cung cấp ngôn ngữ, rồi thêm một test mở trang này trên trình duyệt.
+
+
+\section{Kết quả test tự động}
+Bảng~\ref{bang:test} là kết quả chạy ngày 25/12/2026. 12 ca bị bỏ qua không được tính là đạt.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả test tự động ngày 25/12/2026.}\label{bang:test}
+\bangnho
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Bộ test} & \textbf{Đạt} & \textbf{Trượt} & \textbf{Bỏ qua} \\
+\midrule
+Back-end & 2.857 & 0 & 0 \\
+Front-end & 681 & 0 & 0 \\
+Ứng dụng di động & 1.068 & 0 & 0 \\
+Đầu cuối trên trình duyệt & 467 & 0 & 12 \\
+\midrule
+Tổng & 5.073 & 0 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Khả năng chịu tải và tốc độ}
+Nhóm dùng công cụ k6 giả lập nhiều khách cùng xem bảo tàng: mở phòng, xem danh sách, tìm kiếm và đổi ngôn ngữ. API, cơ sở dữ liệu và công cụ đo chạy trên cùng một máy tính xách tay (Ryzen~7 7730U), nên kết quả chưa tính độ trễ của mạng Internet. Phép đo làm ngày 13/11/2026.
+
+\begin{table}[H]
+\centering
+\caption{Thời gian phản hồi của API theo số khách cùng lúc. Với 100 và 200 khách, bảng ghi lần đo chậm hơn trong hai lần.}\label{bang:tai}
+\bangnho
+\begin{tabular}{@{}rrr@{}}
+\toprule
+\textbf{Số khách cùng lúc} & \textbf{95\% yêu cầu xong trong} & \textbf{Yêu cầu lỗi} \\
+\midrule
+100 & 27,5 ms & 0\% \\
+200 & 24,0 ms & 0\% \\
+500 & 374 ms & 0\% \\
+1.000 & 2.137 ms & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Yêu cầu đặt ra là phục vụ 100 khách với thời gian phản hồi không quá 2 giây. Bảo tàng đạt mức này và vẫn ổn ở 500 khách. Tới 1.000 khách thì bắt đầu chậm.
+
+Khi đo, nhóm còn phát hiện một tình huống dễ gặp ở bảo tàng thật: nhiều khách dùng chung Wi-Fi sẽ có chung một địa chỉ mạng. Với mức giới hạn mặc định, 200 khách như vậy bị chặn phần lớn yêu cầu. Người vận hành cần nâng mức giới hạn trong tệp cấu hình; tệp mẫu đã ghi sẵn mức đề xuất.
+
+Với phòng 3D, nhóm đo số khung hình mỗi giây (FPS) của ba phòng đang trưng bày vào ngày 26/12/2026. Máy đo là laptop Ryzen~7 7730U dùng đồ họa tích hợp AMD Radeon, chạy Chrome 152 ở độ phân giải 1920$\times$1080, bằng bản đang phát triển của trang web. Trình duyệt giới hạn tối đa 60 FPS. Camera được điều khiển tự động trong 6 giây mỗi lượt, theo hai cách: vừa đi tới, đi lui vừa xoay (hai đến bốn lượt), và lùi về cuối phòng để thấy toàn cảnh (Bảng~\ref{bang:fps}).
+
+\begin{table}[H]
+\centering
+\caption{Số khung hình trung bình mỗi giây của ba phòng (26/12/2026).}\label{bang:fps}
+\bangnho
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Phòng} & \textbf{Số mô hình} & \textbf{Đi lại và xoay} & \textbf{Nhìn toàn cảnh} \\
+\midrule
+Lịch sử Việt Nam & 5 & 57--59 & 52 \\
+Nghệ thuật Việt Nam & 8 & 56--59 & 58 \\
+Công nghệ tiên tiến & 7 & 34--54 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Phòng Lịch sử và phòng Nghệ thuật chạy mượt, vượt mức 30 FPS mà yêu cầu đặt ra. Phòng Công nghệ thì chưa: khi khách đứng cuối phòng và nhìn thấy mọi mô hình cùng lúc, tốc độ chỉ còn khoảng 20 FPS. Các mô hình tàu vũ trụ ở đây có nhiều chi tiết nhỏ nhất trong ba phòng. Việc cần làm là giảm chi tiết của chúng khi nhìn từ xa. Nhóm chưa đo trên điện thoại.
+
+\section{Bảo mật và khả năng tiếp cận}
+Về bảo mật, test kiểm tra các tình huống như dùng lại thẻ đăng nhập cũ, dò mật khẩu, tải tệp giả dạng ảnh, chèn SQL và gọi API quản trị khi thiếu quyền. Mỗi lần gộp mã, hệ thống còn quét thư viện có lỗ hổng và khóa bí mật bị lọt vào mã nguồn. Một số thư viện vẫn có cảnh báo chưa có bản vá phù hợp; nhóm đã ghi lại và hẹn xem lại vào ngày 31/01/2027.
+
+Về khả năng tiếp cận, các trang chính được quét bằng công cụ axe và có test thao tác bằng bàn phím. Nhóm chưa thử đầy đủ với trình đọc màn hình, nên chưa khẳng định đạt WCAG 2.1 mức AA.
+
+\section{Đối chiếu với mục tiêu}
+\begin{table}[H]
+\centering
+\caption{Mức độ đạt sáu mục tiêu của đồ án.}\label{bang:doi-chieu}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{5.1cm}P{2.6cm}Y@{}}
+\toprule
+\textbf{Mục tiêu} & \textbf{Đánh giá} & \textbf{Căn cứ} \\
+\midrule
+OBJ-01 Tham quan từ xa & Đạt & Chạy trên trình duyệt, không cần tài khoản \\
+OBJ-02 Trải nghiệm tương tác & Đạt & Đi lại, chọn hiện vật, điểm chú ý, tour \\
+OBJ-03 Khám phá hiện vật & Đạt & 20 hiện vật trong ba phòng, đều có mô hình 3D \\
+OBJ-04 Nhiều thiết bị & Đạt một phần & Có điều khiển cảm ứng, chưa kiểm trên điện thoại thật \\
+OBJ-05 Luôn xem được nội dung & Đạt & Tắt WebGL vẫn đọc được bản 2D (TH-09) \\
+OBJ-06 Quản lý nội dung & Đạt & Soạn, duyệt, xuất bản không cần sửa mã \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu một số yêu cầu phi chức năng.}\label{bang:doi-chieu-nfr}
+\bangnho
+\begin{tabularx}{\linewidth}{@{}P{5.1cm}P{2.6cm}Y@{}}
+\toprule
+\textbf{Yêu cầu} & \textbf{Đánh giá} & \textbf{Căn cứ hoặc phần còn thiếu} \\
+\midrule
+NFR-08 Phục vụ 100 phiên & Đạt & Bảng~\ref{bang:tai}, đo trên một máy \\
+NFR-11 Lỗi một phần không hỏng cả phiên & Đạt & Test mô hình hỏng và mất đồ họa \\
+NFR-15 Không lưu mật khẩu rõ & Đạt & Mật khẩu được băm bằng bcrypt \\
+NFR-19 Kiểm nội dung tệp & Đạt & Ca TI-02 \\
+NFR-03 Phòng 3D từ 30 FPS & Đạt một phần & Hai phòng đạt; phòng Công nghệ còn khoảng 20 FPS khi nhìn toàn cảnh (Bảng~\ref{bang:fps}) \\
+NFR-01, 04, 05, 07 & Chưa đo đủ & Cần đo trên bản triển khai, qua mạng thật \\
+NFR-27 WCAG 2.1 AA & Chưa kết luận & Mới kiểm bằng công cụ tự động \\
+NFR-10 Sẵn sàng 99\% & Chưa đo & Cần 30 ngày vận hành \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kết luận chương}
+Năm trong sáu mục tiêu đã đạt, mục tiêu còn lại đạt một phần. Các chức năng chính chạy đúng theo kịch bản, 17 lỗi tìm thấy trong hai đợt kiểm thử đều đã có bản sửa, còn lỗi ở trang xem trước 3D của CMS chưa sửa. Phòng Công nghệ cần được giảm tải để chạy mượt ở mọi góc nhìn. Phần chưa kiểm được chủ yếu do thiếu thiết bị thật là điện thoại và kính VR.
