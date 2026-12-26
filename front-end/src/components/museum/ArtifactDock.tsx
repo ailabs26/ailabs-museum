@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { IconArrowUp, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { usePublicLocale } from '@/core/i18n/public-locale';
+import { usePublicT } from '@/core/i18n/public-locale';
 import type { MuseumDisplay } from '@/interfaces/museumScene';
 import { ExhibitImage } from '@/shared/components/media/ExhibitImage';
 import classes from './ArtifactDock.module.css';
@@ -10,7 +10,7 @@ export function ArtifactDock({ displays, selectedId, onSelect, onFocus }: {
   displays: readonly MuseumDisplay[]; selectedId: string | null;
   onSelect: (id: string) => void; onFocus: () => void;
 }) {
-  const { t } = usePublicLocale();
+  const t = usePublicT();
   const list = useRef<HTMLUListElement>(null);
   const items = displays.filter(d => !d.isOutsideRoom);
   useEffect(() => {
