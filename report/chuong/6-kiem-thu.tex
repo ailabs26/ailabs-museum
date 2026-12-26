@@ -188,9 +188,9 @@ BUG-17 & Thấp & Tua thuyết minh đúng mốc nối hai câu thì hiện cả
 Đến ngày 25/12/2026, cả 17 lỗi đã có bản sửa và được đóng trên GitHub. Nhóm chưa chạy lại trọn bộ 48 ca sau khi sửa, nên bảng tổng hợp vẫn giữ kết quả ngày 24/12.
 
 \subsection{Lỗi phát hiện sau đợt kiểm thử}\label{sec:loi-con-lai}
-Ngày 26/12/2026, khi chụp ảnh cho báo cáo, nhóm phát hiện khung 3D ở trang xem trước của CMS không mở được. Trang báo trình duyệt không hỗ trợ 3D, nhưng đó không phải nguyên nhân thật. Các thành phần của phòng 3D cần biết khách đang dùng ngôn ngữ nào, và thông tin này chỉ có ở khung trang khách. Trang xem trước nằm ngoài khung đó nên gặp lỗi ngay khi dựng.
+Ngày 26/12/2026, khi chụp ảnh cho báo cáo, nhóm phát hiện khung 3D ở trang xem trước của CMS không mở được. Trang báo trình duyệt không hỗ trợ 3D, nhưng đó không phải nguyên nhân thật. Thanh chọn nhanh hiện vật trong phòng 3D đòi thông tin ngôn ngữ của khách, mà thông tin này chỉ có ở khung trang khách. Trang xem trước nằm ngoài khung đó nên cả khung 3D gặp lỗi ngay khi dựng.
 
-Lỗi chỉ ảnh hưởng tới người soạn nội dung; phòng 3D của khách vẫn chạy bình thường. Hướng sửa là bọc trang xem trước bằng cùng thành phần cung cấp ngôn ngữ, rồi thêm một test mở trang này trên trình duyệt.
+Lỗi chỉ ảnh hưởng tới người soạn nội dung; phòng 3D của khách vẫn chạy bình thường. Nhóm đã sửa trong ngày: thanh chọn nhanh giờ chỉ lấy phần chữ giao diện và dùng chữ tiếng Việt có sẵn khi nằm ngoài trang khách. Nhóm cũng thêm một test mở trang xem trước trên trình duyệt, đổi ngôn ngữ và chọn hiện vật bên cạnh. Test này trượt với mã cũ và đạt sau khi sửa.
 
 
 \section{Kết quả test tự động}
@@ -301,4 +301,4 @@ NFR-10 Sẵn sàng 99\% & Chưa đo & Cần 30 ngày vận hành \\
 \end{table}
 
 \section{Kết luận chương}
-Năm trong sáu mục tiêu đã đạt, mục tiêu còn lại đạt một phần. Các chức năng chính chạy đúng theo kịch bản, 17 lỗi tìm thấy trong hai đợt kiểm thử đều đã có bản sửa, còn lỗi ở trang xem trước 3D của CMS chưa sửa. Phòng Công nghệ cần được giảm tải để chạy mượt ở mọi góc nhìn. Phần chưa kiểm được chủ yếu do thiếu thiết bị thật là điện thoại và kính VR.
+Năm trong sáu mục tiêu đã đạt, mục tiêu còn lại đạt một phần. Các chức năng chính chạy đúng theo kịch bản, 17 lỗi tìm thấy trong hai đợt kiểm thử và lỗi ở trang xem trước 3D của CMS đều đã có bản sửa. Phòng Công nghệ cần được giảm tải để chạy mượt ở mọi góc nhìn. Phần chưa kiểm được chủ yếu do thiếu thiết bị thật là điện thoại và kính VR.
